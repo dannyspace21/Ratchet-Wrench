@@ -181,6 +181,8 @@ class Api(private val store: SecureStore) {
     fun send(method: String, path: String, body: JsonElement): String =
         execute(request(path).method(method, body.toString().toRequestBody("application/json".toMediaType())).build())
 
+    fun delete(path: String): String = execute(request(path).delete().build())
+
     /** Download raw bytes (thumbnails, PDF report). */
     fun bytes(path: String): ByteArray {
         client.newCall(request(path).get().build()).execute().use { res ->

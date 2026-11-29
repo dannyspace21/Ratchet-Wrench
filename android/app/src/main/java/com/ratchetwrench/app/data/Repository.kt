@@ -154,6 +154,41 @@ class Repository(private val context: Context) {
     }
 
     /**
+     * Delete a saved owner's-manual PDF — the file only, never the specs read from it (those are separate records).
+     * If the manual came from a link, the record stays as that link so it can be read again; otherwise the record goes too.
+     * Connected to a computer: its copy is deleted as well.  Returns a message if the computer couldn't be reached
+     * (this phone's copy is gone either way).
+     */
+    suspend fun deleteManualPdf(id: String): String? {
+        val a = db.attachments().get(id) ?: return null
+        if (a.category != "manual") return null
+        a.localPath?.let { java.io.File(it).delete() }
+        val link = com.ratchetwrench.app.domain.ManualFiles.link(a.caption)
+        if (a.has_file && store.mode == "server") {
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Api(store).delete("/api/attachments/$id/file") }
+            } catch (e: ApiException) {
+                if (e.status != 409) {   // 409: the computer already has no file — nothing left to do there
+                    db.attachments().upsert(a.copy(localPath = null))
+                    return "Deleted from this phone. Your computer couldn't delete its copy (${e.message}) — try again later."
+                }
+            } catch (e: Exception) {
+                db.attachments().upsert(a.copy(localPath = null))
+                return "Deleted from this phone. Your computer couldn't be reached, so its copy is still there — delete it again when connected."
+            }
+        }
+        if (link != null) {
+            // The computer did the same (kept the record as a link), so this isn't sent again.
+            db.attachments().upsert(a.copy(localPath = null, has_file = false, size_bytes = 0, page_count = null))
+        } else if (a.has_file) {
+            deleteAttachment(id)
+        } else {
+            db.attachments().remove(id)   // never reached a computer
+        }
+        return null
+    }
+
+    /**
      * "Mark as done" from a reminder: sets when (and at what mileage) it was
      * last done — both, so a "whichever comes first" reminder can't stay
      * overdue on the mileage side — and, if asked, adds the matching record to

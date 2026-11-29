@@ -2,6 +2,16 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.60",
+      "date": "2026-11-29",
+      "improved": [
+        "Owner's manual (phone): the manuals you've read are listed under “Saved manuals”, and you can delete a PDF yourself with “Delete PDF”. It's removed from the phone (and your computer, if connected). If it came from a link, the link is kept — “Read link” reads it again. The specs you saved are never touched."
+      ],
+      "fixed": [
+        "Release testing: the Android emulator test now finds every button wherever it is on a long screen, and goes back to the garage between steps (test scripts only — the app wasn't affected)."
+      ]
+    },
+    {
       "version": "1.0.59",
       "date": "2026-11-29",
       "new": [

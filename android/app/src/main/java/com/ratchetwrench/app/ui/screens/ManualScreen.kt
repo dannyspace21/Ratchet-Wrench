@@ -148,6 +148,10 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
     var summary by remember { mutableStateOf<String?>(null) }
     val proposals = remember { mutableStateListOf<ManualProposal>() }
     val maxBytes = 40 * 1024 * 1024
+    // Manuals kept with this vehicle (PDFs, and links whose PDF was deleted).
+    val attachments by repo.db.attachments().observeForVehicle(vehicleId).collectAsState(initial = emptyList())
+    val keptManuals = attachments.filter { it.category == "manual" && it.deleted_at == null }
+    var confirmDelete by remember { mutableStateOf<com.ratchetwrench.app.data.Attachment?>(null) }
 
     LaunchedEffect(server) {
         if (!server) { loaded = true; return@LaunchedEffect }
@@ -238,7 +242,8 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                     val f = withContext(Dispatchers.IO) { g.file ?: File(ctx.cacheDir, "manual-link.pdf").also { it.writeBytes(g.data) } }
                     val (p, w) = pdfPages(f, if (links.size > 1) "link ${n + 1}" else "")
                     pages += p; where += w; titles += p.map { null }
-                    keepPdf(f, "Owner's manual (from $host)")
+                    // The link goes in the caption, so it's kept if the PDF is deleted later.
+                    keepPdf(f, com.ratchetwrench.app.domain.ManualFiles.caption(host, g.url))
                     f.delete()
                 } else {
                     pages += g.text
@@ -336,6 +341,40 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                         }
                     }
                 }
+            }
+            if (proposals.isEmpty() && keptManuals.isNotEmpty()) SectionCard {
+                Text("Saved manuals", fontWeight = FontWeight.SemiBold)
+                keptManuals.forEach { m ->
+                    val link = com.ratchetwrench.app.domain.ManualFiles.link(m.caption)
+                    val pdf = m.has_file || (m.localPath?.let { File(it).exists() } == true)
+                    Text(com.ratchetwrench.app.domain.ManualFiles.title(m.caption))
+                    Text(when {
+                        pdf && link != null -> "PDF saved · from a link"
+                        pdf -> "PDF saved"
+                        else -> "Link only (the PDF was deleted)"
+                    }, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (pdf) SecondaryButton("Delete PDF", "trash", enabled = !busy) { confirmDelete = m }
+                        if (link != null) SecondaryButton("Read link", "book", enabled = !busy) { how = "links"; links = link; readLinks(link) }
+                    }
+                }
+                Text("Deleting a PDF frees space on this phone (and your computer). The specs you saved from it stay exactly as they are.",
+                    style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+            }
+            confirmDelete?.let { m ->
+                val hasLink = com.ratchetwrench.app.domain.ManualFiles.link(m.caption) != null
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmDelete = null },
+                    title = { Text("Delete this PDF?") },
+                    text = { Text("The PDF will be deleted from this phone" + (if (repo.store.mode == "server") " and your computer" else "") +
+                        ". The specs you saved from it stay exactly as they are." +
+                        (if (hasLink) " The link is kept, so you can read the manual again." else "")) },
+                    confirmButton = { androidx.compose.material3.TextButton({
+                        confirmDelete = null
+                        scope.launch { status = repo.deleteManualPdf(m.id) ?: "PDF deleted. Your specs are unchanged." }
+                    }) { Text("Delete PDF") } },
+                    dismissButton = { androidx.compose.material3.TextButton({ confirmDelete = null }) { Text("Cancel") } },
+                )
             }
             status?.let { Text(it, color = LocalExtra.current.muted) }
             if (proposals.isNotEmpty()) {
