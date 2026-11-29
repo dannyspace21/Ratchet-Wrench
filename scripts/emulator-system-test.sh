@@ -26,7 +26,8 @@ tap_text "Start on this phone"
 wait_text "No vehicles yet" 20; ok "empty garage"
 
 step "Add a real vehicle (2015 Lexus RC 350)"
-tap_text "Add vehicle"; wait_text "Save vehicle" 15
+# (The Save button is below the fold and not in a screen dump, so wait for a field; tap_text scrolls to the button later.)
+tap_text "Add vehicle"; wait_text "Current mileage" 15
 type_into "Make" "Lexus"
 type_into "Model" "RC 350"
 type_into "Current mileage" "42000"

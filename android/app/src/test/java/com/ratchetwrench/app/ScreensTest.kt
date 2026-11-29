@@ -85,6 +85,19 @@ class ScreensTest {
         rule.waitUntil(15_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
     }
 
+    /**
+     * After saving an entry the app can land on the vehicle (whichever tab it was last on), the entry, or the Garage, depending on
+     * the back stack: get to the vehicle's History tab from wherever it is.
+     */
+    private fun openHistoryTab() {
+        val vehicleCard = { rule.onAllNodesWithText("Lexus RC 350", substring = true) }
+        rule.waitUntil(60_000) {
+            rule.onAllNodesWithText("History").fetchSemanticsNodes().isNotEmpty() || vehicleCard().fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodesWithText("History").fetchSemanticsNodes().isEmpty()) vehicleCard()[0].performClick()   // in the Garage: open the vehicle
+        click("History")
+    }
+
     /** Tap the icon-only button with this screen-reader label. */
     private fun tapIcon(description: String) {
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
@@ -616,12 +629,7 @@ class ScreensTest {
         type("Description", "Annual registration")
         type("Total cost", "145.00")
         click("Save entry")
-        // Saving returns to the vehicle (its Reminders tab, or the entry, depending on where you came from): open the History tab.
-        rule.waitUntil(60_000) {
-            rule.onAllNodesWithText("History").fetchSemanticsNodes().isNotEmpty() || rule.onAllNodesWithText("Annual registration").fetchSemanticsNodes().isNotEmpty()
-        }
-        if (rule.onAllNodesWithText("History").fetchSemanticsNodes().isEmpty()) { tapIcon("Back") }
-        click("History")
+        openHistoryTab()
         waitForText("Annual registration")
         waitForText("Ownership expense")                                    // its own pill on the record
         waitForText("Ownership expenses", substring = true)                 // its own filter + total in the history
@@ -652,6 +660,7 @@ class ScreensTest {
         click("Add entry")
         type("Description", "Brake pads")
         click("Save entry")
+        openHistoryTab()
         waitForText("Brake pads")
         // Rotate / system kills the screen and restores it.
         rule.activityRule.scenario.recreate()
