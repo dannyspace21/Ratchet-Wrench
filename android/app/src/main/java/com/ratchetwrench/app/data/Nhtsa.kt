@@ -114,8 +114,9 @@ object Nhtsa {
         for (attempt in 0..2) {  // NHTSA sometimes drops a request: try again, a little later each time
             try {
                 body = client.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { res ->
-                    if (!res.isSuccessful) throw HttpFailure(res.code)
-                    res.body.string().take(4 * 1024 * 1024)
+                    val text = res.body.string().take(4 * 1024 * 1024)
+                    if (!res.isSuccessful && !isNoRecallsAnswer(res.code, text)) throw HttpFailure(res.code)
+                    text
                 }
                 break
             } catch (e: IOException) {
@@ -125,6 +126,13 @@ object Nhtsa {
         }
         return parseRecalls(body ?: "")
     }
+
+    /**
+     * NHTSA answers "HTTP 400" with a normal body — {"Count":0,"results":[]} — when a vehicle has NO recalls (and for a make or
+     * model it doesn't know).  That is an answer, not a failure (issue #26).  Anything else with a 400 is still an error.
+     */
+    fun isNoRecallsAnswer(code: Int, body: String): Boolean =
+        code == 400 && runCatching { JsonFormat.parseToJsonElement(body).jsonObject["results"]?.jsonArray != null }.getOrDefault(false)
 
     class HttpFailure(val code: Int) : IOException("HTTP $code")
 

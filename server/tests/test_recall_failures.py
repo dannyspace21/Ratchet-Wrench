@@ -87,3 +87,33 @@ def test_vin_decode_failure_names_the_reason_and_retries(monkeypatch):
     with pytest.raises(RuntimeError) as e:
         vin.decode_with_nhtsa("3VV2B7AX3KM000000")
     assert len(calls) == 2 and "HTTP 503" in str(e.value) and "NHTSA VIN service" in str(e.value)
+
+
+def _http_400(body: bytes | None):
+    import io
+
+    return urllib.error.HTTPError("u", 400, "Bad Request", {}, io.BytesIO(body) if body is not None else None)
+
+
+def test_issue_26_nhtsa_400_with_an_empty_result_means_no_recalls_not_a_failure(monkeypatch):
+    """Real answer for the 2021 Mazda6 (VIN JM1GL1WYXM1617267): HTTP 400 with {"Count":0,"Message":"Results returned successfully","results":[]}."""
+    calls = _always(monkeypatch, _http_400(b'{"Count":0,"Message":"Results returned successfully","results":[]}'))
+    assert vin.nhtsa_recalls("Mazda", "Mazda6", 2021) == []
+    assert len(calls) == 1          # an answer: no retries
+
+
+@pytest.mark.parametrize("body", [None, b"", b"<html>Bad Request</html>", b'{"error":"bad"}', b'{"results":"x"}'])
+def test_a_400_that_is_not_the_no_recalls_answer_is_still_a_failure(monkeypatch, body):
+    calls = _always(monkeypatch, _http_400(body))
+    with pytest.raises(RuntimeError) as e:
+        vin.nhtsa_recalls("Mazda", "Mazda6", 2021)
+    assert "HTTP 400" in str(e.value) and len(calls) == 3
+
+
+def test_the_refresh_endpoint_reports_zero_recalls_for_a_400_no_recalls_answer(client, admin, monkeypatch):
+    from conftest import make_vehicle
+
+    v = make_vehicle(client, admin, year=2021)
+    _always(monkeypatch, _http_400(b'{"Count":0,"Message":"Results returned successfully","results":[]}'))
+    r = client.post(f"/api/vehicles/{v['id']}/recalls/refresh", headers=admin)
+    assert r.status_code == 200 and r.json()["total"] == 0

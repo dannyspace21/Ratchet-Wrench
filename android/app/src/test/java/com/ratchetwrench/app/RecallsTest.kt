@@ -61,4 +61,18 @@ class RecallsTest {
         assertTrue(d(java.net.SocketException("reset")).contains("dropped"))
         assertTrue(d(java.io.IOException("odd")).startsWith("IOException: odd"))
     }
+
+    /** Issue #26: for the 2021 Mazda6 (VIN JM1GL1WYXM1617267) NHTSA answers HTTP 400 with an empty result list — that means "no recalls". */
+    @Test fun nhtsaHttp400WithAnEmptyResultListMeansNoRecalls() {
+        val real = """{"Count":0,"Message":"Results returned successfully","results":[]}"""
+        assertTrue(Nhtsa.isNoRecallsAnswer(400, real))
+        assertTrue(Nhtsa.parseRecalls(real).isEmpty())
+        // Anything else with a 400 — or any other error code — is still a failure.
+        assertEquals(false, Nhtsa.isNoRecallsAnswer(400, ""))
+        assertEquals(false, Nhtsa.isNoRecallsAnswer(400, "<html>Bad Request</html>"))
+        assertEquals(false, Nhtsa.isNoRecallsAnswer(400, """{"error":"bad"}"""))
+        assertEquals(false, Nhtsa.isNoRecallsAnswer(400, """{"results":"x"}"""))
+        assertEquals(false, Nhtsa.isNoRecallsAnswer(503, real))
+        assertEquals(false, Nhtsa.isNoRecallsAnswer(403, real))
+    }
 }

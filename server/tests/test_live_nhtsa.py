@@ -23,6 +23,12 @@ def test_real_recalls(make, model, year, at_least):
         assert r["campaign"] and r["component"] and r["summary"]
 
 
+def test_issue_26_a_vehicle_with_no_recalls_is_an_empty_list_not_an_error():
+    """The 2021 Mazda6 from issue #26 (VIN JM1GL1WYXM1617267): NHTSA answers HTTP 400 + an empty result list when there are none."""
+    vin._RECALL_CACHE.clear()
+    assert vin.nhtsa_recalls("Mazda", "Mazda6", 2021) == []
+
+
 def _real_vins():
     import json
     from pathlib import Path

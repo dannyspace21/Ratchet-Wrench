@@ -145,7 +145,7 @@ fun GarageScreen(nav: NavHostController) {
                 val count = toBuy.count { !it.purchased }
                 androidx.compose.material3.TextButton({ nav.navigate("shopping") },
                     modifier = Modifier.semantics { contentDescription = "Shopping Cart" + if (count > 0) ", $count to buy" else "" }) {
-                    UiIcon("cart", Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
+                    UiIcon("checklist", Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.size(4.dp)); Text("Shopping Cart")
                     if (count > 0) { Spacer(Modifier.size(4.dp)); Text("$count") }
                 }

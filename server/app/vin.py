@@ -321,6 +321,19 @@ def describe_network_error(e: BaseException) -> str:
     return f"{type(inner).__name__}: {str(inner)[:80]}"
 
 
+def _recalls_in_400(e: Exception) -> list | None:
+    """NHTSA answers "HTTP 400" with a normal body — {"Count":0,"results":[]} — when a vehicle has NO recalls (and for a make or
+    model it doesn't know).  That is an answer, not a failure (issue #26).  Returns that list, or None if this isn't such an answer."""
+    if getattr(e, "code", None) != 400:
+        return None
+    try:
+        body = json.loads(e.read(1024 * 1024).decode("utf-8"))  # type: ignore[attr-defined]
+    except (OSError, ValueError, AttributeError):
+        return None
+    results = body.get("results") if isinstance(body, dict) else None
+    return results if isinstance(results, list) else None
+
+
 def nhtsa_recalls(make: str, model: str, year: int, timeout: float = 15.0) -> list[dict]:
     """Every safety recall NHTSA lists for a year/make/model (not per VIN —
     NHTSA's public data can't say which recalls apply to, or were done on, one
@@ -350,6 +363,9 @@ def nhtsa_recalls(make: str, model: str, year: int, timeout: float = 15.0) -> li
                 results = json.loads(resp.read(4 * 1024 * 1024).decode("utf-8")).get("results") or []
             break
         except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError) as e:
+            if (answer := _recalls_in_400(e)) is not None:
+                results = answer
+                break
             reason = describe_network_error(e)
             _log.warning("NHTSA recall lookup failed (attempt %s of 3): %s", attempt + 1, reason)
             if attempt == 2:

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -279,15 +280,16 @@ class ScreensTest {
 
         // 2. From a saved part.
         click("Parts")
-        // #24: the part row's two actions sit on ONE line — Find Products (text) and an icon-only cart button — not two
-        // squeezed text buttons; there is no "Add to List" text or list icon on a part.
+        // The part row's two actions are compact icon-only buttons on ONE line (a magnifying glass and a checklist icon),
+        // with no "Find Products" or "Add to List" text on the buttons themselves (#24).
         run {
             val find = rule.onNodeWithContentDescription("Find Products for Engine air filter").fetchSemanticsNode().boundsInRoot
             val cart = rule.onNodeWithContentDescription("Add Engine air filter to the shopping list").fetchSemanticsNode().boundsInRoot
             org.junit.Assert.assertTrue("same line", kotlin.math.abs(find.center.y - cart.center.y) < 4f)
-            org.junit.Assert.assertTrue("cart is to the right of Find Products", cart.left >= find.right)
-            org.junit.Assert.assertEquals("cart button is square", cart.width, cart.height, 1f)
-            org.junit.Assert.assertTrue("cart button is compact", cart.width < find.width)
+            org.junit.Assert.assertTrue("list button is to the right of the search button", cart.left >= find.right)
+            org.junit.Assert.assertEquals("search button is square", find.width, find.height, 1f)
+            org.junit.Assert.assertEquals("list button is square", cart.width, cart.height, 1f)
+            rule.onAllNodesWithText("Find Products").assertCountEquals(0)
         }
         click("Add Engine air filter to the shopping list")
 

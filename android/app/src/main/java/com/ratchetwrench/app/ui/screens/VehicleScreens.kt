@@ -489,14 +489,15 @@ private fun PartsTab(v: Vehicle) {
                     val partName = p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         // Smart Shopping: search this part (its exact part number when saved).
-                        if (shopOn) SecondaryButton("Find Products", "search", Modifier.weight(1f).semantics { contentDescription = "Find Products for $partName" }) {
+                        // Just the magnifying glass (no text): both actions are compact icon buttons, so the part's name keeps its room.
+                        if (shopOn) com.ratchetwrench.app.ui.IconOnlyButton("search", "Find Products for $partName") {
                             val (q, exact) = com.ratchetwrench.app.domain.Shopping.partQuery(p.part_number, p.name, Catalog.typeLabel(ctx, p.type_key), shopCtx)
                             shopping = "Find Products — $partName" to listOf(com.ratchetwrench.app.domain.ShopItem(partName, q, exact, null,
                                 p.part_number.trim().ifEmpty { null }, com.ratchetwrench.app.domain.Shopping.vehicleOf(shopCtx)))
                         }
                         // Put it on the shopping list (once).
-                        // A shopping-cart icon (no text, no list icon): the text button was squeezed on a phone (#24).
-                        com.ratchetwrench.app.ui.IconOnlyButton("cart", "Add $partName to the shopping list") {
+                        // A checklist icon (a check mark between two lines; no text): the text button was squeezed on a phone (#24).
+                        com.ratchetwrench.app.ui.IconOnlyButton("checklist", "Add $partName to the shopping list") {
                             scope.launch {
                                 val added = repo.addToShoppingList(listOf(com.ratchetwrench.app.data.ShoppingItem(vehicle_id = v.id, part_id = p.id,
                                     type_key = p.type_key, description = partName, part_number = p.part_number)))

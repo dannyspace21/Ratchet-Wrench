@@ -128,7 +128,7 @@ fun ShoppingListScreen(nav: NavHostController) {
             if (live.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    UiIcon("cart", Modifier.size(40.dp), LocalExtra.current.muted)
+                    UiIcon("checklist", Modifier.size(40.dp), LocalExtra.current.muted)
                     Text("Your Shopping Cart is empty", fontWeight = FontWeight.Bold)
                     Text("Tap “Add to List” on a reminder, the cart button on a saved part (Parts tab), or tap Add item.",
                         color = LocalExtra.current.muted)
