@@ -221,7 +221,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install the emulator and an Android 16 image
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
+          # The runner has the SDK but not its tools on PATH.
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >> "$GITHUB_PATH"; done
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
           IMG="system-images;android-36;google_apis;x86_64"
           sdkmanager --install "emulator" "platform-tools" "$IMG" >/dev/null
           echo "no" | avdmanager create avd --force -n rw -k "$IMG" --device pixel_6
