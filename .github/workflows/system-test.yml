@@ -114,10 +114,14 @@ jobs:
           # The runner has the SDK but not its tools on PATH.
           for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >> "$GITHUB_PATH"; done
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # Create the virtual device where the emulator will look for it (the runner's default differs).
+          echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           IMG="system-images;android-36;google_apis;x86_64"
           sdkmanager --install "emulator" "platform-tools" "$IMG" >/dev/null
           echo "no" | avdmanager create avd --force -n rw -k "$IMG" --device pixel_6
+          avdmanager list avd
       - name: Start the emulator
         run: scripts/emulator-start.sh
       - name: Full system test of the app
