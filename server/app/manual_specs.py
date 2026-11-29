@@ -20,7 +20,10 @@ Rules:
 
 from __future__ import annotations
 
+import logging
 import re
+
+log = logging.getLogger("ratchetwrench.manual")
 
 QTY = r"\d{1,3}(?:[.,]\d{1,2})?\s*(?:L|liters?|litres?|US\s*qt\.?|qt\.?|quarts?|gal\.?|gallons?|US\s*gal\.?|Imp\.?\s*qt\.?)\b"
 QTY_RE = re.compile(QTY + r"(?:\s*\([^)]{0,40}\))?", re.IGNORECASE)
@@ -69,7 +72,7 @@ BULB_WORDS = {
 ANY_LIGHT_RE = re.compile("|".join(f"(?:{w})" for w in BULB_WORDS.values()) + r"|\bturn\s+signal|\bside\s+marker|\binterior\b|\bdome\b|\bmap\s+light", re.IGNORECASE)
 
 # Words that say which side / position a value is for ("Front 33 psi  Rear 35 psi").
-SIDE_RE = re.compile(r"\b(front|rear|driver(?:'?s)?(?:\s+side)?|passenger(?:'?s)?(?:\s+side)?|spare|temporary|compact|left|right)\b", re.IGNORECASE)
+SIDE_RE = re.compile(r"\b(front|rear|driver(?:['’]?s)?(?:\s+side)?|passenger(?:['’]?s)?(?:\s+side)?|spare|temporary|compact|left|right)\b", re.IGNORECASE)
 SIDE_OF = {"front": "front", "rear": "rear", "driver": "driver", "left": "driver", "passenger": "passenger", "right": "passenger",
            "spare": "spare", "temporary": "spare", "compact": "spare"}
 
@@ -335,6 +338,13 @@ def _oil_values(text: str) -> list[str]:
     return out
 
 
+def _side_word(matched: str) -> str:
+    """"Driver's side" / "drivers" / "Driver’s" -> "driver" (the key in SIDE_OF)."""
+    first = matched.lower().split()[0]
+    first = re.sub(r"['’]?s$", "", first) if first.startswith(("driver", "passenger")) else first
+    return first
+
+
 def _side_segment(text: str, side: str) -> str | None:
     """The part of the text that belongs to one side: from the side word to
     the next side word ("Front 33 psi  Rear 35 psi" -> rear: "Rear 35 psi").
@@ -344,7 +354,7 @@ def _side_segment(text: str, side: str) -> str | None:
     if not hits:
         return text
     for n, m in enumerate(hits):
-        if SIDE_OF[m.group(1).lower().split("'")[0].split()[0]] == side:
+        if SIDE_OF.get(_side_word(m.group(1))) == side:
             end = hits[n + 1].start() if n + 1 < len(hits) else len(text)
             seg = text[m.end():end]
             # "Front and rear 35 psi": the value comes after the second word.
@@ -416,13 +426,17 @@ def find_specs(pages: list[str]) -> list[dict]:
                 # of its own ("Fork oil: … (10W)" doesn't apply to the next line).
                 if not own and _value(kind.split("@")[0], lines[i - 1]):
                     continue
-                if kind == "bulb":
-                    m = words.search(line)
-                    seg = line[m.end():] if m else line
-                    nxt = ANY_LIGHT_RE.search(seg)
-                    vals = [v for v in [_value("bulb", seg[:nxt.start()] if nxt else seg)] if v]
-                else:
-                    vals = _values(kind, line, window) if own else _values(kind, line, line)
+                try:
+                    if kind == "bulb":
+                        m = words.search(line)
+                        seg = line[m.end():] if m else line
+                        nxt = ANY_LIGHT_RE.search(seg)
+                        vals = [v for v in [_value("bulb", seg[:nxt.start()] if nxt else seg)] if v]
+                    else:
+                        vals = _values(kind, line, window) if own else _values(kind, line, line)
+                except Exception:  # noqa: BLE001 — a line the reader can't make sense of is skipped, never an error for the whole manual
+                    log.warning("manual reader skipped a line for %s", key, exc_info=True)
+                    continue
                 for value in vals:
                     opts = found.setdefault(key, {})
                     o = opts.get(value.lower())

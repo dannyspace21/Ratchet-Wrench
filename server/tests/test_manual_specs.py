@@ -307,3 +307,17 @@ def test_vin_values_beat_the_owners_manual(client, admin):
     # You can still change it yourself.
     client.patch(f"/api/specs/{specs['curb_weight']['id']}", headers=admin, json={"value": "3900 lb", "source": "user"})
     assert {s["key"]: s["value"] for s in client.get(f"/api/specs?vehicle_id={v['id']}", headers=admin).json()}["curb_weight"] == "3900 lb"
+
+
+# Real manuals write "drivers seat", "passengers", "driver’s side" (curly apostrophe): these used to crash the reader (Error 500, issues #8 and #12).
+DRIVERS_WORDS = """Specifications
+Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm)
+Tire pressure (cold): Front and rear 35 psi (240 kPa)
+The drivers seat and passengers seat adjust electrically.
+Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"""
+
+
+def test_drivers_and_passengers_without_apostrophes_do_not_crash():
+    got = _first([DRIVERS_WORDS])
+    assert got["wiper_size_driver"] == "26 in" and got["wiper_size_passenger"] == "16 in"
+    assert got["tire_pressure_front"] == got["tire_pressure_rear"] == "35 psi"

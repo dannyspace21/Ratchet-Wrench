@@ -896,6 +896,63 @@
    ]
   },
   {
+   "name": "DRIVERS_WORDS",
+   "pages": [
+    "Specifications\nWindshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm)\nTire pressure (cold): Front and rear 35 psi (240 kPa)\nThe drivers seat and passengers seat adjust electrically.\nWiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
+   ],
+   "expect": [
+    {
+     "key": "tire_pressure_front",
+     "label": "Tire pressure — front",
+     "options": [
+      {
+       "value": "35 psi",
+       "page": 1,
+       "snippet": "Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically. Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_rear",
+     "label": "Tire pressure — rear",
+     "options": [
+      {
+       "value": "35 psi",
+       "page": 1,
+       "snippet": "Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically. Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_driver",
+     "label": "Wiper size — driver",
+     "options": [
+      {
+       "value": "26 in",
+       "page": 1,
+       "snippet": "Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically."
+      },
+      {
+       "value": "24 in",
+       "page": 1,
+       "snippet": "Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_passenger",
+     "label": "Wiper size — passenger",
+     "options": [
+      {
+       "value": "16 in",
+       "page": 1,
+       "snippet": "Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "ford_topic_pages",
    "pages": [
     "Engine Oil Capacity and Specification - 2.0L\nWe recommend a motor oil of the recommended viscosity grade.\nCapacities\nVariant Including the Oil Filter\nAll. 5.7 qt (5.4 L)\nMaterials\nName Specification\nEngine Oil - SAE 5W-30 WSS-M2C961-A1\nFish & chips <3 – ™ café °F ±",

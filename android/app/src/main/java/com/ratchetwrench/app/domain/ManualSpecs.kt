@@ -64,7 +64,7 @@ object ManualSpecs {
     )
     private val ANY_LIGHT_RE = re(BULB_WORDS.values.joinToString("|") { "(?:$it)" } + """|\bturn\s+signal|\bside\s+marker|\binterior\b|\bdome\b|\bmap\s+light""")
 
-    private val SIDE_RE = re("""\b(front|rear|driver(?:'?s)?(?:\s+side)?|passenger(?:'?s)?(?:\s+side)?|spare|temporary|compact|left|right)\b""")
+    private val SIDE_RE = re("""\b(front|rear|driver(?:['’]?s)?(?:\s+side)?|passenger(?:['’]?s)?(?:\s+side)?|spare|temporary|compact|left|right)\b""")
     private val SIDE_OF = mapOf("front" to "front", "rear" to "rear", "driver" to "driver", "left" to "driver", "passenger" to "passenger",
         "right" to "passenger", "spare" to "spare", "temporary" to "spare", "compact" to "spare")
 
@@ -159,6 +159,12 @@ object ManualSpecs {
 
     private fun MatchResult.g(i: Int): String? = groups[i]?.value
     private fun squash(s: String) = WS.replace(s, " ")
+    /** "Driver's side" / "drivers" / "Driver’s" -> "driver" (the key in SIDE_OF); same as the server. */
+    private fun sideWord(matched: String): String {
+        val first = words(matched.lowercase())[0]
+        return if (first.startsWith("driver") || first.startsWith("passenger")) first.replace(Regex("""['’]?s$"""), "") else first
+    }
+
     /** Python's str.split() (any whitespace, no empty parts). */
     private fun words(s: String) = s.split(WS).filter { it.isNotEmpty() }
 
@@ -258,8 +264,7 @@ object ManualSpecs {
         val hits = SIDE_RE.findAll(text).toList()
         if (hits.isEmpty()) return Seg(text, true)
         for ((n, m) in hits.withIndex()) {
-            val word = words(m.g(1)!!.lowercase().split("'")[0])[0]
-            if (SIDE_OF[word] == side) {
+            if (SIDE_OF[sideWord(m.g(1)!!)] == side) {
                 val end = if (n + 1 < hits.size) hits[n + 1].range.first else text.length
                 val seg = text.substring(m.range.last + 1, end)
                 // "Front and rear 35 psi": the value comes after the second word.
@@ -324,12 +329,15 @@ object ManualSpecs {
                     val own = words.containsMatchIn(line)
                     // A heading only carries over if it had no value of its own.
                     if (!own && value(kind.substringBefore("@"), lines[i - 1]) != null) continue
-                    val vals = if (kind == "bulb") {
-                        val m = words.find(line)
-                        val seg = if (m != null) line.substring(m.range.last + 1) else line
-                        val nxt = ANY_LIGHT_RE.find(seg)
-                        listOfNotNull(value("bulb", if (nxt != null) seg.substring(0, nxt.range.first) else seg))
-                    } else if (own) values(kind, line, window) else values(kind, line, line)
+                    // A line the reader can't make sense of is skipped, never an error for the whole manual.
+                    val vals = runCatching {
+                        if (kind == "bulb") {
+                            val m = words.find(line)
+                            val seg = if (m != null) line.substring(m.range.last + 1) else line
+                            val nxt = ANY_LIGHT_RE.find(seg)
+                            listOfNotNull(value("bulb", if (nxt != null) seg.substring(0, nxt.range.first) else seg))
+                        } else if (own) values(kind, line, window) else values(kind, line, line)
+                    }.getOrNull() ?: continue
                     for (v in vals) {
                         val opts = found.getOrPut(key) { LinkedHashMap() }
                         val o = opts.getOrPut(v.lowercase()) { Opt(v, pageNo, window.take(220), 0) }

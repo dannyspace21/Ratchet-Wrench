@@ -25,7 +25,7 @@ tt["expect"] = topic_text(tt["text"], tt["title"])
 (CAT / "manual_link_tests.json").write_text(json.dumps(links, indent=1, ensure_ascii=False) + "\n")
 
 cases = []
-for name in ["TOYOTA_STYLE", "KIA_STYLE", "TOYOTA_TABLE", "KIA_SENTENCES", "MOTORCYCLE", "CAR_EXTRAS", "BIKE_TORQUES"]:
+for name in ["TOYOTA_STYLE", "KIA_STYLE", "TOYOTA_TABLE", "KIA_SENTENCES", "MOTORCYCLE", "CAR_EXTRAS", "BIKE_TORQUES", "DRIVERS_WORDS"]:
     v = getattr(T, name)
     pages = v if isinstance(v, list) else [v]
     cases.append({"name": name, "pages": pages, "expect": find_specs(pages)})
