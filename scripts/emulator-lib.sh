@@ -51,18 +51,35 @@ if hit:
 PY
 }
 
-wait_text() {   # wait_text "text" [seconds] — looks down the screen for the first half of the time, then back up (Settings is long,
-                #   and coming back from another screen can leave it scrolled anywhere)
-  local i n="${2:-20}"
-  for i in $(seq 1 "$n"); do
-    [ -n "$(find_text "$1")" ] && return 0
-    # every third second without it on screen, scroll a screen: down in the first half, up in the second
-    if [ $((i % 3)) -eq 0 ]; then
-      if [ "$i" -le $((n / 2)) ]; then adb shell input swipe 540 1700 540 700 300; else adb shell input swipe 540 700 540 1700 300; fi
-    fi
+# What's on screen, as one line (to tell whether a swipe still moved anything).
+screen_sig() { python3 -c 'import sys,xml.etree.ElementTree as ET; print("|".join((n.get("text") or "")+"/"+(n.get("bounds") or "") for n in ET.parse("/tmp/ui.xml").iter("node")))' 2>/dev/null | md5sum; }
+
+# seek_text "text" — prints "x y" of the label, scrolling to find it: down until the screen stops moving (the bottom), then up
+# until it stops moving (the top).  Sweeps the WHOLE screen whatever its length and wherever an earlier step left it scrolled,
+# so no step depends on how far to scroll or how long to wait.  Prints nothing if the label is nowhere on the screen.
+seek_text() {
+  local xy dir before swipe i
+  xy="$(find_text "$1")"; [ -n "$xy" ] && { echo "$xy"; return 0; }
+  for dir in down up; do
+    if [ "$dir" = down ]; then swipe="540 1700 540 700"; else swipe="540 700 540 1700"; fi
+    for i in $(seq 1 15); do
+      before="$(screen_sig)"
+      adb shell input swipe $swipe 300 >/dev/null 2>&1; sleep 1
+      xy="$(find_text "$1")"; [ -n "$xy" ] && { echo "$xy"; return 0; }
+      [ "$(screen_sig)" = "$before" ] && break      # didn't move: this end reached
+    done
+  done
+  return 0
+}
+
+wait_text() {   # wait_text "text" [seconds] — waits for the label (a screen may still be loading), sweeping the whole screen each try
+  local end=$((SECONDS + ${2:-20}))
+  while :; do
+    [ -n "$(seek_text "$1")" ] && return 0
+    [ "$SECONDS" -ge "$end" ] && break
     sleep 1
   done
-  echo "::error::Never saw \"$1\" on screen (scrolled down, then up, to look)"; adb exec-out screencap -p > "$SHOTS/failed.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed.xml" 2>/dev/null || true; fail_with_log
+  echo "::error::Never saw \"$1\" on screen (looked over the whole screen, down and up)"; adb exec-out screencap -p > "$SHOTS/failed.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed.xml" 2>/dev/null || true; fail_with_log
 }
 
 # Back to the garage (the start screen with the Shopping Cart and Settings buttons) from wherever the app is, like a person
@@ -81,19 +98,11 @@ go_garage() {
   [ -n "$(EXACT=1 find_text "Garage")" ] || { echo "::error::Couldn't get back to the garage"; screen_texts; fail_with_log; }
 }
 
-tap_text() {    # tap_text "text" — looks down the screen, then back up: the label may be above where an earlier step scrolled to
-  local attempt xy
-  for attempt in 1 2 3 4 5 6; do
-    xy="$(find_text "$1")"
-    if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1.5; return 0; fi
-    adb shell input swipe 540 1700 540 700 300; sleep 1     # scroll down
-  done
-  for attempt in 1 2 3 4 5 6 7 8 9 10; do
-    xy="$(find_text "$1")"
-    if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1.5; return 0; fi
-    adb shell input swipe 540 700 540 1700 300; sleep 1     # scroll back up
-  done
-  echo "::error::Couldn't find \"$1\" to tap (looked down, then up)"; adb exec-out screencap -p > "$SHOTS/failed-tap.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed-tap.xml" 2>/dev/null || true; fail_with_log
+tap_text() {    # tap_text "text" — finds the label anywhere on the screen (see seek_text) and taps it
+  local xy
+  xy="$(seek_text "$1")"
+  if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1.5; return 0; fi
+  echo "::error::Couldn't find \"$1\" to tap (looked over the whole screen, down and up)"; adb exec-out screencap -p > "$SHOTS/failed-tap.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed-tap.xml" 2>/dev/null || true; fail_with_log
 }
 
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -1 || true; }
