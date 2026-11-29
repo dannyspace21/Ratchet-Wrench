@@ -16,6 +16,10 @@
 #                 signature check
 #        desktop: build on Windows and START it there to prove it works
 #                 (/api/health) before publishing
+#        emulator: install the signed release APK on a real Android emulator,
+#                 open Settings and the main screens, tap randomly (monkey) and
+#                 fail on any crash.  (Desktop-JVM unit tests can't catch
+#                 differences in Android's own regex engine — that crashed 1.0.47.)
 #        docker:  build the server image, START it and check /api/health, then
 #                 push it to GitHub's container registry (ghcr.io)
 #   3. publish — only if ALL builds passed: one GitHub Release with every file.
@@ -38,7 +42,7 @@ on:
   push:
     branches: [main]
     paths: ["android/**", "server/app/**", "server/requirements.txt", "web/**", "desktop/**", "catalog/**", "icons/**",
-            "brand/**", "server/Dockerfile", ".github/workflows/android.yml"]
+            "brand/**", "server/Dockerfile", "scripts/emulator-smoke.sh", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -197,6 +201,49 @@ jobs:
           path: ${{ matrix.artifact }}
           retention-days: 7
 
+  emulator:
+    # The release APK on a real Android (emulator, hardware-accelerated by KVM).
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-apk
+          path: dist
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the emulator and an Android 16 image
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          IMG="system-images;android-36;google_apis;x86_64"
+          sdkmanager --install "emulator" "platform-tools" "$IMG" >/dev/null
+          echo "no" | avdmanager create avd --force -n rw -k "$IMG" --device pixel_6
+      - name: Start the emulator
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd rw -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+            > emulator.log 2>&1 &
+          adb wait-for-device
+          for i in $(seq 1 120); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+            sleep 3
+          done
+          adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
+          adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell getprop ro.build.version.release
+      - name: Smoke test the release APK (open Settings and the main screens, random taps)
+        run: scripts/emulator-smoke.sh dist/ratchet-wrench-*.apk
+      - name: Emulator log on failure
+        if: failure()
+        run: tail -50 emulator.log || true
+
   docker:
     # Build the server image, prove it starts, then publish it to ghcr.io as
     # 1.0.N and latest.  Only this job may write packages.  Uses Docker's own
@@ -241,7 +288,7 @@ jobs:
           docker push "$IMAGE:latest"
 
   publish:
-    needs: [android, desktop, docker]
+    needs: [android, emulator, desktop, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the GitHub Release
