@@ -42,7 +42,7 @@ on:
   push:
     branches: [main]
     paths: ["android/**", "server/app/**", "server/requirements.txt", "web/**", "desktop/**", "catalog/**", "icons/**",
-            "brand/**", "server/Dockerfile", "scripts/emulator-smoke.sh", ".github/workflows/android.yml"]
+            "brand/**", "server/Dockerfile", "scripts/emulator-smoke.sh", "scripts/emulator-lib.sh", "scripts/emulator-start.sh", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -229,18 +229,7 @@ jobs:
           sdkmanager --install "emulator" "platform-tools" "$IMG" >/dev/null
           echo "no" | avdmanager create avd --force -n rw -k "$IMG" --device pixel_6
       - name: Start the emulator
-        run: |
-          nohup "$ANDROID_HOME/emulator/emulator" -avd rw -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-            > emulator.log 2>&1 &
-          adb wait-for-device
-          for i in $(seq 1 120); do
-            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
-            sleep 3
-          done
-          adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
-          adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          adb shell getprop ro.build.version.release
+        run: scripts/emulator-start.sh
       - name: Smoke test the release APK (open Settings and the main screens, random taps)
         run: scripts/emulator-smoke.sh dist/ratchet-wrench-*.apk
       - name: Emulator log on failure

@@ -119,17 +119,7 @@ jobs:
           sdkmanager --install "emulator" "platform-tools" "$IMG" >/dev/null
           echo "no" | avdmanager create avd --force -n rw -k "$IMG" --device pixel_6
       - name: Start the emulator
-        run: |
-          nohup "$ANDROID_HOME/emulator/emulator" -avd rw -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-            > emulator.log 2>&1 &
-          adb wait-for-device
-          for i in $(seq 1 120); do
-            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
-            sleep 3
-          done
-          adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
-          adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
+        run: scripts/emulator-start.sh
       - name: Full system test of the app
         env:
           SHOTS: ${{ github.workspace }}/shots
