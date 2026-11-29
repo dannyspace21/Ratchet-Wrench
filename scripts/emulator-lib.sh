@@ -24,18 +24,29 @@ PY
   return 0
 }
 
-# Prints "x y" of the centre of the first node whose text or content-description contains $1 (case-insensitive).
+# Prints "x y" of the centre of the node labelled $1.  An EXACT label wins over a partial one: tapping "Add vehicle" must hit the
+# button, not the sentence “Tap "Add vehicle" — you can scan the VIN barcode.” that happens to contain the same words.
 find_text() {
   dump
   answer_permission_prompt
   python3 - "$1" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
-want = sys.argv[1].lower()
+want = sys.argv[1].lower().strip()
+exact = partial = None
 for n in ET.parse("/tmp/ui.xml").iter("node"):
-    label = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).lower()
-    if want in label:
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
-        print((x1 + x2) // 2, (y1 + y2) // 2); break
+    labels = [(n.get("text") or "").strip().lower(), (n.get("content-desc") or "").strip().lower()]
+    labels = [l for l in labels if l]
+    if not labels:
+        continue
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+    centre = ((x1 + x2) // 2, (y1 + y2) // 2)
+    if exact is None and any(l == want for l in labels):
+        exact = centre
+    elif partial is None and any(want in l for l in labels):
+        partial = centre
+hit = exact or partial
+if hit:
+    print(*hit)
 PY
 }
 

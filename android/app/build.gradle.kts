@@ -79,7 +79,11 @@ android {
     testOptions {
         // Screen tests (Robolectric) need the app's real resources.
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.maxHeapSize = "3g" }
+        unitTests.all {
+            it.maxHeapSize = "3g"
+            // A failing test prints its whole message (for the screen tests that includes what was on screen), so a CI log is enough to diagnose it.
+            it.testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; showCauses = true; showStackTraces = false }
+        }
     }
     lint {
         abortOnError = true

@@ -616,18 +616,14 @@ class ScreensTest {
         type("Description", "Annual registration")
         type("Total cost", "145.00")
         click("Save entry")
+        // Saving returns to the vehicle (its Reminders tab, or the entry, depending on where you came from): open the History tab.
+        rule.waitUntil(60_000) {
+            rule.onAllNodesWithText("History").fetchSemanticsNodes().isNotEmpty() || rule.onAllNodesWithText("Annual registration").fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodesWithText("History").fetchSemanticsNodes().isEmpty()) { tapIcon("Back") }
+        click("History")
         waitForText("Annual registration")
-        waitForText("Ownership expense")                                    // its own pill on the entry
-        // Wherever saving lands (the entry or the vehicle's History tab), get to the History tab without guessing.
-        rule.waitUntil(15_000) {
-            rule.onAllNodesWithText("Ownership expenses", substring = true).fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("History").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()
-        }
-        if (rule.onAllNodesWithText("Ownership expenses", substring = true).fetchSemanticsNodes().isEmpty()) {
-            if (rule.onAllNodesWithText("History").fetchSemanticsNodes().isEmpty()) tapIcon("Back")
-            click("History")
-        }
+        waitForText("Ownership expense")                                    // its own pill on the record
         waitForText("Ownership expenses", substring = true)                 // its own filter + total in the history
     }
 
@@ -636,12 +632,18 @@ class ScreensTest {
     fun olderServerOffersOnlyMaintenanceAndRepair() {
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         startPhoneOnlyWithVehicle()
+        val before = store.mode
         store.mode = "server"; store.serverEntryKinds = "maintenance,repair"
-        click("Add entry")
-        waitForText("Kind of record")
-        waitForText("Maintenance"); waitForText("Repair")
-        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Ownership expense").fetchSemanticsNodes().isEmpty())
-        waitForText("need an updated computer or server", substring = true)
+        try {
+            click("Add entry")
+            waitForText("Kind of record")
+            waitForText("Maintenance"); waitForText("Repair")
+            org.junit.Assert.assertTrue(rule.onAllNodesWithText("Ownership expense").fetchSemanticsNodes().isEmpty())
+            waitForText("need an updated computer or server", substring = true)
+        } finally {
+            // Don't leak "connected to an older server" into the next test.
+            store.mode = before; store.serverEntryKinds = ""
+        }
     }
 
     @Test
