@@ -37,7 +37,22 @@ tap_text() {    # tap_text "text" — scrolls down a little if it isn't visible 
 
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -1 || true; }
 
+# Print every label currently on screen (so a CI log shows WHAT was there when an expected text was missing).
+screen_texts() {
+  echo "----- on screen now -----"
+  dump
+  python3 - <<'PY'
+import xml.etree.ElementTree as ET
+seen = []
+for n in ET.parse("/tmp/ui.xml").iter("node"):
+    for v in (n.get("text"), n.get("content-desc")):
+        if v and v.strip() and v not in seen: seen.append(v)
+for v in seen[:80]: print("  |", v.replace("\n", " ")[:140])
+PY
+}
+
 fail_with_log() {
+  screen_texts
   echo "----- crash log -----"; adb logcat -d -b crash -b main 2>/dev/null | grep -B2 -A40 "FATAL EXCEPTION" | head -120
   exit 1
 }
