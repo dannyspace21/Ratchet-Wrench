@@ -123,6 +123,8 @@ Build-sandbox notes: the sandbox blocks dl.google.com, api.osv.dev, semgrep.dev 
 
 - v1.0.49: URGENT crash fix (regex `(?U)` rejected by Android). v1.0.50: releases are gated on an Android emulator smoke test.
 
+- v1.0.55: issue #18 phases 0-4: migration system, four record classes (Maintenance, Repair, Inspection, Ownership expense), class-aware Add Entry, History, Metrics and report on web and phone; older-server safety net.
+
 ## Ideas for later (not started)
 - Code-sign the desktop app (paid Apple/Microsoft certificates) to remove first-launch warnings; add an Intel-Mac build if needed.
 - Database migrations with Alembic once the schema needs to change.

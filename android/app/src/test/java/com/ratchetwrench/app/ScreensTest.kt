@@ -617,7 +617,16 @@ class ScreensTest {
         click("Save entry")
         waitForText("Annual registration")
         waitForText("Ownership expense")                                    // its own pill on the entry
-        tapIcon("Back"); click("History")
+        // Wherever saving lands (the entry or the vehicle's History tab), get to the History tab without guessing.
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithText("Ownership expenses", substring = true).fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithText("History").fetchSemanticsNodes().isNotEmpty() ||
+                rule.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodesWithText("Ownership expenses", substring = true).fetchSemanticsNodes().isEmpty()) {
+            if (rule.onAllNodesWithText("History").fetchSemanticsNodes().isEmpty()) tapIcon("Back")
+            click("History")
+        }
         waitForText("Ownership expenses", substring = true)                 // its own filter + total in the history
     }
 

@@ -7,7 +7,7 @@ text, a real part number).  Every check is reported PASS / FAIL and the script e
   python tools/system_test.py http://127.0.0.1:8099 --setup-code CODE        # fresh desktop app (first-run setup)
   python tools/system_test.py http://127.0.0.1:8099 --user admin --password …  # existing account
 """
-import argparse, json, sys, urllib.error, urllib.request, http.cookiejar, uuid
+import argparse, http.client, json, sys, urllib.parse, uuid
 from datetime import date, timedelta
 
 ap = argparse.ArgumentParser()
@@ -16,6 +16,9 @@ ap.add_argument("--setup-code"); ap.add_argument("--user", default="systemtest")
 ap.add_argument("--offline", action="store_true", help="skip checks that need the internet (NHTSA)")
 args = ap.parse_args()
 BASE = args.base.rstrip("/")
+_url = urllib.parse.urlsplit(BASE)
+if _url.scheme not in ("http", "https") or not _url.hostname:
+    sys.exit("The address must look like http://host:port or https://host")
 results: list[tuple[bool, str]] = []
 token = ""
 
@@ -28,12 +31,14 @@ def call(method, path, body=None, raw=False, form=None, expect=None):
         boundary = uuid.uuid4().hex
         data = b"".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in form.items()) + f"--{boundary}--\r\n".encode()
         headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
-    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
+    # http.client (not urllib): only plain http(s) to the host given on the command line.
+    conn = (http.client.HTTPSConnection if _url.scheme == "https" else http.client.HTTPConnection)(_url.hostname, _url.port, timeout=60)
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            payload = r.read(); status = r.status
-    except urllib.error.HTTPError as e:
-        payload = e.read(); status = e.code
+        conn.request(method, (_url.path.rstrip("/") + path), body=data, headers=headers)
+        resp = conn.getresponse()
+        payload, status = resp.read(), resp.status
+    finally:
+        conn.close()
     if raw: return status, payload
     try: return status, json.loads(payload or b"null")
     except ValueError: return status, payload

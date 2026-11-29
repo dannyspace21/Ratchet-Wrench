@@ -1,6 +1,11 @@
 # Proposal for issue #18 — Add Entry form and data model
 
-**Status: proposal only. No code has been changed. Nothing is built until you approve (and pick answers in §8).**
+**Status: approved and being built.** Owner's decisions (§8): Inspection is its own class; registration / insurance / detailing are
+**Ownership expense** (that name); no parking / tolls / storage types (out of scope); scheduled service = Maintenance, recall = Repair;
+build the migration system first. **Done:** Phase 0 (migrations), 1 (catalog classes), 2 (data + sync compatibility), 3 (Add Entry form),
+4 (Metrics, history, PDF report). **Not started (later):** Phase 5 (itemized costs), 6 (parts per entry), 7 (review-my-old-entries assistant).
+One change from the plan below: a separate "subtype" column wasn't needed — the existing System -> Type structure (Brakes -> pads / rotors /
+calipers / lines; Fluids -> oil / transmission / coolant …) already is that hierarchy, so Phases 1-4 needed no database change.
 Everything below was read from the current code (server, web, Android, catalog), not assumed.
 
 ## 1. How it works today

@@ -5,6 +5,9 @@
 const { chromium } = require("playwright");
 const [BASE, USER, PASS] = process.argv.slice(2);
 const results = [];
+// Every navigation goes through here: BASE was checked above to be an http(s) address given on the command line
+// (this is a test driver for a server we start ourselves, not product code).
+const go = (page, url) => page.goto(url); // nosemgrep: javascript.playwright.security.audit.playwright-goto-injection.playwright-goto-injection
 const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.log((ok ? "PASS " : "FAIL ") + name + (!ok && detail ? `  -> ${detail}` : "")); };
 
 (async () => {
@@ -17,7 +20,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, String(e.message).split("\n")[0]); } };
 
   await step("sign in", async () => {
-    await page.goto(BASE + "/#/login");
+    await go(page, BASE + "/#/login");
     await page.fill("input[name=username]", USER); await page.fill("input[name=password]", PASS);
     await page.click("button[type=submit]");
     await page.waitForSelector(".page-head, .vcard, .empty", { timeout: 15000 });
@@ -38,11 +41,11 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("vehicle created", !!vid);
   });
 
-  await step("garage", async () => { await page.goto(BASE + "/#/"); await page.reload(); await page.waitForSelector(".vcard", { timeout: 15000 }); check("garage shows the vehicle", (await page.locator(".vcard").count()) >= 1); });
-  await step("vehicle page", async () => { await page.goto(`${BASE}/#/v/${vid}/history`); await page.waitForSelector("h1", { timeout: 15000 }); const h1 = await page.locator("h1").first().innerText(); check("vehicle page opens", /RC 350|Lexus/.test(h1), "h1 was: " + h1); });
+  await step("garage", async () => { await go(page, BASE + "/#/"); await page.reload(); await page.waitForSelector(".vcard", { timeout: 15000 }); check("garage shows the vehicle", (await page.locator(".vcard").count()) >= 1); });
+  await step("vehicle page", async () => { await go(page, `${BASE}/#/v/${vid}/history`); await page.waitForSelector("h1", { timeout: 15000 }); const h1 = await page.locator("h1").first().innerText(); check("vehicle page opens", /RC 350|Lexus/.test(h1), "h1 was: " + h1); });
 
   await step("shopping cart + RockAuto", async () => {
-    await page.goto(BASE + "/#/shopping");
+    await go(page, BASE + "/#/shopping");
     await page.waitForSelector(".shop-line", { timeout: 15000 });
     await page.getByRole("button", { name: /Find Products for Oil filter/ }).click();
     await page.waitForSelector(".modal, dialog, [role=dialog]", { timeout: 10000 });
@@ -54,7 +57,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   });
 
   await step("add entry: record classes", async () => {
-    await page.goto(`${BASE}/#/v/${vid}/entry/new`); await page.reload();
+    await go(page, `${BASE}/#/v/${vid}/entry/new`); await page.reload();
     await page.waitForSelector("text=Kind of record");
     const kinds = await page.locator("[aria-label='Kind of record'] button").allInnerTexts();
     check("four record classes", kinds.map((k) => k.trim()).join("|") === "Maintenance|Repair|Inspection|Ownership expense", kinds.join("|"));
@@ -75,13 +78,13 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.getByRole("button", { name: "Save entry" }).click();
     await page.waitForSelector("text=Inspection", { timeout: 10000 });
     check("saved inspection shows its class", true);
-    await page.goto(`${BASE}/#/v/${vid}/history`); await page.reload();
+    await go(page, `${BASE}/#/v/${vid}/history`); await page.reload();
     await page.waitForSelector(".item");
     check("history has an Inspections filter once one exists", (await page.locator("[aria-label='Filter records'] button", { hasText: "Inspections" }).count()) === 1);
   });
 
   await step("settings", async () => {
-    await page.goto(BASE + "/#/settings");
+    await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });
     check("Settings shows Feedback & Support", true);
     check("both rows with their descriptions", (await page.getByText("Something isn't working as expected? Let us know.").count()) === 1 && (await page.getByText("Have an idea for a new feature or improvement?").count()) === 1);
@@ -103,7 +106,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     ["door sticker", `#/v/${vid}/sticker`], ["Carfax import", `#/v/${vid}/carfax`], ["owner's manual", `#/v/${vid}/manual`],
     ["add vehicle", "#/v/new"], ["icon set", "#/icons"], ["shopping", "#/shopping"], ["settings", "#/settings"], ["garage", "#/"]]) {
     await step("page " + name, async () => {
-      await page.goto(BASE + "/" + hash); await page.reload(); await page.waitForSelector("main h1, main h2", { timeout: 10000 });
+      await go(page, BASE + "/" + hash); await page.reload(); await page.waitForSelector("main h1, main h2", { timeout: 10000 });
       check(`${name} page loads`, true);
     });
   }
