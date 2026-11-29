@@ -50,11 +50,16 @@ if hit:
 PY
 }
 
-wait_text() {   # wait_text "text" [seconds]
-  for _ in $(seq 1 "${2:-20}"); do [ -n "$(find_text "$1")" ] && return 0; sleep 1; done
-  echo "::error::Never saw \"$1\" on screen"; adb exec-out screencap -p > "$SHOTS/failed.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed.xml" 2>/dev/null || true; fail_with_log
+wait_text() {   # wait_text "text" [seconds] — scrolls down now and then: a label below the fold (Settings is long) is still found
+  local i
+  for i in $(seq 1 "${2:-20}"); do
+    [ -n "$(find_text "$1")" ] && return 0
+    # every third second without it on screen, scroll down a screen (the same swipe tap_text uses)
+    if [ $((i % 3)) -eq 0 ]; then adb shell input swipe 540 1700 540 700 300; fi
+    sleep 1
+  done
+  echo "::error::Never saw \"$1\" on screen (scrolled down to look)"; adb exec-out screencap -p > "$SHOTS/failed.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed.xml" 2>/dev/null || true; fail_with_log
 }
-
 tap_text() {    # tap_text "text" — scrolls down a little if it isn't visible yet
   for attempt in 1 2 3 4 5 6; do
     local xy; xy="$(find_text "$1")"
