@@ -111,7 +111,7 @@ Build-sandbox notes: the sandbox blocks dl.google.com, api.osv.dev, semgrep.dev 
 
 - v1.0.42: browser-only web manuals (Audi): Share → Ratchet Wrench on Android, several pasted sections, clear message for JavaScript/bot-protected links, section checklist (D73).
 
-- v1.0.43: phone reads owner's manuals without the computer (links, PDF, text; identical reader, shared tests); contents-page manuals (Ford); VIN beats manual; newest edit wins over deletions; report falls back to the phone (D74).
+- v1.0.44 (1.0.43 build failed: no release notes for the #13–#15 UI commit; included here): phone reads owner's manuals without the computer (links, PDF, text; identical reader, shared tests); contents-page manuals (Ford); VIN beats manual; newest edit wins over deletions; report falls back to the phone (D74); issues #13–#15 (Find Products / Add to List / Shopping Cart labels, bug-report dialog, no Icons button) with phone row layout fixed.
 
 ## Ideas for later (not started)
 - Code-sign the desktop app (paid Apple/Microsoft certificates) to remove first-launch warnings; add an Intel-Mac build if needed.

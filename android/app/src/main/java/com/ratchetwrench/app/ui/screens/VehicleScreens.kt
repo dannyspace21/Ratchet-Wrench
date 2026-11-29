@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavHostController
 import com.ratchetwrench.app.data.Api
 import com.ratchetwrench.app.data.JsonFormat
@@ -368,19 +370,20 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
         // Overdue first, then due soon, then everything in good standing.
         items(Reminders.byUrgency(rems, v.current_mileage), key = { it.id }) { r ->
             val st = Reminders.status(r, v.current_mileage)
-            // Tap: the reminder's page (Mark as done, Edit schedule, Find supplies).
+            // Tap: the reminder's page (Mark as done, Edit schedule, Find Products).
             ListRow(onClick = { nav.navigate("reminder/${r.id}") }) {
                 TypeBadge(r.type_key, "neutral")
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(r.title.ifBlank { Catalog.typeLabel(ctx, r.type_key) }, fontWeight = FontWeight.Bold)
                     Text(st.describe(v.mileage_unit), color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                     Text(listOfNotNull(r.interval_miles?.let { "every %,d %s".format(it, v.mileage_unit) }, r.interval_months?.let { "every $it months" }).joinToString(" or "),
                         color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+                    // Smart Shopping: only reminders with something to buy get the button
+                    // (under the text, so the reminder's name keeps its room).
+                    val items = shopItems(r)
+                    val name = r.title.ifBlank { Catalog.typeLabel(ctx, r.type_key) }
+                    if (items.isNotEmpty()) SecondaryButton("Find Products", "search", Modifier.padding(top = 4.dp).semantics { contentDescription = "Find Products for $name" }) { shopping = "Find Products — $name" to items }
                 }
-                // Smart Shopping: only reminders with something to buy get the button.
-                val items = shopItems(r)
-                val name = r.title.ifBlank { Catalog.typeLabel(ctx, r.type_key) }
-                if (items.isNotEmpty()) SecondaryButton("Find Products", "search") { shopping = "Find supplies — $name" to items }
                 StatusPill(st.status)
             }
         }
@@ -469,28 +472,29 @@ private fun PartsTab(v: Vehicle) {
         items(parts, key = { it.id }) { p ->
             ListRow(onClick = { editing = p }) {
                 TypeBadge(p.type_key, "neutral")
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }, fontWeight = FontWeight.Bold)
                     Text(p.part_number.ifBlank { "No part number yet" }, fontWeight = FontWeight.SemiBold)
                     if (p.notes.isNotBlank()) Text(p.notes, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                }
-                // Smart Shopping: search this part (its exact part number when saved).
-                if (shopOn) {
-                    val name = p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }
-                    SecondaryButton("Find Products", "search") {
-                        val (q, exact) = com.ratchetwrench.app.domain.Shopping.partQuery(p.part_number, p.name, Catalog.typeLabel(ctx, p.type_key), shopCtx)
-                        shopping = "Find Products — $name" to listOf(com.ratchetwrench.app.domain.ShopItem(name, q, exact, null))
-                    }
-                }
-                // Put it on the shopping list (once).
-                val partName = p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }
-                SecondaryButton("Add to List", "list") {
-                    scope.launch {
-                        val added = repo.addToShoppingList(listOf(com.ratchetwrench.app.data.ShoppingItem(vehicle_id = v.id, part_id = p.id,
-                            type_key = p.type_key, description = partName, part_number = p.part_number)))
-                        com.ratchetwrench.app.ui.onMain {
-                            android.widget.Toast.makeText(ctx, if (added == 0) "Already on your shopping list" else "Added to the shopping list",
-                                android.widget.Toast.LENGTH_SHORT).show()
+                    // The buttons get their own line under the text (side by side with it, they
+                    // squeezed the part's name to a sliver on a phone).
+                    val partName = p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Smart Shopping: search this part (its exact part number when saved).
+                        if (shopOn) SecondaryButton("Find Products", "search", Modifier.weight(1f).semantics { contentDescription = "Find Products for $partName" }) {
+                            val (q, exact) = com.ratchetwrench.app.domain.Shopping.partQuery(p.part_number, p.name, Catalog.typeLabel(ctx, p.type_key), shopCtx)
+                            shopping = "Find Products — $partName" to listOf(com.ratchetwrench.app.domain.ShopItem(partName, q, exact, null))
+                        }
+                        // Put it on the shopping list (once).
+                        SecondaryButton("Add to List", "list", Modifier.weight(1f).semantics { contentDescription = "Add $partName to the shopping list" }) {
+                            scope.launch {
+                                val added = repo.addToShoppingList(listOf(com.ratchetwrench.app.data.ShoppingItem(vehicle_id = v.id, part_id = p.id,
+                                    type_key = p.type_key, description = partName, part_number = p.part_number)))
+                                com.ratchetwrench.app.ui.onMain {
+                                    android.widget.Toast.makeText(ctx, if (added == 0) "Already on your shopping list" else "Added to the shopping list",
+                                        android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         }
                     }
                 }

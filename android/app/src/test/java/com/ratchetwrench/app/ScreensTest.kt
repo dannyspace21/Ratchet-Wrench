@@ -165,8 +165,8 @@ class ScreensTest {
         waitForText("04152-YZZA1")
 
         // Smart Shopping on a part: the exact OEM part number is searched.
-        tapIcon("Shop for Oil filter")
-        waitForText("Shop — Oil filter")
+        click("Find Products for Oil filter")
+        waitForText("Find Products — Oil filter")
         waitForText("“04152-YZZA1”")
         waitForText("Amazon"); waitForText("Walmart"); waitForText("Advance Auto Parts")
         click("Close")
@@ -174,8 +174,8 @@ class ScreensTest {
         // Smart Shopping on a reminder: oil + the saved oil filter part number;
         // no oil type in Specs yet, so it says so instead of guessing.
         click("Reminders")
-        tapIcon("Find supplies for Oil change")
-        waitForText("Find supplies — Oil change")
+        click("Find Products for Oil change")
+        waitForText("Find Products — Oil change")
         waitForText("“Lexus RC 350 engine oil”")
         waitForText("“OEM 04152-YZZA1 oil filter”")
         waitForText("Tip: add", substring = true)
@@ -258,19 +258,19 @@ class ScreensTest {
         click("Reminders")
         click("Oil change")
         waitForText("Did it? Log it as done")
-        click("Add to shopping list")
+        click("Add to List")
         waitForText("Added 2 items to the shopping list.")
-        click("Add to shopping list")
+        click("Add to List")
         waitForText("Already on your shopping list.")
         tapIcon("Back")
 
         // 2. From a saved part.
         click("Parts")
-        tapIcon("Add Engine air filter to the shopping list")
+        click("Add Engine air filter to the shopping list")
 
         // 3. The list (from the Garage).
         tapIcon("Back")
-        tapIcon("Shopping list, 3 to buy")
+        tapIcon("Shopping Cart, 3 to buy")
         waitForText("Engine oil")
         waitForText("0W-20 full synthetic")
         waitForText("For: Oil change", substring = true)

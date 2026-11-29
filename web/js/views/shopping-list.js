@@ -44,8 +44,8 @@ export async function shoppingListView(main, { query }) {
   const draw = () => {
     const shown = items.filter((i) => filter === "all" || (filter === "general" ? !i.vehicle_id : i.vehicle_id === filter));
     if (!items.length) {
-      mount(list, emptyState("u-cart", "Your shopping list is empty",
-        "Add supplies from a reminder (“Add to shopping list”), from a saved part, or type one in."));
+      mount(list, emptyState("u-cart", "Your Shopping Cart is empty",
+        "Add supplies from a reminder or a saved part (“Add to List”), or type one in."));
       return;
     }
     if (!shown.length) { mount(list, h("p", { class: "muted" }, "Nothing on the list for this vehicle.")); return; }

@@ -8,7 +8,7 @@
 //     first" reminder can't stay overdue on the mileage side),
 //   * adds the matching record to the vehicle's history,
 //   * and the status (Overdue → OK) updates right away.
-// "Edit schedule" changes the frequency; "Find supplies" is Smart Shopping.
+// "Edit schedule" changes the frequency; "Find Products" is Smart Shopping.
 package com.ratchetwrench.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
@@ -156,7 +156,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
         }
     }
     if (editing) ReminderEditor(v, r) { editing = false }
-    shopping?.let { items -> ShoppingDialog("Find supplies — $name", items) { shopping = null } }
+    shopping?.let { items -> ShoppingDialog("Find Products — $name", items) { shopping = null } }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
         title = { Text("Delete reminder?") }, text = { Text("Your history isn't affected.") },
         confirmButton = { TextButton({

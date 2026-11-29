@@ -502,7 +502,7 @@ fun ShoppingSettingsCard() {
     var preferred by remember { mutableStateOf(repo.store.shoppingPreferred) }
     SectionCard {
         Text("Smart Shopping", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Optional “Find supplies” and shop buttons on reminders and parts. They open a search in the retailer's app or website using your vehicle's specs and part numbers. You never have to buy anything, and nothing is sent from Ratchet Wrench.",
+        Text("Optional “Find Products” buttons on reminders and parts. They open a search in the retailer's app or website using your vehicle's specs and part numbers. You never have to buy anything, and nothing is sent from Ratchet Wrench.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Show shopping buttons", modifier = Modifier.weight(1f))

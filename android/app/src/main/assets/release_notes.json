@@ -2,7 +2,7 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
-      "version": "1.0.43",
+      "version": "1.0.44",
       "date": "2026-11-29",
       "new": [
         "The phone reads owner's manuals by itself — links, PDFs, pasted and shared text — so it works away from home and when your computer is off. Values are saved on the phone and sync later.",
@@ -11,11 +11,15 @@
       "improved": [
         "Values from the VIN always win over the owner's manual: the review shows them but doesn't replace them. You can still change them yourself.",
         "Sync: if one side deleted something and the other changed it later, the later change wins and the item comes back.",
-        "History report PDF: if your computer can't be reached, the phone makes it instead."
+        "History report PDF: if your computer can't be reached, the phone makes it instead.",
+        "Smart Shopping buttons are now labelled “Find Products” and “Add to List”, and the shopping list is called the Shopping Cart (issues #13, #14).",
+        "On the phone, a part's and a reminder's buttons sit under its name, so the name always has room."
       ],
       "fixed": [
         "“Read manual” from a link failed when the phone couldn't reach your computer.",
-        "An engine size in a page title (e.g. “– 2.0L”) is no longer read as an oil capacity."
+        "An engine size in a page title (e.g. “– 2.0L”) is no longer read as an oil capacity.",
+        "Report a bug: the form can't be closed by accident by tapping outside it (issue #15).",
+        "The extra Icons button was removed from the web app's top bar."
       ]
     },
     {

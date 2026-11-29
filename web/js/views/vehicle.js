@@ -249,7 +249,7 @@ async function remindersTab(body, v, { catalog, label }) {
       // schedule is edited from there.
       item.addEventListener("click", () => reminderActions(v, r, catalog, shopCtx, label));
       item.addEventListener("keydown", (e) => { if (e.key === "Enter") reminderActions(v, r, catalog, shopCtx, label); });
-      // Smart Shopping: a small "Find supplies" button, only for reminders that have something to buy.
+      // Smart Shopping: a small "Find Products" button, only for reminders that have something to buy.
       const shop = reminderShopButton(r, shopCtx, catalog);
       if (shop) item.querySelector(".pill").before(shop);
       const every = [r.interval_miles ? `every ${r.interval_miles.toLocaleString()} ${v.mileage_unit}` : null, r.interval_months ? `every ${r.interval_months} months` : null].filter(Boolean).join(" or ");
@@ -277,7 +277,7 @@ async function reminderActions(v, r, catalog, shopCtx, label) {
   const miles = field(`Mileage (${v.mileage_unit})`, { inputmode: "numeric", value: v.current_mileage ?? "" });
   const addHist = h("input", { type: "checkbox", checked: true });
   const lastDone = r.last_done_date ? `${dateText(r.last_done_date)}${r.last_done_mileage != null ? ` · ${r.last_done_mileage.toLocaleString()} ${v.mileage_unit}` : ""}` : "not yet";
-  const shop = shopCtx ? reminderShopButton(r, shopCtx, catalog, "Find supplies") : null;
+  const shop = shopCtx ? reminderShopButton(r, shopCtx, catalog, "Find Products") : null;
   const choice = await modal({ title: name, body: h("div", { class: "form" },
     statusRow(r, label),
     h("p", { class: "muted small" }, `Last done: ${lastDone}`),
@@ -318,8 +318,8 @@ async function editReminder(v, r, catalog, shopCtx = null) {
   const mo = field("Every … months", { inputmode: "numeric", value: r?.interval_months ?? "" }, "Leave blank for mileage-only");
   const ld = field("Last done (date)", { type: "date", value: r?.last_done_date || "" });
   const lm = field(`Last done (${v.mileage_unit})`, { inputmode: "numeric", value: r?.last_done_mileage ?? "" });
-  // Optional "Find supplies" (doesn't save or change anything).
-  const shop = r && shopCtx ? reminderShopButton(r, shopCtx, catalog, "Find supplies") : null;
+  // Optional "Find Products" (doesn't save or change anything).
+  const shop = r && shopCtx ? reminderShopButton(r, shopCtx, catalog, "Find Products") : null;
   const choice = await modal({ title: r ? "Edit schedule" : "New reminder", body: h("div", { class: "form" }, type, title, h("div", { class: "form-grid" }, im, mo, ld, lm),
     shop ? h("div", {}, shop) : null),
     actions: [r ? { label: "Delete", danger: true, value: "delete" } : null, { label: "Cancel", value: null }, { label: "Save", primary: true, value: "save" }].filter(Boolean) });
