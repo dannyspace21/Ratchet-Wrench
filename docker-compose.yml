@@ -15,7 +15,10 @@ services:
     build:
       context: .
       dockerfile: server/Dockerfile
-    image: ratchet-wrench:latest
+    # The ready-made image published with every release.  Update with
+    #   docker compose pull && docker compose up -d
+    # (add --build to build from this folder's source instead).
+    image: ${RW_IMAGE:-ghcr.io/dannyspace21/ratchet-wrench:latest}
     container_name: ratchet-wrench
     restart: unless-stopped
     env_file: .env

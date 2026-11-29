@@ -2,6 +2,16 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.48",
+      "date": "2026-11-29",
+      "new": [
+        "Docker: every release now publishes a ready-made server image (ghcr.io/dannyspace21/ratchet-wrench). Update with docker compose pull, then docker compose up -d — your data is kept in its volume. See docs/DOCKER.md."
+      ],
+      "improved": [
+        "Mac and Linux: use Docker instead of a desktop app. The macOS and Linux desktop downloads are no longer built; Windows and Android are unchanged."
+      ]
+    },
+    {
       "version": "1.0.47",
       "date": "2026-11-29",
       "new": [

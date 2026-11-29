@@ -119,6 +119,8 @@ Build-sandbox notes: the sandbox blocks dl.google.com, api.osv.dev, semgrep.dev 
 
 - v1.0.47: RockAuto retailer (#20); Settings → Feedback & Support with Report a Bug + Suggest a Feature (#19); in-app update no longer cancelled at 99% (#23).
 
+- v1.0.48: Docker image published on every release (ghcr.io); Mac and Linux desktop builds dropped in favour of Docker; docs/DOCKER.md.
+
 ## Ideas for later (not started)
 - Code-sign the desktop app (paid Apple/Microsoft certificates) to remove first-launch warnings; add an Intel-Mac build if needed.
 - Database migrations with Alembic once the schema needs to change.

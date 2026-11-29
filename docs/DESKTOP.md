@@ -1,4 +1,6 @@
-# Ratchet Wrench on your computer (Windows, macOS, Linux)
+# Ratchet Wrench on your Windows computer
+
+> **Mac or Linux?** There is no desktop app for them any more — use [Docker](DOCKER.md): one image, updated with `docker compose pull`, your data kept. The macOS/Linux notes below are for anyone running the app from source.
 
 The desktop app runs Ratchet Wrench **on your own computer**. You don't need a server, Docker or an internet connection. Your data stays in a folder on that computer. If you like, your phone can sync with it over your home Wi-Fi.
 
@@ -10,8 +12,6 @@ The desktop app runs Ratchet Wrench **on your own computer**. You don't need a s
 | Computer | File |
 |---|---|
 | Windows 10/11 | `RatchetWrench-Windows.zip` |
-| Mac with Apple silicon (M1 or newer) | `RatchetWrench-macOS-AppleSilicon.zip` |
-| Linux (x86-64) | `RatchetWrench-Linux.tar.gz` |
 
 3. Unzip it.
 

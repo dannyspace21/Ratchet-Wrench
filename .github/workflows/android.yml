@@ -3,20 +3,21 @@
 # EVERY release contains EVERYTHING, even when only one part changed:
 #   * ratchet-wrench-1.0.N.apk             Android app (signed, self-updating)
 #   * RatchetWrench-Windows.zip            desktop app for Windows 10/11
-#   * RatchetWrench-macOS-AppleSilicon.zip desktop app for macOS (Apple silicon)
-#   * RatchetWrench-Linux.tar.gz           desktop app for Linux
-#   * SHA256SUMS.txt                       checksums of all of the above
+#   * SHA256SUMS.txt                       checksums of the files above
+#   * ghcr.io/<owner>/ratchet-wrench:1.0.N and :latest   the Docker server image
+#     (Mac and Linux users run the Docker image instead of a desktop app;
+#     update with: docker compose pull && docker compose up -d)
 # One release, one version number ("v1.0.N"), all downloads in one place.
-# The Docker server is built from the same commit by whoever runs it
-# (docker compose up -d --build).
 #
 # Steps:
 #   1. check  — this version has release notes (android/release_notes.py)
 #   2. android + desktop (in parallel)
 #        android: unit + screen tests, lint, signed release APK, APK checks,
 #                 signature check
-#        desktop: build on Windows, macOS and Linux and START each build on its
-#                 own system to prove it works (/api/health) before publishing
+#        desktop: build on Windows and START it there to prove it works
+#                 (/api/health) before publishing
+#        docker:  build the server image, START it and check /api/health, then
+#                 push it to GitHub's container registry (ghcr.io)
 #   3. publish — only if ALL builds passed: one GitHub Release with every file.
 #      If any build fails, nothing is published (a release is never partial).
 #
@@ -37,7 +38,7 @@ on:
   push:
     branches: [main]
     paths: ["android/**", "server/app/**", "server/requirements.txt", "web/**", "desktop/**", "catalog/**", "icons/**",
-            "brand/**", ".github/workflows/android.yml"]
+            "brand/**", "server/Dockerfile", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -151,12 +152,6 @@ jobs:
           - os: windows-latest
             artifact: RatchetWrench-Windows.zip
             exe: desktop/dist/RatchetWrench/RatchetWrench.exe
-          - os: macos-latest
-            artifact: RatchetWrench-macOS-AppleSilicon.zip
-            exe: desktop/dist/RatchetWrench.app/Contents/MacOS/RatchetWrench
-          - os: ubuntu-latest
-            artifact: RatchetWrench-Linux.tar.gz
-            exe: desktop/dist/RatchetWrench/RatchetWrench
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -195,19 +190,58 @@ jobs:
       - name: Package
         run: |
           cd desktop/dist
-          case "${{ matrix.os }}" in
-            windows-latest) powershell -NoProfile -Command "Compress-Archive -Path RatchetWrench -DestinationPath ../../${{ matrix.artifact }}" ;;
-            macos-latest)   ditto -c -k --keepParent RatchetWrench.app ../../${{ matrix.artifact }} ;;
-            *)              tar czf ../../${{ matrix.artifact }} RatchetWrench ;;
-          esac
+          powershell -NoProfile -Command "Compress-Archive -Path RatchetWrench -DestinationPath ../../${{ matrix.artifact }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact }}
           retention-days: 7
 
+  docker:
+    # Build the server image, prove it starts, then publish it to ghcr.io as
+    # 1.0.N and latest.  Only this job may write packages.  Uses Docker's own
+    # CLI (no third-party actions).  The first push creates a private package:
+    # make it public once (see docs/DOCKER.md).
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"   # registry names are lower-case
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build -f server/Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$RW_VERSION_NAME" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:$RW_VERSION_NAME" -t "$IMAGE:latest" .
+      - name: Smoke test (start it and check it answers)
+        run: |
+          docker run -d --name rw-smoke -e RW_ADMIN_PASSWORD=smoke-test-password-123 -e RW_COOKIE_SECURE=false \
+            -p 8099:8000 "$IMAGE:$RW_VERSION_NAME"
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8099/api/health; then echo " -> OK"; docker rm -f rw-smoke; exit 0; fi
+            sleep 2
+          done
+          echo "::error::The Docker image did not start."
+          docker logs rw-smoke || true
+          exit 1
+      - name: Push to the GitHub container registry
+        env:
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          docker push "$IMAGE:$RW_VERSION_NAME"
+          docker push "$IMAGE:latest"
+
   publish:
-    needs: [android, desktop]
+    needs: [android, desktop, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the GitHub Release
@@ -221,7 +255,7 @@ jobs:
           merge-multiple: true
       - name: Make sure every download is there
         run: |
-          for f in "ratchet-wrench-$RW_VERSION_NAME.apk" RatchetWrench-Windows.zip RatchetWrench-macOS-AppleSilicon.zip RatchetWrench-Linux.tar.gz; do
+          for f in "ratchet-wrench-$RW_VERSION_NAME.apk" RatchetWrench-Windows.zip; do
             [ -s "dist/$f" ] || { echo "::error::Missing $f — refusing to publish a partial release."; exit 1; }
           done
           (cd dist && sha256sum ./* > SHA256SUMS.txt && cat SHA256SUMS.txt)
@@ -246,12 +280,11 @@ jobs:
           |---|---|
           | Android phone | \`ratchet-wrench-$RW_VERSION_NAME.apk\` — already installed? The app updates itself. |
           | Windows 10/11 | \`RatchetWrench-Windows.zip\` |
-          | Mac (Apple silicon) | \`RatchetWrench-macOS-AppleSilicon.zip\` |
-          | Linux | \`RatchetWrench-Linux.tar.gz\` |
-          | Home server (Docker) | Update with \`git pull\` and \`docker compose up -d --build\` |
+          | Mac, Linux, home server (Docker) | \`ghcr.io/${GITHUB_REPOSITORY,,}:$RW_VERSION_NAME\` — update with \`docker compose pull\` then \`docker compose up -d\` ([docs/DOCKER.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DOCKER.md)) |
 
           - **Android install / auto-update:** [docs/ANDROID-UPDATES.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/ANDROID-UPDATES.md)
-          - **Desktop app (unzip and open RatchetWrench):** [docs/DESKTOP.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DESKTOP.md)
+          - **Docker (Mac, Linux, home server):** [docs/DOCKER.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DOCKER.md)
+          - **Windows desktop app (unzip and open RatchetWrench):** [docs/DESKTOP.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DESKTOP.md)
           - **Android signing certificate SHA-256:** \`$CERT\`
           - **Checksums of every file:** \`SHA256SUMS.txt\`
           EOF

@@ -243,7 +243,7 @@ Trivy reports **424 vulnerabilities in Debian 13 ("trixie") packages for which D
 
 The Android app and the Python/npm dependencies have **no** known unfixed vulnerabilities.
 
-**What you should do:** rebuild the server image every month or two (`docker compose build --pull && docker compose up -d`) to pick up Debian fixes as they're released, and keep the server reachable only through Tailscale or HTTPS.
+**What you should do:** update the server image every month or two (`docker compose pull && docker compose up -d`; the release image is rebuilt on the latest Debian security updates each time) to pick up Debian fixes as they're released, and keep the server reachable only through Tailscale or HTTPS.
 
 ---
 

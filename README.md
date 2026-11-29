@@ -16,9 +16,9 @@ Ratchet Wrench keeps the complete history of your vehicles **on your own devices
 | How | What you need | Guide |
 |---|---|---|
 | 📱 **Phone only** | The Android app — choose "Use on this phone only" | [Installing the Android app](#installing-the-android-app) |
-| 💻 **Computer only** | The desktop app for Windows, macOS or Linux; no server or Docker | [docs/DESKTOP.md](docs/DESKTOP.md) |
+| 💻 **Windows computer only** | The Windows desktop app; no server or Docker | [docs/DESKTOP.md](docs/DESKTOP.md) |
 | 📱 ⇄ 💻 **Phone + computer, synced** | Both of the above; tick "Allow my phone to sync" in the desktop app | [docs/DESKTOP.md § Sync](docs/DESKTOP.md#3-sync-with-your-phone-optional) |
-| 🏠 **Home server** (always on, for the whole family) | A home server with Docker | [Running the server](#running-the-server-on-your-home-server-docker) |
+| 🏠 **Linux, Mac or a home server** (always on, for the whole family) | Docker — one ready-made image, updates with `docker compose pull` | [docs/DOCKER.md](docs/DOCKER.md) ·  [Running the server](#running-the-server-on-your-home-server-docker) |
 
 You can start with the phone alone and connect it to a computer or server later: everything you've added is copied over.
 
@@ -107,7 +107,7 @@ You can start with the phone alone and connect it to a computer or server later:
 
 ## Using it on your computer (desktop app)
 
-Download the desktop app for Windows, macOS or Linux from the **Releases** page, unzip it and open it. There's nothing else to install. Step-by-step instructions, including syncing with your phone, are in **[docs/DESKTOP.md](docs/DESKTOP.md)**.
+Download the Windows desktop app from the **Releases** page, unzip it and open it. (On Mac or Linux, use [Docker](docs/DOCKER.md) instead.) There's nothing else to install. Step-by-step instructions, including syncing with your phone, are in **[docs/DESKTOP.md](docs/DESKTOP.md)**.
 
 ## Running the server on your home server (Docker)
 
@@ -129,9 +129,10 @@ You need a computer that stays on (a home server, NAS or mini PC) with **Docker*
    - Save with **Ctrl+O**, Enter, then **Ctrl+X**.
 3. **Start it:**
    ```bash
-   docker compose up -d --build
+   docker compose pull
+   docker compose up -d
    ```
-   The first build takes a few minutes.
+   This downloads the ready-made image published with each release (no building).
 4. **Open it** in a browser on the same network: `http://SERVER-IP:8000`. Find the server's IP with `hostname -I`. Sign in as `admin` with your password.
 5. **Set up HTTPS and remote access** — strongly recommended. Follow **[docs/HTTPS.md](docs/HTTPS.md)**; the easiest option is Tailscale. **Never forward port 8000 on your router.**
 
@@ -140,11 +141,11 @@ You need a computer that stays on (a home server, NAS or mini PC) with **Docker*
 | What | Command |
 |---|---|
 | Stop | `docker compose down` |
-| Update to the latest version | `git pull && docker compose up -d --build --pull always` |
+| Update to the latest version (your data is kept) | `docker compose pull && docker compose up -d` |
 | See the logs | `docker compose logs -f` |
 | Back up everything | `docker run --rm -v ratchet-wrench_ratchet-data:/data -v "$PWD":/backup alpine tar czf /backup/ratchet-backup.tgz /data` |
 
-Your database and photos live in the Docker volume `ratchet-data`. Back it up regularly.
+Your database and photos live in the Docker volume `ratchet-data`, so updating never touches them. **Never run `docker compose down -v`** — the `-v` deletes the volume. Back it up regularly. More in **[docs/DOCKER.md](docs/DOCKER.md)**.
 
 **Extras**
 - **Add family members:** *Settings → Users → Add user*. Each person sees only their own vehicles.

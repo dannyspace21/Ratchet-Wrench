@@ -26,7 +26,7 @@ You can switch automatic updates off, or check right away, in **Settings → App
 Every push to `main` that changes the app (Android, server, web or desktop) builds and publishes ONE new GitHub Release (`v1.0.N`) automatically: see `.github/workflows/android.yml`. **Every release contains every download:**
 
 - the signed Android APK;
-- the desktop app for Windows, macOS and Linux;
+- the Windows desktop app and the Docker image (Mac, Linux, home server);
 - one `SHA256SUMS.txt` covering all of them.
 
 All four builds must pass before anything is published, so a release is never missing a piece. To publish one by hand, go to **Actions → Release (Android + desktop) → Run workflow**.

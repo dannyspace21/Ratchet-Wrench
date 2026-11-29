@@ -12,7 +12,7 @@ an administrator can turn on a program they have been **approved** for.
 * **Per retailer, per platform.** Each retailer has `enabled` and a list of
   `platforms` where links may be used:
   * `web`: the web app served by a home server or Docker (opened in a browser),
-  * `desktop`: the downloadable desktop app (Windows/macOS/Linux),
+  * `desktop`: the downloadable desktop app (Windows; Mac and Linux use the Docker image),
   * `android`: the Android app.
   A retailer can be on for `web` and off everywhere else, for example.
 * **Two link methods**, matching how the programs work:
