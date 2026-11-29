@@ -60,13 +60,19 @@ wait_text() {   # wait_text "text" [seconds] — scrolls down now and then: a la
   done
   echo "::error::Never saw \"$1\" on screen (scrolled down to look)"; adb exec-out screencap -p > "$SHOTS/failed.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed.xml" 2>/dev/null || true; fail_with_log
 }
-tap_text() {    # tap_text "text" — scrolls down a little if it isn't visible yet
+tap_text() {    # tap_text "text" — looks down the screen, then back up: the label may be above where an earlier step scrolled to
+  local attempt xy
   for attempt in 1 2 3 4 5 6; do
-    local xy; xy="$(find_text "$1")"
+    xy="$(find_text "$1")"
     if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1.5; return 0; fi
-    adb shell input swipe 540 1700 540 700 300; sleep 1
+    adb shell input swipe 540 1700 540 700 300; sleep 1     # scroll down
   done
-  echo "::error::Couldn't find \"$1\" to tap"; adb exec-out screencap -p > "$SHOTS/failed-tap.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed-tap.xml" 2>/dev/null || true; fail_with_log
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    xy="$(find_text "$1")"
+    if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1.5; return 0; fi
+    adb shell input swipe 540 700 540 1700 300; sleep 1     # scroll back up
+  done
+  echo "::error::Couldn't find \"$1\" to tap (looked down, then up)"; adb exec-out screencap -p > "$SHOTS/failed-tap.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed-tap.xml" 2>/dev/null || true; fail_with_log
 }
 
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -1 || true; }
