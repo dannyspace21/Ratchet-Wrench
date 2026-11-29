@@ -14,7 +14,7 @@ def test_every_type_has_a_valid_icon(client):
     for t in cat["types"]:
         path = ROOT / "icons" / "types" / t["icon"]
         assert path.is_file(), t["key"]
-        root = ET.fromstring(path.read_text())  # well-formed SVG
+        root = ET.fromstring(path.read_text(encoding="utf-8"))  # well-formed SVG
         assert root.get("viewBox") == "0 0 24 24" and root.get("stroke-width") == "2"
         assert all(el.tag.endswith(("path", "title")) for el in root.iter() if el is not root)
     assert any(t["key"] == "custom" for t in cat["types"])
@@ -23,7 +23,7 @@ def test_every_type_has_a_valid_icon(client):
 def test_icons_are_unique():
     seen = {}
     for p in (ROOT / "icons" / "types").glob("*.svg"):
-        body = re.sub(r"<title>.*?</title>", "", p.read_text())
+        body = re.sub(r"<title>.*?</title>", "", p.read_text(encoding="utf-8"))
         assert body not in seen, f"{p.stem} looks identical to {seen.get(body)}"
         seen[body] = p.stem
 
@@ -42,5 +42,5 @@ def test_web_app_has_no_inline_scripts_or_styles(client):
     assert not re.search(r"<script(?![^>]*\bsrc=)", html), "inline <script> found"
     assert "style=" not in html and "<style" not in html
     for js in (ROOT / "web").rglob("*.js"):
-        text = js.read_text()
+        text = js.read_text(encoding="utf-8")
         assert ".innerHTML" not in text and "eval(" not in text and "new Function" not in text, js.name

@@ -170,7 +170,7 @@ def test_several_pasted_sections_are_read_together(client, admin):
 def _shared(name):
     from pathlib import Path
     import json
-    return json.loads((Path(__file__).resolve().parents[2] / "catalog" / name).read_text())
+    return json.loads((Path(__file__).resolve().parents[2] / "catalog" / name).read_text(encoding="utf-8"))
 
 
 def test_shared_link_cases_match_android():

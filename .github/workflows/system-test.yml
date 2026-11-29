@@ -41,8 +41,10 @@ jobs:
         working-directory: server
         run: python -m pytest -q -p no:cacheprovider
       - name: Web unit tests
+        if: ${{ !cancelled() }}
         run: node --test web/tests/*.test.mjs
       - name: Build the desktop app
+        if: ${{ !cancelled() }}
         run: python desktop/build.py
       - name: Start the built app (first run)
         run: |

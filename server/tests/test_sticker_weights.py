@@ -7,7 +7,7 @@ import pytest
 
 from app.sticker_parser import parse_sticker_text, parse_weights
 
-CASES = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "sticker_weight_tests.json").read_text())["cases"]
+CASES = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "sticker_weight_tests.json").read_text(encoding="utf-8"))["cases"]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])

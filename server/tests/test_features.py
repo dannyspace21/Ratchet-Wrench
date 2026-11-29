@@ -549,7 +549,7 @@ def test_vin_decode_fills_every_field_nhtsa_returns():
 
     from app.vin import parse_nhtsa_result
 
-    cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "vin_tests.json").read_text())["cases"]
+    cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "vin_tests.json").read_text(encoding="utf-8"))["cases"]
     for c in cases:
         got = parse_nhtsa_result(dict(c["result"]))
         assert got["specs"] == c["specs"], c["name"]
@@ -564,7 +564,7 @@ def test_spec_part_numbers_same_as_android():
     from app.spec_parts import part_number
 
     maps = {m["spec"]: m for m in load_catalog()["spec_parts"]}
-    cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "spec_parts_tests.json").read_text())["cases"]
+    cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "spec_parts_tests.json").read_text(encoding="utf-8"))["cases"]
     for c in cases:
         assert part_number(maps[c["spec"]], c["value"]) == c["expect"], c
 
@@ -620,8 +620,12 @@ def test_carfax_phone_fixture_matches_the_parser_and_the_apply_schema():
     from app.uploads import run_pdf_worker
 
     root = Path(__file__).resolve().parents[2]
-    fx = json.loads((root / "catalog" / "carfax_api_sample.json").read_text())
-    r = run_pdf_worker((root / "tools" / "screenshots" / "sample-carfax.pdf").read_bytes(), "layout", 60)
+    fx = json.loads((root / "catalog" / "carfax_api_sample.json").read_text(encoding="utf-8"))
+    sample = root / "tools" / "screenshots" / "sample-carfax.pdf"
+    if not sample.exists():  # generated, not committed (tools/screenshots/.gitignore): make it on a fresh checkout
+        import subprocess, sys
+        subprocess.run([sys.executable, str(root / "tools" / "screenshots" / "make_samples.py")], check=True)
+    r = run_pdf_worker(sample.read_bytes(), "layout", 60)
     fmt, props = parse_carfax(r["text"], r.get("layout"))
     assert fmt == fx["format"] and len(props) == len(fx["entries"])
     for got, want in zip(props, fx["entries"]):

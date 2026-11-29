@@ -26,12 +26,12 @@ def amazon(**kw):
 
 
 def test_shipped_settings_are_all_off():
-    data = json.loads((ROOT / "catalog" / "affiliates.json").read_text())
+    data = json.loads((ROOT / "catalog" / "affiliates.json").read_text(encoding="utf-8"))
     for key, a in data.items():
         if not key.startswith("_"):
             assert a["enabled"] is False and a["platforms"] == [], key
             assert all(not v for v in a.get("params", {}).values()) and not a.get("wrap"), f"{key}: no identifiers shipped"
-    catalog = json.loads((ROOT / "catalog" / "catalog.json").read_text())
+    catalog = json.loads((ROOT / "catalog" / "catalog.json").read_text(encoding="utf-8"))
     assert all(not r["affiliate"]["enabled"] for r in catalog["retailers"])
 
 

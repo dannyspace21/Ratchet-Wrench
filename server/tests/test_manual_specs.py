@@ -144,7 +144,7 @@ def test_catalog_lists_the_same_specs_as_the_manual_reader():
     import json
     from pathlib import Path
     from app.manual_specs import RULES
-    cat = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "catalog.json").read_text())
+    cat = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "catalog.json").read_text(encoding="utf-8"))
     assert sorted(cat["manual_specs"]) == sorted(RULES)
     assert set(cat["manual_specs"]) <= {s["key"] for s in cat["specs"]}
 
@@ -327,7 +327,7 @@ def _real_lexus():
     import json
     from pathlib import Path
 
-    return json.loads((Path(__file__).parent / "real_lexus_excerpts.json").read_text())["pages"]
+    return json.loads((Path(__file__).parent / "real_lexus_excerpts.json").read_text(encoding="utf-8"))["pages"]
 
 
 def test_real_lexus_manual_pages_give_the_right_values():

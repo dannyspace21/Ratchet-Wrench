@@ -27,7 +27,7 @@ def _real_vins():
     import json
     from pathlib import Path
 
-    cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "vin_tests.json").read_text())["cases"]
+    cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "vin_tests.json").read_text(encoding="utf-8"))["cases"]
     return [(c["result"]["VIN"], c["vehicle"], c["specs"]) for c in cases if c["result"].get("VIN")]
 
 

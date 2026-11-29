@@ -14,7 +14,7 @@ from app.manual_specs import find_specs  # noqa: E402
 import test_manual_specs as T  # noqa: E402
 
 CAT = Path(__file__).resolve().parents[1] / "catalog"
-links = json.loads((CAT / "manual_link_tests.json").read_text())
+links = json.loads((CAT / "manual_link_tests.json").read_text(encoding="utf-8"))
 toc = links["toc"]
 toc["expect"] = [list(x) for x in topic_links(toc["html"], toc["base_url"])]
 toc["expect_prefer"] = [list(x) for x in topic_links(toc["html"], toc["base_url"], toc.get("prefer", "2.0"))]
@@ -24,20 +24,20 @@ for x in links["html_to_text"]:
 tt = links["topic_text"]
 tt["text"] = links["html_to_text"][0]["expect"]
 tt["expect"] = topic_text(tt["text"], tt["title"])
-(CAT / "manual_link_tests.json").write_text(json.dumps(links, indent=1, ensure_ascii=False) + "\n")
+(CAT / "manual_link_tests.json").write_text(json.dumps(links, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 cases = []
 for name in ["TOYOTA_STYLE", "KIA_STYLE", "TOYOTA_TABLE", "KIA_SENTENCES", "MOTORCYCLE", "CAR_EXTRAS", "BIKE_TORQUES", "DRIVERS_WORDS"]:
     v = getattr(T, name)
     pages = v if isinstance(v, list) else [v]
     cases.append({"name": name, "pages": pages, "titles": None, "expect": find_specs(pages)})
-real_lexus = list(json.loads((Path("tests") / "real_lexus_excerpts.json").read_text())["pages"].values())
+real_lexus = list(json.loads((Path("tests") / "real_lexus_excerpts.json").read_text(encoding="utf-8"))["pages"].values())
 cases.append({"name": "real_lexus_rc350_excerpts", "pages": real_lexus, "titles": None, "expect": find_specs(real_lexus)})
-rf = json.loads((Path("tests") / "real_ford_excerpts.json").read_text())
+rf = json.loads((Path("tests") / "real_ford_excerpts.json").read_text(encoding="utf-8"))
 cases.append({"name": "real_ford_escape_topic_pages", "pages": rf["pages"], "titles": rf["titles"], "expect": find_specs(rf["pages"], rf["titles"])})
 ford = [tt["expect"], "Engine Oil Capacity and Specification - 1.5L EcoBoost™/2.0L EcoBoost™\nCapacities\nIncluding the Oil Filter\nAll.\n5.7 qt (5.4 L)"]
 cases.append({"name": "ford_topic_pages", "pages": ford, "titles": None, "expect": find_specs(ford)})
 (CAT / "manual_tests.json").write_text(json.dumps({
     "_comment": "Owner's manual reader: every case must give exactly this result on the server (manual_specs.find_specs) and on Android (ManualSpecs.find). Regenerate with tools/make_manual_tests.py.",
-    "cases": cases}, indent=1, ensure_ascii=False) + "\n")
+    "cases": cases}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 print({c["name"]: {s["key"]: s["options"][0]["value"] for s in c["expect"]} for c in cases[-1:]})
