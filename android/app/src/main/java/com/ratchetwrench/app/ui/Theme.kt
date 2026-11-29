@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 data class Extra(
     val maint: Color, val maintSoft: Color, val repair: Color, val repairSoft: Color,
     val warn: Color, val warnSoft: Color, val ok: Color, val okSoft: Color, val muted: Color,
+    // Inspection (blue) and Ownership expense (violet) — same hues as the web app.
+    val inspect: Color = Color(0xFF1D4ED8), val inspectSoft: Color = Color(0xFFE5EDFF),
+    val expense: Color = Color(0xFF6D28D9), val expenseSoft: Color = Color(0xFFEFE7FD),
 )
 
 val LocalExtra = staticCompositionLocalOf {
@@ -37,7 +40,8 @@ private val Dark = darkColorScheme(
     error = Color(0xFFF87171), surfaceContainer = Color(0xFF121A2B), surfaceContainerHigh = Color(0xFF1A2438), surfaceContainerLow = Color(0xFF121A2B),
 )
 private val DarkExtra = Extra(Color(0xFF2DD4BF), Color(0xFF0F3330), Color(0xFFF87171), Color(0xFF3B1618), Color(0xFFFBBF24), Color(0xFF3A2A0C),
-    Color(0xFF4ADE80), Color(0xFF12321F), Color(0xFF9AA6BB))
+    Color(0xFF4ADE80), Color(0xFF12321F), Color(0xFF9AA6BB),
+    inspect = Color(0xFF7AA2FF), inspectSoft = Color(0xFF172554), expense = Color(0xFFB49CF5), expenseSoft = Color(0xFF2A1A55))
 
 @Composable
 fun RatchetTheme(themeSetting: String, content: @Composable () -> Unit) {

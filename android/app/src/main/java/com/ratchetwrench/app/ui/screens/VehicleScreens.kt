@@ -230,14 +230,21 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
-                Segmented(listOf("all" to "All", "maintenance" to "Maintenance", "repair" to "Repairs",
-                    "recalls" to if (openRecalls > 0) "Recalls ($openRecalls)" else "Recalls"), filter) { filter = it }
+                // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.
+                val kindOptions = com.ratchetwrench.app.domain.Kinds.ORDER.filter { k -> k == "maintenance" || k == "repair" || entries.any { it.kind == k } }
+                    .map { it to com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it) }
+                Segmented(listOf("all" to "All") + kindOptions +
+                    ("recalls" to if (openRecalls > 0) "Recalls ($openRecalls)" else "Recalls"), filter) { filter = it }
             }
         }
         if (filter == "recalls") { recallItems(nav, v, recallRows, repo, recallStatus) { refreshRecalls() }; return@LazyColumn }
         item {
             val sum = { k: String -> entries.filter { it.kind == k }.sumOf { it.cost_cents ?: 0 } }
-            Text("Maintenance ${money(sum("maintenance"), repo.store.currency)} · Repairs ${money(sum("repair"), repo.store.currency)}",
+            // One figure per class that has records (Maintenance and Repairs always), then the total of everything.
+            val shownKinds = com.ratchetwrench.app.domain.Kinds.ORDER.filter { k -> k == "maintenance" || k == "repair" || entries.any { it.kind == k } }
+            val parts = shownKinds.map { "${com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it)} ${money(sum(it), repo.store.currency)}" }
+            val total = com.ratchetwrench.app.domain.Kinds.ORDER.sumOf { k -> sum(k) }
+            Text((parts + "Total ${money(total, repo.store.currency)}").joinToString(" · "),
                 color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (shown.isEmpty()) item { Text("No records yet. Tap “Add entry”.", color = LocalExtra.current.muted) }

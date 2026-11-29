@@ -10,6 +10,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,6 +114,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     var shop by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
+    var system by rememberSaveable { mutableStateOf("") }
     // Saveable: attached photos survive turning the phone.
     val photos = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf<String>() }
     var error by remember { mutableStateOf<String?>(null) }
@@ -129,13 +131,39 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         scope.launch { uris.forEach { u -> withContext(Dispatchers.IO) { copyIntoApp(ctx, u) }?.let { photos.add(it) } } }
     }
     val v = vehicle ?: return
-    val types = Catalog.typesFor(ctx, v.kind).filter { search.isBlank() || it.label.contains(search, true) || it.category.contains(search, true) }
+    // The record class decides which types are offered; a record being edited keeps its saved type even if the class
+    // wouldn't normally offer it (old records are never reclassified on their own).
+    val catalogData = Catalog.get(ctx)
+    val keepType = existing?.type_key
+    val classTypes = com.ratchetwrench.app.domain.Kinds.typesFor(catalogData, kind, v.kind, keepType)
+    val systems = classTypes.map { it.category }.distinct()
+    val types = classTypes.filter { (system.isBlank() || it.category == system) && (search.isBlank() || it.label.contains(search, true) || it.category.contains(search, true)) }
+    val expense = kind == "expense"
+    // Moving to another class: if the chosen type isn't offered there, move to that class's first type.
+    fun chooseKind(k: String) {
+        kind = k; system = ""
+        val offered = com.ratchetwrench.app.domain.Kinds.typesFor(catalogData, k, v.kind, keepType)
+        if (offered.none { it.key == type }) offered.firstOrNull()?.let { type = it.key }
+    }
 
     Scaffold(topBar = { TopBar(if (entryId == null) "Add entry" else "Edit entry", onBack = { nav.popBackStack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(v.displayName(), color = LocalExtra.current.muted)
-            Segmented(listOf("maintenance" to "Maintenance", "repair" to "Repair"), kind) { kind = it }
+            Text("Kind of record", fontWeight = FontWeight.Bold)
+            // Two rows of two: the four class names don't fit on one line of a phone.
+            // Against an older server only the classes it knows are offered (a record of another class would be refused there).
+            val usable = repo.store.usableEntryKinds().let { u -> if (kind in u) u else u + kind }
+            usable.chunked(2).forEach { row ->
+                Segmented(row.map { it to com.ratchetwrench.app.domain.Kinds.label(it) }, kind) { chooseKind(it) }
+            }
+            if (usable.size < com.ratchetwrench.app.domain.Kinds.ORDER.size)
+                Text("Inspections and Ownership expenses need an updated computer or server — update it to use them.",
+                    color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
             Text("Type", fontWeight = FontWeight.Bold)
+            if (systems.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(system.isBlank(), { system = "" }, label = { Text("All systems") })
+                systems.forEach { s -> androidx.compose.material3.FilterChip(system == s, { system = if (system == s) "" else s }, label = { Text(s) }) }
+            }
             Field("Search types", search, { search = it })
             Box(Modifier.fillMaxWidth().height(300.dp)) {
                 LazyVerticalGrid(GridCells.Adaptive(96.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,12 +181,15 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
             }
             if (type == "custom") Field("Custom type name", custom, { custom = it })
             Field("Date (YYYY-MM-DD)", date, { date = it })
-            Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true)
-            Field("Description", desc, { desc = it })
+            // An ownership expense isn't work done at a mileage by DIY or a shop: those fields are hidden (saved values are kept).
+            if (!expense) Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true)
+            Field("Description", desc, { desc = it }, hint = when (kind) {
+                "repair" -> "What was wrong, and what was done?"; "inspection" -> "What was inspected, and the result?"
+                "expense" -> "What was it for?"; else -> "What was done?" })
             Field("Total cost", cost, { cost = it }, numeric = false, hint = "e.g. 89.95")
-            Segmented(listOf("diy" to "I did it (DIY)", "shop" to "A shop did it"), by) { by = it }
-            if (by == "shop") Field("Shop name", shop, { shop = it })
-            Field("Parts used", parts, { parts = it }, singleLine = false)
+            if (!expense) Segmented(listOf("diy" to "I did it (DIY)", "shop" to "A shop did it"), by) { by = it }
+            if (!expense && by == "shop") Field("Shop name", shop, { shop = it })
+            if (!expense) Field("Parts used", parts, { parts = it }, singleLine = false)
             Field("Notes", notes, { notes = it }, singleLine = false)
             Text("Photos & receipts", fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -179,7 +210,8 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                 scope.launch {
                     val e = (existing ?: Entry(vehicle_id = v.id, date = date.trim())).copy(
                         kind = kind, type_key = type, custom_type = if (type == "custom") custom.trim() else "", date = date.trim(),
-                        mileage = mileage.toIntOrNull(), description = desc.trim(), parts_used = parts, cost_cents = parseMoney(cost),
+                        // An ownership expense isn't work done at a mileage: a new one carries none (an old record keeps the one it had).
+                        mileage = if (kind == "expense") existing?.mileage else mileage.toIntOrNull(), description = desc.trim(), parts_used = parts, cost_cents = parseMoney(cost),
                         performed_by = by, shop_name = if (by == "shop") shop.trim() else "", notes = notes)
                     repo.saveEntry(e, isNew = existing == null)
                     for (p in photos) repo.addPhoto(v.id, e.id, if (mimeFor(p) == "application/pdf") "receipt" else "photo", p, mimeFor(p), File(p).nameWithoutExtension.take(40))

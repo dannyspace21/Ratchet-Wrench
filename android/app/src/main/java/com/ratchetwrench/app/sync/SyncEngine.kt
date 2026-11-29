@@ -73,6 +73,8 @@ class SyncEngine(private val context: Context) {
         return JsonObject(out)
     }
 
+    private var heldBack = 0
+
     /** Run a full sync.  Throws on network/auth errors (the worker retries). */
     fun run() {
         // Phone-only mode: nothing to sync, nothing leaves the phone.
@@ -83,6 +85,7 @@ class SyncEngine(private val context: Context) {
             throw com.ratchetwrench.app.data.ApiException(401, store.lastSyncError!!)
         }
         try {
+            api.serverEntryKinds().takeIf { it.isNotEmpty() }?.let { store.serverEntryKinds = it.joinToString(",") }
             push()
             pushShopping()
             kotlinx.coroutines.runBlocking { pushRecalls() }
@@ -94,14 +97,22 @@ class SyncEngine(private val context: Context) {
             throw e
         }
         store.lastSyncOk = nowIso()
-        store.lastSyncError = null
+        store.lastSyncError = if (heldBack > 0)
+            "$heldBack record${if (heldBack == 1) " is" else "s are"} waiting here: your computer or server is an older Ratchet Wrench that doesn't know " +
+                "Inspections and Ownership expenses yet. Update it (Docker: docker compose pull, then docker compose up -d) and they'll sync."
+        else null
     }
 
     // ---------------------------------------------------------------- PUSH
     private fun push() = kotlinx.coroutines.runBlocking {
         val v = db.vehicles().dirty()
         val s = db.specs().dirty()
-        val e = db.entries().dirty()
+        // A server that doesn't know a record class (Inspection, Ownership expense) would reject the record: keep it on
+        // the phone, still queued, and tell the person to update the server (it goes up as soon as the server is updated).
+        val usable = store.usableEntryKinds()
+        val allEntries = db.entries().dirty()
+        val e = allEntries.filter { it.kind in usable || it.kind !in com.ratchetwrench.app.domain.Kinds.ORDER }
+        heldBack = allEntries.size - e.size
         val r = db.reminders().dirty()
         val o = db.odometer().dirty()
         val p = db.parts().dirty()

@@ -70,6 +70,8 @@ fun TypeBadge(typeKey: String, kind: String = "maintenance", size: Dp = 48.dp) {
     val x = LocalExtra.current
     val (bg, fg) = when (kind) {
         "repair" -> x.repairSoft to x.repair
+        "inspection" -> x.inspectSoft to x.inspect
+        "expense" -> x.expenseSoft to x.expense
         "neutral" -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurface
         else -> x.maintSoft to x.maint
     }
@@ -107,7 +109,13 @@ fun StatusPill(status: String) {
 @Composable
 fun KindPill(kind: String) {
     val x = LocalExtra.current
-    if (kind == "repair") Pill("Repair", x.repairSoft, x.repair) else Pill("Maintenance", x.maintSoft, x.maint)
+    val label = com.ratchetwrench.app.domain.Kinds.label(kind)
+    when (kind) {
+        "repair" -> Pill(label, x.repairSoft, x.repair)
+        "inspection" -> Pill(label, x.inspectSoft, x.inspect)
+        "expense" -> Pill(label, x.expenseSoft, x.expense)
+        else -> Pill(label, x.maintSoft, x.maint)   // maintenance, and any class this app doesn't know
+    }
 }
 
 @Composable

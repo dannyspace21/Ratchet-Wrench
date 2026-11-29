@@ -598,6 +598,42 @@ class ScreensTest {
         waitForText("Lexus RC 350")
     }
 
+    /** Issue #18: four record classes; the type list follows the class; an expense has no mileage or DIY/shop. */
+    @Test
+    fun recordClassesInAddEntry() {
+        startPhoneOnlyWithVehicle()
+        click("Add entry")
+        waitForText("Kind of record")
+        for (k in listOf("Maintenance", "Repair", "Inspection", "Ownership expense")) waitForText(k)
+        waitForText("Oil change")                                           // maintenance offers oil change …
+        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Insurance").fetchSemanticsNodes().isEmpty())   // … not insurance
+        click("Ownership expense")
+        waitForText("Registration"); waitForText("Insurance")
+        org.junit.Assert.assertTrue("no mileage for an expense", rule.onAllNodesWithText("Mileage (mi)").fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue("no DIY/shop for an expense", rule.onAllNodesWithText("I did it (DIY)").fetchSemanticsNodes().isEmpty())
+        click("Registration")
+        type("Description", "Annual registration")
+        type("Total cost", "145.00")
+        click("Save entry")
+        waitForText("Annual registration")
+        waitForText("Ownership expense")                                    // its own pill on the entry
+        tapIcon("Back"); click("History")
+        waitForText("Ownership expenses", substring = true)                 // its own filter + total in the history
+    }
+
+    /** A phone connected to a server from before the new classes offers only the two it knows (a newer record would be refused there). */
+    @Test
+    fun olderServerOffersOnlyMaintenanceAndRepair() {
+        val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
+        startPhoneOnlyWithVehicle()
+        store.mode = "server"; store.serverEntryKinds = "maintenance,repair"
+        click("Add entry")
+        waitForText("Kind of record")
+        waitForText("Maintenance"); waitForText("Repair")
+        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Ownership expense").fetchSemanticsNodes().isEmpty())
+        waitForText("need an updated computer or server", substring = true)
+    }
+
     @Test
     fun reopenWithSavedData() {
         startPhoneOnlyWithVehicle()

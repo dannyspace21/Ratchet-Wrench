@@ -224,6 +224,18 @@ class Api(private val store: SecureStore) {
     } catch (e: ApiException) { false } catch (e: kotlinx.serialization.SerializationException) { false }
       catch (e: IllegalArgumentException) { false }
 
+    /**
+     * Which record classes the server understands (GET /api/health -> entry_kinds).  A server from before the newer
+     * classes (Inspection, Ownership expense) doesn't list the field: it knows maintenance and repair only.
+     * Empty = couldn't tell (offline, not a Ratchet Wrench server).
+     */
+    fun serverEntryKinds(): List<String> = try {
+        val h = json.parseToJsonElement(get("/api/health")).jsonObject
+        if (h["status"]?.jsonPrimitive?.content != "ok") emptyList()
+        else (h["entry_kinds"] as? kotlinx.serialization.json.JsonArray)?.map { it.jsonPrimitive.content } ?: listOf("maintenance", "repair")
+    } catch (e: ApiException) { emptyList() } catch (e: kotlinx.serialization.SerializationException) { emptyList() }
+      catch (e: IllegalArgumentException) { emptyList() }
+
     /** Sign in; returns the token. */
     fun login(username: String, password: String): String {
         val body = JsonObject(mapOf(

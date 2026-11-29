@@ -65,9 +65,29 @@ class MetricsTest {
         assertEquals(c["types_all"]!!.jsonArray.map { it.jsonObject }.map { listOf(str(it["type"]), it["count"]!!.jsonPrimitive.int, it["cents"]!!.jsonPrimitive.long) },
             Metrics.byType(list, catalog).map { listOf(it.type, it.count, it.cents) })
         val y = c["years_all"]!!.jsonObject
-        assertEquals(y["years"]!!.jsonArray.map { it.jsonObject }.map { listOf(it["year"]!!.jsonPrimitive.int, it["maintenance"]!!.jsonPrimitive.int, it["repair"]!!.jsonPrimitive.int, it["cents"]!!.jsonPrimitive.long.toInt()) },
-            Metrics.byYear(list, y["from"]!!.jsonPrimitive.int, y["to"]!!.jsonPrimitive.int).map { listOf(it.year, it.maintenance, it.repair, it.cents.toInt()) })
+        assertEquals(y["years"]!!.jsonArray.map { it.jsonObject }.map { listOf(it["year"]!!.jsonPrimitive.int, it["maintenance"]!!.jsonPrimitive.int, it["repair"]!!.jsonPrimitive.int, it["inspection"]!!.jsonPrimitive.int, it["expense"]!!.jsonPrimitive.int, it["cents"]!!.jsonPrimitive.long.toInt()) },
+            Metrics.byYear(list, y["from"]!!.jsonPrimitive.int, y["to"]!!.jsonPrimitive.int).map { listOf(it.year, it.maintenance, it.repair, it.inspection, it.expense, it.cents.toInt()) })
         assertEquals(Metrics.totals(list).cents, Metrics.byGroup(list, catalog).sumOf { it.cents })
+    }
+
+    /** Record classes (issue #18): same hand-worked cases as web/tests/metrics.test.mjs. */
+    @Test fun recordClassesInspectionsAreServiceWorkExpensesOnlyWhenAskedFor() {
+        val k = c["kinds"]!!.jsonObject
+        val list = entries(k["entries"]!!.jsonArray)
+        for (x in k["filters"]!!.jsonArray.map { it.jsonObject }) {
+            val got = Metrics.filter(list, filter(x["f"]!!.jsonObject), catalog, today)
+            assertEquals(x["f"].toString(), x["ids"]!!.jsonArray.map { str(it) }.sortedBy { it }, got.map { it.id }.sorted())
+            x["count"]?.let { assertEquals(it.jsonPrimitive.int, Metrics.totals(got).count) }
+            x["cents"]?.let { assertEquals(it.jsonPrimitive.long, Metrics.totals(got).cents) }
+        }
+        assertEquals(k["except_kind_ids"]!!.jsonArray.map { str(it) }.sortedBy { it },
+            Metrics.filter(list, MetricFilter(kind = "expense"), catalog, today, setOf("kind")).map { it.id }.sorted())
+        fun years(o: JsonObject, rows: List<Entry>) = Metrics.byYear(rows, o["from"]!!.jsonPrimitive.int, o["to"]!!.jsonPrimitive.int)
+            .map { listOf(it.year, it.maintenance, it.repair, it.inspection, it.expense, it.cents.toInt()) }
+        fun want(o: JsonObject) = o["years"]!!.jsonArray.map { it.jsonObject }.map { listOf(it["year"]!!.jsonPrimitive.int, it["maintenance"]!!.jsonPrimitive.int,
+            it["repair"]!!.jsonPrimitive.int, it["inspection"]!!.jsonPrimitive.int, it["expense"]!!.jsonPrimitive.int, it["cents"]!!.jsonPrimitive.long.toInt()) }
+        assertEquals(want(k["years"]!!.jsonObject), years(k["years"]!!.jsonObject, Metrics.filter(list, MetricFilter(), catalog, today)))
+        assertEquals(want(k["years_with_expense"]!!.jsonObject), years(k["years_with_expense"]!!.jsonObject, Metrics.filter(list, MetricFilter(kind = "expense"), catalog, today)))
     }
 
     @Test fun intervalsBetweenServices() {

@@ -153,6 +153,17 @@ class SecureStore(context: Context) {
         get() = (prefs.getString("bug_reports", "") ?: "").split(',').mapNotNull { it.toLongOrNull() }
         set(v) = prefs.edit().putString("bug_reports", v.takeLast(20).joinToString(",")).apply()
 
+    /** Record classes the connected server understands (comma-separated; empty = not known yet).  See Api.serverEntryKinds. */
+    var serverEntryKinds: String
+        get() = prefs.getString("server_entry_kinds", "") ?: ""
+        set(v) = prefs.edit().putString("server_entry_kinds", v).apply()
+
+    /** Classes this phone may offer/sync: all of them, unless a connected server is known to be older. */
+    fun usableEntryKinds(): List<String> {
+        val known = serverEntryKinds.split(',').filter { it.isNotBlank() }
+        return if (mode == "server" && known.isNotEmpty()) com.ratchetwrench.app.domain.Kinds.ORDER.filter { it in known } else com.ratchetwrench.app.domain.Kinds.ORDER
+    }
+
     var notesSeenCode: Int
         get() = prefs.getInt("notes_seen", 0)
         set(v) = prefs.edit().putInt("notes_seen", v).apply()

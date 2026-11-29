@@ -7,9 +7,27 @@ SHOTS="${SHOTS:-/tmp/rw-shots}"; mkdir -p "$SHOTS"
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
 
+# Android's first-run permission prompt ("Allow Ratchet Wrench to send you notifications?") covers the app: answer it like a
+# person would (Allow), then continue.  Works from the screen dump already on disk.
+answer_permission_prompt() {
+  grep -q "send you notifications" /tmp/ui.xml 2>/dev/null || return 0
+  local xy
+  xy="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse("/tmp/ui.xml").iter("node"):
+    if (n.get("text") or "").strip().lower() == "allow":
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)"
+  [ -n "$xy" ] && { adb shell input tap $xy; sleep 2; dump; }
+  return 0
+}
+
 # Prints "x y" of the centre of the first node whose text or content-description contains $1 (case-insensitive).
 find_text() {
   dump
+  answer_permission_prompt
   python3 - "$1" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 want = sys.argv[1].lower()

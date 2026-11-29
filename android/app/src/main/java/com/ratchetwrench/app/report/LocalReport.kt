@@ -24,6 +24,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.ContextCompat
 import com.ratchetwrench.app.R
+import com.ratchetwrench.app.domain.Kinds
 import com.ratchetwrench.app.data.AppDatabase
 import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Vehicle
@@ -49,6 +50,8 @@ object LocalReport {
     private val LINE = Color.rgb(226, 232, 240)
     private val MAINT = Color.rgb(13, 148, 136)
     private val REPAIR = Color.rgb(220, 38, 38)
+    private val INSPECT = Color.rgb(37, 99, 235)
+    private val EXPENSE = Color.rgb(124, 58, 237)
 
     /** Build the PDF and save it to Downloads.  Returns a message for the user. */
     suspend fun createAndSave(context: Context, vehicle: Vehicle, currency: String): String = withContext(Dispatchers.IO) {
@@ -141,16 +144,19 @@ object LocalReport {
         pen.y += 16
 
         // ---- Summary ----------------------------------------------------------
-        val maint = entries.filter { it.kind == "maintenance" }.sumOf { it.cost_cents ?: 0 }
-        val repair = entries.filter { it.kind == "repair" }.sumOf { it.cost_cents ?: 0 }
+        // Same figures as the server's PDF (report.py): one per record class that has records, then the total.
+        val cost = Kinds.ORDER.associateWith { k -> entries.filter { it.kind == k }.sumOf { it.cost_cents ?: 0 } }
+        val count = Kinds.ORDER.associateWith { k -> entries.count { it.kind == k } }
         pen.text("Summary", 13f, INK, bold = true); pen.y += 4
         val rows = listOf(
             "Vehicle" to v.fullName().ifBlank { "-" }, "Nickname" to v.nickname.ifBlank { "-" },
             "Type" to if (v.kind == "motorcycle") "Motorcycle" else "Car", "VIN" to v.vin.ifBlank { "-" },
             "Current mileage" to miles(v.current_mileage, unit),
-            "Records" to "${entries.count { it.kind == "maintenance" }} maintenance, ${entries.count { it.kind == "repair" }} repair",
-            "Maintenance cost" to money(maint, currency), "Repair cost" to money(repair, currency), "Total cost" to money(maint + repair, currency),
-        )
+            "Records" to Kinds.ORDER.filter { count.getValue(it) > 0 || it == "maintenance" || it == "repair" }
+                .joinToString(", ") { "${count.getValue(it)} ${Kinds.LABEL.getValue(it).lowercase()}" },
+            "Maintenance cost" to money(cost.getValue("maintenance"), currency), "Repair cost" to money(cost.getValue("repair"), currency),
+        ) + listOf("inspection", "expense").filter { count.getValue(it) > 0 }.map { "${Kinds.LABEL.getValue(it)} cost" to money(cost.getValue(it), currency) } +
+            listOf("Total cost" to money(cost.values.sum(), currency))
         val colW = (W - 2 * M) / 2
         rows.chunked(2).forEach { pair ->
             val top = pen.y
@@ -183,20 +189,20 @@ object LocalReport {
 
         // ---- Entries ----------------------------------------------------------
         pen.text("Service history", 13f, INK, bold = true); pen.y += 4
-        if (entries.isEmpty()) pen.text("No maintenance or repair records yet.", 10f, MUTED)
+        if (entries.isEmpty()) pen.text("No records yet.", 10f, MUTED)
         for (e in entries) {
             pen.ensure(70f)
             c().drawRect(M, pen.y, W - M, pen.y + 0.6f, Paint().apply { color = LINE })
             pen.y += 8
             val top = pen.y
-            val color = if (e.kind == "repair") REPAIR else MAINT
+            val color = when (e.kind) { "repair" -> REPAIR; "inspection" -> INSPECT; "expense" -> EXPENSE; else -> MAINT }
             ContextCompat.getDrawable(context, Catalog.iconRes(context, e.type_key))?.mutate()?.let { d ->
                 d.setTint(color); d.setBounds(M.toInt(), top.toInt(), (M + 22).toInt(), (top + 22).toInt()); d.draw(c())
             }
             val tx = M + 32
             val tw = W - M - tx
             pen.text(e.custom_type.ifBlank { Catalog.typeLabel(context, e.type_key) }, 12f, INK, bold = true, x = tx, width = tw - 90)
-            val kindText = if (e.kind == "repair") "REPAIR" else "MAINTENANCE"
+            val kindText = Kinds.label(e.kind).uppercase()
             val kp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8f; this.color = color; typeface = Typeface.DEFAULT_BOLD }
             c().drawText(kindText, W - M - kp.measureText(kindText), top + 10, kp)
             val who = if (e.performed_by == "shop") (if (e.shop_name.isNotBlank()) "Shop: ${e.shop_name}" else "Shop") else "DIY"

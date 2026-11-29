@@ -96,6 +96,10 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
     val colors = palette()
     val maintColor = colors[0]
     val repairColor = colors[1]
+    val inspectColor = colors[2]
+    val expenseColor = colors[6]
+    // Stack order and colour of each record class in the by-year bars.
+    val kindColors = listOf("maintenance" to maintColor, "repair" to repairColor, "inspection" to inspectColor, "expense" to expenseColor)
     val today = LocalDate.now()
 
     var range by rememberSaveable { mutableStateOf("all") }
@@ -147,6 +151,8 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 Spacer(Modifier.width(8.dp))
                 FilterChip(kind == "maintenance", { kind = if (kind == "maintenance") null else "maintenance"; changed() }, label = { Text("Maintenance") })
                 FilterChip(kind == "repair", { kind = if (kind == "repair") null else "repair"; changed() }, label = { Text("Repairs") })
+                FilterChip(kind == "inspection", { kind = if (kind == "inspection") null else "inspection"; changed() }, label = { Text("Inspections") })
+                FilterChip(kind == "expense", { kind = if (kind == "expense") null else "expense"; changed() }, label = { Text("Expenses") })
                 Spacer(Modifier.width(8.dp))
                 FilterChip(by == "diy", { by = if (by == "diy") null else "diy"; changed() }, label = { Text("DIY") })
                 FilterChip(by == "shop", { by = if (by == "shop") null else "shop"; changed() }, label = { Text("Shop") })
@@ -156,7 +162,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
         item {
             val active = buildList {
                 if (range != "all") add(mapOf("5y" to "Last 5 years", "2y" to "Last 2 years", "1y" to "Last 12 months")[range]!! to { range = "all" })
-                kind?.let { add((if (it == "repair") "Repairs" else "Maintenance") to { kind = null }) }
+                kind?.let { add((com.ratchetwrench.app.domain.Kinds.PLURAL[it] ?: "Maintenance") to { kind = null }) }
                 by?.let { add((if (it == "diy") "Done myself" else "Done by a shop") to { by = null }) }
                 group?.let { g -> add((catalog.metric_groups.first { it.key == g }.label) to { group = null }) }
                 type?.let { add(label(it) to { type = null }) }
@@ -245,24 +251,27 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
         }
         // ---- Years
         item {
-            Card("By year", "Tap a year — or just its maintenance or repair part") {
-                val top = (years.maxOfOrNull { it.maintenance + it.repair } ?: 1).coerceAtLeast(1).toFloat()
+            Card("By year", "Tap a year — or just one record class's part of it") {
+                val counts = { y: com.ratchetwrench.app.domain.YearCount -> mapOf("maintenance" to y.maintenance, "repair" to y.repair, "inspection" to y.inspection, "expense" to y.expense) }
+                val top = (years.maxOfOrNull { counts(it).values.sum() } ?: 1).coerceAtLeast(1).toFloat()
                 Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
                     years.forEach { y ->
                         Column(Modifier.weight(1f).fillMaxHeight()
                             .background(if (year == y.year) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
                             .clickable { year = if (year == y.year) null else y.year; changed() }
-                            .semantics { contentDescription = "Year ${y.year}: ${y.maintenance} maintenance, ${y.repair} repairs" },
+                            .semantics { contentDescription = "Year ${y.year}: " + counts(y).filter { it.value > 0 }.entries.joinToString(", ") {
+                                "${it.value} " + (if (it.key == "maintenance") "maintenance" else com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it.key).lowercase()) }.ifBlank { "no records" } },
                             verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (y.repair > 0) Box(Modifier.fillMaxWidth(0.7f).fillMaxHeight(y.repair / top * 0.85f)
-                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(repairColor)
-                                .clickable { year = y.year; kind = "repair"; changed() }
-                                .semantics { contentDescription = "${y.year} repairs: ${y.repair}" })
-                            if (y.repair > 0 && y.maintenance > 0) Spacer(Modifier.height(2.dp))
-                            if (y.maintenance > 0) Box(Modifier.fillMaxWidth(0.7f).height(((y.maintenance / top) * 127).dp)
-                                .clip(RoundedCornerShape(topStart = if (y.repair > 0) 0.dp else 3.dp, topEnd = if (y.repair > 0) 0.dp else 3.dp))
-                                .background(maintColor).clickable { year = y.year; kind = "maintenance"; changed() }
-                                .semantics { contentDescription = "${y.year} maintenance: ${y.maintenance}" })
+                            // Stacked: the last class that has records sits on top (rounded), the first at the bottom.
+                            val present = kindColors.filter { (k, _) -> counts(y).getValue(k) > 0 }.reversed()
+                            present.forEachIndexed { i, (k, color) ->
+                                val n = counts(y).getValue(k)
+                                if (i > 0) Spacer(Modifier.height(2.dp))
+                                Box(Modifier.fillMaxWidth(0.7f).height(((n / top) * 127).dp)
+                                    .clip(RoundedCornerShape(topStart = if (i == 0) 3.dp else 0.dp, topEnd = if (i == 0) 3.dp else 0.dp))
+                                    .background(color).clickable { year = y.year; kind = k; changed() }
+                                    .semantics { contentDescription = "${y.year} ${com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(k).lowercase()}: $n" })
+                            }
                         }
                     }
                 }
@@ -276,6 +285,9 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     LegendKey("Maintenance", maintColor) { kind = if (kind == "maintenance") null else "maintenance"; changed() }
                     LegendKey("Repairs", repairColor) { kind = if (kind == "repair") null else "repair"; changed() }
+                    // A legend entry for each other class that appears.
+                    if (years.any { it.inspection > 0 }) LegendKey("Inspections", inspectColor) { kind = if (kind == "inspection") null else "inspection"; changed() }
+                    if (years.any { it.expense > 0 }) LegendKey("Expenses", expenseColor) { kind = if (kind == "expense") null else "expense"; changed() }
                 }
             }
         }
@@ -333,7 +345,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
             else -> {
                 val rows = Metrics.newestFirst(list)
                 if (type != null) item { Timeline(typeRows, colors[Metrics.slotOf(focus, catalog).coerceAtLeast(0)]) }
-                items(rows.take(shown), key = { "r" + it.id }) { e -> RecordRow(e, name(e) + if (e.kind == "repair") " · repair" else "", money(e.cost_cents, cur), unit) { nav.navigate("entry/${e.id}") } }
+                items(rows.take(shown), key = { "r" + it.id }) { e -> RecordRow(e, name(e) + if (e.kind != "maintenance" && e.kind.isNotBlank()) " · " + com.ratchetwrench.app.domain.Kinds.label(e.kind).lowercase() else "", money(e.cost_cents, cur), unit) { nav.navigate("entry/${e.id}") } }
                 item { TotalRow("Total (${rows.size})", money(t.cents.toInt(), cur)) }
                 if (rows.size > shown) item { SecondaryButton("Show all ${rows.size}") { shown = Int.MAX_VALUE } }
             }

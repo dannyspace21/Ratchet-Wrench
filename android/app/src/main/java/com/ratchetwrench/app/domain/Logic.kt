@@ -74,7 +74,9 @@ object Reminders {
     }
 }
 
-@Serializable data class TypeDef(val key: String, val label: String, val category: String, val applies_to: String, val icon: String)
+/** [kinds]: the record classes (maintenance / repair / inspection / expense) this type is offered under in Add Entry. */
+@Serializable data class TypeDef(val key: String, val label: String, val category: String, val applies_to: String, val icon: String,
+                                 val kinds: List<String> = listOf("maintenance", "repair"))
 @Serializable data class SpecDef(val key: String, val label: String, val group: String, val hint: String = "")
 @Serializable data class MakeLinks(val parts: String? = null, val owners: String? = null,
                                    val moto_parts: String? = null, val moto_owners: String? = null)

@@ -15,7 +15,7 @@ import kotlin.math.roundToLong
 
 data class MetricFilter(
     val range: String = "all",      // all | 5y | 2y | 1y
-    val kind: String? = null,       // maintenance | repair
+    val kind: String? = null,       // maintenance | repair | inspection | expense
     val group: String? = null,
     val type: String? = null,
     val year: Int? = null,
@@ -26,7 +26,7 @@ data class MetricFilter(
 data class Totals(val count: Int, val cents: Long, val paid: Int)
 data class GroupCount(val key: String, val label: String, val slot: Int, val count: Int, val cents: Long)
 data class TypeCount(val type: String, val label: String, val group: String, val count: Int, val cents: Long)
-data class YearCount(val year: Int, val maintenance: Int, val repair: Int, val cents: Long)
+data class YearCount(val year: Int, val maintenance: Int, val repair: Int, val inspection: Int, val expense: Int, val cents: Long)
 data class IntervalRow(val entry: Entry, val sinceMiles: Int?, val sinceMonths: Double?)
 data class Intervals(val rows: List<IntervalRow>, val avgMiles: Int?, val avgMonths: Double?)
 
@@ -53,7 +53,8 @@ object Metrics {
         return entries.filter { e ->
             e.deleted_at == null &&
                 (from == null || e.date >= from) &&
-                ("kind" in except || f.kind == null || e.kind == f.kind) &&
+                // Ownership expenses (registration, insurance …) are not work on the vehicle: they count only when asked for.
+                (if ("kind" in except) e.kind != "expense" else if (f.kind != null) e.kind == f.kind else e.kind != "expense") &&
                 ("group" in except || f.group == null || groupOf(e.type_key, c) == f.group) &&
                 ("type" in except || f.type == null || e.type_key == f.type) &&
                 ("year" in except || f.year == null || e.date.take(4).toIntOrNull() == f.year) &&
@@ -78,7 +79,9 @@ object Metrics {
 
     fun byYear(list: List<Entry>, from: Int, to: Int): List<YearCount> = (from..to).map { y ->
         val rows = list.filter { it.date.take(4).toIntOrNull() == y }
-        YearCount(y, rows.count { it.kind != "repair" }, rows.count { it.kind == "repair" }, totals(rows).cents)
+        // An unknown class counts as maintenance.
+        YearCount(y, rows.count { it.kind != "repair" && it.kind != "inspection" && it.kind != "expense" }, rows.count { it.kind == "repair" },
+            rows.count { it.kind == "inspection" }, rows.count { it.kind == "expense" }, totals(rows).cents)
     }
 
     /** Same rounding as JavaScript's Math.round(x * 10) / 10. */
