@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { KIND_ORDER, KIND_LABELS, knownKind, kindClass, kindLabel, typesFor, defaultKindFor } from "../js/kinds.js";
+import { KIND_ORDER, KIND_LABELS, knownKind, kindClass, kindLabel, typesFor, defaultKindFor, proposeKind } from "../js/kinds.js";
 
 const catalog = JSON.parse(readFileSync(new URL("../../catalog/catalog.json", import.meta.url), "utf8"));
 const keys = (kind, vehicle = "car", keep = null) => typesFor(catalog, kind, vehicle, keep).map((t) => t.key);
@@ -37,4 +37,9 @@ test("unknown classes (from a newer app) display as maintenance and never disapp
   assert.equal(kindClass(undefined), "maint");
   assert.equal(defaultKindFor(catalog, "recall"), "repair");
   assert.equal(defaultKindFor(catalog, "insurance"), "expense");
+});
+
+test("review my old entries proposes only the owner's decisions (shared cases with the phone)", () => {
+  const cases = JSON.parse(readFileSync(new URL("../../catalog/review_tests.json", import.meta.url), "utf8")).cases;
+  for (const c of cases) assert.equal(proposeKind(catalog, c.type_key, c.kind), c.expect, `${c.type_key} saved as ${c.kind}`);
 });

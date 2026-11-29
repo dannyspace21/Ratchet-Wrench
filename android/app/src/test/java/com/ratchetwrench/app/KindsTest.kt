@@ -4,6 +4,9 @@ package com.ratchetwrench.app
 import com.ratchetwrench.app.domain.CatalogData
 import com.ratchetwrench.app.domain.Kinds
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,5 +44,16 @@ class KindsTest {
     @Test fun unknownClassesFromANewerAppShowAsMaintenance() {
         assertEquals("maintenance", Kinds.known("parking"))
         assertEquals("Maintenance", Kinds.label(null))
+    }
+
+    /** "Review my old entries" proposes only the owner's decisions — same shared cases as the web app (catalog/review_tests.json). */
+    @Test fun reviewProposalsMatchTheSharedCases() {
+        val cases = Json.parseToJsonElement(File(root, "catalog/review_tests.json").readText()).jsonObject["cases"]!!.jsonArray
+        assertTrue(cases.size >= 15)
+        for (c in cases.map { it.jsonObject }) {
+            val expect = c["expect"]!!.let { if (it is kotlinx.serialization.json.JsonNull) null else it.jsonPrimitive.content }
+            assertEquals("${c["type_key"]} saved as ${c["kind"]}", expect,
+                Kinds.proposeKind(catalog, c["type_key"]!!.jsonPrimitive.content, c["kind"]!!.jsonPrimitive.content))
+        }
     }
 }

@@ -1,0 +1,22 @@
+{
+  "_comment": "Shared by the web app (web/tests/kinds.test.mjs) and the phone (KindsTest.kt): which old entries the 'review my old entries' assistant proposes moving to another kind of record (issue #18, phase 7). It only ever PROPOSES: the owner confirms each change, and nothing is reclassified on its own. Only the owner's decisions are proposed: Inspection and Ownership expense types, and recalls as repairs.",
+  "cases": [
+    {"type_key": "insurance", "kind": "maintenance", "expect": "expense"},
+    {"type_key": "registration", "kind": "repair", "expect": "expense"},
+    {"type_key": "detailing", "kind": "maintenance", "expect": "expense"},
+    {"type_key": "inspection", "kind": "maintenance", "expect": "inspection"},
+    {"type_key": "emissions", "kind": "maintenance", "expect": "inspection"},
+    {"type_key": "recall", "kind": "maintenance", "expect": "repair"},
+    {"type_key": "insurance", "kind": "weird-future-kind", "expect": "expense"},
+    {"type_key": "insurance", "kind": "expense", "expect": null},
+    {"type_key": "inspection", "kind": "inspection", "expect": null},
+    {"type_key": "recall", "kind": "repair", "expect": null},
+    {"type_key": "oil_change", "kind": "repair", "expect": null},
+    {"type_key": "brake_pads", "kind": "maintenance", "expect": null},
+    {"type_key": "brake_pads", "kind": "repair", "expect": null},
+    {"type_key": "scheduled_service", "kind": "maintenance", "expect": null},
+    {"type_key": "accident_damage", "kind": "maintenance", "expect": null},
+    {"type_key": "custom", "kind": "maintenance", "expect": null},
+    {"type_key": "a_type_from_the_future", "kind": "maintenance", "expect": null}
+  ]
+}

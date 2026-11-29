@@ -145,6 +145,38 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a part with no name is refused with a clear message", true);
   });
 
+  // "Review my old entries" (issue #18, phase 7): proposals only — nothing moves until the owner confirms.
+  await step("review my old entries", async () => {
+    const ids = await page.evaluate(async (vehicle) => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const post = async (b) => (await fetch("/api/entries", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ vehicle_id: vehicle, ...b }) })).json();
+      // As old versions saved them: everything was maintenance or repair.
+      const ins = await post({ type_key: "insurance", kind: "maintenance", date: "2023-01-10", cost_cents: 120000, description: "Annual insurance" });
+      const reg = await post({ type_key: "registration", kind: "repair", date: "2023-02-01", cost_cents: 9000, description: "Plates renewal" });
+      const oil = await post({ type_key: "oil_change", kind: "maintenance", date: "2023-03-01", cost_cents: 5000, description: "Review test oil" });
+      return [ins.id, reg.id, oil.id];
+    }, vid);
+    const kindOf = (id) => page.evaluate(async (i) => (await (await fetch(`/api/entries/${i}`)).json()).kind, id);
+    await go(page, `${BASE}/#/v/${vid}/history`); await page.reload();
+    await page.waitForSelector(".review", { timeout: 15000 });
+    check("old insurance and registration are proposed (an oil change is not)", (await page.locator(".review h3").innerText()).startsWith("2 older records"), await page.locator(".review h3").innerText());
+    check("nothing changed just by looking", (await kindOf(ids[0])) === "maintenance" && (await kindOf(ids[1])) === "repair");
+    await page.getByRole("button", { name: /^Review 2 records/ }).click();
+    check("the row says what would change", (await page.locator(".review-row", { hasText: "Annual insurance" }).count()) + (await page.getByText("Maintenance → Ownership expense").count()) >= 1);
+    // keep one as it is: gone from the proposals, record untouched
+    await page.locator(".review-row", { hasText: "Registration" }).getByRole("button", { name: "Keep as is" }).click();
+    await page.waitForSelector(".review", { timeout: 10000 });
+    check("'Keep as is' leaves the record alone", (await kindOf(ids[1])) === "repair");
+    check("and the suggestion is gone", (await page.locator(".review h3").innerText()).startsWith("1 older record "), await page.locator(".review h3").innerText());
+    // change the other one (with confirmation)
+    await page.getByRole("button", { name: /^Review 1 record/ }).click();
+    await page.locator(".review-row").getByRole("button", { name: "Change", exact: true }).click();
+    await page.getByRole("button", { name: "Change", exact: true }).last().click();
+    await page.waitForFunction(() => !document.querySelector(".review"), null, { timeout: 15000 });
+    check("a confirmed change moves only that record", (await kindOf(ids[0])) === "expense" && (await kindOf(ids[1])) === "repair" && (await kindOf(ids[2])) === "maintenance");
+    check("the panel is gone once nothing is left to review", (await page.locator(".review").count()) === 0);
+  });
+
   await step("settings", async () => {
     await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });

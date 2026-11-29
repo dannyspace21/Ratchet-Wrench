@@ -662,6 +662,35 @@ class ScreensTest {
         waitForText("Parts installed")
     }
 
+    /** Issue #18, phase 7: old insurance saved as maintenance is only PROPOSED for "Ownership expense"; it moves when confirmed. */
+    @Test
+    fun reviewMyOldEntriesProposesAndOnlyChangesWhenConfirmed() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        val vehicleId = kotlinx.coroutines.runBlocking { repo.db.vehicles().observeAll().first().first().id }
+        // As old versions saved them: everything was maintenance or repair.
+        kotlinx.coroutines.runBlocking {
+            repo.saveEntry(com.ratchetwrench.app.data.Entry(vehicle_id = vehicleId, date = "2023-01-10", type_key = "insurance", kind = "maintenance",
+                description = "Annual insurance", cost_cents = 120000), isNew = true)
+            repo.saveEntry(com.ratchetwrench.app.data.Entry(vehicle_id = vehicleId, date = "2023-03-01", type_key = "oil_change", kind = "maintenance",
+                description = "Review test oil", cost_cents = 5000), isNew = true)
+        }
+        openHistoryTab()
+        waitForText("1 older record may belong in a different kind")
+        val insurance = { kotlinx.coroutines.runBlocking { repo.db.entries().observeFor(vehicleId).first().first { it.type_key == "insurance" } } }
+        org.junit.Assert.assertEquals("nothing changed just by looking", "maintenance", insurance().kind)
+        click("Review 1 record")
+        waitForText("Maintenance → Ownership expense")
+        click("Change")
+        waitForText("Change 1 record?")
+        click("Yes, change")
+        rule.waitUntil(15_000) { insurance().kind == "expense" }
+        org.junit.Assert.assertEquals("the other record is untouched", "maintenance",
+            kotlinx.coroutines.runBlocking { repo.db.entries().observeFor(vehicleId).first().first { it.type_key == "oil_change" }.kind })
+        waitGone("may belong in a different kind")
+    }
+
     /** A part with no name is refused with a clear message (nothing is saved). */
     @Test
     fun aPartNeedsAName() {

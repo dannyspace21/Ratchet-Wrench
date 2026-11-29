@@ -176,6 +176,11 @@ class SecureStore(context: Context) {
         return known.isEmpty() || feature in known.split(',')
     }
 
+    /** "Review my old entries" (issue #18): records the owner chose to keep as they are (never proposed again; this phone only). */
+    var reviewDismissed: Set<String>
+        get() = prefs.getStringSet("review_dismissed", emptySet()) ?: emptySet()
+        set(v) = prefs.edit().putStringSet("review_dismissed", v.toSet()).apply()
+
     var notesSeenCode: Int
         get() = prefs.getInt("notes_seen", 0)
         set(v) = prefs.edit().putInt("notes_seen", v).apply()

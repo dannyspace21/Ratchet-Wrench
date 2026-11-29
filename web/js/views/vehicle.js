@@ -11,6 +11,7 @@ import { partShopButton, reminderShopButton, shoppingContext } from "./shopping-
 import { addPartToList, addReminderToList } from "./shopping-list.js";
 import { metricsTab } from "./metrics-tab.js";
 import { recallsPanel } from "./recalls-panel.js";
+import { reviewPanel } from "./review-panel.js";
 import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
 
@@ -83,7 +84,7 @@ async function logMileage(v) {
 // ---------------------------------------------------------------------------
 const historyFilter = new Map();
 
-async function historyTab(body, v, { label }) {
+async function historyTab(body, v, { label, catalog }) {
   const [entries, atts, recalls] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/attachments?vehicle_id=${v.id}`),
     api(`/api/recalls?vehicle_id=${v.id}`)]);
   const photos = {};
@@ -111,8 +112,10 @@ async function historyTab(body, v, { label }) {
     { value: "recalls", label: openCount ? `Recalls (${openCount} open)` : "Recalls", icon: "t-recall" }],
     filter, (val) => { filter = val; historyFilter.set(v.id, val); draw(); }, "Filter records");
   draw();
-  mount(body, h("div", { class: "row between", style: null }, seg, totals), h("div", { style: null }), list);
-  body.children[1].style.height = "16px";
+  // "Review my old entries": proposals only; nothing moves until the owner confirms (see review-panel.js).
+  const review = reviewPanel(entries, catalog, label, () => historyTab(body, v, { label, catalog }));
+  mount(body, review, h("div", { class: "row between", style: null }, seg, totals), h("div", { style: null }), list);
+  body.children[review ? 2 : 1].style.height = "16px";
 }
 
 export function entryItem(e, label, photos, v) {

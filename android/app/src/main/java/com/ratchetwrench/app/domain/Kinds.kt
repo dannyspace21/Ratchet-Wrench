@@ -18,4 +18,16 @@ object Kinds {
     /** Types offered under [kind] for a car/motorcycle; [keep] (a type already saved on the record being edited) is always included. */
     fun typesFor(catalog: CatalogData, kind: String, vehicleKind: String, keep: String? = null): List<TypeDef> =
         catalog.types.filter { (it.applies_to == "both" || it.applies_to == vehicleKind) && (kind in it.kinds || it.key == keep) }
+
+    /**
+     * "Review my old entries" (issue #18, phase 7): the class an OLD record might belong in, or null.  Only a PROPOSAL — the owner
+     * confirms each change; nothing is reclassified on its own.  Only the owner's decisions are proposed: Inspection and Ownership
+     * expense types and recalls as repairs.  Shared cases with the web app: catalog/review_tests.json.
+     */
+    fun proposeKind(catalog: CatalogData, typeKey: String, currentKind: String?): String? {
+        val t = catalog.types.firstOrNull { it.key == typeKey } ?: return null
+        if (t.kinds.isEmpty() || known(currentKind) in t.kinds) return null
+        val target = t.kinds.first()
+        return if (target == "inspection" || target == "expense" || typeKey == "recall") target else null
+    }
 }

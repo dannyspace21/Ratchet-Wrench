@@ -227,7 +227,50 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
     }
     // Look up recalls once when the vehicle is opened (only year/make/model are sent).
     androidx.compose.runtime.LaunchedEffect(v.id, v.year, v.make, v.model) { if (v.year != null && v.make.isNotBlank() && v.model.isNotBlank()) refreshRecalls() }
+    // "Review my old entries" (issue #18, phase 7): proposals only — nothing moves until the owner confirms.
+    var dismissedIds by remember { mutableStateOf(repo.store.reviewDismissed) }
+    var reviewOpen by rememberSaveable { mutableStateOf(false) }
+    val ticked = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    var confirmChange by remember { mutableStateOf<List<Pair<com.ratchetwrench.app.data.Entry, String>>?>(null) }
+    val catalogForReview = Catalog.get(ctx)
+    val proposals = entries.mapNotNull { e -> com.ratchetwrench.app.domain.Kinds.proposeKind(catalogForReview, e.type_key, e.kind)?.let { e to it } }
+        .filter { it.first.id !in dismissedIds }
+    fun nameOf(e: com.ratchetwrench.app.data.Entry) = e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }
+    fun keepAsIs(ids: List<String>) { repo.store.reviewDismissed = repo.store.reviewDismissed + ids; dismissedIds = repo.store.reviewDismissed; ticked.removeAll(ids.toSet()) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (filter != "recalls" && proposals.isNotEmpty()) item {
+            SectionCard {
+                Text("${proposals.size} older record${if (proposals.size == 1) "" else "s"} may belong in a different kind", fontWeight = FontWeight.Bold)
+                Text("Insurance, registration, detailing, inspections and recalls used to be saved as maintenance or repair. " +
+                    "Nothing changes unless you confirm it here — one record at a time, or the ones you tick.",
+                    color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+                SecondaryButton(if (reviewOpen) "Hide the list" else "Review ${proposals.size} record${if (proposals.size == 1) "" else "s"}", null, Modifier.fillMaxWidth()) { reviewOpen = !reviewOpen }
+                if (reviewOpen) {
+                    proposals.forEach { (e, to) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(e.id in ticked, { on -> if (on) ticked.add(e.id) else ticked.remove(e.id) },
+                                Modifier.semantics { contentDescription = "Select ${nameOf(e)}" })
+                            Column(Modifier.weight(1f)) {
+                                Text(nameOf(e), fontWeight = FontWeight.SemiBold)
+                                Text("${prettyDate(e.date)} · ${money(e.cost_cents, repo.store.currency)}", color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+                                Text("${com.ratchetwrench.app.domain.Kinds.label(e.kind)} → ${com.ratchetwrench.app.domain.Kinds.label(to)}", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SecondaryButton("Change", null, Modifier.weight(1f)) { confirmChange = listOf(e to to) }
+                            SecondaryButton("Keep as is", null, Modifier.weight(1f)) { keepAsIs(listOf(e.id)) }
+                        }
+                    }
+                    PrimaryButton("Change the ticked records (${ticked.size})", "check", Modifier.fillMaxWidth(), enabled = ticked.isNotEmpty()) {
+                        confirmChange = proposals.filter { it.first.id in ticked }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton("Tick all", null, Modifier.weight(1f)) { ticked.clear(); ticked.addAll(proposals.map { it.first.id }) }
+                        SecondaryButton("Keep all as they are", null, Modifier.weight(1f)) { keepAsIs(proposals.map { it.first.id }) }
+                    }
+                }
+            }
+        }
         item {
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
                 // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.
@@ -260,6 +303,17 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
                 Column(horizontalAlignment = Alignment.End) { KindPill(e.kind); Text(money(e.cost_cents, repo.store.currency), fontWeight = FontWeight.SemiBold) }
             }
         }
+    }
+    confirmChange?.let { rows ->
+        AlertDialog(onDismissRequest = { confirmChange = null }, title = { Text("Change ${rows.size} record${if (rows.size == 1) "" else "s"}?") },
+            text = { Text(rows.take(6).joinToString("; ") { (e, to) -> "${nameOf(e)} (${prettyDate(e.date)}): ${com.ratchetwrench.app.domain.Kinds.label(e.kind)} → ${com.ratchetwrench.app.domain.Kinds.label(to)}" } +
+                (if (rows.size > 6) "; …and ${rows.size - 6} more" else "") +
+                ". Only their kind changes; everything else stays. Totals move too: Ownership expenses are counted separately from maintenance cost.") },
+            confirmButton = { TextButton({
+                confirmChange = null
+                scope.launch { rows.forEach { (e, to) -> repo.saveEntry(e.copy(kind = to), isNew = false) }; ticked.removeAll(rows.map { it.first.id }.toSet()) }
+            }) { Text("Yes, change") } },
+            dismissButton = { TextButton({ confirmChange = null }) { Text("Cancel") } })
     }
 }
 
