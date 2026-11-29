@@ -130,6 +130,8 @@ val UI_ICON_RES: Map<String, Int> = mapOf(
     "list" to R.drawable.ic_ui_list,
     "spec" to R.drawable.ic_ui_spec,
     "info" to R.drawable.ic_ui_info,
+    "bug" to R.drawable.ic_ui_bug,
+    "lightbulb" to R.drawable.ic_ui_lightbulb,
     "warning" to R.drawable.ic_ui_warning,
     "grid" to R.drawable.ic_ui_grid,
     "menu" to R.drawable.ic_ui_menu,

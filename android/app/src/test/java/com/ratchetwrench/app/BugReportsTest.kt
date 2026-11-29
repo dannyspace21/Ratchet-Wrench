@@ -27,5 +27,21 @@ class BugReportsTest {
         assertNull("yesterday's don't count", BugReports.tooSoon(List(10) { now - 90_000_000L }, now))
     }
 
+    @Test fun suggestionIsLabelledUserReportOnly() {
+        assertEquals(listOf("user-report"), BugReports.FEATURE_LABELS)
+        assertEquals(listOf("bug", "user-report"), BugReports.BUG_LABELS)
+        assertEquals("[Feature] Dark mode for the phone app", BugReports.featureTitle("Dark mode for the phone app"))
+        assertEquals(120 + "[Feature] ".length, BugReports.featureTitle("x".repeat(300)).length)
+    }
+
+    @Test fun suggestionBodyIsSafeAndSectionsAreOptional() {
+        val b = BugReports.featureBody("Dark mode", "Please add it, cc @someone <!-- x -->", "Too bright at night")
+        assertTrue(b.contains("@​someone")); assertFalse(b.contains("<!--"))
+        assertTrue(b.contains("## Suggestion")); assertTrue(b.contains("## The problem or improvement it addresses\nToo bright at night"))
+        val c = BugReports.featureBody("Export to PDF", "", "")
+        assertTrue("falls back to the title", c.contains("## Suggestion\nExport to PDF"))
+        assertFalse(c.contains("The problem or improvement"))
+    }
+
     @Test fun localBuildsHaveNoKey() = assertEquals(false, BugReports.enabled)
 }

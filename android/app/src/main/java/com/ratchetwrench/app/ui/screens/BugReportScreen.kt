@@ -1,4 +1,4 @@
-// BugReportScreen.kt — "Report a bug" inside the app.  The person types what
+// BugReportScreen.kt — "Report a Bug" inside the app.  The person types what
 // went wrong, sees the technical details that will be attached (and can
 // leave them out), and presses Send: the report goes straight into the
 // project's GitHub Issues (data/BugReports.kt).  If this build can't send
@@ -65,7 +65,7 @@ fun BugReportScreen(nav: NavHostController) {
         runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(bugReportUrl(ctx, text)))) }
     }
 
-    Scaffold(topBar = { TopBar("Report a bug", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Report a Bug", onBack = { nav.popBackStack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The owner's reminder (asked for): this is the temporary set-up.

@@ -61,6 +61,8 @@ import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.domain.Catalog
 import com.ratchetwrench.app.domain.ShopContext
 import com.ratchetwrench.app.domain.ShopItem
+import com.ratchetwrench.app.domain.ShopTarget
+import com.ratchetwrench.app.domain.ShopVehicle
 import com.ratchetwrench.app.domain.Shopping
 import com.ratchetwrench.app.ui.Field
 import com.ratchetwrench.app.ui.LocalExtra
@@ -146,7 +148,8 @@ fun ShoppingListScreen(nav: NavHostController) {
                             val v = i.vehicle_id?.let { byId[it] }
                             val (q, exact) = Shopping.listItemQuery(i.description, i.part_number, i.spec,
                                 v?.let { ShopContext(it.year, it.make, it.model, emptyMap(), emptyList()) })
-                            searching = "Find Products — ${i.description}" to listOf(ShopItem(i.description, q, exact, null))
+                            searching = "Find Products — ${i.description}" to listOf(ShopItem(i.description, q, exact, null,
+                                i.part_number.trim().ifEmpty { null }, v?.let { ShopVehicle(it.year, it.make.trim(), it.model.trim()) }))
                         },
                         onRemove = { scope.launch { repo.deleteShoppingItem(i.id) } })
                 }

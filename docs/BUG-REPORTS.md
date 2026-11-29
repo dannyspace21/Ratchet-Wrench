@@ -1,9 +1,22 @@
 # In-app bug reports
 
-People press **Settings → Report a bug** (phone, desktop app or web), fill in a
-short form, see exactly what will be sent, and press **Send report**. The
-report is created as an issue on this repository with the labels `bug` and
-`user-report`. Nobody needs a GitHub account.
+People open **Settings → Feedback & Support** (phone, desktop app or web) and
+pick one of two rows:
+
+| Row | Form | Issue created |
+|---|---|---|
+| **Report a Bug** | what's wrong, steps, expected, technical details | title `[Bug] …`, labels `bug` + `user-report` |
+| **Suggest a Feature** | Title, Description, optional “problem or improvement” | title `[Feature] …`, label `user-report` only |
+
+Both show exactly what will be sent, then **Send**. Both use the same key, the
+same limit (1 a minute, 10 a day per person), and the same safety rules (`@`
+mentions defused, comments stripped, public-issue reminder). Nobody needs a
+GitHub account. The web/desktop app sends through `POST /api/bug-report` and
+`POST /api/feature-request`; the phone sends to GitHub directly.
+
+**Needed:** the `user-report` and `bug` labels must exist in the repository (they
+do), and the token needs **Issues: Read and write** (below) — no new permission
+for suggestions.
 
 ## Current set-up (temporary — "option 2")
 

@@ -104,6 +104,7 @@ fun AppRoot() {
                     EntryEditScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("entryId")!!.takeIf { id -> id != "new" })
                 }
                 composable("recall-done/{id}") { com.ratchetwrench.app.ui.screens.RecallDoneScreen(nav, it.arguments!!.getString("id")!!) }
+                composable("suggest-feature") { com.ratchetwrench.app.ui.screens.SuggestFeatureScreen(nav) }
                 composable("report-bug") { com.ratchetwrench.app.ui.screens.BugReportScreen(nav) }
                 composable("shopping") { com.ratchetwrench.app.ui.screens.ShoppingListScreen(nav) }
                 composable("shopping-item/new?vehicle={vehicle}") {

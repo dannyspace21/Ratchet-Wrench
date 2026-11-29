@@ -138,8 +138,9 @@ function pairCard() {
 }
 
 // ---------------------------------------------------------------------------
-// Report a bug: opens a pre-filled issue on the project's GitHub page.
-// Nothing is sent from here — you review the report and press Submit there.
+// Feedback & Support: "Report a Bug" and "Suggest a Feature".  Both send through
+// this server to GitHub Issues (or, where sending isn't set up, open a pre-filled
+// issue on the project's GitHub page).  You see everything before it's sent.
 // ---------------------------------------------------------------------------
 export const ISSUE_URL = "https://github.com/dannyspace21/Ratchet-Wrench/issues/new";
 
@@ -148,14 +149,56 @@ export function bugReportUrl(platform, details) {
   return `${ISSUE_URL}?${q.toString()}`;
 }
 
+export function featureRequestUrl(title, description, problem) {
+  const body = [description, problem ? `## The problem or improvement it addresses\n${problem}` : ""].filter(Boolean).join("\n\n");
+  const q = new URLSearchParams({ title: `[Feature] ${title}`, labels: "user-report", body });
+  return `${ISSUE_URL}?${q.toString()}`;
+}
+
+/** One clickable row: icon on the left, text, chevron on the right. */
+function supportRow(iconName, title, text, onclick) {
+  return h("button", { class: "support-row", type: "button", onclick },
+    h("span", { class: "support-icon" }, icon(iconName)),
+    h("span", { class: "support-text" }, h("strong", {}, title), h("span", { class: "muted small" }, text)),
+    h("span", { class: "support-chevron" }, icon("u-chevron_right")));
+}
+
 function bugCard(me) {
   const platform = /Windows|Macintosh|Linux/.exec(navigator.userAgent)?.[0] || "Browser";
   const where = location.hostname === "127.0.0.1" || location.hostname === "localhost" ? "desktop app" : "server";
   const details = [`Web app (${where})`, `Platform: ${platform === "Macintosh" ? "macOS" : platform}`, `Browser: ${navigator.userAgent}`].join("\n");
-  return h("section", { class: "card stack" }, h("h2", {}, "Report a bug"),
-    h("p", { class: "muted" }, "Tell us what went wrong. Your report goes straight to the project's bug list — no account needed. You'll see everything that's sent before you send it."),
-    h("div", {}, h("button", { class: "btn", type: "button", onclick: () => reportBug(me, platform === "Macintosh" ? "macOS" : platform, details) },
-      icon("u-warning"), "Report a bug")));
+  return h("section", { class: "card stack" }, h("h2", {}, "Feedback & Support"),
+    h("div", { class: "support-list" },
+      supportRow("u-bug", "Report a Bug", "Something isn't working as expected? Let us know.",
+        () => reportBug(me, platform === "Macintosh" ? "macOS" : platform, details)),
+      supportRow("u-lightbulb", "Suggest a Feature", "Have an idea for a new feature or improvement?", () => suggestFeature())),
+    h("p", { class: "muted small" }, "Reports and suggestions go straight to the project's GitHub page. You'll see everything before it's sent."));
+}
+
+/** The in-app feature suggestion form; sends through this server to GitHub Issues. */
+async function suggestFeature() {
+  let ready = false;
+  try { ready = (await api("/api/bug-report")).enabled; } catch { /* treat as not set up */ }
+  const title = field("Title", { maxlength: 200, required: true, placeholder: "e.g. Dark mode for the phone app" });
+  const description = field("Description", { tag: "textarea", maxlength: 4000, required: true, placeholder: "What would you like to see?" });
+  const problem = field("Problem or improvement (optional)", { tag: "textarea", maxlength: 4000, placeholder: "What problem would it solve, or what would it make better?" });
+  const body = h("div", { class: "form" }, title, description, problem,
+    h("p", { class: "muted small" }, "Suggestions are public on GitHub. Don't include personal information (names, addresses, VINs, plates)."),
+    ready ? null : h("p", { class: "small" }, "Sending from here isn't set up on this computer yet, so this will open the suggestion on GitHub instead."));
+  for (;;) {
+    const choice = await modal({ title: "Suggest a Feature", body, dismissOnBackdrop: false, dismissOnEscape: false,
+      actions: [{ label: "Cancel", value: null }, { label: ready ? "Send suggestion" : "Continue on GitHub", primary: true, value: "send" }] });
+    if (choice !== "send") return;
+    const t = title.input.value.trim(), d = description.input.value.trim();
+    if (t.length < 5) { toast("Please give your idea a short title.", "error"); continue; }
+    if (!d) { toast("Please describe your idea.", "error"); continue; }
+    if (!ready) { window.open(featureRequestUrl(t, d, problem.input.value.trim()), "_blank", "noopener"); return; }
+    try {
+      const r = await api("/api/feature-request", { method: "POST", body: { title: t, description: d, problem: problem.input.value.trim() } });
+      toast(`Thanks! Suggested as #${r.number}.`);
+      return;
+    } catch (e) { showError(e); return; }
+  }
 }
 
 /** The in-app bug report form; sends through this server to GitHub Issues. */
@@ -175,7 +218,7 @@ async function reportBug(me, platform, details) {
       "Reminder for the owner: bug reports currently use a GitHub key built into the app. Move them to the relay service (option 1) — see docs/BUG-REPORTS.md.") : null,
     ready ? null : h("p", { class: "small" }, "Sending from here isn't set up on this computer yet, so this will open the report on GitHub instead."));
   for (;;) {
-    const choice = await modal({ title: "Report a bug", body, dismissOnBackdrop: false, dismissOnEscape: false,
+    const choice = await modal({ title: "Report a Bug", body, dismissOnBackdrop: false, dismissOnEscape: false,
       actions: [{ label: "Cancel", value: null }, { label: ready ? "Send report" : "Continue on GitHub", primary: true, value: "send" }] });
     if (choice !== "send") return;
     const text = summary.input.value.trim();

@@ -121,3 +121,7 @@ it plain, for example "As an Amazon Associate I earn from qualifying purchases."
    `"enabled": false`, method, params or wrap, disclosure.
 3. Rebuild the catalog. It appears in the web app, the desktop app and Android
    (Settings → Smart Shopping lists it), and the shared tests cover it.
+
+### RockAuto
+
+RockAuto is a Smart Shopping retailer with **no affiliate link and no tracking parameters** — its links are plain, and the catalog marks its affiliate as disabled. Nothing about it changes the affiliate system for the other retailers.

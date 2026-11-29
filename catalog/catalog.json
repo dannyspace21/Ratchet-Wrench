@@ -1406,6 +1406,30 @@
         "wrap": "",
         "disclosure": "Ratchet Wrench may earn a commission from Advance Auto Parts purchases made through this link."
       }
+    },
+    {
+      "key": "rockauto",
+      "name": "RockAuto",
+      "icon": "cart",
+      "color": "#1f5fa8",
+      "search_url": "https://www.rockauto.com/",
+      "part_search_url": "https://www.rockauto.com/en/partsearch/?partnum={q}",
+      "catalog_url": "https://www.rockauto.com/en/catalog/",
+      "notes": {
+        "part": "RockAuto: opens its part-number search with this number. Check the part fits your vehicle before buying.",
+        "vehicle": "RockAuto: opens your vehicle's page — choose the engine, then the part category.",
+        "home": "RockAuto: opens its home page — add the year, make and model in Edit vehicle to open your vehicle's page."
+      },
+      "enabled": true,
+      "affiliate": {
+        "program": "",
+        "enabled": false,
+        "platforms": [],
+        "method": "param",
+        "params": {},
+        "wrap": "",
+        "disclosure": ""
+      }
     }
   ],
   "shopping": {

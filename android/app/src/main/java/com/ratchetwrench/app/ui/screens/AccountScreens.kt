@@ -5,6 +5,11 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,6 +55,7 @@ import com.ratchetwrench.app.ui.LocalRepo
 import com.ratchetwrench.app.ui.LocalSetTheme
 import com.ratchetwrench.app.ui.PrimaryButton
 import com.ratchetwrench.app.ui.SecondaryButton
+import com.ratchetwrench.app.ui.UiIcon
 import com.ratchetwrench.app.ui.SectionCard
 import com.ratchetwrench.app.ui.Segmented
 import com.ratchetwrench.app.ui.TopBar
@@ -334,11 +340,12 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
             ShoppingSettingsCard()
             com.ratchetwrench.app.ui.ReleaseNotesCard()
             SectionCard {
-                Text("Report a bug", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Tell us what went wrong. Your report goes straight to the project's bug list — no account needed. " +
-                    "You'll see everything that's sent before you send it.",
+                Text("Feedback & Support", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                SupportRow("bug", "Report a Bug", "Something isn't working as expected? Let us know.") { nav.navigate("report-bug") }
+                androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                SupportRow("lightbulb", "Suggest a Feature", "Have an idea for a new feature or improvement?") { nav.navigate("suggest-feature") }
+                Text("Reports and suggestions go straight to the project's GitHub page. You'll see everything before it's sent.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                SecondaryButton("Report a bug", "warning") { nav.navigate("report-bug") }
             }
             AboutCard()
             if (repo.store.mode == "server") SectionCard {
@@ -462,6 +469,23 @@ fun ChangeAddressDialog(onClose: () -> Unit, onSaved: (String, String) -> Unit) 
             }, enabled = !busy && input.isNotBlank() && (!needsHttpOk || allowHttp)) { Text(if (busy) "Checking…" else "Check and save") }
         },
         dismissButton = { TextButton(onClose) { Text("Cancel") } })
+}
+
+/** A clickable settings row: icon on the left, title + description, chevron on the right. */
+@Composable
+fun SupportRow(icon: String, title: String, text: String, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = title, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        androidx.compose.foundation.layout.Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center) { UiIcon(icon, Modifier.size(22.dp), MaterialTheme.colorScheme.primary) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+        UiIcon("chevron_right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /**

@@ -557,9 +557,21 @@ class ScreensTest {
         click("Kilometers")
         click("Miles")
         waitForText("Release notes")
-        waitForText("Report a bug")
-        // The in-app form (with the owner's reminder and the details that will be sent).
-        rule.onAllNodes(hasText("Report a bug") and androidx.compose.ui.test.hasClickAction())[0].performScrollTo().performClick()
+        // Feedback & Support: two clickable rows, each with its description.
+        waitForText("Feedback & Support")
+        waitForText("Something isn't working as expected? Let us know.")
+        waitForText("Have an idea for a new feature or improvement?")
+        // Suggest a Feature opens its own form (title, description, optional details).
+        rule.onAllNodes(hasText("Suggest a Feature") and androidx.compose.ui.test.hasClickAction())[0].performScrollTo().performClick()
+        waitForText("Title")
+        waitForText("Description")
+        waitForText("Problem or improvement (optional)")
+        waitForText("Continue on GitHub")  // local test build has no key
+        click("Continue on GitHub")
+        waitForText("Please give your idea a short title.")
+        tapIcon("Back")
+        // The in-app bug form (with the owner's reminder and the details that will be sent).
+        rule.onAllNodes(hasText("Report a Bug") and androidx.compose.ui.test.hasClickAction())[0].performScrollTo().performClick()
         waitForText("What's the problem? (one line)")
         waitForText("Reminder for the owner", substring = true)
         waitForText("Include these technical details")

@@ -2,6 +2,20 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.47",
+      "date": "2026-11-29",
+      "new": [
+        "Settings → Feedback & Support (was “Report a bug”): two rows — Report a Bug and Suggest a Feature. Suggestions have a title, a description and an optional “problem or improvement” box, and go to the project's GitHub page labelled user-report (issue #19). Phone, desktop and web.",
+        "RockAuto is now a Smart Shopping retailer (issue #20). With an OEM part number it opens RockAuto's part-number search with the number filled in; otherwise it opens your vehicle's page (when the year and make are saved) or RockAuto's home page, with a note saying what to do next. No tracking or affiliate codes. Turn it on or off in Settings like the others."
+      ],
+      "improved": [
+        "Find Products shows a short note under each retailer saying how its link works, and the part-number link updates as you type a number."
+      ],
+      "fixed": [
+        "In-app update failing at 99% with “the coroutine failed…” (issue #23): the download no longer stops when you leave the screen — it carries on in the background and finishes installing."
+      ]
+    },
+    {
       "version": "1.0.46",
       "date": "2026-11-29",
       "new": [

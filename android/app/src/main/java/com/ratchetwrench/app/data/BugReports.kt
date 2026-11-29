@@ -1,5 +1,6 @@
-// BugReports.kt — "Report a bug" from inside the app: the report is filed
-// straight into the project's GitHub Issues (labels: bug, user-report).
+// BugReports.kt — "Report a Bug" and "Suggest a Feature" from inside the app:
+// each is filed straight into the project's GitHub Issues
+// (bug: labels bug + user-report; feature: label user-report only).
 //
 // Only what the person typed, plus the technical details the form shows
 // them (and they can switch off), is sent — and only when they press Send.
@@ -42,6 +43,18 @@ object BugReports {
         appendLine(); append("_Reported from inside Ratchet Wrench._")
     }
 
+    val BUG_LABELS = listOf("bug", "user-report")
+    val FEATURE_LABELS = listOf("user-report")
+
+    fun featureBody(title: String, description: String, problem: String): String = buildString {
+        appendLine("**Sent from:** Android app"); appendLine()
+        appendLine("## Suggestion"); appendLine(defuse(description.ifBlank { title }))
+        if (problem.isNotBlank()) { appendLine(); appendLine("## The problem or improvement it addresses"); appendLine(defuse(problem)) }
+        appendLine(); append("_Suggested from inside Ratchet Wrench._")
+    }
+
+    fun featureTitle(title: String) = defuse("[Feature] " + title.replace('\n', ' ').take(120))
+
     /** At most 1 a minute and 10 a day from this phone.  Returns a reason when not allowed. */
     fun tooSoon(times: List<Long>, now: Long = System.currentTimeMillis()): String? {
         val day = times.filter { now - it < 86_400_000L }
@@ -55,9 +68,16 @@ object BugReports {
     /** Files the issue; returns its number.  Call off the main thread.  Throws on failure. */
     fun send(summary: String, whatHappened: String, steps: String, expected: String, details: String): Int {
         val title = defuse("[Bug] " + summary.replace('\n', ' ').take(120))
-        val json = JsonObject(mapOf("title" to JsonPrimitive(title),
-            "body" to JsonPrimitive(body(whatHappened.ifBlank { summary }, steps, expected, details).take(60_000)),
-            "labels" to JsonArray(listOf(JsonPrimitive("bug"), JsonPrimitive("user-report")))))
+        return file(title, body(whatHappened.ifBlank { summary }, steps, expected, details), BUG_LABELS)
+    }
+
+    /** Files a feature suggestion (label user-report only); returns its number.  Call off the main thread. */
+    fun sendSuggestion(title: String, description: String, problem: String): Int =
+        file(featureTitle(title), featureBody(title, description, problem), FEATURE_LABELS)
+
+    private fun file(title: String, body: String, labels: List<String>): Int {
+        val json = JsonObject(mapOf("title" to JsonPrimitive(title), "body" to JsonPrimitive(body.take(60_000)),
+            "labels" to JsonArray(labels.map { JsonPrimitive(it) })))
         val req = Request.Builder().url("https://api.github.com/repos/${BuildConfig.ISSUE_REPO}/issues")
             .header("Authorization", "Bearer ${BuildConfig.ISSUE_TOKEN}")
             .header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28")

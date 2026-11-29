@@ -21,7 +21,15 @@ data class ShopContext(
     val parts: List<Triple<String, String, String>>,
 )
 
-data class ShopItem(val label: String, val query: String, val exact: Boolean, val hint: String?)
+/** The vehicle as retailer links need it. */
+data class ShopVehicle(val year: Int?, val make: String, val model: String)
+
+/** One thing to buy.  [partNumber] and [vehicle] are for retailers that can't take free text (RockAuto's part-number search / vehicle page). */
+data class ShopItem(val label: String, val query: String, val exact: Boolean, val hint: String?,
+                    val partNumber: String? = null, val vehicle: ShopVehicle? = null)
+
+/** What a retailer link needs besides the search text. */
+data class ShopTarget(val partNumber: String? = null, val vehicle: ShopVehicle? = null)
 
 /** A shopping-list line worked out from a reminder (what's KNOWN, never guessed). */
 data class ListLine(val description: String, val part_number: String, val spec: String, val type_key: String)
@@ -33,6 +41,10 @@ object Shopping {
     private val placeholderRe = Regex("""\{([^}]+)\}""")
     private val numberRe = Regex("""\d+(?:\.\d+)?""")
     private val exactRe = Regex("""\{(spec|part):""")
+
+    /** The vehicle as retailer links need it, or null without a make. */
+    fun vehicleOf(c: ShopContext): ShopVehicle? =
+        if (c.make.isBlank()) null else ShopVehicle(c.year, c.make.trim(), c.model.trim())
 
     fun yearMakeModel(c: ShopContext): String? {
         if (c.make.isBlank() || c.model.isBlank()) return null
@@ -87,11 +99,12 @@ object Shopping {
         val items = mutableListOf<ShopItem>()
         for (item in recipe) {
             for (t in item.queries) {
-                val q = fill(t, c) ?: continue
+                val used = Used()
+                val q = fill(t, c, used) ?: continue
                 if (seen.add(q)) {
                     // A tip only when the search had to fall back to a general description.
                     val exact = exactRe.containsMatchIn(t)
-                    items += ShopItem(item.label, q, exact, if (!exact) item.needs else null)
+                    items += ShopItem(item.label, q, exact, if (!exact) item.needs else null, used.partNumber.ifEmpty { null }, vehicleOf(c))
                 }
                 break
             }
@@ -150,12 +163,50 @@ object Shopping {
         else a.params.isNotEmpty() && a.params.values.all { it.isNotBlank() }
     }
 
+    // Retailers that can't take free text (RockAuto).  A retailer in the catalog may have a part_search_url (takes an
+    // OEM / maker PART NUMBER, {q}) and a catalog_url (base of the vehicle's page: <base><make>,<year>[,<model>]);
+    // search_url is then only its home page.  Link priority: the exact part number, else the vehicle's page (needs a
+    // make AND a year), else the home page.  Retailers with neither field are searched with the text, as always.
+    // Same rules as web/js/shopping.js (shared cases in catalog/shopping_tests.json).
+    private val partNumberRe = Regex("""^(?=.*\d)[A-Za-z0-9][A-Za-z0-9\-./]{3,29}$""")
+    private val whitespaceRe = Regex("""(?U)\s+""")
+    private val notSlugRe = Regex("""[^a-z0-9+.\-]""")
+
+    /** Text that is a single part number (typed into the search box), else null. */
+    fun asPartNumber(text: String?): String? = text?.trim()?.takeIf { partNumberRe.matches(it) }
+
+    private fun partNumberFor(query: String, target: ShopTarget?): String? =
+        target?.partNumber?.trim()?.takeIf { it.isNotEmpty() } ?: asPartNumber(query)
+
+    /** RockAuto-style spelling: lower case, spaces as "+", only letters, digits and + . - */
+    fun slug(text: String?): String = (text ?: "").trim().lowercase(java.util.Locale.ROOT).replace(whitespaceRe, "+").replace(notSlugRe, "")
+
+    /** Which kind of address this will be: "search" (ordinary), "part", "vehicle" or "home". */
+    fun searchKind(r: Retailer, query: String, target: ShopTarget? = null): String {
+        if (r.part_search_url.isEmpty() && r.catalog_url.isEmpty()) return "search"
+        if (r.part_search_url.isNotEmpty() && partNumberFor(query, target) != null) return "part"
+        val v = target?.vehicle
+        if (r.catalog_url.isNotEmpty() && v != null && slug(v.make).isNotEmpty() && (v.year ?: 0) != 0) return "vehicle"
+        return "home"
+    }
+
     /** The ordinary search address — exactly what was asked for, no tracking. */
-    fun searchUrl(r: Retailer, query: String): String = r.search_url.replace("{q}", encode(query))
+    fun searchUrl(r: Retailer, query: String, target: ShopTarget? = null): String = when (searchKind(r, query, target)) {
+        "part" -> r.part_search_url.replace("{q}", encode(partNumberFor(query, target)!!))
+        "vehicle" -> {
+            val v = target!!.vehicle!!
+            r.catalog_url + listOf(slug(v.make), v.year.toString(), slug(v.model)).filter { it.isNotEmpty() }.joinToString(",")
+        }
+        "home" -> r.search_url
+        else -> r.search_url.replace("{q}", encode(query))
+    }
+
+    /** The one-line explanation shown under a retailer's button when its address isn't a plain search (or null). */
+    fun searchNote(r: Retailer, query: String, target: ShopTarget? = null): String? = r.notes[searchKind(r, query, target)]
 
     /** The address a retailer button opens (ordinary unless an approved affiliate set-up applies here). */
-    fun retailerUrl(r: Retailer, query: String, platform: String? = null, allowed: Boolean = true): String {
-        val plain = searchUrl(r, query)
+    fun retailerUrl(r: Retailer, query: String, platform: String? = null, allowed: Boolean = true, target: ShopTarget? = null): String {
+        val plain = searchUrl(r, query, target)
         if (!affiliateOn(r, platform, allowed)) return plain
         if (r.affiliate.method == "wrap") return r.affiliate.wrap.replace("{url}", encode(plain))
         return plain + (if ('?' in plain) "&" else "?") + r.affiliate.params.entries.joinToString("&") { (k, v) -> encode(k) + "=" + encode(v.trim()) }

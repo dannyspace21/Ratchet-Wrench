@@ -484,7 +484,8 @@ private fun PartsTab(v: Vehicle) {
                         // Smart Shopping: search this part (its exact part number when saved).
                         if (shopOn) SecondaryButton("Find Products", "search", Modifier.weight(1f).semantics { contentDescription = "Find Products for $partName" }) {
                             val (q, exact) = com.ratchetwrench.app.domain.Shopping.partQuery(p.part_number, p.name, Catalog.typeLabel(ctx, p.type_key), shopCtx)
-                            shopping = "Find Products — $partName" to listOf(com.ratchetwrench.app.domain.ShopItem(partName, q, exact, null))
+                            shopping = "Find Products — $partName" to listOf(com.ratchetwrench.app.domain.ShopItem(partName, q, exact, null,
+                                p.part_number.trim().ifEmpty { null }, com.ratchetwrench.app.domain.Shopping.vehicleOf(shopCtx)))
                         }
                         // Put it on the shopping list (once).
                         SecondaryButton("Add to List", "list", Modifier.weight(1f).semantics { contentDescription = "Add $partName to the shopping list" }) {

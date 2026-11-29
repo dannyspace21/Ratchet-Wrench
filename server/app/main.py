@@ -182,7 +182,7 @@ def create_app() -> FastAPI:
     app.add_middleware(BodySizeLimit, max_bytes=max_body)
 
     # --- API routes ------------------------------------------------------
-    for r in (auth.router, attachments.router, vehicles.router, sync.router, items.router, bugs.router):
+    for r in (auth.router, attachments.router, vehicles.router, sync.router, items.router, bugs.router, bugs.feature_router):
         app.include_router(r)
 
     @app.get("/api/health", tags=["meta"])

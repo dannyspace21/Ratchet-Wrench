@@ -493,10 +493,14 @@ def test_seed_data_loads(client):
 def test_catalog_serves_smart_shopping_config(client, admin):
     cat = client.get("/api/catalog", headers=admin).json()
     retailers = {r["key"]: r for r in cat["retailers"]}
-    assert set(retailers) == {"amazon", "walmart", "advance_auto"}
+    assert set(retailers) == {"amazon", "walmart", "advance_auto", "rockauto"}
     for r in retailers.values():
         assert r["name"] and r["enabled"] is True
-        assert r["search_url"].startswith("https://") and "{q}" in r["search_url"]
+        assert r["search_url"].startswith("https://")
+        if r["key"] == "rockauto":   # no free-text search link: part-number / vehicle-page links instead
+            assert "{q}" not in r["search_url"] and "{q}" in r["part_search_url"] and r["catalog_url"].startswith("https://")
+        else:
+            assert "{q}" in r["search_url"]
         assert r["affiliate"]["enabled"] is False and not r["affiliate"]["wrap"]  # no affiliate tracking configured
     types = {t["key"] for t in cat["types"]}
     specs = {s["key"] for s in cat["specs"]}

@@ -108,7 +108,9 @@ object Reminders {
                                    val method: String = "param", val params: Map<String, String> = emptyMap(), val wrap: String = "",
                                    val disclosure: String = "")
 @Serializable data class Retailer(val key: String, val name: String, val icon: String = "cart", val color: String = "",
-                                  val search_url: String, val enabled: Boolean = true, val affiliate: Affiliate = Affiliate())
+                                  val search_url: String, val enabled: Boolean = true, val affiliate: Affiliate = Affiliate(),
+                                  /** For retailers that can't take free text (RockAuto): part-number search address ({q}), vehicle-page base, and one-line notes by kind. */
+                                  val part_search_url: String = "", val catalog_url: String = "", val notes: Map<String, String> = emptyMap())
 @Serializable data class ShopRecipe(val label: String, val queries: List<String>, val needs: String? = null)
 
 private val catalogJson = Json { ignoreUnknownKeys = true }

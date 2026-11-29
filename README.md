@@ -44,13 +44,13 @@ You can start with the phone alone and connect it to a computer or server later:
 - **Metrics:** each vehicle's history as charts — by category, by service and by year, total spent, how often each service is done and the miles and months between them. **Every number, slice, bar and year is clickable** and filters everything else, and the list at the bottom always shows the exact records behind the numbers (the total row equals the tile).
 
 **Shop (optional)**
-- **Smart Shopping:** **Find Products** on reminders and parts opens a search at Amazon, Walmart or Advance Auto Parts built from your specs and part numbers (exact OEM numbers first; nothing invented). Turn it off or choose retailers in Settings. Affiliate links are **off**; the app is ready for approved programs, disclosed and optional ([docs/AFFILIATES.md](docs/AFFILIATES.md)).
+- **Smart Shopping:** **Find Products** on reminders and parts opens a search at Amazon, Walmart, Advance Auto Parts or RockAuto built from your specs and part numbers (exact OEM numbers first; nothing invented). RockAuto has no free-text search link, so it opens its part-number search with your OEM number, or your vehicle's page (year + make saved), or its home page — and it never claims a part fits. Turn it off or choose retailers in Settings. Affiliate links are **off**; the app is ready for approved programs, disclosed and optional ([docs/AFFILIATES.md](docs/AFFILIATES.md)).
 - **Shopping Cart:** collect what you need before a job — **Add to List** from a reminder or a saved part, or type it in — with quantity, OEM part number, spec and notes. Search any item, tick it off when bought. Never creates expenses or marks maintenance done by itself.
 
 **Everything else**
 - **Sync rule:** the phone and the computer each work fully on their own. When they sync, new records from either side are added and, for anything changed on both, the most recent edit wins — record by record (and spec by spec). An edit made after a deletion brings the record back. One exception: a spec from the owner's manual never replaces one decoded from the VIN.
 - **Connect your phone by QR code:** the desktop app (or Settings → Connect a phone on the web) shows a one-time QR code; scan it in the Android app. A small banner offers **Resync** when the phone can't reach the computer (and can be dismissed). *Settings → Sync* has Sync now, Change address, Reconnect with QR code and Sign in again.
-- **Report a bug** from inside the app: describe the problem, see exactly what will be sent, and press Send — it goes straight to the project's GitHub issues ([docs/BUG-REPORTS.md](docs/BUG-REPORTS.md)).
+- **Feedback & Support** (Settings): **Report a Bug** or **Suggest a Feature** from inside the app — see exactly what will be sent, press Send, and it goes straight to the project's GitHub issues (bugs: `bug` + `user-report`; suggestions: `user-report`) ([docs/BUG-REPORTS.md](docs/BUG-REPORTS.md)).
 - **"What's new"** after every update (including versions you skipped), and **Light, Dark or System** theme.
 
 ## Screenshots

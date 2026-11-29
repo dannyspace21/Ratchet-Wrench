@@ -8,6 +8,8 @@ import com.ratchetwrench.app.domain.ListLine
 import com.ratchetwrench.app.domain.Retailer
 import com.ratchetwrench.app.domain.ShopContext
 import com.ratchetwrench.app.domain.ShopItem
+import com.ratchetwrench.app.domain.ShopTarget
+import com.ratchetwrench.app.domain.ShopVehicle
 import com.ratchetwrench.app.domain.Shopping
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -20,6 +22,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -52,8 +55,9 @@ class ShoppingTest {
                 val i = it.jsonObject
                 ShopItem(str(i["label"])!!, str(i["query"])!!, i["exact"]!!.jsonPrimitive.booleanOrNull!!, str(i["hint"]))
             }
+            // (items also carry partNumber / vehicle for RockAuto: checked in the RockAuto tests below)
             assertEquals("${str(o["vehicle"])} / ${str(o["type_key"])}", expected,
-                Shopping.itemsFor(str(o["type_key"])!!, ctx(str(o["vehicle"])!!), catalog))
+                Shopping.itemsFor(str(o["type_key"])!!, ctx(str(o["vehicle"])!!), catalog).map { it.copy(partNumber = null, vehicle = null) })
         }
     }
 
@@ -113,8 +117,67 @@ class ShoppingTest {
     }
 
     @Test fun preferredRetailerFirstAndTurnedOffHidden() {
-        assertEquals(listOf("advance_auto", "amazon"),
+        assertEquals(listOf("advance_auto", "amazon", "rockauto"),
             Shopping.activeRetailers(catalog, setOf("walmart"), "advance_auto").map { it.key })
-        assertEquals(3, catalog.retailers.size)
+        assertEquals(4, catalog.retailers.size)
+    }
+
+    // ---- RockAuto (issue #20): same cases as the web app ------------------------------------------------------
+    private val rockauto get() = catalog.retailers.first { it.key == "rockauto" }
+    private fun vehicle(o: JsonElement?): ShopVehicle? = if (o == null || o is JsonNull) null else o.jsonObject.let {
+        ShopVehicle(it["year"]?.takeIf { y -> y !is JsonNull }?.jsonPrimitive?.intOrNull, str(it["make"]).orEmpty(), str(it["model"]).orEmpty())
+    }
+    private fun target(o: JsonElement?): ShopTarget? = if (o == null || o is JsonNull) null else o.jsonObject.let { ShopTarget(str(it["part_number"]), vehicle(it["vehicle"])) }
+
+    @Test fun rockautoIsRegisteredLikeTheOthers() {
+        assertEquals(listOf("amazon", "walmart", "advance_auto", "rockauto"), catalog.retailers.map { it.key })
+        val r = rockauto
+        assertEquals("RockAuto", r.name); assertTrue(r.enabled); assertEquals("cart", r.icon)
+        assertTrue(Regex("#[0-9a-fA-F]{6}").matches(r.color))
+        assertTrue(r.part_search_url.startsWith("https://www.rockauto.com/") && "{q}" in r.part_search_url)
+        assertTrue(r.catalog_url.startsWith("https://www.rockauto.com/") && r.search_url.startsWith("https://www.rockauto.com/"))
+        assertFalse("no affiliate tracking", r.affiliate.enabled); assertTrue(r.affiliate.params.isEmpty())
+    }
+
+    @Test fun rockautoLinksMatchSharedCases() {
+        for (case in cases["rockauto"]!!.jsonObject["urls"]!!.jsonArray) {
+            val o = case.jsonObject
+            val name = str(o["name"])!!; val q = str(o["query"])!!; val t = target(o["target"])
+            assertEquals(name, str(o["kind"]), Shopping.searchKind(rockauto, q, t))
+            assertEquals(name, str(o["url"]), Shopping.searchUrl(rockauto, q, t))
+            assertEquals(name, rockauto.notes[str(o["kind"])], Shopping.searchNote(rockauto, q, t))
+            for (p in listOf("web", "desktop", "android")) assertEquals("$name $p", str(o["url"]), Shopping.retailerUrl(rockauto, q, p, true, t))
+        }
+    }
+
+    @Test fun itemsCarryThePartNumberAndVehicleRockautoNeeds() {
+        for (case in cases["rockauto"]!!.jsonObject["item_targets"]!!.jsonArray) {
+            val o = case.jsonObject
+            val expected = o["items"]!!.jsonArray.map { val i = it.jsonObject; Triple(str(i["label"]), str(i["part_number"]), vehicle(i["vehicle"])) }
+            val got = Shopping.itemsFor(str(o["type_key"])!!, ctx(str(o["vehicle"])!!), catalog).map { Triple(it.label, it.partNumber, it.vehicle) }
+            assertEquals("${str(o["vehicle"])} / ${str(o["type_key"])}", expected, got)
+        }
+    }
+
+    @Test fun otherRetailersIgnoreThePartNumberAndVehicle() {
+        val t = ShopTarget("04152-YZZA1", ShopVehicle(2015, "Lexus", "RC 350"))
+        for (r in catalog.retailers.filter { it.key != "rockauto" }) {
+            assertEquals(r.key, "search", Shopping.searchKind(r, "oil filter", t))
+            assertEquals(r.key, Shopping.searchUrl(r, "oil filter"), Shopping.searchUrl(r, "oil filter", t))
+            assertEquals(r.key, null, Shopping.searchNote(r, "oil filter", t))
+        }
+    }
+
+    @Test fun partNumberDetectionAndRockautoSpelling() {
+        assertEquals("04152-YZZA1", Shopping.asPartNumber(" 04152-YZZA1 ")); assertEquals("FL-2127", Shopping.asPartNumber("FL-2127"))
+        assertEquals(null, Shopping.asPartNumber("oil filter")); assertEquals(null, Shopping.asPartNumber("tires")); assertEquals(null, Shopping.asPartNumber("123"))
+        assertEquals("range+rover+sport", Shopping.slug("  Range Rover (Sport) "))
+    }
+
+    @Test fun rockautoCanBeTurnedOffInSettings() {
+        assertTrue(Shopping.activeRetailers(catalog, emptySet(), null).any { it.key == "rockauto" })
+        assertFalse(Shopping.activeRetailers(catalog, setOf("rockauto"), null).any { it.key == "rockauto" })
+        assertEquals(listOf("amazon", "walmart", "advance_auto"), Shopping.activeRetailers(catalog, setOf("rockauto"), null).map { it.key })
+        assertEquals("rockauto", Shopping.activeRetailers(catalog, emptySet(), "rockauto").first().key)
     }
 }

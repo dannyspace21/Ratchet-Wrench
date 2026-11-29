@@ -7,7 +7,7 @@
 
 import { api } from "../api.js";
 import { h, icon, modal } from "../ui.js";
-import { activeRetailers, affiliateOn, itemsFor, partQuery, prefs, retailerUrl, savePrefs, webPlatform } from "../shopping.js";
+import { activeRetailers, affiliateOn, itemsFor, partQuery, prefs, retailerUrl, savePrefs, searchNote, vehicleOf, webPlatform } from "../shopping.js";
 
 /** Specs and parts of a vehicle, in the shape shopping.js expects. */
 export async function shoppingContext(v) {
@@ -25,14 +25,14 @@ export function openShopping(title, items, catalog) {
   const specLabel = Object.fromEntries(catalog.specs.map((s) => [s.key, s.label]));
   const platform = webPlatform();
   const allowed = prefs().affiliate;
-  const url = (r, q) => retailerUrl(r, q, platform, allowed);
+  const url = (r, q, it) => retailerUrl(r, q, platform, allowed, { partNumber: it.partNumber, vehicle: it.vehicle });
   const paid = activeRetailers(catalog).filter((r) => affiliateOn(r, platform, allowed));
   const rows = items.map((it) => {
     const box = h("input", { class: "input", value: it.query, maxlength: 200, "aria-label": `Search for ${it.label}` });
     const buttons = activeRetailers(catalog).map((r) => {
       const isPaid = paid.includes(r);
       const a = h("a", { class: "btn small shop-retailer", target: "_blank", rel: isPaid ? "noopener noreferrer sponsored" : "noopener noreferrer",
-        href: url(r, it.query) }, icon("u-" + (r.icon || "cart")), r.name, isPaid ? h("span", { class: "muted small" }, " · affiliate") : null);
+        href: url(r, it.query, it) }, icon("u-" + (r.icon || "cart")), r.name, isPaid ? h("span", { class: "muted small" }, " · affiliate") : null);
       // Accent colour via the style API (the page's CSP forbids inline style attributes).
       if (/^#[0-9a-f]{3,8}$/i.test(r.color || "")) a.style.setProperty("--retailer", r.color);
       // Remember the last retailer used as the preferred one (listed first next time).
@@ -41,15 +41,23 @@ export function openShopping(title, items, catalog) {
       return a;
     });
     // The search text can be adjusted before opening a retailer.
-    box.addEventListener("input", () => {
+    const notes = h("div", { class: "stack" });
+    const refreshLinks = () => {
       const q = box.value.trim() || it.query;
-      for (const a of buttons) a.href = url(activeRetailers(catalog).find((r) => r.key === a.dataset.key), q);
-    });
+      // Typing a part number into the box is what RockAuto's part-number search uses (the item's own number only counts while the box is unchanged).
+      const target = { partNumber: q === it.query ? it.partNumber : null, vehicle: it.vehicle };
+      for (const a of buttons) a.href = retailerUrl(activeRetailers(catalog).find((r) => r.key === a.dataset.key), q, platform, allowed, target);
+      // One line for each retailer whose link isn't a plain search (RockAuto), saying what it opens.
+      notes.replaceChildren(...activeRetailers(catalog).map((r) => searchNote(r, q, target)).filter(Boolean).map((t) => h("p", { class: "muted small" }, t)));
+    };
+    box.addEventListener("input", refreshLinks);
+    refreshLinks();
     return h("div", { class: "shop-item" },
       h("strong", {}, it.label),
       box,
       it.hint ? h("p", { class: "muted small" }, `Tip: add “${specLabel[it.hint] || it.hint}” in Specs for an exact search.`) : null,
-      h("div", { class: "btn-row" }, buttons));
+      h("div", { class: "btn-row" }, buttons),
+      notes);
   });
   return modal({ title, body: h("div", { class: "stack" }, rows,
     h("p", { class: "muted small" }, "Opens the retailer's website in a new tab. Check that the product fits your vehicle before buying. Nothing in your records changes."),
@@ -76,6 +84,7 @@ export function partShopButton(p, v, catalog) {
   const typeLabel = (catalog.types.find((t) => t.key === p.type_key) || {}).label || "Part";
   const { query, exact } = partQuery(p, v, typeLabel);
   return h("button", { class: "btn small", type: "button", "aria-label": `Shop for ${p.name || typeLabel}`,
-    onclick: () => openShopping(`Shop — ${p.name || typeLabel}`, [{ label: p.name || typeLabel, query, exact, hint: null }], catalog) },
+    onclick: () => openShopping(`Shop — ${p.name || typeLabel}`, [{ label: p.name || typeLabel, query, exact, hint: null,
+      partNumber: String(p.part_number || "").trim() || null, vehicle: vehicleOf(v) }], catalog) },
   icon("u-search"), "Find Products");
 }

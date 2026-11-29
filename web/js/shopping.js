@@ -14,6 +14,13 @@
 // Searches only OPEN the retailer's own site/app; nothing is sent from here.
 // This file has no page code, so it can be tested on its own (node --test).
 
+/** The vehicle as retailer links need it: {year, make, model}, or null without a make. */
+export function vehicleOf(v) {
+  if (!v || !String(v.make || "").trim()) return null;
+  const year = Number.parseInt(v.year, 10);
+  return { year: Number.isFinite(year) ? year : null, make: String(v.make).trim(), model: String(v.model || "").trim() };
+}
+
 /** "year make model" — or null without at least make and model. */
 export function yearMakeModel(v) {
   if (!v || !String(v.make || "").trim() || !String(v.model || "").trim()) return null;
@@ -77,13 +84,16 @@ export function itemsFor(typeKey, ctx, catalog) {
   const items = [];
   for (const item of recipe) {
     for (const t of item.queries) {
-      const q = fill(t, ctx);
+      const used = { part_number: "", specs: [] };
+      const q = fill(t, ctx, used);
       if (q === null) continue;
       if (!seen.has(q)) {
         seen.add(q);
         // A tip only when the search had to fall back to a general description.
         const exact = /\{(spec|part):/.test(t);
-        items.push({ label: item.label, query: q, exact, hint: !exact && item.needs ? item.needs : null });
+        // partNumber + vehicle: for retailers that can't take free text (RockAuto's part-number search / vehicle page).
+        items.push({ label: item.label, query: q, exact, hint: !exact && item.needs ? item.needs : null,
+          partNumber: used.part_number || null, vehicle: vehicleOf(ctx.vehicle) });
       }
       break;
     }
@@ -148,9 +158,60 @@ export function affiliateOn(retailer, platform, allowed = true) {
   return params.length > 0 && params.every((v) => String(v).trim() !== "");
 }
 
-/** The ordinary search address — exactly what was asked for, no tracking. */
-export function searchUrl(retailer, query) {
-  return retailer.search_url.replace("{q}", encodeURIComponent(query));
+// ---------------------------------------------------------------------------
+// Retailers that can't take free text (RockAuto).  A retailer in the catalog may have:
+//   part_search_url — an address taking an OEM / maker PART NUMBER ({q});
+//   catalog_url     — the base of the vehicle's page: <base><make>,<year>[,<model>];
+//   search_url      — then only its home page.
+// Link priority: the exact part number, else the vehicle's page (needs a make
+// AND a year), else the home page.  Retailers with neither field are
+// searched with the text, as always.  Same rules on Android (Shopping.kt).
+// ---------------------------------------------------------------------------
+const PART_NUMBER_RE = /^(?=.*\d)[A-Za-z0-9][A-Za-z0-9\-./]{3,29}$/;
+
+/** Text that is a single part number (typed into the search box), else null. */
+export function asPartNumber(text) {
+  const t = String(text || "").trim();
+  return PART_NUMBER_RE.test(t) ? t : null;
+}
+
+function partNumberFor(query, target) {
+  const pn = String(target?.partNumber || "").trim();
+  return pn || asPartNumber(query);
+}
+
+/** RockAuto-style spelling: lower case, spaces as "+", only letters, digits and + . - */
+export function slug(text) {
+  return String(text || "").trim().toLowerCase().replace(/\s+/g, "+").replace(/[^a-z0-9+.\-]/g, "");
+}
+
+/** Which kind of address this will be: "search" (ordinary), "part", "vehicle" or "home". */
+export function searchKind(retailer, query, target = null) {
+  if (!retailer.part_search_url && !retailer.catalog_url) return "search";
+  if (retailer.part_search_url && partNumberFor(query, target)) return "part";
+  const v = target?.vehicle;
+  if (retailer.catalog_url && v && slug(v.make) && Number.isFinite(Number(v.year)) && v.year) return "vehicle";
+  return "home";
+}
+
+/** The ordinary search address — exactly what was asked for, no tracking. target = {partNumber, vehicle:{year, make, model}} (optional). */
+export function searchUrl(retailer, query, target = null) {
+  switch (searchKind(retailer, query, target)) {
+    case "part": return retailer.part_search_url.replace("{q}", encodeURIComponent(partNumberFor(query, target)));
+    case "vehicle": {
+      const v = target.vehicle;
+      const path = [slug(v.make), String(Math.trunc(Number(v.year)))];
+      if (slug(v.model)) path.push(slug(v.model));
+      return retailer.catalog_url + path.join(",");
+    }
+    case "home": return retailer.search_url;
+    default: return retailer.search_url.replace("{q}", encodeURIComponent(query));
+  }
+}
+
+/** The one-line explanation shown under a retailer's button when its address isn't a plain search (or null). */
+export function searchNote(retailer, query, target = null) {
+  return (retailer.notes || {})[searchKind(retailer, query, target)] || null;
 }
 
 /**
@@ -159,8 +220,8 @@ export function searchUrl(retailer, query) {
  * program's parameters (e.g. Amazon's tag=); "wrap" puts the ordinary
  * address inside the program's link (e.g. Impact's ...?u={url}).
  */
-export function retailerUrl(retailer, query, platform = null, allowed = true) {
-  const plain = searchUrl(retailer, query);
+export function retailerUrl(retailer, query, platform = null, allowed = true, target = null) {
+  const plain = searchUrl(retailer, query, target);
   if (!affiliateOn(retailer, platform, allowed)) return plain;
   const a = retailer.affiliate;
   if (a.method === "wrap") return a.wrap.replace("{url}", encodeURIComponent(plain));

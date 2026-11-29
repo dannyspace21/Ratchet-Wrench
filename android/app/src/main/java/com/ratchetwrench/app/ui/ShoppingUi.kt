@@ -28,6 +28,8 @@ import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.domain.Catalog
 import com.ratchetwrench.app.domain.ShopContext
 import com.ratchetwrench.app.domain.ShopItem
+import com.ratchetwrench.app.domain.ShopTarget
+import com.ratchetwrench.app.domain.ShopVehicle
 import com.ratchetwrench.app.domain.Shopping
 
 /** What Smart Shopping knows about a vehicle (its specs and saved parts), kept up to date. */
@@ -77,13 +79,18 @@ fun ShoppingDialog(title: String, items: List<ShopItem>, onClose: () -> Unit) {
                             Text("Tip: add “${Catalog.specLabel(ctx, key)}” in Specs for an exact search.",
                                 color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                         }
+                        val target = ShopTarget(item.partNumber, item.vehicle)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             retailers.forEach { r ->
                                 AssistChip(onClick = {
                                     repo.store.shoppingPreferred = r.key // listed first next time
-                                    runCatching { com.ratchetwrench.app.ui.screens.openLink(ctx, Shopping.retailerUrl(r, item.query, "android", allowed)) }
+                                    runCatching { com.ratchetwrench.app.ui.screens.openLink(ctx, Shopping.retailerUrl(r, item.query, "android", allowed, target)) }
                                 }, label = { Text(if (r in paid) "${r.name} · affiliate" else r.name) }, leadingIcon = { UiIcon(r.icon.ifBlank { "cart" }, Modifier.size(18.dp)) })
                             }
+                        }
+                        // One line for each retailer whose link isn't a plain search (RockAuto), saying what it opens.
+                        retailers.mapNotNull { Shopping.searchNote(it, item.query, target) }.forEach {
+                            Text(it, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

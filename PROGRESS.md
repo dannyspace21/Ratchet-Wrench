@@ -117,6 +117,8 @@ Build-sandbox notes: the sandbox blocks dl.google.com, api.osv.dev, semgrep.dev 
 
 - v1.0.46: issues #7–#12: manual reader tested on real Lexus / Ford manuals (many real-text fixes, Ford part numbers), recalls / VIN-decode errors name the cause, desktop VIN / password alignment, Import Carfax on the phone (D75).
 
+- v1.0.47: RockAuto retailer (#20); Settings → Feedback & Support with Report a Bug + Suggest a Feature (#19); in-app update no longer cancelled at 99% (#23).
+
 ## Ideas for later (not started)
 - Code-sign the desktop app (paid Apple/Microsoft certificates) to remove first-launch warnings; add an Intel-Mac build if needed.
 - Database migrations with Alembic once the schema needs to change.

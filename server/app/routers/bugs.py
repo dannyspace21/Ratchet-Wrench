@@ -1,13 +1,18 @@
 """
-routers/bugs.py — "Report a bug" from inside the app (web / desktop).
+routers/bugs.py — Settings → "Feedback & Support" from inside the app (web / desktop):
+"Report a Bug" and "Suggest a Feature".
 
-  GET  /api/bug-report   can reports be sent from here? (is a key set up)
-  POST /api/bug-report   file the report as an issue on the project's GitHub
+  GET  /api/bug-report        can reports be sent from here? (is a key set up)
+  POST /api/bug-report        file a bug report as an issue on the project's GitHub
+                              (labels: bug, user-report; title "[Bug] …")
+  POST /api/feature-request   file a feature suggestion the same way
+                              (label: user-report; title "[Feature] …")
 
 The person fills in a short form; the server turns it into a GitHub issue
-(labels: bug, user-report) using a key that can ONLY create issues on this
-one repository.  Nothing is sent unless the person presses Submit, and the
-form shows exactly what will be sent.
+using a key that can ONLY create issues on this one repository.  Both kinds
+use the same key, the same 1-a-minute / 10-a-day limit, the same "@" defusing.
+Nothing is sent unless the person presses Submit, and the form shows exactly
+what will be sent.
 
 Safety:
   * signed-in users only; at most 1 report a minute and 10 a day per user;
@@ -36,6 +41,10 @@ from ..schemas import Strict
 from ..security import current_user
 
 router = APIRouter(prefix="/api/bug-report", tags=["bug reports"])
+feature_router = APIRouter(prefix="/api/feature-request", tags=["bug reports"])
+
+BUG_LABELS = ["bug", "user-report"]
+FEATURE_LABELS = ["user-report"]
 
 _lock = threading.Lock()
 _sent: dict[str, list[float]] = {}  # user id -> times of recent reports
@@ -47,6 +56,12 @@ class BugReportIn(Strict):
     steps: Annotated[str, Field(max_length=4000)] = ""
     expected: Annotated[str, Field(max_length=2000)] = ""
     details: Annotated[str, Field(max_length=4000)] = ""  # app/browser info the form showed
+
+
+class FeatureRequestIn(Strict):
+    title: Annotated[str, Field(min_length=5, max_length=200)]
+    description: Annotated[str, Field(max_length=4000)] = ""
+    problem: Annotated[str, Field(max_length=4000)] = ""   # optional: what problem it solves / what it would improve
 
 
 def defuse(text: str) -> str:
@@ -66,9 +81,17 @@ def issue_body(r: BugReportIn, source: str) -> str:
     return "\n".join(parts)
 
 
-def send_issue(repo: str, token: str, title: str, body: str, timeout: float = 15.0) -> dict:
+def feature_body(r: FeatureRequestIn, source: str) -> str:
+    parts = [f"**Sent from:** {source}", "", "## Suggestion", defuse(r.description or r.title)]
+    if r.problem:
+        parts += ["", "## The problem or improvement it addresses", defuse(r.problem)]
+    parts += ["", "_Suggested from inside Ratchet Wrench._"]
+    return "\n".join(parts)
+
+
+def send_issue(repo: str, token: str, title: str, body: str, timeout: float = 15.0, labels: list[str] | None = None) -> dict:
     """Create the issue; returns {"number", "url"}.  Raises on failure."""
-    data = json.dumps({"title": title, "body": body, "labels": ["bug", "user-report"]}).encode()
+    data = json.dumps({"title": title, "body": body, "labels": labels or BUG_LABELS}).encode()
     req = urllib.request.Request(f"https://api.github.com/repos/{repo}/issues", data=data, method="POST", headers={
         "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": "RatchetWrench-bug-report"})
@@ -105,5 +128,19 @@ def report(body: BugReportIn, user: User = Depends(current_user)) -> dict:
     title = "[Bug] " + body.summary.replace("\n", " ")[:120]
     try:
         return send_issue(s.issue_repo, s.issue_token, defuse(title), issue_body(body, "web / desktop app"))
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Couldn't reach GitHub. Please try again later.") from exc
+
+
+@feature_router.post("")
+def suggest(body: FeatureRequestIn, user: User = Depends(current_user)) -> dict:
+    s = get_settings()
+    if not (s.issue_token and s.issue_repo):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Suggestions can't be sent from here yet.")
+    if not _allow(user.id):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Please wait a minute before sending another one.")
+    title = "[Feature] " + body.title.replace("\n", " ")[:120]
+    try:
+        return send_issue(s.issue_repo, s.issue_token, defuse(title), feature_body(body, "web / desktop app"), labels=FEATURE_LABELS)
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Couldn't reach GitHub. Please try again later.") from exc

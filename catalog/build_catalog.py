@@ -164,6 +164,22 @@ RETAILERS = [
      "search_url": "https://www.walmart.com/search?q={q}", "enabled": True},
     {"key": "advance_auto", "name": "Advance Auto Parts", "icon": "cart", "color": "#e31837",
      "search_url": "https://shop.advanceautoparts.com/web/SearchResults?searchTerm={q}", "enabled": True},
+    # RockAuto has NO free-text search address (a ?q= link does nothing) and its vehicle catalog needs the engine
+    # (a numeric ID) and a category picked on the site, so it can't be searched like the others.  What it does
+    # support, checked on the live site (docs/DECISIONS.md D76):
+    #   part_search_url — Part Number Search: .../en/partsearch/?partnum=<OEM or maker part number>
+    #   catalog_url     — the vehicle's page: .../en/catalog/<make>,<year>[,<model>]  (RockAuto's own spelling of the
+    #                     model, e.g. "rc+f"; one it doesn't know lands on that year's list of models)
+    #   search_url      — the home page, when there is neither a part number nor a year and make
+    # The link priority (part number, then vehicle, then home) is the same on web, desktop and Android.
+    {"key": "rockauto", "name": "RockAuto", "icon": "cart", "color": "#1f5fa8",
+     "search_url": "https://www.rockauto.com/",
+     "part_search_url": "https://www.rockauto.com/en/partsearch/?partnum={q}",
+     "catalog_url": "https://www.rockauto.com/en/catalog/",
+     "notes": {"part": "RockAuto: opens its part-number search with this number. Check the part fits your vehicle before buying.",
+               "vehicle": "RockAuto: opens your vehicle's page — choose the engine, then the part category.",
+               "home": "RockAuto: opens its home page — add the year, make and model in Edit vehicle to open your vehicle's page."},
+     "enabled": True},
 ]
 
 # ---------------------------------------------------------------------------
@@ -174,6 +190,26 @@ RETAILERS = [
 PLATFORMS = {"web", "desktop", "android"}
 PLACEHOLDER = re.compile(r"(your|xxx|example|placeholder|changeme|todo|<|>|\s)", re.IGNORECASE)
 NO_AFFILIATE = {"program": "", "enabled": False, "platforms": [], "method": "param", "params": {}, "wrap": "", "disclosure": ""}
+
+
+def check_retailers() -> None:
+    """Refuse a retailer whose addresses aren't plain https links with the right placeholders."""
+    keys = set()
+    for r in RETAILERS:
+        assert r["key"] not in keys, f"duplicate retailer {r['key']!r}"
+        keys.add(r["key"])
+        assert r["search_url"].startswith("https://"), f"{r['key']}: search_url must be https"
+        if "part_search_url" in r:
+            assert r["part_search_url"].startswith("https://") and "{q}" in r["part_search_url"], f"{r['key']}: part_search_url needs https and {{q}}"
+        if "catalog_url" in r:
+            assert r["catalog_url"].startswith("https://") and "{" not in r["catalog_url"], f"{r['key']}: catalog_url must be a plain https base"
+        if "notes" in r:
+            assert set(r["notes"]) <= {"part", "vehicle", "home"}, f"{r['key']}: notes keys are part / vehicle / home"
+        if "part_search_url" not in r and "catalog_url" not in r:
+            assert "{q}" in r["search_url"], f"{r['key']}: search_url needs {{q}}"
+
+
+check_retailers()
 
 
 def load_affiliates() -> dict:

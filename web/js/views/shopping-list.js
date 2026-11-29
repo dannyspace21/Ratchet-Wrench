@@ -13,7 +13,7 @@
 
 import { api, getCatalog } from "../api.js";
 import { h, mount, icon, field, modal, confirmBox, toast, showError, emptyState, vehicleName, parseIntOrNull } from "../ui.js";
-import { listItemQuery, listItemsFor } from "../shopping.js";
+import { listItemQuery, listItemsFor, vehicleOf } from "../shopping.js";
 import { openShopping, shoppingOn } from "./shopping-ui.js";
 
 const NO_VEHICLE = "";
@@ -82,7 +82,8 @@ function itemRow(i, v, rem, label, catalog, onEdit, refresh) {
   const search = shoppingOn(catalog) ? h("button", { class: "btn small", type: "button", "aria-label": `Find Products for ${i.description}`,
     onclick: () => {
       const { query, exact } = listItemQuery(i, v);
-      openShopping(`Find Products — ${i.description}`, [{ label: i.description, query, exact, hint: null }], catalog);
+      openShopping(`Find Products — ${i.description}`, [{ label: i.description, query, exact, hint: null,
+        partNumber: String(i.part_number || "").trim() || null, vehicle: vehicleOf(v) }], catalog);
     } }, icon("u-search"), "Find Products") : null;
   const remove = h("button", { class: "btn small ghost", type: "button", "aria-label": `Remove ${i.description}`,
     onclick: async () => {

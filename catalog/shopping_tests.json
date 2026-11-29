@@ -1,557 +1,777 @@
 {
-  "_comment": "Shared test cases for Smart Shopping. The web app (web/tests/shopping.test.mjs) and the Android app (ShoppingTest.kt) must both produce exactly these searches and links, so the platforms can never drift apart.",
-  "vehicles": {
-    "lexus": {
-      "vehicle": {
-        "year": 2015,
-        "make": "Lexus",
-        "model": "RC 350",
-        "kind": "car"
-      },
-      "specs": {
-        "oil_type": "0W-20 full synthetic",
-        "oil_filter_part": "04152-YZZA1",
-        "wiper_size_driver": "26 in",
-        "wiper_size_passenger": "18\"",
-        "tire_size_front": "235/40R19",
-        "tire_size_rear": "255/35R19",
-        "battery_group": "24F"
-      },
-      "parts": [
-        {
-          "type_key": "cabin_filter",
-          "part_number": " 87139-YZZ08 ",
-          "name": "Cabin filter",
-          "updated_at": "2026-01-01T00:00:00Z"
-        },
-        {
-          "type_key": "oil_filter",
-          "part_number": "",
-          "name": "Oil filter (no number yet)",
-          "updated_at": "2026-02-01T00:00:00Z"
-        }
-      ]
+ "_comment": "Shared test cases for Smart Shopping. The web app (web/tests/shopping.test.mjs) and the Android app (ShoppingTest.kt) must both produce exactly these searches and links, so the platforms can never drift apart.",
+ "vehicles": {
+  "lexus": {
+   "vehicle": {
+    "year": 2015,
+    "make": "Lexus",
+    "model": "RC 350",
+    "kind": "car"
+   },
+   "specs": {
+    "oil_type": "0W-20 full synthetic",
+    "oil_filter_part": "04152-YZZA1",
+    "wiper_size_driver": "26 in",
+    "wiper_size_passenger": "18\"",
+    "tire_size_front": "235/40R19",
+    "tire_size_rear": "255/35R19",
+    "battery_group": "24F"
+   },
+   "parts": [
+    {
+     "type_key": "cabin_filter",
+     "part_number": " 87139-YZZ08 ",
+     "name": "Cabin filter",
+     "updated_at": "2026-01-01T00:00:00Z"
     },
-    "bare": {
-      "vehicle": {
-        "year": null,
-        "make": "Kia",
-        "model": "Forte",
-        "kind": "car"
-      },
-      "specs": {
-        "tire_size_front": "215/45R17",
-        "tire_size_rear": "215/45R17"
-      },
-      "parts": []
-    },
-    "nothing": {
-      "vehicle": {
-        "year": null,
-        "make": "",
-        "model": "",
-        "nickname": "Project car",
-        "kind": "car"
-      },
-      "specs": {},
-      "parts": []
-    },
-    "ducati": {
-      "vehicle": {
-        "year": 2012,
-        "make": "Ducati",
-        "model": "Monster 696",
-        "kind": "motorcycle"
-      },
-      "specs": {
-        "chain_size": "520 x 104"
-      },
-      "parts": []
+    {
+     "type_key": "oil_filter",
+     "part_number": "",
+     "name": "Oil filter (no number yet)",
+     "updated_at": "2026-02-01T00:00:00Z"
     }
+   ]
   },
-  "reminders": [
+  "bare": {
+   "vehicle": {
+    "year": null,
+    "make": "Kia",
+    "model": "Forte",
+    "kind": "car"
+   },
+   "specs": {
+    "tire_size_front": "215/45R17",
+    "tire_size_rear": "215/45R17"
+   },
+   "parts": []
+  },
+  "nothing": {
+   "vehicle": {
+    "year": null,
+    "make": "",
+    "model": "",
+    "nickname": "Project car",
+    "kind": "car"
+   },
+   "specs": {},
+   "parts": []
+  },
+  "ducati": {
+   "vehicle": {
+    "year": 2012,
+    "make": "Ducati",
+    "model": "Monster 696",
+    "kind": "motorcycle"
+   },
+   "specs": {
+    "chain_size": "520 x 104"
+   },
+   "parts": []
+  }
+ },
+ "reminders": [
+  {
+   "vehicle": "lexus",
+   "type_key": "oil_change",
+   "items": [
     {
-      "vehicle": "lexus",
-      "type_key": "oil_change",
-      "items": [
-        {
-          "label": "Engine oil",
-          "query": "0W-20 full synthetic motor oil",
-          "exact": true,
-          "hint": null
-        },
-        {
-          "label": "Oil filter",
-          "query": "OEM 04152-YZZA1 oil filter",
-          "exact": true,
-          "hint": null
-        }
-      ]
+     "label": "Engine oil",
+     "query": "0W-20 full synthetic motor oil",
+     "exact": true,
+     "hint": null
     },
     {
-      "vehicle": "lexus",
-      "type_key": "cabin_filter",
-      "items": [
-        {
-          "label": "Cabin air filter",
-          "query": "OEM 87139-YZZ08 cabin air filter",
-          "exact": true,
-          "hint": null
-        }
-      ]
-    },
-    {
-      "vehicle": "lexus",
-      "type_key": "wipers",
-      "items": [
-        {
-          "label": "Wiper blades",
-          "query": "26 inch 18 inch windshield wiper blades",
-          "exact": true,
-          "hint": null
-        }
-      ]
-    },
-    {
-      "vehicle": "lexus",
-      "type_key": "tire_replacement",
-      "items": [
-        {
-          "label": "Front tires",
-          "query": "235/40R19 tires",
-          "exact": true,
-          "hint": null
-        },
-        {
-          "label": "Rear tires",
-          "query": "255/35R19 tires",
-          "exact": true,
-          "hint": null
-        }
-      ]
-    },
-    {
-      "vehicle": "lexus",
-      "type_key": "battery",
-      "items": [
-        {
-          "label": "Battery",
-          "query": "group 24F battery",
-          "exact": true,
-          "hint": null
-        }
-      ]
-    },
-    {
-      "vehicle": "lexus",
-      "type_key": "tire_rotation",
-      "items": []
-    },
-    {
-      "vehicle": "lexus",
-      "type_key": "inspection",
-      "items": []
-    },
-    {
-      "vehicle": "bare",
-      "type_key": "oil_change",
-      "items": [
-        {
-          "label": "Engine oil",
-          "query": "Kia Forte engine oil",
-          "exact": false,
-          "hint": "oil_type"
-        },
-        {
-          "label": "Oil filter",
-          "query": "Kia Forte oil filter",
-          "exact": false,
-          "hint": "oil_filter_part"
-        }
-      ]
-    },
-    {
-      "vehicle": "bare",
-      "type_key": "tire_replacement",
-      "items": [
-        {
-          "label": "Front tires",
-          "query": "215/45R17 tires",
-          "exact": true,
-          "hint": null
-        }
-      ]
-    },
-    {
-      "vehicle": "nothing",
-      "type_key": "oil_change",
-      "items": []
-    },
-    {
-      "vehicle": "nothing",
-      "type_key": "chain_lube",
-      "items": [
-        {
-          "label": "Chain lube",
-          "query": "motorcycle chain lube",
-          "exact": false,
-          "hint": null
-        }
-      ]
-    },
-    {
-      "vehicle": "ducati",
-      "type_key": "chain_replacement",
-      "items": [
-        {
-          "label": "Drive chain",
-          "query": "520 x 104 motorcycle chain",
-          "exact": true,
-          "hint": null
-        }
-      ]
+     "label": "Oil filter",
+     "query": "OEM 04152-YZZA1 oil filter",
+     "exact": true,
+     "hint": null
     }
-  ],
-  "parts": [
+   ]
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "cabin_filter",
+   "items": [
     {
-      "vehicle": "lexus",
-      "part": {
-        "type_key": "cabin_filter",
-        "part_number": " 87139-YZZ08 ",
-        "name": "Cabin filter"
-      },
-      "type_label": "Cabin air filter",
-      "query": "87139-YZZ08",
-      "exact": true
-    },
-    {
-      "vehicle": "lexus",
-      "part": {
-        "type_key": "oil_filter",
-        "part_number": "",
-        "name": "Oil filter (no number yet)"
-      },
-      "type_label": "Oil filter",
-      "query": "2015 Lexus RC 350 Oil filter (no number yet)",
-      "exact": false
-    },
-    {
-      "vehicle": "nothing",
-      "part": {
-        "type_key": "brake_pads",
-        "part_number": "",
-        "name": ""
-      },
-      "type_label": "Brake pads",
-      "query": "Brake pads",
-      "exact": false
+     "label": "Cabin air filter",
+     "query": "OEM 87139-YZZ08 cabin air filter",
+     "exact": true,
+     "hint": null
     }
-  ],
+   ]
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "wipers",
+   "items": [
+    {
+     "label": "Wiper blades",
+     "query": "26 inch 18 inch windshield wiper blades",
+     "exact": true,
+     "hint": null
+    }
+   ]
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "tire_replacement",
+   "items": [
+    {
+     "label": "Front tires",
+     "query": "235/40R19 tires",
+     "exact": true,
+     "hint": null
+    },
+    {
+     "label": "Rear tires",
+     "query": "255/35R19 tires",
+     "exact": true,
+     "hint": null
+    }
+   ]
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "battery",
+   "items": [
+    {
+     "label": "Battery",
+     "query": "group 24F battery",
+     "exact": true,
+     "hint": null
+    }
+   ]
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "tire_rotation",
+   "items": []
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "inspection",
+   "items": []
+  },
+  {
+   "vehicle": "bare",
+   "type_key": "oil_change",
+   "items": [
+    {
+     "label": "Engine oil",
+     "query": "Kia Forte engine oil",
+     "exact": false,
+     "hint": "oil_type"
+    },
+    {
+     "label": "Oil filter",
+     "query": "Kia Forte oil filter",
+     "exact": false,
+     "hint": "oil_filter_part"
+    }
+   ]
+  },
+  {
+   "vehicle": "bare",
+   "type_key": "tire_replacement",
+   "items": [
+    {
+     "label": "Front tires",
+     "query": "215/45R17 tires",
+     "exact": true,
+     "hint": null
+    }
+   ]
+  },
+  {
+   "vehicle": "nothing",
+   "type_key": "oil_change",
+   "items": []
+  },
+  {
+   "vehicle": "nothing",
+   "type_key": "chain_lube",
+   "items": [
+    {
+     "label": "Chain lube",
+     "query": "motorcycle chain lube",
+     "exact": false,
+     "hint": null
+    }
+   ]
+  },
+  {
+   "vehicle": "ducati",
+   "type_key": "chain_replacement",
+   "items": [
+    {
+     "label": "Drive chain",
+     "query": "520 x 104 motorcycle chain",
+     "exact": true,
+     "hint": null
+    }
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "vehicle": "lexus",
+   "part": {
+    "type_key": "cabin_filter",
+    "part_number": " 87139-YZZ08 ",
+    "name": "Cabin filter"
+   },
+   "type_label": "Cabin air filter",
+   "query": "87139-YZZ08",
+   "exact": true
+  },
+  {
+   "vehicle": "lexus",
+   "part": {
+    "type_key": "oil_filter",
+    "part_number": "",
+    "name": "Oil filter (no number yet)"
+   },
+   "type_label": "Oil filter",
+   "query": "2015 Lexus RC 350 Oil filter (no number yet)",
+   "exact": false
+  },
+  {
+   "vehicle": "nothing",
+   "part": {
+    "type_key": "brake_pads",
+    "part_number": "",
+    "name": ""
+   },
+   "type_label": "Brake pads",
+   "query": "Brake pads",
+   "exact": false
+  }
+ ],
+ "urls": [
+  {
+   "retailer": "amazon",
+   "query": "0W-20 full synthetic motor oil",
+   "url": "https://www.amazon.com/s?k=0W-20%20full%20synthetic%20motor%20oil"
+  },
+  {
+   "retailer": "walmart",
+   "query": "OEM 04152-YZZA1 oil filter",
+   "url": "https://www.walmart.com/search?q=OEM%2004152-YZZA1%20oil%20filter"
+  },
+  {
+   "retailer": "advance_auto",
+   "query": "255/35R19 tires",
+   "url": "https://shop.advanceautoparts.com/web/SearchResults?searchTerm=255%2F35R19%20tires"
+  },
+  {
+   "retailer": "amazon",
+   "query": "26\" & 18\" blades",
+   "url": "https://www.amazon.com/s?k=26%22%20%26%2018%22%20blades"
+  }
+ ],
+ "list_items": [
+  {
+   "vehicle": "lexus",
+   "type_key": "oil_change",
+   "name": "Oil change",
+   "items": [
+    {
+     "description": "Engine oil",
+     "part_number": "",
+     "spec": "0W-20 full synthetic",
+     "type_key": "oil_change"
+    },
+    {
+     "description": "Oil filter",
+     "part_number": "04152-YZZA1",
+     "spec": "",
+     "type_key": "oil_change"
+    }
+   ]
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "wipers",
+   "name": "Wipers",
+   "items": [
+    {
+     "description": "Wiper blades",
+     "part_number": "",
+     "spec": "26 in / 18\"",
+     "type_key": "wipers"
+    }
+   ]
+  },
+  {
+   "vehicle": "bare",
+   "type_key": "oil_change",
+   "name": "Oil change",
+   "items": [
+    {
+     "description": "Engine oil",
+     "part_number": "",
+     "spec": "",
+     "type_key": "oil_change"
+    },
+    {
+     "description": "Oil filter",
+     "part_number": "",
+     "spec": "",
+     "type_key": "oil_change"
+    }
+   ]
+  },
+  {
+   "vehicle": "lexus",
+   "type_key": "tire_rotation",
+   "name": "Rotate tires",
+   "items": [
+    {
+     "description": "Rotate tires",
+     "part_number": "",
+     "spec": "",
+     "type_key": "tire_rotation"
+    }
+   ]
+  }
+ ],
+ "list_queries": [
+  {
+   "vehicle": "lexus",
+   "item": {
+    "description": "Oil filter",
+    "part_number": " 04152-YZZA1 ",
+    "spec": ""
+   },
+   "query": "04152-YZZA1 Oil filter",
+   "exact": true
+  },
+  {
+   "vehicle": "lexus",
+   "item": {
+    "description": "Engine oil",
+    "part_number": "",
+    "spec": "0W-20 full synthetic"
+   },
+   "query": "0W-20 full synthetic Engine oil",
+   "exact": true
+  },
+  {
+   "vehicle": "bare",
+   "item": {
+    "description": "Oil filter",
+    "part_number": "",
+    "spec": ""
+   },
+   "query": "Kia Forte Oil filter",
+   "exact": false
+  },
+  {
+   "vehicle": "nothing",
+   "item": {
+    "description": "Shop towels",
+    "part_number": "",
+    "spec": ""
+   },
+   "query": "Shop towels",
+   "exact": false
+  }
+ ],
+ "affiliates": [
+  {
+   "name": "no affiliate set up -> ordinary link",
+   "retailer": {
+    "key": "x",
+    "name": "X",
+    "search_url": "https://shop.example/s?k={q}",
+    "enabled": true,
+    "affiliate": {
+     "enabled": false,
+     "platforms": [],
+     "method": "param",
+     "params": {},
+     "wrap": ""
+    }
+   },
+   "query": "oil filter",
+   "platform": "web",
+   "allowed": true,
+   "url": "https://shop.example/s?k=oil%20filter"
+  },
+  {
+   "name": "param on an approved platform",
+   "retailer": {
+    "key": "x",
+    "name": "X",
+    "search_url": "https://shop.example/s?k={q}",
+    "enabled": true,
+    "affiliate": {
+     "program": "P",
+     "enabled": true,
+     "platforms": [
+      "web"
+     ],
+     "method": "param",
+     "params": {
+      "tag": "rw-20"
+     },
+     "wrap": "",
+     "disclosure": "d"
+    }
+   },
+   "query": "oil filter",
+   "platform": "web",
+   "allowed": true,
+   "url": "https://shop.example/s?k=oil%20filter&tag=rw-20"
+  },
+  {
+   "name": "param, but this platform isn't approved -> ordinary link",
+   "retailer": {
+    "key": "x",
+    "name": "X",
+    "search_url": "https://shop.example/s?k={q}",
+    "enabled": true,
+    "affiliate": {
+     "program": "P",
+     "enabled": true,
+     "platforms": [
+      "web"
+     ],
+     "method": "param",
+     "params": {
+      "tag": "rw-20"
+     },
+     "wrap": "",
+     "disclosure": "d"
+    }
+   },
+   "query": "oil filter",
+   "platform": "android",
+   "allowed": true,
+   "url": "https://shop.example/s?k=oil%20filter"
+  },
+  {
+   "name": "user turned affiliate links off -> ordinary link",
+   "retailer": {
+    "key": "x",
+    "name": "X",
+    "search_url": "https://shop.example/s?k={q}",
+    "enabled": true,
+    "affiliate": {
+     "program": "P",
+     "enabled": true,
+     "platforms": [
+      "web"
+     ],
+     "method": "param",
+     "params": {
+      "tag": "rw-20"
+     },
+     "wrap": "",
+     "disclosure": "d"
+    }
+   },
+   "query": "oil filter",
+   "platform": "web",
+   "allowed": false,
+   "url": "https://shop.example/s?k=oil%20filter"
+  },
+  {
+   "name": "enabled but identifier missing -> ordinary link",
+   "retailer": {
+    "key": "x",
+    "name": "X",
+    "search_url": "https://shop.example/s?k={q}",
+    "enabled": true,
+    "affiliate": {
+     "program": "P",
+     "enabled": true,
+     "platforms": [
+      "web"
+     ],
+     "method": "param",
+     "params": {
+      "tag": " "
+     },
+     "wrap": "",
+     "disclosure": "d"
+    }
+   },
+   "query": "oil filter",
+   "platform": "web",
+   "allowed": true,
+   "url": "https://shop.example/s?k=oil%20filter"
+  },
+  {
+   "name": "wrap (network deep link)",
+   "retailer": {
+    "key": "x",
+    "name": "X",
+    "search_url": "https://shop.example/s?k={q}",
+    "enabled": true,
+    "affiliate": {
+     "program": "P",
+     "enabled": true,
+     "platforms": [
+      "web",
+      "android"
+     ],
+     "method": "wrap",
+     "params": {},
+     "wrap": "https://net.example/c/1/2/3?u={url}",
+     "disclosure": "d"
+    }
+   },
+   "query": "255/35R19 tires",
+   "platform": "android",
+   "allowed": true,
+   "url": "https://net.example/c/1/2/3?u=https%3A%2F%2Fshop.example%2Fs%3Fk%3D255%252F35R19%2520tires"
+  },
+  {
+   "name": "no platform given -> ordinary link",
+   "retailer": {
+    "key": "x",
+    "name": "X",
+    "search_url": "https://shop.example/s?k={q}",
+    "enabled": true,
+    "affiliate": {
+     "program": "P",
+     "enabled": true,
+     "platforms": [
+      "web"
+     ],
+     "method": "param",
+     "params": {
+      "tag": "rw-20"
+     },
+     "wrap": "",
+     "disclosure": "d"
+    }
+   },
+   "query": "oil",
+   "platform": null,
+   "allowed": true,
+   "url": "https://shop.example/s?k=oil"
+  }
+ ],
+ "rockauto": {
+  "_comment": "RockAuto has no free-text search address. Checked on the live site (Nov 2026): /en/partsearch/?partnum=<number> is its Part Number Search; /en/catalog/<make>,<year>[,<model>] is a vehicle's page (lexus,2015 / ford,2025,escape / toyota,2003,camry all opened their pages; a model it doesn't know, e.g. lexus,2015,rc+350, lands on that year's list of models). Engines are numeric IDs, so nothing deeper can be generated. Priority: exact part number, then vehicle page (make AND year), then the home page.",
   "urls": [
-    {
-      "retailer": "amazon",
-      "query": "0W-20 full synthetic motor oil",
-      "url": "https://www.amazon.com/s?k=0W-20%20full%20synthetic%20motor%20oil"
+   {
+    "name": "saved OEM number wins over everything",
+    "query": "OEM 04152-YZZA1 oil filter",
+    "target": {
+     "part_number": "04152-YZZA1",
+     "vehicle": {
+      "year": 2015,
+      "make": "Lexus",
+      "model": "RC F"
+     }
     },
-    {
-      "retailer": "walmart",
-      "query": "OEM 04152-YZZA1 oil filter",
-      "url": "https://www.walmart.com/search?q=OEM%2004152-YZZA1%20oil%20filter"
+    "kind": "part",
+    "url": "https://www.rockauto.com/en/partsearch/?partnum=04152-YZZA1"
+   },
+   {
+    "name": "a part number typed into the search box",
+    "query": "26300-35505",
+    "target": null,
+    "kind": "part",
+    "url": "https://www.rockauto.com/en/partsearch/?partnum=26300-35505"
+   },
+   {
+    "name": "part number with spaces and a slash is encoded",
+    "query": "oil filter",
+    "target": {
+     "part_number": "AB 12/34",
+     "vehicle": null
     },
-    {
-      "retailer": "advance_auto",
-      "query": "255/35R19 tires",
-      "url": "https://shop.advanceautoparts.com/web/SearchResults?searchTerm=255%2F35R19%20tires"
+    "kind": "part",
+    "url": "https://www.rockauto.com/en/partsearch/?partnum=AB%2012%2F34"
+   },
+   {
+    "name": "Ford (Motorcraft) number",
+    "query": "FL-2127",
+    "target": {
+     "part_number": null,
+     "vehicle": {
+      "year": 2025,
+      "make": "Ford",
+      "model": "Escape"
+     }
     },
-    {
-      "retailer": "amazon",
-      "query": "26\" & 18\" blades",
-      "url": "https://www.amazon.com/s?k=26%22%20%26%2018%22%20blades"
-    }
+    "kind": "part",
+    "url": "https://www.rockauto.com/en/partsearch/?partnum=FL-2127"
+   },
+   {
+    "name": "vehicle page: year make model",
+    "query": "2015 Lexus RC F oil filter",
+    "target": {
+     "part_number": null,
+     "vehicle": {
+      "year": 2015,
+      "make": "Lexus",
+      "model": "RC F"
+     }
+    },
+    "kind": "vehicle",
+    "url": "https://www.rockauto.com/en/catalog/lexus,2015,rc+f"
+   },
+   {
+    "name": "vehicle page: simple model",
+    "query": "2025 Ford Escape wiper blade",
+    "target": {
+     "part_number": null,
+     "vehicle": {
+      "year": 2025,
+      "make": "Ford",
+      "model": "Escape"
+     }
+    },
+    "kind": "vehicle",
+    "url": "https://www.rockauto.com/en/catalog/ford,2025,escape"
+   },
+   {
+    "name": "vehicle page: two-word make, odd characters removed",
+    "query": "x",
+    "target": {
+     "part_number": null,
+     "vehicle": {
+      "year": 2019,
+      "make": "Land Rover",
+      "model": "Range Rover (Sport)"
+     }
+    },
+    "kind": "vehicle",
+    "url": "https://www.rockauto.com/en/catalog/land+rover,2019,range+rover+sport"
+   },
+   {
+    "name": "vehicle page: hyphens kept",
+    "query": "x",
+    "target": {
+     "part_number": null,
+     "vehicle": {
+      "year": 2018,
+      "make": "Mercedes-Benz",
+      "model": "C-Class"
+     }
+    },
+    "kind": "vehicle",
+    "url": "https://www.rockauto.com/en/catalog/mercedes-benz,2018,c-class"
+   },
+   {
+    "name": "vehicle page without a model: make and year only",
+    "query": "brake pads",
+    "target": {
+     "part_number": null,
+     "vehicle": {
+      "year": 2015,
+      "make": "Lexus",
+      "model": ""
+     }
+    },
+    "kind": "vehicle",
+    "url": "https://www.rockauto.com/en/catalog/lexus,2015"
+   },
+   {
+    "name": "no year: home page (a year is needed for the vehicle's page)",
+    "query": "2 tires",
+    "target": {
+     "part_number": null,
+     "vehicle": {
+      "year": null,
+      "make": "Kia",
+      "model": "Forte"
+     }
+    },
+    "kind": "home",
+    "url": "https://www.rockauto.com/"
+   },
+   {
+    "name": "no vehicle at all: home page",
+    "query": "wiper blades",
+    "target": null,
+    "kind": "home",
+    "url": "https://www.rockauto.com/"
+   },
+   {
+    "name": "a description is not a part number",
+    "query": "oil filter",
+    "target": {
+     "part_number": null,
+     "vehicle": null
+    },
+    "kind": "home",
+    "url": "https://www.rockauto.com/"
+   },
+   {
+    "name": "a blank saved number counts as none",
+    "query": "oil filter",
+    "target": {
+     "part_number": "  ",
+     "vehicle": {
+      "year": 2015,
+      "make": "Lexus",
+      "model": "RC 350"
+     }
+    },
+    "kind": "vehicle",
+    "url": "https://www.rockauto.com/en/catalog/lexus,2015,rc+350"
+   }
   ],
-  "list_items": [
-    {
-      "vehicle": "lexus",
-      "type_key": "oil_change",
-      "name": "Oil change",
-      "items": [
-        {
-          "description": "Engine oil",
-          "part_number": "",
-          "spec": "0W-20 full synthetic",
-          "type_key": "oil_change"
-        },
-        {
-          "description": "Oil filter",
-          "part_number": "04152-YZZA1",
-          "spec": "",
-          "type_key": "oil_change"
-        }
-      ]
-    },
-    {
-      "vehicle": "lexus",
-      "type_key": "wipers",
-      "name": "Wipers",
-      "items": [
-        {
-          "description": "Wiper blades",
-          "part_number": "",
-          "spec": "26 in / 18\"",
-          "type_key": "wipers"
-        }
-      ]
-    },
-    {
-      "vehicle": "bare",
-      "type_key": "oil_change",
-      "name": "Oil change",
-      "items": [
-        {
-          "description": "Engine oil",
-          "part_number": "",
-          "spec": "",
-          "type_key": "oil_change"
-        },
-        {
-          "description": "Oil filter",
-          "part_number": "",
-          "spec": "",
-          "type_key": "oil_change"
-        }
-      ]
-    },
-    {
-      "vehicle": "lexus",
-      "type_key": "tire_rotation",
-      "name": "Rotate tires",
-      "items": [
-        {
-          "description": "Rotate tires",
-          "part_number": "",
-          "spec": "",
-          "type_key": "tire_rotation"
-        }
-      ]
-    }
-  ],
-  "list_queries": [
-    {
-      "vehicle": "lexus",
-      "item": {
-        "description": "Oil filter",
-        "part_number": " 04152-YZZA1 ",
-        "spec": ""
-      },
-      "query": "04152-YZZA1 Oil filter",
-      "exact": true
-    },
-    {
-      "vehicle": "lexus",
-      "item": {
-        "description": "Engine oil",
-        "part_number": "",
-        "spec": "0W-20 full synthetic"
-      },
-      "query": "0W-20 full synthetic Engine oil",
-      "exact": true
-    },
-    {
-      "vehicle": "bare",
-      "item": {
-        "description": "Oil filter",
-        "part_number": "",
-        "spec": ""
-      },
-      "query": "Kia Forte Oil filter",
-      "exact": false
-    },
-    {
-      "vehicle": "nothing",
-      "item": {
-        "description": "Shop towels",
-        "part_number": "",
-        "spec": ""
-      },
-      "query": "Shop towels",
-      "exact": false
-    }
-  ],
-  "affiliates": [
-    {
-      "name": "no affiliate set up -> ordinary link",
-      "retailer": {
-        "key": "x",
-        "name": "X",
-        "search_url": "https://shop.example/s?k={q}",
-        "enabled": true,
-        "affiliate": {
-          "enabled": false,
-          "platforms": [],
-          "method": "param",
-          "params": {},
-          "wrap": ""
-        }
-      },
-      "query": "oil filter",
-      "platform": "web",
-      "allowed": true,
-      "url": "https://shop.example/s?k=oil%20filter"
-    },
-    {
-      "name": "param on an approved platform",
-      "retailer": {
-        "key": "x",
-        "name": "X",
-        "search_url": "https://shop.example/s?k={q}",
-        "enabled": true,
-        "affiliate": {
-          "program": "P",
-          "enabled": true,
-          "platforms": [
-            "web"
-          ],
-          "method": "param",
-          "params": {
-            "tag": "rw-20"
-          },
-          "wrap": "",
-          "disclosure": "d"
-        }
-      },
-      "query": "oil filter",
-      "platform": "web",
-      "allowed": true,
-      "url": "https://shop.example/s?k=oil%20filter&tag=rw-20"
-    },
-    {
-      "name": "param, but this platform isn't approved -> ordinary link",
-      "retailer": {
-        "key": "x",
-        "name": "X",
-        "search_url": "https://shop.example/s?k={q}",
-        "enabled": true,
-        "affiliate": {
-          "program": "P",
-          "enabled": true,
-          "platforms": [
-            "web"
-          ],
-          "method": "param",
-          "params": {
-            "tag": "rw-20"
-          },
-          "wrap": "",
-          "disclosure": "d"
-        }
-      },
-      "query": "oil filter",
-      "platform": "android",
-      "allowed": true,
-      "url": "https://shop.example/s?k=oil%20filter"
-    },
-    {
-      "name": "user turned affiliate links off -> ordinary link",
-      "retailer": {
-        "key": "x",
-        "name": "X",
-        "search_url": "https://shop.example/s?k={q}",
-        "enabled": true,
-        "affiliate": {
-          "program": "P",
-          "enabled": true,
-          "platforms": [
-            "web"
-          ],
-          "method": "param",
-          "params": {
-            "tag": "rw-20"
-          },
-          "wrap": "",
-          "disclosure": "d"
-        }
-      },
-      "query": "oil filter",
-      "platform": "web",
-      "allowed": false,
-      "url": "https://shop.example/s?k=oil%20filter"
-    },
-    {
-      "name": "enabled but identifier missing -> ordinary link",
-      "retailer": {
-        "key": "x",
-        "name": "X",
-        "search_url": "https://shop.example/s?k={q}",
-        "enabled": true,
-        "affiliate": {
-          "program": "P",
-          "enabled": true,
-          "platforms": [
-            "web"
-          ],
-          "method": "param",
-          "params": {
-            "tag": " "
-          },
-          "wrap": "",
-          "disclosure": "d"
-        }
-      },
-      "query": "oil filter",
-      "platform": "web",
-      "allowed": true,
-      "url": "https://shop.example/s?k=oil%20filter"
-    },
-    {
-      "name": "wrap (network deep link)",
-      "retailer": {
-        "key": "x",
-        "name": "X",
-        "search_url": "https://shop.example/s?k={q}",
-        "enabled": true,
-        "affiliate": {
-          "program": "P",
-          "enabled": true,
-          "platforms": [
-            "web",
-            "android"
-          ],
-          "method": "wrap",
-          "params": {},
-          "wrap": "https://net.example/c/1/2/3?u={url}",
-          "disclosure": "d"
-        }
-      },
-      "query": "255/35R19 tires",
-      "platform": "android",
-      "allowed": true,
-      "url": "https://net.example/c/1/2/3?u=https%3A%2F%2Fshop.example%2Fs%3Fk%3D255%252F35R19%2520tires"
-    },
-    {
-      "name": "no platform given -> ordinary link",
-      "retailer": {
-        "key": "x",
-        "name": "X",
-        "search_url": "https://shop.example/s?k={q}",
-        "enabled": true,
-        "affiliate": {
-          "program": "P",
-          "enabled": true,
-          "platforms": [
-            "web"
-          ],
-          "method": "param",
-          "params": {
-            "tag": "rw-20"
-          },
-          "wrap": "",
-          "disclosure": "d"
-        }
-      },
-      "query": "oil",
-      "platform": null,
-      "allowed": true,
-      "url": "https://shop.example/s?k=oil"
-    }
+  "item_targets": [
+   {
+    "vehicle": "lexus",
+    "type_key": "oil_change",
+    "items": [
+     {
+      "label": "Engine oil",
+      "part_number": null,
+      "vehicle": {
+       "year": 2015,
+       "make": "Lexus",
+       "model": "RC 350"
+      }
+     },
+     {
+      "label": "Oil filter",
+      "part_number": "04152-YZZA1",
+      "vehicle": {
+       "year": 2015,
+       "make": "Lexus",
+       "model": "RC 350"
+      }
+     }
+    ]
+   },
+   {
+    "vehicle": "bare",
+    "type_key": "oil_change",
+    "items": [
+     {
+      "label": "Engine oil",
+      "part_number": null,
+      "vehicle": {
+       "year": null,
+       "make": "Kia",
+       "model": "Forte"
+      }
+     },
+     {
+      "label": "Oil filter",
+      "part_number": null,
+      "vehicle": {
+       "year": null,
+       "make": "Kia",
+       "model": "Forte"
+      }
+     }
+    ]
+   },
+   {
+    "vehicle": "nothing",
+    "type_key": "oil_change",
+    "items": []
+   }
   ]
+ }
 }

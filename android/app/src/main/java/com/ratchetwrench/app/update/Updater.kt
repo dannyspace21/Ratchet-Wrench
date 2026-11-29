@@ -34,7 +34,12 @@ import android.net.ConnectivityManager
 import android.os.Build
 import com.ratchetwrench.app.BuildConfig
 import com.ratchetwrench.app.data.JsonFormat
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -67,6 +72,23 @@ object Updater {
         "api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
     )
     private const val CHECK_EVERY_MS = 6L * 60 * 60 * 1000
+
+    /**
+     * The download + install run here, NOT in the screen's coroutine scope.  A
+     * screen scope is cancelled the moment the person leaves the screen (or it
+     * recomposes), which used to kill a nearly finished download and show the
+     * raw "coroutine scope left the composition" message (#23).  Callers can
+     * still await or be cancelled; the update itself carries on.  Only one
+     * update runs at a time.
+     */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var running: Job? = null
+
+    @Synchronized
+    private fun runOnce(work: suspend () -> Unit): Job {
+        running?.takeIf { it.isActive }?.let { return it }
+        return appScope.launch { work() }.also { running = it }
+    }
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state
@@ -108,6 +130,11 @@ object Updater {
 
     /** Check now.  userAsked = true downloads even on mobile data. */
     suspend fun check(context: Context, userAsked: Boolean) {
+        val app = context.applicationContext
+        runOnce { checkNow(app, userAsked) }.join()
+    }
+
+    private suspend fun checkNow(context: Context, userAsked: Boolean) {
         try {
             val release = withContext(Dispatchers.IO) { latestRelease() }
             prefs(context).edit().putLong("last_check", System.currentTimeMillis()).apply()
@@ -121,6 +148,8 @@ object Updater {
                 return
             }
             downloadAndInstall(context, release)
+        } catch (e: CancellationException) {
+            throw e // never shown as a failure
         } catch (e: Exception) {
             // Automatic checks fail quietly (e.g. offline); a tap shows why.
             _state.value = if (userAsked) UpdateState.Failed(e.message ?: "Update check failed.") else UpdateState.Idle
@@ -150,9 +179,16 @@ object Updater {
 
     /** Download (or tap-to-download from the banner) and install. */
     suspend fun downloadAndInstall(context: Context) {
+        val app = context.applicationContext
+        runOnce { downloadNow(app) }.join()
+    }
+
+    private suspend fun downloadNow(context: Context) {
         try {
             val release = withContext(Dispatchers.IO) { latestRelease() } ?: return
             if (release.code > BuildConfig.VERSION_CODE.toLong()) downloadAndInstall(context, release)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _state.value = UpdateState.Failed(e.message ?: "Update failed.")
         }
