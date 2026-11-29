@@ -14,9 +14,9 @@ data class ManualFound(val value: String, val page: Int, val snippet: String)
 data class ManualSpecResult(val key: String, val label: String, val options: List<ManualFound>)
 
 object ManualSpecs {
-    // Python's re works on Unicode (\d, \w, \s, \b); (?U) makes Java's the same.
+    // Python's re works on Unicode (\d, \w, \s, \b); uRegex() makes Java's the same (and works on Android, which rejects the (?U) flag).
     private fun re(p: String, ignoreCase: Boolean = true) =
-        if (ignoreCase) Regex("(?U)$p", RegexOption.IGNORE_CASE) else Regex("(?U)$p")
+        if (ignoreCase) uRegex("$p", true) else uRegex("$p")
 
     private const val QTY = """\d{1,3}(?:[.,]\d{1,2})?\s*(?:L|liters?|litres?|US\s*qt\.?|qt\.?|quarts?|gal\.?|gallons?|US\s*gal\.?|Imp\.?\s*qt\.?)\b"""
     private val QTY_RE = re(QTY + """(?:\s*\([^)]{0,40}\))?""")

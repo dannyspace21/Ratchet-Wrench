@@ -169,7 +169,7 @@ object Shopping {
     // make AND a year), else the home page.  Retailers with neither field are searched with the text, as always.
     // Same rules as web/js/shopping.js (shared cases in catalog/shopping_tests.json).
     private val partNumberRe = Regex("""^(?=.*\d)[A-Za-z0-9][A-Za-z0-9\-./]{3,29}$""")
-    private val whitespaceRe = Regex("""(?U)\s+""")
+    private val whitespaceRe = uRegex("""\s+""")
     private val notSlugRe = Regex("""[^a-z0-9+.\-]""")
 
     /** Text that is a single part number (typed into the search box), else null. */

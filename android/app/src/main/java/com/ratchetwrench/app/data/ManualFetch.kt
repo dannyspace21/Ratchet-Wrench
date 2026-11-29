@@ -16,6 +16,7 @@
 // (scripts and styles dropped, nothing run).
 package com.ratchetwrench.app.data
 
+import com.ratchetwrench.app.domain.uRegex
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -44,17 +45,17 @@ object ManualFetch {
         "automatic downloads), so it can't be read from a link. Open it in your browser, go to the Technical data / " +
         "Specifications section, select the text and use “Paste text” — or Share → Ratchet Wrench. You can paste several sections."
 
-    private val SPEC_TOPIC_RE = Regex("(?U)capacit|specification|technical\\s+data|bulb|lubricant|fluids?\\b|wheel\\s+nuts?|lug\\s+nuts?|tire\\s+pressure|" +
+    private val SPEC_TOPIC_RE = uRegex("capacit|specification|technical\\s+data|bulb|lubricant|fluids?\\b|wheel\\s+nuts?|lug\\s+nuts?|tire\\s+pressure|" +
         "inflation\\s+pressure|wiper\\s+blades?\\s+(?:size|specification)|motorcraft\\s+parts|replacement\\s+parts|parts\\s+list|" +
-        "battery\\s+(?:size|specification|type)|towing\\s+weights?|weight\\s+ratings?|spark\\s+plugs?", RegexOption.IGNORE_CASE)
-    private val NOT_SPEC_TOPIC_RE = Regex("(?U)warning\\s+lamps|information\\s+messages|precautions|troubleshooting|frequently\\s+asked|limitations|locating|" +
-        "checking|adding|cleaning|recycl|what\\s+is|how\\s+does|overview|changing|viewing|roof\\s+rack|\\bmexico\\b", RegexOption.IGNORE_CASE)
+        "battery\\s+(?:size|specification|type)|towing\\s+weights?|weight\\s+ratings?|spark\\s+plugs?", true)
+    private val NOT_SPEC_TOPIC_RE = uRegex("warning\\s+lamps|information\\s+messages|precautions|troubleshooting|frequently\\s+asked|limitations|locating|" +
+        "checking|adding|cleaning|recycl|what\\s+is|how\\s+does|overview|changing|viewing|roof\\s+rack|\\bmexico\\b", true)
     // Which topics matter most when there are more than MAX_TOPICS: the "Capacity and Specification" pages first.
     private val TOPIC_SCORES = listOf(
-        Regex("(?U)capacity\\s+and\\s+specification", RegexOption.IGNORE_CASE) to 6, Regex("(?U)bulb", RegexOption.IGNORE_CASE) to 5,
-        Regex("(?U)specifications?\\b", RegexOption.IGNORE_CASE) to 4, Regex("(?U)capacit", RegexOption.IGNORE_CASE) to 3,
-        Regex("(?U)wheel\\s+nuts?|lug\\s+nuts?|motorcraft\\s+parts|replacement\\s+parts|parts\\s+list", RegexOption.IGNORE_CASE) to 3)
-    private val ENGINE_SIZE_RE = Regex("(?U)\\b(\\d\\.\\d)\\s?L\\b", RegexOption.IGNORE_CASE)
+        uRegex("capacity\\s+and\\s+specification", true) to 6, uRegex("bulb", true) to 5,
+        uRegex("specifications?\\b", true) to 4, uRegex("capacit", true) to 3,
+        uRegex("wheel\\s+nuts?|lug\\s+nuts?|motorcraft\\s+parts|replacement\\s+parts|parts\\s+list", true) to 3)
+    private val ENGINE_SIZE_RE = uRegex("\\b(\\d\\.\\d)\\s?L\\b", true)
 
     private fun topicScore(title: String, prefer: String?): Int {
         var score = TOPIC_SCORES.sumOf { (rx, pts) -> if (rx.containsMatchIn(title)) pts else 0 }
@@ -225,7 +226,7 @@ object ManualFetch {
                 !end && (name == "td" || name == "th") -> out.append(' ')
             }
         }
-        val ws = Regex("(?U)\\s+")
+        val ws = uRegex("\\s+")
         return out.toString().split(Regex("\r\n|[\n\r\u000B\u000C\u001C\u001D\u001E\u0085\u2028\u2029]"))
             .map { it.split(ws).filter { w -> w.isNotEmpty() }.joinToString(" ") }.filter { it.isNotEmpty() }.joinToString("\n")
     }
@@ -243,7 +244,7 @@ object ManualFetch {
                 open = (href to StringBuilder()).also { anchors += it }
             } else open = null
         }
-        val ws = Regex("(?U)\\s+")
+        val ws = uRegex("\\s+")
         val same = anchors.mapNotNull { (href, text) ->
             if (href.isNullOrEmpty() || href.startsWith("#") || href.startsWith("javascript:") || href.startsWith("mailto:")) return@mapNotNull null
             val u = base.resolve(href) ?: return@mapNotNull null
@@ -266,7 +267,7 @@ object ManualFetch {
     }
 
     /** A topic page usually repeats the table of contents first; keep the text from the topic's own heading on. */
-    private val FEEDBACK_RE = Regex("(?U)\\n\\s*(?:Owner[’']s Manual\\s+)?Feedback\\b", RegexOption.IGNORE_CASE)
+    private val FEEDBACK_RE = uRegex("\\n\\s*(?:Owner[’']s Manual\\s+)?Feedback\\b", true)
 
     /** A topic page repeats the contents first and ends with a feedback form: keep the topic's own text. */
     fun topicText(text: String, title: String): String {

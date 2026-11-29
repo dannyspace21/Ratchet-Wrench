@@ -2,6 +2,13 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.49",
+      "date": "2026-11-29",
+      "fixed": [
+        "URGENT: version 1.0.47 closed itself when you opened Settings or tapped around the app. A text pattern that works on a computer isn't accepted by Android, and it was set up the first time the shopping or manual-reader code ran. Fixed, and a test now stops it from coming back. (If you're stuck on 1.0.47 or 1.0.48, install 1.0.49 from the Releases page — the in-app updater can't be reached while the app closes.)"
+      ]
+    },
+    {
       "version": "1.0.48",
       "date": "2026-11-29",
       "new": [

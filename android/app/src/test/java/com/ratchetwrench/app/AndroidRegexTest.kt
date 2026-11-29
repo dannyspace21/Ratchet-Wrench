@@ -1,0 +1,29 @@
+// AndroidRegexTest.kt — guards against the 1.0.47 crash ("PatternSyntaxException ... (?U)\s+").
+//
+// Unit tests run on the desktop JVM, which accepts the inline flag (?U); Android's regex engine (ICU) rejects it,
+// so a "(?U)" Regex passes every test here and crashes the phone the first time the code runs.  Unicode-aware
+// patterns must be built with uRegex() (domain/UnicodeRegex.kt), which falls back on Android.
+package com.ratchetwrench.app
+
+import com.ratchetwrench.app.domain.uRegex
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class AndroidRegexTest {
+    @Test fun noSourceFileWritesTheUnicodeFlagDirectly() {
+        val root = File("src/main/java")
+        assertTrue("run from the app module", root.isDirectory)
+        val offenders = root.walkTopDown().filter { it.extension == "kt" && it.name != "UnicodeRegex.kt" }
+            .filter { f -> f.readLines().any { l -> l.contains("(?U)") && !l.trimStart().startsWith("//") } }
+            .map { it.name }.toList()
+        assertEquals("these files use the (?U) flag, which crashes on Android — use uRegex(): $offenders", emptyList<String>(), offenders)
+    }
+
+    @Test fun uRegexIsUnicodeAware() {
+        assertTrue(uRegex("""\s+""").matches("   "))       // no-break and em space count as whitespace
+        assertTrue(uRegex("""\bcapacit""", true).containsMatchIn("Fluid CAPACITIES"))
+        assertEquals(listOf("5W", "30"), uRegex("""(0W|5W)-(\d{2})""").find("5W-30")!!.groupValues.drop(1))
+    }
+}
