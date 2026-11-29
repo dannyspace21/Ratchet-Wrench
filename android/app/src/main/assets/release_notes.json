@@ -2,19 +2,13 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
-      "version": "1.0.55",
+      "version": "1.0.56",
       "date": "2026-11-29",
-      "new": [
-        "Four kinds of record (issue #18): Maintenance, Repair, Inspection and Ownership expense (registration, insurance, detailing). Add Entry now asks for the kind first, then a System (Engine, Brakes, Fluids…) and a type — the list only shows types that fit that kind. An ownership expense has no mileage or DIY/shop. Scheduled service stays Maintenance and a recall is a Repair. Phone, desktop and web.",
-        "History shows each kind with its own colour, filter and total. The history report (PDF) lists them all."
+      "fixed": [
+        "Owner's manual: a big PDF link (for example the 2021 Mazda 6 manual) no longer fails as “too large”. The phone downloads it to storage with progress and accepts up to 1 GB; the computer or server accepts up to 200 MB by default (issue #25)."
       ],
       "improved": [
-        "Metrics keep ownership expenses out of the maintenance numbers unless you pick “Expenses”; Inspections count as service work.",
-        "Under the hood: a database upgrade system, so new features can add fields to your existing data safely (a backup copy is saved first).",
-        "If your phone syncs with a computer or server that hasn't been updated yet, the phone offers only the kinds that server understands and keeps newer records waiting, with a clear message."
-      ],
-      "fixed": [
-        "Owner's manual: a big PDF link (for example the 2021 Mazda 6 manual) no longer fails as “too large”. The phone now downloads it straight to storage instead of holding it in memory, with a download and “page N of M” progress, and accepts manuals up to 1 GB. The computer/server accepts up to 200 MB by default (it was 40) (issue #25)."
+        "Add Entry offers four kinds of record: Maintenance, Repair, Inspection and Ownership expense, each with its own types (issue #18)."
       ]
     },
     {

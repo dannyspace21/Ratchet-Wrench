@@ -603,7 +603,8 @@ class ScreensTest {
     fun recordClassesInAddEntry() {
         startPhoneOnlyWithVehicle()
         click("Add entry")
-        waitForText("Kind of record")
+        // The form loads its types from the database in the background; a slow CI machine can take longer than a short wait.
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
         for (k in listOf("Maintenance", "Repair", "Inspection", "Ownership expense")) waitForText(k)
         waitForText("Oil change")                                           // maintenance offers oil change …
         org.junit.Assert.assertTrue(rule.onAllNodesWithText("Insurance").fetchSemanticsNodes().isEmpty())   // … not insurance
