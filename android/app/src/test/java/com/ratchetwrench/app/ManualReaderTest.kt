@@ -33,7 +33,8 @@ class ManualReaderTest {
                 Triple(x["key"]!!.jsonPrimitive.content, x["label"]!!.jsonPrimitive.content,
                     x["options"]!!.jsonArray.map { op -> op.jsonObject.let { Triple(it["value"]!!.jsonPrimitive.content, it["page"]!!.jsonPrimitive.int, it["snippet"]!!.jsonPrimitive.content) } })
             }
-            val got = ManualSpecs.find(pages).map { s -> Triple(s.key, s.label, s.options.map { Triple(it.value, it.page, it.snippet) }) }
+            val titles = o["titles"]?.let { t -> if (t is kotlinx.serialization.json.JsonNull) null else t.jsonArray.map { x -> if (x is kotlinx.serialization.json.JsonNull) null else x.jsonPrimitive.content } }
+            val got = ManualSpecs.find(pages, titles).map { s -> Triple(s.key, s.label, s.options.map { Triple(it.value, it.page, it.snippet) }) }
             assertEquals(o["name"]!!.jsonPrimitive.content, expect, got)
         }
     }
@@ -43,6 +44,9 @@ class ManualReaderTest {
         val toc = c["toc"]!!.jsonObject
         val expect = toc["expect"]!!.jsonArray.map { (it as JsonArray).let { p -> p[0].jsonPrimitive.content to p[1].jsonPrimitive.content } }
         assertEquals(expect, ManualFetch.topicLinks(toc["html"]!!.jsonPrimitive.content, toc["base_url"]!!.jsonPrimitive.content))
+        val expectPrefer = toc["expect_prefer"]!!.jsonArray.map { (it as JsonArray).let { p -> p[0].jsonPrimitive.content to p[1].jsonPrimitive.content } }
+        assertTrue("the engine preference changes the choice", expectPrefer != expect)
+        assertEquals(expectPrefer, ManualFetch.topicLinks(toc["html"]!!.jsonPrimitive.content, toc["base_url"]!!.jsonPrimitive.content, toc["prefer"]!!.jsonPrimitive.content))
         val notToc = c["not_toc"]!!.jsonObject
         assertEquals(emptyList<Pair<String, String>>(), ManualFetch.topicLinks(notToc["html"]!!.jsonPrimitive.content, notToc["base_url"]!!.jsonPrimitive.content))
         for (x in c["html_to_text"]!!.jsonArray) {

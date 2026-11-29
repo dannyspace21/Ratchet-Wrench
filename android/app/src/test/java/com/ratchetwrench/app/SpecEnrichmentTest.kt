@@ -56,6 +56,22 @@ class SpecEnrichmentTest {
         assertEquals(com.ratchetwrench.app.SharedManualText.MAX_CHARS, com.ratchetwrench.app.SharedManualText.clean("x".repeat(200_000))!!.length)
     }
 
+    /** Carfax import on the phone: the server's real answer becomes review rows, and only fields /carfax/apply accepts go back. */
+    @Test fun carfaxAnswerBecomesReviewRows() {
+        val fx = File(root, "catalog/carfax_api_sample.json").readText()
+        val rows = com.ratchetwrench.app.ui.screens.CarfaxRow.parse(fx)
+        assertEquals(8, rows.size)
+        assertFalse("already in the history: not ticked", rows[0].keep)
+        // ticked = what the server suggested (paperwork like "Title issued" isn't), and not already in the history
+        for (r in rows) assertEquals(r.description, (r.raw["suggested"]!!.jsonPrimitive.content == "true") && !r.duplicate, r.keep)
+        assertTrue("some records are ticked", rows.any { it.keep })
+        assertEquals("oil_change", rows[0].typeKey)
+        val sent = rows[1].toApply()
+        assertTrue(sent.keys.all { it in com.ratchetwrench.app.ui.screens.CarfaxRow.APPLY_FIELDS })
+        assertFalse("suggested / duplicate / visit aren't sent", sent.containsKey("duplicate") || sent.containsKey("suggested") || sent.containsKey("visit"))
+        assertTrue(sent.containsKey("date") && sent.containsKey("type_key") && sent.containsKey("description"))
+    }
+
     @Test fun manualAnswerBecomesReviewRows() {
         val body = """{"pages": 400, "readable_pages": 398, "attachment": {}, "specs": [
             {"key": "oil_type", "label": "Engine oil", "current": null, "options": [

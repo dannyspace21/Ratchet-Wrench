@@ -2,6 +2,24 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.46",
+      "date": "2026-11-29",
+      "new": [
+        "Import Carfax on the phone: the vehicle screen has an Import Carfax button. Pick the PDF, your computer reads it, you review the records, and they sync to the phone. Without the computer it tells you what's needed.",
+        "New specs from owner's manuals: engine air filter and cabin air filter part numbers (they go to Parts). Ford's manuals list Motorcraft part numbers for oil filter, air filter, cabin filter, spark plug, battery and wiper blades — all are read now."
+      ],
+      "improved": [
+        "The owner's manual reader was tested on real manuals (Lexus RC 350 and LX 570 PDFs, Ford Escape online manual) and fixed wherever real text fooled it: letter-spaced headings, index pages and “(→P. 211)” page references read as bulb numbers, “below 19 psi” warnings read as tire pressure, “GVWR of 10,000 lb. or less” read as the vehicle's rating, model names read as spark plugs, torque units garbled by the PDF.",
+        "Spark plug gap, tire pressures (front, rear, spare) and sizes, wheel size, wheel-nut torque, coolant/transmission/brake fluids and capacities now come out right on real pages; where a manual has a table for several engines or trims you get each value with its page, and Ford's web manual shows which topic and variant each value came from.",
+        "Web manuals split into one page per topic (Ford): the most useful pages are opened first (the “Capacity and Specification” pages), other countries' pages are skipped, and your engine size's pages come first.",
+        "If NHTSA can't be reached (recalls or VIN decode), the message now says why — timed out, address not found, certificate rejected, or the HTTP error — and it retries three times first (issue #11)."
+      ],
+      "fixed": [
+        "Add vehicle (desktop): the Decode VIN button lines up with the VIN box (issue #10).",
+        "Settings (desktop): the current and new password boxes line up (issue #9)."
+      ]
+    },
+    {
       "version": "1.0.45",
       "date": "2026-11-29",
       "new": [],

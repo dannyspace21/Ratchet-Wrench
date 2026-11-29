@@ -507,6 +507,15 @@ class ScreensTest {
         org.junit.Assert.assertNull("the shared text was taken", SharedManualText.pending.value)
     }
 
+    /** #7: Import Carfax is on the phone's vehicle screen; without a computer it says what's needed. */
+    @Test
+    fun carfaxImportIsOnThePhone() {
+        startPhoneOnlyWithVehicle()
+        click("Import Carfax")
+        waitForText("Needs your computer")
+        org.junit.Assert.assertTrue("no PDF picker without a computer", rule.onAllNodesWithText("Choose Carfax PDF", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
     /** Settings → Sync: every button full width, one per line ("Sign in again" was squeezed to the right). */
     @Test
     fun syncButtonsAreFullWidth() {

@@ -141,6 +141,10 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 96px; outline: none
 .stack { display: grid; gap: 16px; }
 .stack-lg { display: grid; gap: 28px; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+/* The VIN box and its Decode button share one row, so they have the same top and bottom (the label sits above, the hint below). */
+.vin-input-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.vin-input-row .input { flex: 1 1 220px; width: auto; min-width: 0; }
+
 .row.between { justify-content: space-between; }
 /* A checkbox with a long explanation next to it: never wrap the box onto its own line. */
 .row.option-row { flex-wrap: nowrap; align-items: flex-start; }
@@ -200,7 +204,8 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 96px; outline: none
 }
 textarea.input { min-height: 96px; resize: vertical; }
 .input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
-.form-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* align-items: start — a field with a hint line under it (New password) must not stretch its neighbour, or the boxes sit at different heights. */
+.form-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .check input { width: 22px; height: 22px; accent-color: var(--brand); }
 

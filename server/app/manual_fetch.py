@@ -81,7 +81,11 @@ SPEC_TOPIC_RE = re.compile(
     r"battery\s+(?:size|specification|type)|towing\s+weights?|weight\s+ratings?|spark\s+plugs?", re.IGNORECASE)
 NOT_SPEC_TOPIC_RE = re.compile(
     r"warning\s+lamps|information\s+messages|precautions|troubleshooting|frequently\s+asked|limitations|locating|"
-    r"checking|adding|cleaning|recycl|what\s+is|how\s+does|overview", re.IGNORECASE)
+    r"checking|adding|cleaning|recycl|what\s+is|how\s+does|overview|changing|viewing|roof\s+rack|\bmexico\b", re.IGNORECASE)
+# Which topics matter most when there are more than MAX_TOPICS: the "Capacity and Specification" pages first.
+TOPIC_SCORES = [(re.compile(r"capacity\s+and\s+specification", re.I), 6), (re.compile(r"bulb", re.I), 5),
+                (re.compile(r"specifications?\b", re.I), 4), (re.compile(r"capacit", re.I), 3), (re.compile(r"wheel\s+nuts?|lug\s+nuts?|motorcraft\s+parts|replacement\s+parts|parts\s+list", re.I), 3)]
+ENGINE_SIZE_RE = re.compile(r"\b(\d\.\d)\s?L\b", re.IGNORECASE)
 
 
 def parse_links(raw: str) -> list[str]:
@@ -244,10 +248,22 @@ class _Anchors(HTMLParser):
             self._href = None
 
 
-def topic_links(html: str, base_url: str) -> list[tuple[str, str]]:
+def _topic_score(title: str, prefer: str | None) -> int:
+    score = sum(pts for rx, pts in TOPIC_SCORES if rx.search(title))
+    if prefer:
+        sizes = ENGINE_SIZE_RE.findall(title)
+        if prefer in sizes:
+            score += 4        # the vehicle's own engine
+        elif sizes:
+            score -= 1        # another engine's page: still useful if there's room
+    return score
+
+
+def topic_links(html: str, base_url: str, prefer: str | None = None) -> list[tuple[str, str]]:
     """If the page is a manual's table of contents (20+ links on the same
-    site), the (url, title) of its specification topics, at most MAX_TOPICS.
-    Otherwise []."""
+    site), the (url, title) of its specification topics, at most MAX_TOPICS —
+    the most relevant first-come (in page order).  `prefer` is the vehicle's
+    engine size ("2.0"): that engine's pages rank first.  Otherwise []."""
     p = _Anchors()
     p.feed(html)
     p.close()
@@ -268,24 +284,30 @@ def topic_links(html: str, base_url: str) -> list[tuple[str, str]]:
             continue
         seen.add(url)
         out.append((url, title[:120]))
-        if len(out) >= MAX_TOPICS:
-            break
+    if len(out) > MAX_TOPICS:
+        keep = sorted(range(len(out)), key=lambda i: (-_topic_score(out[i][1], prefer), i))[:MAX_TOPICS]
+        out = [out[i] for i in sorted(keep)]   # the most relevant, back in the manual's own order
     return out
 
 
+FEEDBACK_RE = re.compile(r"\n\s*(?:Owner[’']s Manual\s+)?Feedback\b", re.IGNORECASE)
+
+
 def topic_text(text: str, title: str) -> str:
-    """A topic page usually repeats the whole table of contents first; keep
-    the text from the topic's own heading (its last mention) onward."""
+    """A topic page usually repeats the whole table of contents first, and ends with a feedback
+    form and contact list: keep the text from the topic's own heading (its last mention) up to that."""
     i = text.rfind(title)
-    return text[i:] if i > 0 else text
+    text = text[i:] if i > 0 else text
+    m = FEEDBACK_RE.search(text)
+    return text[:m.start()] if m else text
 
 
-def read_link(url: str, max_bytes: int) -> list[Fetched]:
+def read_link(url: str, max_bytes: int, prefer: str | None = None) -> list[Fetched]:
     """The pasted link, plus — if it's a table of contents — its spec topics."""
     first = fetch(url, max_bytes)
     out = [first]
     if first.kind == "text" and first.html:
-        for topic_url, title in topic_links(first.html, first.url):
+        for topic_url, title in topic_links(first.html, first.url, prefer):
             try:
                 page = fetch(topic_url, max_bytes)
             except LinkError:

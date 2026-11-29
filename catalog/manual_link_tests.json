@@ -1,72 +1,251 @@
 {
  "_comment": "Owner's manual links: table-of-contents topic selection and web page -> text. server/app/manual_fetch.py and Android ManualFetch.kt must both pass (generated from the server's output, then checked by hand).",
  "toc": {
-  "base_url": "https://manuals.example.com/OwnerManual/Home/Index?variant=1&lang=en",
-  "html": "<html><head><title>Manual</title><script>var x = \"<a href='/evil'>Capacities</a>\";</script></head><body>\n<a href=\"#\">Top</a><a href=\"https://other.example.org/x\">Fluid Capacities (other site)</a><a href=\"javascript:void(0)\">Specification</a>\n<ul><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G0&amp;lang=en\">Contacting Us</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G1&amp;lang=en\">About This Publication</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G2&amp;lang=en\">Child Safety Locks</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G3&amp;lang=en\">Seatbelt Precautions</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G4&amp;lang=en\">Adjusting the Steering Wheel</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G5&amp;lang=en\">Wiper Precautions</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G6&amp;lang=en\">Replacing the Front Wiper Blades</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G7&amp;lang=en\">Adding Washer Fluid</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G8&amp;lang=en\">What Is the Fuel Gauge</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G9&amp;lang=en\">Fuel Tank Capacity</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G10&amp;lang=en\">Locating the Brake Fluid Reservoir</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G11&amp;lang=en\">Brake Fluid Specification</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G12&amp;lang=en\">Checking the Tire Pressures</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G13&amp;lang=en\">Tire Pressure Monitoring System &ndash; Warning Lamps</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G14&amp;lang=en\">Wheel Nuts</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G15&amp;lang=en\">Engine Specifications - 1.5L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G16&amp;lang=en\">Engine Specifications - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G17&amp;lang=en\">Engine Oil Capacity and Specification - 1.5L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G18&amp;lang=en\">Engine Oil Capacity and Specification - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G19&amp;lang=en\">Cooling System Capacity and Specification - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G20&amp;lang=en\">Air Conditioning System Capacity and Specification - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G21&amp;lang=en\">Washer Fluid Specification</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G22&amp;lang=en\">Automatic Transmission Fluid Capacity and Specification - 8-Speed</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G23&amp;lang=en\">Rear Axle Fluid Capacity and Specification</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G24&amp;lang=en\">Bulb Specification Chart</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G25&amp;lang=en\">Changing the 12V Battery</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G26&amp;lang=en\">12V Battery Precautions</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G27&amp;lang=en\">Motorcraft Parts - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G28&amp;lang=en\">Recommended Towing Weights</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G29&amp;lang=en\">Engine Oil Capacity and Specification - 2.0L</a></li></ul></body></html>",
+  "base_url": "https://manuals.example.com/Manual/Home/Index?variant=7&lang=en",
+  "html": "<html><head><script>var x=\"<a href='/evil'>Capacities</a>\";</script></head><body><a href=\"#\">Top</a><a href=\"https://other.example.org/x\">Fluid Capacities (other site)</a><a href=\"javascript:void(0)\">Specification</a><ul><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G0&amp;lang=en\">Contacting Us</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G1&amp;lang=en\">About This Publication</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G2&amp;lang=en\">Changing the Tire Pressure Unit</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G3&amp;lang=en\">Fuel Tank Capacity</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G4&amp;lang=en\">Brake Fluid Specification</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G5&amp;lang=en\">Roof Rack Load Capacities</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G6&amp;lang=en\">Recommended Towing Weights - Mexico</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G7&amp;lang=en\">Recommended Towing Weights - Canada/United States of America</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G8&amp;lang=en\">Viewing the Tire Pressures</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G9&amp;lang=en\">Wheel Nuts</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G10&amp;lang=en\">Engine Specifications - 1.5L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G11&amp;lang=en\">Engine Specifications - 2.0L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G12&amp;lang=en\">Engine Specifications - 2.5L Duratec</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G13&amp;lang=en\">Motorcraft Parts - 1.5L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G14&amp;lang=en\">Motorcraft Parts - 2.0L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G15&amp;lang=en\">Motorcraft Parts - 2.5L Duratec</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G16&amp;lang=en\">Engine Oil Capacity and Specification - 1.5L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G17&amp;lang=en\">Engine Oil Capacity and Specification - 2.0L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G18&amp;lang=en\">Engine Oil Capacity and Specification - 2.5L Duratec</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G19&amp;lang=en\">Cooling System Capacity and Specification - 1.5L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G20&amp;lang=en\">Cooling System Capacity and Specification - 2.0L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G21&amp;lang=en\">Cooling System Capacity and Specification - 2.5L Duratec</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G22&amp;lang=en\">Fuel Tank Capacity - 1.5L EcoBoost/2.0L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G23&amp;lang=en\">Fuel Tank Capacity - 2.5L Duratec</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G24&amp;lang=en\">Air Conditioning System Capacity and Specification - 1.5L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G25&amp;lang=en\">Air Conditioning System Capacity and Specification - 2.0L EcoBoost</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G26&amp;lang=en\">Air Conditioning System Capacity and Specification - 2.5L Duratec</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G27&amp;lang=en\">Washer Fluid Specification</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G28&amp;lang=en\">Automatic Transmission Fluid Capacity and Specification - 8-Speed</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G29&amp;lang=en\">Automatic Transmission Fluid Capacity and Specification - 1-Speed</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G30&amp;lang=en\">Brake Fluid Specification</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G31&amp;lang=en\">Rear Axle Fluid Capacity and Specification</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G32&amp;lang=en\">Tire Pressure Monitoring System Sensors - 315 MHz</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G33&amp;lang=en\">Tire Pressure Monitoring System Sensors - 433 MHz</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G34&amp;lang=en\">Replacement Parts Recommendation</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G35&amp;lang=en\">Bulb Specification Chart - Exterior</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G36&amp;lang=en\">Wiper Precautions</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G37&amp;lang=en\">Adding Washer Fluid</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G38&amp;lang=en\">Cleaning Wheels</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G39&amp;lang=en\">What Is the Fuel Gauge</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G40&amp;lang=en\">Warning Lamps</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G41&amp;lang=en\">Seatbelt Precautions</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G42&amp;lang=en\">Child Safety Locks</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G43&amp;lang=en\">Adjusting the Steering Wheel</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G44&amp;lang=en\">Jump Starting the Vehicle</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G45&amp;lang=en\">Fuel and Refueling - Warning Lamps</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G46&amp;lang=en\">Engine Oil Dipstick Overview</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=G47&amp;lang=en\">Checking the Engine Oil Level</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=H0&amp;lang=en\">Cooling System Capacity and Specification - 2.5L Duratec, Plug-In Hybrid Electric Vehicle (PHEV)</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=H1&amp;lang=en\">Fuel Tank Capacity - 2.5L Duratec, Plug-In Hybrid Electric Vehicle (PHEV)</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=H2&amp;lang=en\">Engine Oil Capacity and Specification - 2.5L Duratec, Full Hybrid Electric Vehicle (FHEV)/Plug-In Hybrid Electric Vehicle (PHEV)</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=H3&amp;lang=en\">Air Conditioning System Capacity and Specification - 2.5L Duratec, Full Hybrid Electric Vehicle (FHEV)</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=H4&amp;lang=en\">Motorcraft Parts - 2.5L Duratec, Full Hybrid Electric Vehicle (FHEV)</a></li><li><a href=\"/Manual/Home/Content?variant=7&amp;uid=H5&amp;lang=en\">Rear Axle Fluid Capacity and Specification - AWD</a></li></ul></body></html>",
   "expect": [
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G9&lang=en",
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G3&lang=en",
     "Fuel Tank Capacity"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G11&lang=en",
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G4&lang=en",
     "Brake Fluid Specification"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G14&lang=en",
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G9&lang=en",
     "Wheel Nuts"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G15&lang=en",
-    "Engine Specifications - 1.5L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G10&lang=en",
+    "Engine Specifications - 1.5L EcoBoost"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G16&lang=en",
-    "Engine Specifications - 2.0L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G11&lang=en",
+    "Engine Specifications - 2.0L EcoBoost"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G17&lang=en",
-    "Engine Oil Capacity and Specification - 1.5L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G12&lang=en",
+    "Engine Specifications - 2.5L Duratec"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G18&lang=en",
-    "Engine Oil Capacity and Specification - 2.0L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G13&lang=en",
+    "Motorcraft Parts - 1.5L EcoBoost"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G19&lang=en",
-    "Cooling System Capacity and Specification - 2.0L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G14&lang=en",
+    "Motorcraft Parts - 2.0L EcoBoost"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G20&lang=en",
-    "Air Conditioning System Capacity and Specification - 2.0L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G15&lang=en",
+    "Motorcraft Parts - 2.5L Duratec"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G21&lang=en",
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G16&lang=en",
+    "Engine Oil Capacity and Specification - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G17&lang=en",
+    "Engine Oil Capacity and Specification - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G18&lang=en",
+    "Engine Oil Capacity and Specification - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G19&lang=en",
+    "Cooling System Capacity and Specification - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G20&lang=en",
+    "Cooling System Capacity and Specification - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G21&lang=en",
+    "Cooling System Capacity and Specification - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G22&lang=en",
+    "Fuel Tank Capacity - 1.5L EcoBoost/2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G23&lang=en",
+    "Fuel Tank Capacity - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G24&lang=en",
+    "Air Conditioning System Capacity and Specification - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G25&lang=en",
+    "Air Conditioning System Capacity and Specification - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G26&lang=en",
+    "Air Conditioning System Capacity and Specification - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G27&lang=en",
     "Washer Fluid Specification"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G22&lang=en",
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G28&lang=en",
     "Automatic Transmission Fluid Capacity and Specification - 8-Speed"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G23&lang=en",
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G29&lang=en",
+    "Automatic Transmission Fluid Capacity and Specification - 1-Speed"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G30&lang=en",
+    "Brake Fluid Specification"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G31&lang=en",
     "Rear Axle Fluid Capacity and Specification"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G24&lang=en",
-    "Bulb Specification Chart"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G35&lang=en",
+    "Bulb Specification Chart - Exterior"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G27&lang=en",
-    "Motorcraft Parts - 2.0L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H0&lang=en",
+    "Cooling System Capacity and Specification - 2.5L Duratec, Plug-In Hybrid Electric Vehicle (PHEV)"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G28&lang=en",
-    "Recommended Towing Weights"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H2&lang=en",
+    "Engine Oil Capacity and Specification - 2.5L Duratec, Full Hybrid Electric Vehicle (FHEV)/Plug-In Hybrid Electric Vehicl"
    ],
    [
-    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G29&lang=en",
-    "Engine Oil Capacity and Specification - 2.0L"
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H3&lang=en",
+    "Air Conditioning System Capacity and Specification - 2.5L Duratec, Full Hybrid Electric Vehicle (FHEV)"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H5&lang=en",
+    "Rear Axle Fluid Capacity and Specification - AWD"
+   ]
+  ],
+  "prefer": "2.0",
+  "expect_prefer": [
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G3&lang=en",
+    "Fuel Tank Capacity"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G4&lang=en",
+    "Brake Fluid Specification"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G9&lang=en",
+    "Wheel Nuts"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G10&lang=en",
+    "Engine Specifications - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G11&lang=en",
+    "Engine Specifications - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G12&lang=en",
+    "Engine Specifications - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G13&lang=en",
+    "Motorcraft Parts - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G14&lang=en",
+    "Motorcraft Parts - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G15&lang=en",
+    "Motorcraft Parts - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G16&lang=en",
+    "Engine Oil Capacity and Specification - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G17&lang=en",
+    "Engine Oil Capacity and Specification - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G18&lang=en",
+    "Engine Oil Capacity and Specification - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G19&lang=en",
+    "Cooling System Capacity and Specification - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G20&lang=en",
+    "Cooling System Capacity and Specification - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G21&lang=en",
+    "Cooling System Capacity and Specification - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G22&lang=en",
+    "Fuel Tank Capacity - 1.5L EcoBoost/2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G24&lang=en",
+    "Air Conditioning System Capacity and Specification - 1.5L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G25&lang=en",
+    "Air Conditioning System Capacity and Specification - 2.0L EcoBoost"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G26&lang=en",
+    "Air Conditioning System Capacity and Specification - 2.5L Duratec"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G27&lang=en",
+    "Washer Fluid Specification"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G28&lang=en",
+    "Automatic Transmission Fluid Capacity and Specification - 8-Speed"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G29&lang=en",
+    "Automatic Transmission Fluid Capacity and Specification - 1-Speed"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G30&lang=en",
+    "Brake Fluid Specification"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G31&lang=en",
+    "Rear Axle Fluid Capacity and Specification"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G34&lang=en",
+    "Replacement Parts Recommendation"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=G35&lang=en",
+    "Bulb Specification Chart - Exterior"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H0&lang=en",
+    "Cooling System Capacity and Specification - 2.5L Duratec, Plug-In Hybrid Electric Vehicle (PHEV)"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H2&lang=en",
+    "Engine Oil Capacity and Specification - 2.5L Duratec, Full Hybrid Electric Vehicle (FHEV)/Plug-In Hybrid Electric Vehicl"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H3&lang=en",
+    "Air Conditioning System Capacity and Specification - 2.5L Duratec, Full Hybrid Electric Vehicle (FHEV)"
+   ],
+   [
+    "https://manuals.example.com/Manual/Home/Content?variant=7&uid=H5&lang=en",
+    "Rear Axle Fluid Capacity and Specification - AWD"
    ]
   ]
  },

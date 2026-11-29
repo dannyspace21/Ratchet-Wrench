@@ -9,6 +9,7 @@
     "9-1. Specifications\nMaintenance data (fuel, oil level, etc.)\nEngine\nModel 2GR-FSE\nLubrication system\nOil capacity (Drain and refill — reference*)\nWith filter\n5.7 L (6.0 qt., 5.0 Imp. qt.)\nEngine oil selection\nToyota Genuine Motor Oil SAE 0W-20 API SN, ILSAC GF-5 multigrade engine oil is used in your vehicle.\nCooling system\nCapacity\n9.0 L (9.5 qt., 7.9 Imp. qt.)\nCoolant type\nUse either of the following: Toyota Super Long Life Coolant or similar high quality ethylene glycol-based coolant\nAutomatic transmission\nFluid capacity 8.4 L (8.9 qt.)\nFluid type Toyota Genuine ATF WS\nBrakes\nFluid type SAE J1703 or FMVSS No.116 DOT 3\nFuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.)\nSpark plugs\nMake DENSO FK20HR-A8\nTires and wheels\nLug nut torque 76 ft·lbf (103 N·m)",
     "In an emergency, if 0W-20 oil is not available, SAE 5W-20 engine oil may be used."
    ],
+   "titles": null,
    "expect": [
     {
      "key": "oil_type",
@@ -17,12 +18,7 @@
       {
        "value": "0W-20 (API SN)",
        "page": 3,
-       "snippet": "Engine oil selection Toyota Genuine Motor Oil SAE 0W-20 API SN, ILSAC GF-5 multigrade engine oil is used in your vehicle. Cooling system"
-      },
-      {
-       "value": "0W-20",
-       "page": 4,
-       "snippet": "In an emergency, if 0W-20 oil is not available, SAE 5W-20 engine oil may be used."
+       "snippet": "5.7 L (6.0 qt., 5.0 Imp. qt.) Engine oil selection Toyota Genuine Motor Oil SAE 0W-20 API SN, ILSAC GF-5 multigrade engine oil is used in your vehicle. Cooling system"
       },
       {
        "value": "5W-20",
@@ -38,7 +34,7 @@
       {
        "value": "5.7 L (6.0 qt., 5.0 Imp. qt.)",
        "page": 3,
-       "snippet": "Oil capacity (Drain and refill — reference*) With filter 5.7 L (6.0 qt., 5.0 Imp. qt.)"
+       "snippet": "Lubrication system Oil capacity (Drain and refill — reference*) With filter 5.7 L (6.0 qt., 5.0 Imp. qt.)"
       }
      ]
     },
@@ -49,7 +45,7 @@
       {
        "value": "Toyota Super Long Life Coolant",
        "page": 3,
-       "snippet": "Coolant type Use either of the following: Toyota Super Long Life Coolant or similar high quality ethylene glycol-based coolant Automatic transmission"
+       "snippet": "9.0 L (9.5 qt., 7.9 Imp. qt.) Coolant type Use either of the following: Toyota Super Long Life Coolant or similar high quality ethylene glycol-based coolant Automatic transmission"
       }
      ]
     },
@@ -60,7 +56,7 @@
       {
        "value": "9.0 L (9.5 qt., 7.9 Imp. qt.)",
        "page": 3,
-       "snippet": "Cooling system Capacity 9.0 L (9.5 qt., 7.9 Imp. qt.)"
+       "snippet": "Toyota Genuine Motor Oil SAE 0W-20 API SN, ILSAC GF-5 multigrade engine oil is used in your vehicle. Cooling system Capacity 9.0 L (9.5 qt., 7.9 Imp. qt.)"
       }
      ]
     },
@@ -71,7 +67,7 @@
       {
        "value": "ATF WS",
        "page": 3,
-       "snippet": "Fluid type Toyota Genuine ATF WS Brakes Fluid type SAE J1703 or FMVSS No.116 DOT 3"
+       "snippet": "Fluid capacity 8.4 L (8.9 qt.) Fluid type Toyota Genuine ATF WS Brakes Fluid type SAE J1703 or FMVSS No.116 DOT 3"
       }
      ]
     },
@@ -82,7 +78,7 @@
       {
        "value": "8.4 L (8.9 qt.)",
        "page": 3,
-       "snippet": "Fluid capacity 8.4 L (8.9 qt.) Fluid type Toyota Genuine ATF WS Brakes"
+       "snippet": "Automatic transmission Fluid capacity 8.4 L (8.9 qt.) Fluid type Toyota Genuine ATF WS Brakes"
       }
      ]
     },
@@ -93,7 +89,7 @@
       {
        "value": "DOT 3",
        "page": 3,
-       "snippet": "Fluid type SAE J1703 or FMVSS No.116 DOT 3 Fuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.) Spark plugs"
+       "snippet": "Brakes Fluid type SAE J1703 or FMVSS No.116 DOT 3 Fuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.) Spark plugs"
       }
      ]
     },
@@ -104,7 +100,7 @@
       {
        "value": "66 L (17.4 gal., 14.5 Imp. gal.)",
        "page": 3,
-       "snippet": "Fuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.) Spark plugs Make DENSO FK20HR-A8"
+       "snippet": "Fluid type SAE J1703 or FMVSS No.116 DOT 3 Fuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.) Spark plugs Make DENSO FK20HR-A8"
       }
      ]
     },
@@ -115,7 +111,7 @@
       {
        "value": "DENSO FK20HR-A8",
        "page": 3,
-       "snippet": "Spark plugs Make DENSO FK20HR-A8 Tires and wheels"
+       "snippet": "Fuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.) Spark plugs Make DENSO FK20HR-A8 Tires and wheels"
       }
      ]
     },
@@ -126,7 +122,7 @@
       {
        "value": "76 ft-lb",
        "page": 3,
-       "snippet": "Lug nut torque 76 ft·lbf (103 N·m)"
+       "snippet": "Tires and wheels Lug nut torque 76 ft·lbf (103 N·m)"
       }
      ]
     }
@@ -137,6 +133,7 @@
    "pages": [
     "Recommended lubricants and capacities\nEngine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.)\nRecommended engine oil viscosity SAE 5W-20, API SN or above.\nEngine coolant capacity: 6.5 L (6.87 US qt.)\nEngine coolant: Mixture of antifreeze and water (ethylene glycol-based coolant for aluminum radiator)\nAutomatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV\nBrake/clutch fluid: FMVSS 116 DOT-3 or DOT-4\nFuel tank capacity 50 L (13.2 US gal.)"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "oil_type",
@@ -145,7 +142,7 @@
       {
        "value": "5W-20 (API SN)",
        "page": 1,
-       "snippet": "Engine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.) Recommended engine oil viscosity SAE 5W-20, API SN or above. Engine coolant capacity: 6.5 L (6.87 US qt.)"
+       "snippet": "Recommended lubricants and capacities Engine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.) Recommended engine oil viscosity SAE 5W-20, API SN or above. Engine coolant capacity: 6.5 L (6.87 US qt.)"
       }
      ]
     },
@@ -156,7 +153,7 @@
       {
        "value": "4.0 L (4.23 US qt.)",
        "page": 1,
-       "snippet": "Engine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.) Recommended engine oil viscosity SAE 5W-20, API SN or above. Engine coolant capacity: 6.5 L (6.87 US qt.)"
+       "snippet": "Recommended lubricants and capacities Engine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.) Recommended engine oil viscosity SAE 5W-20, API SN or above. Engine coolant capacity: 6.5 L (6.87 US qt.)"
       }
      ]
     },
@@ -167,7 +164,7 @@
       {
        "value": "6.5 L (6.87 US qt.)",
        "page": 1,
-       "snippet": "Engine coolant capacity: 6.5 L (6.87 US qt.) Engine coolant: Mixture of antifreeze and water (ethylene glycol-based coolant for aluminum radiator) Automatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV"
+       "snippet": "Recommended engine oil viscosity SAE 5W-20, API SN or above. Engine coolant capacity: 6.5 L (6.87 US qt.) Engine coolant: Mixture of antifreeze and water (ethylene glycol-based coolant for aluminum radiator) Automatic tr"
       }
      ]
     },
@@ -178,7 +175,7 @@
       {
        "value": "ATF SP-IV",
        "page": 1,
-       "snippet": "Automatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV Brake/clutch fluid: FMVSS 116 DOT-3 or DOT-4 Fuel tank capacity 50 L (13.2 US gal.)"
+       "snippet": "Engine coolant: Mixture of antifreeze and water (ethylene glycol-based coolant for aluminum radiator) Automatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV Brake/clutch fluid: FMVSS 116 DOT-3 or DOT-4 Fuel t"
       }
      ]
     },
@@ -189,7 +186,7 @@
       {
        "value": "DOT 3",
        "page": 1,
-       "snippet": "Brake/clutch fluid: FMVSS 116 DOT-3 or DOT-4 Fuel tank capacity 50 L (13.2 US gal.)"
+       "snippet": "Automatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV Brake/clutch fluid: FMVSS 116 DOT-3 or DOT-4 Fuel tank capacity 50 L (13.2 US gal.)"
       }
      ]
     },
@@ -200,7 +197,7 @@
       {
        "value": "50 L (13.2 US gal.)",
        "page": 1,
-       "snippet": "Fuel tank capacity 50 L (13.2 US gal.)"
+       "snippet": "Brake/clutch fluid: FMVSS 116 DOT-3 or DOT-4 Fuel tank capacity 50 L (13.2 US gal.)"
       }
      ]
     }
@@ -211,6 +208,7 @@
    "pages": [
     "Specifications\nTires and wheels\nTire size 235/40R19 96W\nTire inflation pressure (Recommended cold tire inflation pressure)\nFront 240 kPa (2.4 kgf/cm2 or bar, 35 psi)\nRear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)\nSpare tire T155/70D18 420 kPa (60 psi)\nWheel size 19 x 8J\nLug nut torque 103 N·m (76 ft·lbf)\nBattery\nType 55D23L\nWiper blades\nDriver side 650 mm (26 in.)\nPassenger side 400 mm (16 in.)\nSeating capacity 4 persons\nFuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher\nCurb weight 3,748 lb (1,700 kg)\nWheelbase 2,730 mm (107.5 in.)\nPower steering fluid: Not applicable (electric)\nOil filter part number 04152-YZZA1"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "lug_nut_torque",
@@ -219,7 +217,7 @@
       {
        "value": "76 ft-lb",
        "page": 1,
-       "snippet": "Lug nut torque 103 N·m (76 ft·lbf) Battery Type 55D23L"
+       "snippet": "Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf) Battery Type 55D23L"
       }
      ]
     },
@@ -230,7 +228,7 @@
       {
        "value": "04152-YZZA1",
        "page": 1,
-       "snippet": "Oil filter part number 04152-YZZA1"
+       "snippet": "Power steering fluid: Not applicable (electric) Oil filter part number 04152-YZZA1"
       }
      ]
     },
@@ -241,7 +239,7 @@
       {
        "value": "91 octane",
        "page": 1,
-       "snippet": "Fuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher Curb weight 3,748 lb (1,700 kg) Wheelbase 2,730 mm (107.5 in.)"
+       "snippet": "Seating capacity 4 persons Fuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher Curb weight 3,748 lb (1,700 kg) Wheelbase 2,730 mm (107.5 in.)"
       }
      ]
     },
@@ -252,7 +250,7 @@
       {
        "value": "235/40R19 96W",
        "page": 1,
-       "snippet": "Tires and wheels Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure)"
+       "snippet": "Specifications Tires and wheels Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure)"
       }
      ]
     },
@@ -263,7 +261,7 @@
       {
        "value": "235/40R19 96W",
        "page": 1,
-       "snippet": "Tires and wheels Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure)"
+       "snippet": "Specifications Tires and wheels Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure)"
       }
      ]
     },
@@ -274,7 +272,7 @@
       {
        "value": "T155/70D18",
        "page": 1,
-       "snippet": "Spare tire T155/70D18 420 kPa (60 psi) Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf)"
+       "snippet": "Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Spare tire T155/70D18 420 kPa (60 psi) Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf)"
       }
      ]
     },
@@ -285,7 +283,7 @@
       {
        "value": "35 psi",
        "page": 1,
-       "snippet": "Tire inflation pressure (Recommended cold tire inflation pressure) Front 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)"
+       "snippet": "Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure) Front 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)"
       }
      ]
     },
@@ -296,7 +294,18 @@
       {
        "value": "35 psi",
        "page": 1,
-       "snippet": "Tire inflation pressure (Recommended cold tire inflation pressure) Front 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)"
+       "snippet": "Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure) Front 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_spare",
+     "label": "Tire pressure — spare",
+     "options": [
+      {
+       "value": "60 psi",
+       "page": 1,
+       "snippet": "Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Spare tire T155/70D18 420 kPa (60 psi) Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf)"
       }
      ]
     },
@@ -307,7 +316,7 @@
       {
        "value": "19 x 8J",
        "page": 1,
-       "snippet": "Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf) Battery"
+       "snippet": "Spare tire T155/70D18 420 kPa (60 psi) Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf) Battery"
       }
      ]
     },
@@ -318,7 +327,7 @@
       {
        "value": "19 x 8J",
        "page": 1,
-       "snippet": "Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf) Battery"
+       "snippet": "Spare tire T155/70D18 420 kPa (60 psi) Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf) Battery"
       }
      ]
     },
@@ -329,7 +338,7 @@
       {
        "value": "55D23L",
        "page": 1,
-       "snippet": "Battery Type 55D23L Wiper blades"
+       "snippet": "Lug nut torque 103 N·m (76 ft·lbf) Battery Type 55D23L Wiper blades"
       }
      ]
     },
@@ -340,7 +349,7 @@
       {
        "value": "26 in",
        "page": 1,
-       "snippet": "Wiper blades Driver side 650 mm (26 in.) Passenger side 400 mm (16 in.)"
+       "snippet": "Type 55D23L Wiper blades Driver side 650 mm (26 in.) Passenger side 400 mm (16 in.)"
       }
      ]
     },
@@ -351,7 +360,7 @@
       {
        "value": "16 in",
        "page": 1,
-       "snippet": "Wiper blades Driver side 650 mm (26 in.) Passenger side 400 mm (16 in.)"
+       "snippet": "Type 55D23L Wiper blades Driver side 650 mm (26 in.) Passenger side 400 mm (16 in.)"
       }
      ]
     },
@@ -362,7 +371,7 @@
       {
        "value": "4",
        "page": 1,
-       "snippet": "Seating capacity 4 persons Fuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher Curb weight 3,748 lb (1,700 kg)"
+       "snippet": "Passenger side 400 mm (16 in.) Seating capacity 4 persons Fuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher Curb weight 3,748 lb (1,700 kg)"
       }
      ]
     },
@@ -373,7 +382,7 @@
       {
        "value": "3748 lb",
        "page": 1,
-       "snippet": "Curb weight 3,748 lb (1,700 kg) Wheelbase 2,730 mm (107.5 in.) Power steering fluid: Not applicable (electric)"
+       "snippet": "Fuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher Curb weight 3,748 lb (1,700 kg) Wheelbase 2,730 mm (107.5 in.) Power steering fluid: Not applicable (electric)"
       }
      ]
     },
@@ -384,7 +393,7 @@
       {
        "value": "107.5 in",
        "page": 1,
-       "snippet": "Wheelbase 2,730 mm (107.5 in.) Power steering fluid: Not applicable (electric) Oil filter part number 04152-YZZA1"
+       "snippet": "Curb weight 3,748 lb (1,700 kg) Wheelbase 2,730 mm (107.5 in.) Power steering fluid: Not applicable (electric) Oil filter part number 04152-YZZA1"
       }
      ]
     }
@@ -395,6 +404,7 @@
    "pages": [
     "Lubricants and capacities\nWindshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm)\nTire size: front 225/40R18 92Y, rear 255/35R18 94Y\nTire pressure (cold): Front and rear 36 psi (250 kPa)\nBattery: Group 47 (H5) AGM"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "tire_size_front",
@@ -403,7 +413,7 @@
       {
        "value": "225/40R18 92Y",
        "page": 1,
-       "snippet": "Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+       "snippet": "Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
       }
      ]
     },
@@ -414,7 +424,7 @@
       {
        "value": "255/35R18 94Y",
        "page": 1,
-       "snippet": "Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+       "snippet": "Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
       }
      ]
     },
@@ -425,7 +435,7 @@
       {
        "value": "36 psi",
        "page": 1,
-       "snippet": "Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+       "snippet": "Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
       }
      ]
     },
@@ -436,7 +446,7 @@
       {
        "value": "36 psi",
        "page": 1,
-       "snippet": "Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+       "snippet": "Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
       }
      ]
     },
@@ -447,7 +457,7 @@
       {
        "value": "Group 47",
        "page": 1,
-       "snippet": "Battery: Group 47 (H5) AGM"
+       "snippet": "Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
       }
      ]
     },
@@ -458,7 +468,7 @@
       {
        "value": "24 in",
        "page": 1,
-       "snippet": "Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa)"
+       "snippet": "Lubricants and capacities Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa)"
       }
      ]
     },
@@ -469,7 +479,7 @@
       {
        "value": "16 in",
        "page": 1,
-       "snippet": "Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa)"
+       "snippet": "Lubricants and capacities Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa)"
       }
      ]
     }
@@ -480,6 +490,7 @@
    "pages": [
     "Specifications\nDrive chain: DID 520VX3, 114 links\nFront sprocket 15T  Rear sprocket 45T\nChain slack 25 - 35 mm (1.0 - 1.4 in)\nFork oil: Kawasaki KHL15-10 (10W)\nTire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "fork_oil_type",
@@ -488,7 +499,7 @@
       {
        "value": "10W",
        "page": 1,
-       "snippet": "Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+       "snippet": "Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
       }
      ]
     },
@@ -499,7 +510,7 @@
       {
        "value": "120/70ZR17 58W",
        "page": 1,
-       "snippet": "Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+       "snippet": "Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
       }
      ]
     },
@@ -510,7 +521,7 @@
       {
        "value": "180/55ZR17 73W",
        "page": 1,
-       "snippet": "Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+       "snippet": "Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
       }
      ]
     },
@@ -521,7 +532,7 @@
       {
        "value": "520 x 114",
        "page": 1,
-       "snippet": "Drive chain: DID 520VX3, 114 links Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in)"
+       "snippet": "Specifications Drive chain: DID 520VX3, 114 links Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in)"
       }
      ]
     },
@@ -532,7 +543,7 @@
       {
        "value": "15",
        "page": 1,
-       "snippet": "Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W)"
+       "snippet": "Drive chain: DID 520VX3, 114 links Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W)"
       }
      ]
     },
@@ -543,7 +554,7 @@
       {
        "value": "45",
        "page": 1,
-       "snippet": "Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W)"
+       "snippet": "Drive chain: DID 520VX3, 114 links Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W)"
       }
      ]
     },
@@ -554,7 +565,7 @@
       {
        "value": "25 - 35 mm",
        "page": 1,
-       "snippet": "Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+       "snippet": "Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
       }
      ]
     }
@@ -565,6 +576,7 @@
    "pages": [
     "Specifications\nLight bulbs\nHeadlights Low beam H11 55W  High beam 9005 60W\nFront fog lights H16 19W\nFront turn signal lights 7444NA 28/8W\nRear turn signal lights 7440A 21W\nStop/tail lights 7443 21/5W\nBack-up lights 921 16W\nLicense plate lights 168 5W\nInterior light LED\nAir conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz)\nSpark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm\nBattery: Group 24F, 650 CCA\nWasher fluid capacity 4.5 L (4.8 qt)\nManual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)\nAutomatic transmission fluid ATF WS\nFront differential oil 75W-85 GL-5\nRear differential oil 75W-90 GL-5\nTransfer case oil 75W GL-5\nMaximum trailer weight 3,500 lb (1,588 kg)\nVehicle capacity weight 850 lbs (385 kg)"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "transmission_fluid_type",
@@ -573,7 +585,7 @@
       {
        "value": "ATF WS",
        "page": 1,
-       "snippet": "Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5 Rear differential oil 75W-90 GL-5"
+       "snippet": "Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5 Rear differential oil 75W-90 GL-5"
       }
      ]
     },
@@ -584,7 +596,7 @@
       {
        "value": "75W-90 GL-5",
        "page": 1,
-       "snippet": "Rear differential oil 75W-90 GL-5 Transfer case oil 75W GL-5 Maximum trailer weight 3,500 lb (1,588 kg)"
+       "snippet": "Front differential oil 75W-85 GL-5 Rear differential oil 75W-90 GL-5 Transfer case oil 75W GL-5 Maximum trailer weight 3,500 lb (1,588 kg)"
       }
      ]
     },
@@ -595,7 +607,7 @@
       {
        "value": "DENSO FK20HBR11",
        "page": 1,
-       "snippet": "Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt)"
+       "snippet": "Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz) Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt)"
       }
      ]
     },
@@ -606,7 +618,7 @@
       {
        "value": "Group 24F",
        "page": 1,
-       "snippet": "Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)"
+       "snippet": "Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)"
       }
      ]
     },
@@ -617,7 +629,7 @@
       {
        "value": "75W-90 GL-4",
        "page": 1,
-       "snippet": "Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5"
+       "snippet": "Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5"
       }
      ]
     },
@@ -628,7 +640,7 @@
       {
        "value": "2.2 L (2.3 qt)",
        "page": 1,
-       "snippet": "Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5"
+       "snippet": "Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5"
       }
      ]
     },
@@ -639,7 +651,7 @@
       {
        "value": "75W-85 GL-5",
        "page": 1,
-       "snippet": "Front differential oil 75W-85 GL-5 Rear differential oil 75W-90 GL-5 Transfer case oil 75W GL-5"
+       "snippet": "Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5 Rear differential oil 75W-90 GL-5 Transfer case oil 75W GL-5"
       }
      ]
     },
@@ -650,7 +662,7 @@
       {
        "value": "75W GL-5",
        "page": 1,
-       "snippet": "Transfer case oil 75W GL-5 Maximum trailer weight 3,500 lb (1,588 kg) Vehicle capacity weight 850 lbs (385 kg)"
+       "snippet": "Rear differential oil 75W-90 GL-5 Transfer case oil 75W GL-5 Maximum trailer weight 3,500 lb (1,588 kg) Vehicle capacity weight 850 lbs (385 kg)"
       }
      ]
     },
@@ -661,7 +673,7 @@
       {
        "value": "4.5 L (4.8 qt)",
        "page": 1,
-       "snippet": "Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS"
+       "snippet": "Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS"
       }
      ]
     },
@@ -672,7 +684,7 @@
       {
        "value": "R-1234yf, 450 g",
        "page": 1,
-       "snippet": "Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz) Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA"
+       "snippet": "Interior light LED Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz) Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA"
       }
      ]
     },
@@ -683,7 +695,7 @@
       {
        "value": "3500 lb",
        "page": 1,
-       "snippet": "Maximum trailer weight 3,500 lb (1,588 kg) Vehicle capacity weight 850 lbs (385 kg)"
+       "snippet": "Transfer case oil 75W GL-5 Maximum trailer weight 3,500 lb (1,588 kg) Vehicle capacity weight 850 lbs (385 kg)"
       }
      ]
     },
@@ -694,7 +706,7 @@
       {
        "value": "850 lb",
        "page": 1,
-       "snippet": "Vehicle capacity weight 850 lbs (385 kg)"
+       "snippet": "Maximum trailer weight 3,500 lb (1,588 kg) Vehicle capacity weight 850 lbs (385 kg)"
       }
      ]
     },
@@ -705,7 +717,7 @@
       {
        "value": "650 CCA",
        "page": 1,
-       "snippet": "Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)"
+       "snippet": "Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)"
       }
      ]
     },
@@ -716,7 +728,7 @@
       {
        "value": "1.0–1.1 mm",
        "page": 1,
-       "snippet": "Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt)"
+       "snippet": "Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz) Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt)"
       }
      ]
     },
@@ -727,7 +739,7 @@
       {
        "value": "H11",
        "page": 1,
-       "snippet": "Headlights Low beam H11 55W High beam 9005 60W Front fog lights H16 19W Front turn signal lights 7444NA 28/8W"
+       "snippet": "Light bulbs Headlights Low beam H11 55W High beam 9005 60W Front fog lights H16 19W Front turn signal lights 7444NA 28/8W"
       }
      ]
     },
@@ -738,7 +750,7 @@
       {
        "value": "9005",
        "page": 1,
-       "snippet": "Headlights Low beam H11 55W High beam 9005 60W Front fog lights H16 19W Front turn signal lights 7444NA 28/8W"
+       "snippet": "Light bulbs Headlights Low beam H11 55W High beam 9005 60W Front fog lights H16 19W Front turn signal lights 7444NA 28/8W"
       }
      ]
     },
@@ -749,7 +761,7 @@
       {
        "value": "H16",
        "page": 1,
-       "snippet": "Front fog lights H16 19W Front turn signal lights 7444NA 28/8W Rear turn signal lights 7440A 21W"
+       "snippet": "Headlights Low beam H11 55W High beam 9005 60W Front fog lights H16 19W Front turn signal lights 7444NA 28/8W Rear turn signal lights 7440A 21W"
       }
      ]
     },
@@ -760,7 +772,7 @@
       {
        "value": "7444NA",
        "page": 1,
-       "snippet": "Front turn signal lights 7444NA 28/8W Rear turn signal lights 7440A 21W Stop/tail lights 7443 21/5W"
+       "snippet": "Front fog lights H16 19W Front turn signal lights 7444NA 28/8W Rear turn signal lights 7440A 21W Stop/tail lights 7443 21/5W"
       }
      ]
     },
@@ -771,7 +783,7 @@
       {
        "value": "7440A",
        "page": 1,
-       "snippet": "Rear turn signal lights 7440A 21W Stop/tail lights 7443 21/5W Back-up lights 921 16W"
+       "snippet": "Front turn signal lights 7444NA 28/8W Rear turn signal lights 7440A 21W Stop/tail lights 7443 21/5W Back-up lights 921 16W"
       }
      ]
     },
@@ -782,7 +794,7 @@
       {
        "value": "7443",
        "page": 1,
-       "snippet": "Stop/tail lights 7443 21/5W Back-up lights 921 16W License plate lights 168 5W"
+       "snippet": "Rear turn signal lights 7440A 21W Stop/tail lights 7443 21/5W Back-up lights 921 16W License plate lights 168 5W"
       }
      ]
     },
@@ -793,7 +805,7 @@
       {
        "value": "921",
        "page": 1,
-       "snippet": "Back-up lights 921 16W License plate lights 168 5W Interior light LED"
+       "snippet": "Stop/tail lights 7443 21/5W Back-up lights 921 16W License plate lights 168 5W Interior light LED"
       }
      ]
     },
@@ -804,7 +816,7 @@
       {
        "value": "168",
        "page": 1,
-       "snippet": "License plate lights 168 5W Interior light LED Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz)"
+       "snippet": "Back-up lights 921 16W License plate lights 168 5W Interior light LED Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz)"
       }
      ]
     }
@@ -815,6 +827,7 @@
    "pages": [
     "Specifications\nValve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm\nIdle speed 1,300 ± 100 r/min\nTorque\nFront axle 108 N·m (80 ft·lbf)\nRear axle nut 127 N·m (94 ft·lbf)\nEngine oil drain bolt 30 N·m (22 ft·lbf)\nBrake pad lining wear limit 1 mm"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "front_axle_torque",
@@ -823,7 +836,7 @@
       {
        "value": "80 ft-lb",
        "page": 1,
-       "snippet": "Front axle 108 N·m (80 ft·lbf) Rear axle nut 127 N·m (94 ft·lbf) Engine oil drain bolt 30 N·m (22 ft·lbf)"
+       "snippet": "Torque Front axle 108 N·m (80 ft·lbf) Rear axle nut 127 N·m (94 ft·lbf) Engine oil drain bolt 30 N·m (22 ft·lbf)"
       }
      ]
     },
@@ -834,7 +847,7 @@
       {
        "value": "94 ft-lb",
        "page": 1,
-       "snippet": "Rear axle nut 127 N·m (94 ft·lbf) Engine oil drain bolt 30 N·m (22 ft·lbf) Brake pad lining wear limit 1 mm"
+       "snippet": "Front axle 108 N·m (80 ft·lbf) Rear axle nut 127 N·m (94 ft·lbf) Engine oil drain bolt 30 N·m (22 ft·lbf) Brake pad lining wear limit 1 mm"
       }
      ]
     },
@@ -845,7 +858,7 @@
       {
        "value": "22 ft-lb",
        "page": 1,
-       "snippet": "Engine oil drain bolt 30 N·m (22 ft·lbf) Brake pad lining wear limit 1 mm"
+       "snippet": "Rear axle nut 127 N·m (94 ft·lbf) Engine oil drain bolt 30 N·m (22 ft·lbf) Brake pad lining wear limit 1 mm"
       }
      ]
     },
@@ -856,7 +869,7 @@
       {
        "value": "0.10–0.20 mm",
        "page": 1,
-       "snippet": "Valve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm Idle speed 1,300 ± 100 r/min Torque"
+       "snippet": "Specifications Valve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm Idle speed 1,300 ± 100 r/min Torque"
       }
      ]
     },
@@ -867,7 +880,7 @@
       {
        "value": "0.20–0.30 mm",
        "page": 1,
-       "snippet": "Valve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm Idle speed 1,300 ± 100 r/min Torque"
+       "snippet": "Specifications Valve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm Idle speed 1,300 ± 100 r/min Torque"
       }
      ]
     },
@@ -878,7 +891,7 @@
       {
        "value": "1300 ± 100 rpm",
        "page": 1,
-       "snippet": "Idle speed 1,300 ± 100 r/min Torque Front axle 108 N·m (80 ft·lbf)"
+       "snippet": "Valve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm Idle speed 1,300 ± 100 r/min Torque Front axle 108 N·m (80 ft·lbf)"
       }
      ]
     },
@@ -889,7 +902,7 @@
       {
        "value": "1 mm",
        "page": 1,
-       "snippet": "Brake pad lining wear limit 1 mm"
+       "snippet": "Engine oil drain bolt 30 N·m (22 ft·lbf) Brake pad lining wear limit 1 mm"
       }
      ]
     }
@@ -900,6 +913,7 @@
    "pages": [
     "Specifications\nWindshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm)\nTire pressure (cold): Front and rear 35 psi (240 kPa)\nThe drivers seat and passengers seat adjust electrically.\nWiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "tire_pressure_front",
@@ -908,7 +922,7 @@
       {
        "value": "35 psi",
        "page": 1,
-       "snippet": "Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically. Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
+       "snippet": "Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically. Wiper blade, driver’s side 24 i"
       }
      ]
     },
@@ -919,7 +933,7 @@
       {
        "value": "35 psi",
        "page": 1,
-       "snippet": "Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically. Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
+       "snippet": "Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically. Wiper blade, driver’s side 24 i"
       }
      ]
     },
@@ -930,12 +944,12 @@
       {
        "value": "26 in",
        "page": 1,
-       "snippet": "Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically."
+       "snippet": "Specifications Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically."
       },
       {
        "value": "24 in",
        "page": 1,
-       "snippet": "Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
+       "snippet": "The drivers seat and passengers seat adjust electrically. Wiper blade, driver’s side 24 in. (600 mm), passenger’s side 16 in. (400 mm)"
       }
      ]
     },
@@ -946,7 +960,571 @@
       {
        "value": "16 in",
        "page": 1,
-       "snippet": "Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically."
+       "snippet": "Specifications Windshield wiper blades: drivers 26 in. (650 mm), passengers 16 in. (400 mm) Tire pressure (cold): Front and rear 35 psi (240 kPa) The drivers seat and passengers seat adjust electrically."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "real_lexus_rc350_excerpts",
+   "pages": [
+    "3\n1\n9\n8\n7\n5\n4\n3\n2\nRC350/RCF_U (OM24636U)\n6\n3-1. Key information\nKeys .................................................. 130\n3-2. Opening, closing and locking \nthe doors and trunk\nDoors ................................................135\nTrunk................................................... 141\nSmart access system with \npush-button start.......................146\n3-3. Adjusting the seats\nFront seats.......................................152\nRear seats........................................155\nDriving position memory..........157\nHead restraints .............................. 161\n3-4. Adjusting the steering wheel \nand mirrors\nSteering wheel ..............................164\nInside rear view mirror...............166\nOutside rear view mirrors....... 168\n3-5. Opening, closing the windows \nand moon roof\nPower windows.............................. 171\nMoon roof.......................................175\n4-1. Before driving\nDriving the vehicle ..................... 180\nCargo and luggage ....................187\nVehicle load limits....................... 190\nTrailer towing ..................................191\nDinghy towing ...............................192\n4-2. Driving procedures\nEngine (ignition) switch.............193\nAutomatic transmission ............199\nTurn signal lever.......................... 204\nParking brake ..............................205\nASC (Active Sound Control) \n(RC350).................................... 206\nASC (Active Sound Control) \n(RC F) .......................................... 207\n4-3. Operating the lights and \nwipers\nHeadlight switch ........................208\nAutomatic High Beam................ 211\nFog light switch .............................216\nWindshield wipers and \nwasher ........................................... 217\n4-4. Refueling\nOpening the fuel tank cap ..... 225\n3 Operation of each component 4 Driving",
+    "852. Instrument cluster\n2Instrument cluster\nRC350/RCF_U (OM24636U)\n*1: These lights turn on when the engine switch is turned to IGNITION ON mode to\nindicate that a system check is being perfor med. They will turn off after the engine is\non, or after a few seconds. There may be a malfunction in a system if a light does not\ncome on, or turn off. Have the vehicle inspected by your Lexus dealer.\n*2: The light flashes to indicate a malfunction.\nThe indicators inform the driver of the operating state of the vehicle’s various sys-\ntems. \nIndicators\nTurn signal indicator \n(P.  2 0 4 )\n(if equipped)\nLDA (Lane Departure\nAlert) indicator (P.  24 8 )\n(U.S.A.)\nHeadlight indicator\n(P.  2 0 8 )\n \n(if equipped)\nIntuitive parking assist indi-\ncator (P.  2 5 5 )\n(Canada)\nTail light indicator\n(P.  2 0 8 )  \n*1, 2  \nSlip indicator (P.  2 8 4 )\nHeadlight high beam indi-\ncator (P.  2 0 9 )\n*1 VSC OFF indicator \n(P.  2 8 5 )\n(if equipped)\nAutomatic High Beam indi-\ncator (P. 211)\n*1, 8 TRAC OFF indicator \n(P.  2 8 4 )\n(if equipped)\nFront fog light indicator\n(P.  2 1 6 )\n*1, 3\n(if equipped)\nPre-collision system warn-\ning light \n(P.  2 9 1 )  \nCruise control indicator \n(P.  2 2 9 ,  2 3 3 )\n*4, 6\n(if equipped)\nBSM (Blind Spot Monitor)\noutside rear view mirror\nindicators (P.  2 97 )\n(if equipped)\nDynamic radar cruise con-\ntrol indicator (P.  2 3 3 )\n*7 Security indicator \n(P.  76 ,  78 )\nCruise control “SET” indica-\ntor (P. 229, 233)\n*5 Low outside temperature\nindicator (P.  9 0 ,  9 6 )\n",
+    "225\n4Driving\nRC350/RCF_U (OM24636U)\n4-4. Refueling\n● Close both side doors and windows, and turn the engine switch off.\n● Confirm the type of fuel.\n■ Fuel types\nUse unleaded gasoline (Octane rating 91 [Research Octane Number 96] or higher)\nOpening the fuel tank cap\nPerform the following steps to open the fuel tank cap: \nBefore refueling the vehicle\nWAR NI N G\n■ When refueling the vehicle\nObserve the following precautions while refu eling the vehicle. Failure to do so may\nresult in death or serious injury.\n● After exiting the vehicle and before openin g the fuel door, touch an unpainted metal\nsurface to discharge any static electricity. It is important to discharge static electricity\nbefore refueling because sparks resulting from static electricity can cause fuel vapors\nto ignite while refueling.\n● Always hold the grips on the fuel tank cap and turn it slowly to remove it. \nA whooshing sound may be heard when the fuel tank cap is loosened. Wait until the\nsound cannot be heard before fully removing the cap. In hot weather, pressurized fuel\nmay spray out the filler neck and cause injury.\n● Do not allow anyone that has not discharged static electricity from their body to come\nclose to an open fuel tank.\n● Do not inhale vaporized fuel.\nFuel contains substances that are harmful if inhaled.\n● Do not smoke while refueling the vehicle.\nDoing so may cause the fuel to ignite and cause a fire.\n● Do not return to the vehicle or touch any person or object that is statically charged.\nThis may cause static electricity to build up, resulting in a possible ignition hazard.\n■ When refueling\nObserve the following precautions to prevent fuel overflowing from the fuel tank:\n● Securely insert the fuel nozzle into the fuel filler neck.\n● Stop filling the tank after the fuel nozzle automatically clicks off.\n● Do not top off the fuel tank.",
+    "473\nRC350/RCF_U (OM24636U)\n7Maintenance and care\n7-3. Do-it-yourself maintenance\nDo-it-yourself service precautions\nIf you perform maintenance by yourself, be sure to follow the correct proce-\ndure as given in these sections.\nItems Parts and tools\nBattery condition\n(P.  4 87 )\n•Warm water • Baking soda •Grease\n• Conventional wrench (for terminal clamp bolts)\nBrake fluid level\n(P.  4 8 6 )\n• SAE J1703 or FMVSS No.116 DOT 3 brake fluid\n•Rag or paper towel\n• Funnel (used only for adding brake fluid)\nEngine coolant level\n(P.  4 8 4 )\n• “Toyota Super Long Life Coolant” or a similar high quality\nethylene glycol-based non-silicate, non-amine, non-nitrite\nand non-borate coolant with long-life hybrid organic acid\ntechnology\nFor the U.S.A.:\n“Toyota Super Long Life Coolant” is pre-mixed with 50%\ncoolant and 50% deionized water.\nFor Canada:\n“Toyota Super Long Life Coolant” is pre-mixed with 55%\ncoolant and 45% deionized water.\n• Funnel (used only for adding coolant)\nEngine oil level \n(P.  4 8 1 )\n• “Toyota Genuine Motor Oil” or equivalent\n•Rag or paper towel\n• Funnel (used only for adding engine oil)\nFuses \n(P.  5 0 9 ) • Fuse with same amperage rating as original\nLight bulbs \n(P.  5 1 2 )\n• Bulb with same number and wattage rating as original\n• Phillips-head screwdriver •Flathead screwdriver\n•Wrench\nRadiator and con-\ndenser (P.  4 8 5 ) \nTire inflation pres-\nsure (P.  5 0 0 ) •Tire pressure gauge • Compressed air source\nWa s h e r  f l u i d  \n(P.  49 0 )\n• Water or washer fluid containing antifreeze (for winter use)\n• Funnel (used only for adding water or washer fluid)",
+    "582 8-2. Steps to take in an emergency\nRC350/RCF_U (OM24636U)\nAfter driving, stop your vehicle in a\nsafe place on a hard, flat surface and\nreconnect the compressor.\nTurn the compressor switch on and\nwait for several seconds, then turn it\noff. Check the tire inflation pressure.\nIf the tire inflation pressure is\nbelow 19 psi (130 kPa, 1.3 kgf/cm2\nor bar): The puncture cannot be\nrepaired. Contact your Lexus\ndealer.\nIf the tire inflation pressure is between 19 psi (130 kPa, 1.3 kgf/cm 2 or bar)\nand a point below the recommended level: The tire can be repaired. Pro-\nceed to step .\nIf the tire inflation pressure is at the recommended level: Proceed to step\n.\nTurn the compressor switch on to inflate the tire until the recommended tire\ninflation pressure is reached. Drive for about 3 miles (5 km) and then perform\nstep .\nAttach the air release cap to the end\nof the hose.\nIf the air release cap is not attached, the\nsealant may leak and the vehicle may\nget dirty.\nStore the bottle in the trunk while it is connected to the compressor.\nTaking precautions to avoid sudden br aking, sudden acceleration and sharp\nturns, drive carefully at under 50 mph (80 km/h) to your Lexus dealer that is\nless than 62 miles (100 km) away for tire repair or replacement.\n19\n20\n1\n2\n21\n3\n1322\n21\n19\n22\n23\n24",
+    "5858-2. Steps to take in an emergency\n8When trouble arises\nRC350/RCF_U (OM24636U)\nWAR NI N G\n■ When fixing the flat tire\n● Stop your vehicle in a safe and flat area.\n● Do not touch the wheels or the area around  the brakes immediately after the vehicle\nhas been driven. \nAfter the vehicle has been driven, the wheels and the area around the brakes may be\nextremely hot. Touching these areas with hands, feet or other body parts may result in\nburns.\n● Connect the valve and hose securely with the tire installed on the vehicle.\n● If the hose is not properly connected to the valve, air leakage may occur or sealant\nmay be sprayed out.\n● If the hose comes off the valve while inflating the tire, there is a risk that the hose will\nmove abruptly due to air pressure.\n● After inflation of the tire has completed, the sealant may splatter when the hose is dis-\nconnected or some air is let out of the tire.\n● Follow the operation procedure to repair the tire. If the procedure is not followed, the\nsealant may spray out.\n● Keep back from the tire while it is being re paired, as there is a chance of it bursting\nwhile the repair operation is being perfor med. If you notice any cracks or deforma-\ntion of the tire, turn off the compressor sw itch and stop the repa ir operation immedi-\nately.\n● The kit may overheat if operated for a long  period of time. Do not operate the com-\npressor continuously for more than 35 minutes.\n● Parts of the kit become hot during operatio n. Be careful handling the kit during and\nafter operation. Do not touch the metal part around the connecting area between the\nbottle and compressor. It will be extremely hot.\n● Do not attach the vehicle speed warning sticker to an area other than the one indi-\ncated. If the sticker is attached to an area where an SRS airbag is located, such as the\npad of the steering wheel, it may prevent the SRS airbag from operating properly.\n■ Driving to spread the liquid sealant evenly\n● Drive the vehicle carefully at a low speed. Be especially careful when turning and cor-\nnering.\n● If the vehicle does not drive straight or you feel a pull through the steering wheel, stop\nthe vehicle and check the following:\n• Tire condition. The tire may have separated from the wheel.\n• Tire inflation pressure. If tire inflation pressure is 19 psi (130 kPa, 1.3 kgf/cm 2 or\nbar) or below, this may indicate severe tire damage.",
+    "604\nRC350/RCF_U (OM24636U)\n9-1. Specifications\n RC350\n*1: Unladen vehicle\n*2: Vehicles with 265/35R19 tires\n RC F\n*: Unladen vehicle\nMaintenance data (fuel, oil level, etc.)\nDimensions and weight\nOverall length 184.8 in. (4695 mm)\nOverall width 72.4 in. (1840 mm)\nOverall height*1 2WD 54.9 in. (1395 mm)\nAWD 55.1 in. (1400 mm)\nWheelbase 107.5 in. (2730 mm)\nTr e a d *1\nFront 62.2 in. (1580 mm)\nRear 63.0 in. (1600 mm) 61.8 in. (1570 mm)*2\nVehicle capacity weight \n(Occupants + luggage) 700 lb. (320 kg)\nOverall length 185.2 in. (4705 mm)\nOverall width 72.6 in. (1845 mm)\nOverall height* 54.7 in. (1390 mm)\nWheelbase 107.5 in. (2730 mm)\nTr e a d *\nFront 61.2 in. (1555 mm)\nRear 61.4 in. (1560 mm)\nVehicle capacity weight \n(Occupants + luggage) 700 lb. (320 kg)",
+    "6079-1. Specifications\n9Vehicle specifications\nRC350/RCF_U (OM24636U)\n■ Oil capacity (Drain and refill [Reference*])\n*: The engine oil capacity is a reference quantity to be used when changing the engine\noil. Warm up and turn off the engine, wait more than 5 minutes, and check the oil level\non the dipstick.\nFuel\nFuel type Unleaded gasoline only\nOctane Rating 91 (Research Octane Number 96) or higher\nFuel tank capacity\n(Reference) 17.5 gal. (66.3 L, 14.6 Imp. gal.)\nLubrication system\nRC350 (2WD) RC350 (AWD) RC F\nWith filter 6.6 qt. (6.2 L, 5.5 Imp. qt.) 6.8 qt. (6.4 L, 5.6 Imp. qt.) 9.8 qt. (9.3 L, 8.2 Imp. qt.)\nWithout filter 6.2 qt. (5.9 L, 5.2 Imp. qt.) 6.3 qt. (6.0 L, 5.3 Imp. qt.) 8.7 qt. (8.2 L, 7.2 Imp. qt.)",
+    "608 9-1. Specifications\nRC350/RCF_U (OM24636U)\n■ Engine oil selection (RC350)\n“Toyota Genuine Motor Oil” is used in your Lexus vehicle. Use Lexus\napproved “Toyota Genuine Motor Oil” or  equivalent to satisfy the following\ngrade and viscosity.\nOil grade: ILSAC GF-5 multigrade engine oil\nRecommended viscosity: SAE 0W-20\nSAE 0W-20 is the best choice for\ngood fuel economy and good start-\ning in cold weather.\nIf SAE 0W-20 is not available, SAE\n5W-20 oil may be used. However, it\nmust be replaced with SAE 0W-20\nat the next oil change.\nOil viscosity (0W-20 is explained here as an example):\n• The 0W in 0W-20 indicates the characteristic of the oil which allows cold\nstartability. Oils with a lower value before the W allow for easier starting of\nthe engine in cold weather.\n• The 20 in 0W-20 indicates the viscos ity characteristic of the oil when the\noil is at high temperature. An oil with a higher viscosity (one with a higher\nvalue) may be better suited if the vehicle is operated at high speeds, or\nunder extreme load conditions.\nHow to read oil container label:\nThe International Lubricant Specifi-\ncation Advisory Committee\n(ILSAC) Certification Mark is added\nto some oil containers to help you\nselect the oil you should use.\nOutside temperature\n",
+    "6099-1. Specifications\n9Vehicle specifications\nRC350/RCF_U (OM24636U)\n■ Engine oil selection (RC F)\n“Toyota Genuine Motor Oil” is used in your Lexus vehicle. Use Lexus\napproved “Toyota Genuine Motor Oil” or  equivalent to satisfy the following\ngrade and viscosity.\nOil grade: ILSAC GF-5 multigrade engine oil\nRecommended viscosity: SAE 5W-30\nSAE 5W-30 is the best choice for\ngood fuel economy and good start-\ning in cold weather.\nIf SAE 5W-30 is not available, SAE\n10W-30 oil may be used. However,\nit must be replaced with SAE 5W-\n30 at the next oil change.\nOil viscosity (5W-30 is explained here as an example):\n• The 5W in 5W-30 indicates the characteristic of the oil which allows cold\nstartability. Oils with a lower value before the W allow for easier starting of\nthe engine in cold weather.\n• The 30 in 5W-30 indicates the viscosity characteristic of the oil when the\noil is at high temperature. An oil with a higher viscosity (one with a higher\nvalue) may be better suited if the vehicle is operated at high speeds, or\nunder extreme load conditions.\nHow to read oil container label:\nThe International Lubricant Specifi-\ncation Advisory Committee\n(ILSAC) Certification Mark is added\nto some oil containers to help you\nselect the oil you should use.\nOutside temperature\n",
+    "610 9-1. Specifications\nRC350/RCF_U (OM24636U)\n■ Spark plug\nCooling system\nRC350 RC F\nCapacity 10.3 qt. (9.7 L, 8.5 Imp. qt.) 12.3 qt. (11.6 L, 10.2 Imp. qt.)\nCoolant type\nUse either of the following:\n• “Toyota Super Long Life Coolant” \n• Similar high-quality ethylene  glycol-based non-silicate,\nnon-amine, non-nitrite, and non-borate coolant with long-\nlife hybrid organic acid technology\nDo not use plain water alone.\nIgnition system\nRC350 RC F\nMake DENSO FK20HBR11 DENSO FK20HBR-J8\nGap 0.043 in. (1.1 mm) 0.031 in. (0.8 mm)\nNOTICE\n■ Iridium-tipped spark plugs\nUse only iridium-tipped spark plugs. Do not adjust the spark plug gap.\nElectrical system\nBattery\nOpen voltage at 68 F\n(20C):\n12.6  12.8 V Fully charged\n12.2  12.4 V Half charged\n11.8  12.0 V Discharged\n(Check the voltage 20 minutes after the engine and all\nlights are turned off.)\nCharging rates 5 A max.",
+    "6119-1. Specifications\n9Vehicle specifications\nRC350/RCF_U (OM24636U)\n*: The fluid capacity is a reference quantity.\nIf replacement is necessary, contact your Lexus dealer.\nAutomatic transmission\nFluid capacity*\nRC350 (2WD) 10.0 qt. (9.5 L, 8.4 Imp. qt.)\nRC350 (AWD) 10.6 qt. (10.0 L, 8.8 Imp. qt.)\nRC F 11.8 qt. (11.2 L, 9.9 Imp. qt.)\nFluid type To y o t a  G e n u i n e  AT F  W S\nNOTICE\n■ Automatic transmission fluid type\nUsing transmission fluid other than “Toyota Genuine ATF WS” may cause deterioration\nin shift quality, locking up of your transm ission accompanied by vibration, and ulti-\nmately damage the transmission of your vehicle.\nFront differential (AWD models)\nOil capacity 0.74 qt. (0.70 L, 0.61 Imp. qt.)\nOil type and viscosity\nHypoid gear oil API GL-5\nAbove 0F (-18C): SAE90\nBelow 0F (-18C): SAE80W or SAE80W-90",
+    "612 9-1. Specifications\nRC350/RCF_U (OM24636U)\n RC350\n RC F (vehicles with LSD [Limited Slip Differential])\n RC F (vehicles with TVD [Torque Vectoring Differential])\n*1: Your Lexus vehicle is filled with “Toyota Genuine Differential Gear Oil” at the factory.\nUse Lexus approved “Toyota Genuine Differential Gear Oil” or an equivalent of\nmatching quality to satisfy the above specif ication. Please contact your Lexus dealer\nfor further details.\n*2: Torque transfer modules are located on the right and left sides of the rear differential\nunit.\n*3: Using torque transfer module fluid other than “Toyota Genuine ATF WS” may cause\ndeterioration of performance, vibration, or ultimately damage the TVD system of your\nvehicle.\nRear differential\nOil capacity 1.43 qt. (1.35 L, 1.19 Imp. qt.)\nOil type and viscosity Toyota Genuine Differential gear oil LT 75W-85 GL-5 or equivalent*1\nOil capacity 1.43 qt. (1.35 L, 1.19 Imp. qt.)\nOil type and viscosity Toyota Genuine Differential gear oil LX 75W-85 GL-5 or equivalent*1\nDifferential To r q u e  t r a n s f e r  m o d u l e *2\nOil capacity 1.43 qt. (1.35 L, 1.19 Imp. qt.)\nLeft-hand side: \n0.74 qt. (0.70 L, 0.62 Imp. qt.)\nRight-hand side: \n0.74 qt. (0.70 L, 0.62 Imp. qt.)\nOil type and viscos-\nity\nToyota Genuine Differential\ngear oil LT\n75W-85 GL-5 or equiva-\nlent*1\nTo y o t a  G e n u i n e  AT F  W S *3",
+    "6139-1. Specifications\n9Vehicle specifications\nRC350/RCF_U (OM24636U)\n*1: Minimum pedal clearance when depressed with a force of 112.4 lbf (500 N, 51.0 kgf)\nwhile the engine is running.\n*2: Parking brake pedal travel when depressed with a force of 67.4 lbf (300 N, 30.6 kgf)\nBrakes\nPedal clearance *1\nRC350 (2WD) 4.1 in. (104 mm) Min.\nRC350 (AWD) 4.5 in. (115 mm) Min.\nRC F 4.4 in. (112 mm) Min.\nPedal free play 0.04 — 0.24 in. (1.0 — 6.0 mm)\nBrake pad wear limit 0.04 in. (1.0 mm)\nParking brake lining wear limit 0.04 in. (1.0 mm)\nParking brake pedal travel*2 7  10 clicks\nFluid type SAE J1703 or FMVSS No.116 DOT 3\nSteering\nFree play Less than 1.2 in. (30 mm)",
+    "614 9-1. Specifications\nRC350/RCF_U (OM24636U)\n RC350 (type A)\n RC350 (type B)\nTires and wheels\nTi r e  s i z e 235/45R18 94Y, T155/70D17 110M (spare)\nTire inflation pressure \n(Recommended cold tire\ninflation pressure)\nDriving under normal conditions\nFront: 35 psi (240 kPa, 2.4 kgf/cm2 or bar)\nRear: 35 psi (240 kPa, 2.4 kgf/cm2 or bar)\nSpare: 60 psi (420 kPa, 4.2 kgf/cm2 or bar)\nDriving at high speeds (above 100 mph [160 km/h]) (in\ncountries where such speeds are permitted by law)\nAdd 3 psi (20 kPa, 0.2 kgf/cm 2 or bar) to the front\ntires, 6 psi (40 kPa, 0.4 kgf/cm 2 or bar) to the rear\ntires. Never exceed the maximum cold tire inflation\npressure indicated on the tire sidewall.\nWheel size 18  8J, 17  4T (spare)\nWheel nut torque 76  f t •lbf (103 N•m, 10.5 kgf•m)\nTi r e  s i z e 235/45R18 94Y, T145/70D18 107M (spare)\nTire inflation pressure \n(Recommended cold tire\ninflation pressure)\nDriving under normal conditions\nFront: 35 psi (240 kPa, 2.4 kgf/cm2 or bar)\nRear: 35 psi (240 kPa, 2.4 kgf/cm2 or bar)\nSpare: 60 psi (420 kPa, 4.2 kgf/cm2 or bar)\nDriving at high speeds (above 100 mph [160 km/h]) (in\ncountries where such speeds are permitted by law)\nAdd 3 psi (20 kPa, 0.2 kgf/cm 2 or bar) to the front\ntires, 6 psi (40 kPa, 0.4 kgf/cm 2 or bar) to the rear\ntires. Never exceed the maximum cold tire inflation\npressure indicated on the tire sidewall.\nWheel size 18  8J, 18  4T (spare)\nWheel nut torque 76  f t •lbf (103 N•m, 10.5 kgf•m)",
+    "6199-1. Specifications\n9Vehicle specifications\nRC350/RCF_U (OM24636U)\nLight bulbs\nLight bulbs Bulb No. W Ty p e\nExterior\nFront turn signal lights (bulb type) 7444NA 28/8 A\nRear turn signal lights  21 A\nBack-up lights 921 16 B\nInterior\nDoor courtesy lights 168 5 B\nVanity lights  8 B\nFootwell lights 194 3.8 B\nTrunk light  5 B\nA: Wedge base bulbs (amber)\nB: Wedge base bulbs (clear)",
+    "6339-1. Specifications\n9Vehicle specifications\nRC350/RCF_U (OM24636U)\nOverall width\nThe linear distance between the exteriors of the side-\nwalls of an inflated tire, including elevations due to label-\ning, decorations, or protective bands or ribs\nPassenger car tire\nA tire intended for use on passenger cars, multipurpose\npassenger vehicles, and trucks, that have a gross vehicle\nweight rating (GVWR) of 10,000 lb. or less.\nPly A layer of rubber-coated parallel cords\nPly separation A parting of rubber compound between adjacent plies\nPneumatic tire\nA mechanical device made of rubber, chemicals, fabric\nand steel or other materials,  that, when mounted on an\nautomotive wheel, provides the traction and contains\nthe gas or fluid that sustains the load\nRadial ply tire\nA pneumatic tire in which the ply cords that extend to\nthe beads are laid at substantially 90 degrees to the\ncenterline of the tread\nReinforced tire A tire designed to operate at higher loads and at higher inflation pressures than the corresponding standard tire\nSection width\nThe linear distance between the exteriors of the side-\nwalls of an inflated tire, excluding elevations due to\nlabeling, decoration, or protective bands\nSidewall That portion of a tire between the tread and bead\nSidewall separation The parting of the rubber compound from the cord material in the sidewall\nSnow tire\nA tire that attains a traction index equal to or greater\nthan 110, compared to the ASTM E-1136 Standard Ref-\nerence Test Tire, when using the snow traction test as\ndescribed in ASTM F-1805-00, Standard Test Method\nfor Single Wheel Driving Tract ion in a Straight Line on\nSnow-and Ice-Covered Surfaces, and which is marked\nwith an Alpine Symbol (  ) on at least one sidewall\nTe s t  r i m The rim on which a tire is fitted for testing, and may be any rim listed as appropriate for use with that tire\nTire related term Meaning\n"
+   ],
+   "titles": null,
+   "expect": [
+    {
+     "key": "oil_type",
+     "label": "Engine oil type / viscosity",
+     "options": [
+      {
+       "value": "0W-20 (ILSAC GF-5)",
+       "page": 9,
+       "snippet": "grade and viscosity. Oil grade: ILSAC GF-5 multigrade engine oil Recommended viscosity: SAE 0W-20 SAE 0W-20 is the best choice for"
+      },
+      {
+       "value": "5W-30 (ILSAC GF-5)",
+       "page": 10,
+       "snippet": "grade and viscosity. Oil grade: ILSAC GF-5 multigrade engine oil Recommended viscosity: SAE 5W-30 SAE 5W-30 is the best choice for"
+      }
+     ]
+    },
+    {
+     "key": "oil_capacity",
+     "label": "Engine oil capacity (with filter)",
+     "options": [
+      {
+       "value": "6.6 qt",
+       "page": 8,
+       "snippet": "RC350 (2WD) RC350 (AWD) RC F With filter 6.6 qt. (6.2 L, 5.5 Imp. qt.) 6.8 qt. (6.4 L, 5.6 Imp. qt.) 9.8 qt. (9.3 L, 8.2 Imp. qt.) Without filter 6.2 qt. (5.9 L, 5.2 Imp. qt.) 6.3 qt. (6.0 L, 5.3 Imp. qt.) 8.7 qt. (8.2 L"
+      }
+     ]
+    },
+    {
+     "key": "coolant_type",
+     "label": "Coolant type",
+     "options": [
+      {
+       "value": "Toyota Super Long Life Coolant",
+       "page": 4,
+       "snippet": "Engine coolant level • “Toyota Super Long Life Coolant” or a similar high quality ethylene glycol-based non-silicate, non-amine, non-nitrite and non-borate coolant with long-life hybrid organic acid"
+      }
+     ]
+    },
+    {
+     "key": "coolant_capacity",
+     "label": "Coolant capacity",
+     "options": [
+      {
+       "value": "10.3 qt",
+       "page": 11,
+       "snippet": "■ Spark plug Cooling system RC350 RC F Capacity 10.3 qt. (9.7 L, 8.5 Imp. qt.) 12.3 qt. (11.6 L, 10.2 Imp. qt.)"
+      }
+     ]
+    },
+    {
+     "key": "transmission_fluid_type",
+     "label": "Transmission fluid type",
+     "options": [
+      {
+       "value": "ATF WS",
+       "page": 12,
+       "snippet": "NOTICE ■ Automatic transmission fluid type Using transmission fluid other than “Toyota Genuine ATF WS” may cause deterioration in shift quality, locking up of your transm ission accompanied by vibration, and ulti-"
+      }
+     ]
+    },
+    {
+     "key": "brake_fluid_type",
+     "label": "Brake fluid type",
+     "options": [
+      {
+       "value": "DOT 3",
+       "page": 4,
+       "snippet": "• Conventional wrench (for terminal clamp bolts) Brake fluid level • SAE J1703 or FMVSS No.116 DOT 3 brake fluid •Rag or paper towel"
+      }
+     ]
+    },
+    {
+     "key": "differential_fluid_type",
+     "label": "Differential fluid type",
+     "options": [
+      {
+       "value": "75W-85 GL-5",
+       "page": 13,
+       "snippet": "vehicle. Rear differential Oil capacity 1.43 qt. (1.35 L, 1.19 Imp. qt.) Oil type and viscosity Toyota Genuine Differential gear oil LT 75W-85 GL-5 or equivalent*1"
+      }
+     ]
+    },
+    {
+     "key": "fuel_capacity",
+     "label": "Fuel tank capacity",
+     "options": [
+      {
+       "value": "17.5 gal",
+       "page": 8,
+       "snippet": "Octane Rating 91 (Research Octane Number 96) or higher Fuel tank capacity (Reference) 17.5 gal. (66.3 L, 14.6 Imp. gal.) Lubrication system"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_part",
+     "label": "Spark plug part number",
+     "options": [
+      {
+       "value": "DENSO FK20HBR11",
+       "page": 11,
+       "snippet": "Do not use plain water alone. Ignition system RC350 RC F Make DENSO FK20HBR11 DENSO FK20HBR-J8"
+      },
+      {
+       "value": "DENSO FK20HBR-J8",
+       "page": 11,
+       "snippet": "RC350 RC F Make DENSO FK20HBR11 DENSO FK20HBR-J8 Gap 0.043 in. (1.1 mm) 0.031 in. (0.8 mm) NOTICE"
+      }
+     ]
+    },
+    {
+     "key": "lug_nut_torque",
+     "label": "Lug nut torque",
+     "options": [
+      {
+       "value": "76 ft-lb",
+       "page": 15,
+       "snippet": "Wheel size 18  8J, 17  4T (spare) Wheel nut torque 76 f t •lbf (103 N•m, 10.5 kgf•m) Tire size 235/45R18 94Y, T145/70D18 107M (spare) Tire inflation pressure"
+      }
+     ]
+    },
+    {
+     "key": "fuel_type",
+     "label": "Fuel (octane)",
+     "options": [
+      {
+       "value": "91 octane",
+       "page": 3,
+       "snippet": "■ Fuel types Use unleaded gasoline (Octane rating 91 [Research Octane Number 96] or higher) Opening the fuel tank cap Perform the following steps to open the fuel tank cap:"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_front",
+     "label": "Tire size — front",
+     "options": [
+      {
+       "value": "235/45R18 94Y",
+       "page": 15,
+       "snippet": " RC350 (type B) Tires and wheels Tire size 235/45R18 94Y, T155/70D17 110M (spare) Tire inflation pressure"
+      },
+      {
+       "value": "265/35R19",
+       "page": 7,
+       "snippet": "*1: Unladen vehicle *2: Vehicles with 265/35R19 tires  RC F *: Unladen vehicle"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_rear",
+     "label": "Tire size — rear",
+     "options": [
+      {
+       "value": "235/45R18 94Y",
+       "page": 15,
+       "snippet": " RC350 (type B) Tires and wheels Tire size 235/45R18 94Y, T155/70D17 110M (spare) Tire inflation pressure"
+      },
+      {
+       "value": "265/35R19",
+       "page": 7,
+       "snippet": "*1: Unladen vehicle *2: Vehicles with 265/35R19 tires  RC F *: Unladen vehicle"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_spare",
+     "label": "Tire size — spare",
+     "options": [
+      {
+       "value": "T145/70D18",
+       "page": 15,
+       "snippet": "pressure indicated on the tire sidewall. Wheel size 18  8J, 17  4T (spare) Wheel nut torque 76 f t •lbf (103 N•m, 10.5 kgf•m) Tire size 235/45R18 94Y, T145/70D18 107M (spare)"
+      },
+      {
+       "value": "T155/70D17",
+       "page": 15,
+       "snippet": "Tires and wheels Tire size 235/45R18 94Y, T155/70D17 110M (spare) Tire inflation pressure (Recommended cold tire"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_front",
+     "label": "Tire pressure — front",
+     "options": [
+      {
+       "value": "35 psi",
+       "page": 15,
+       "snippet": "(Recommended cold tire inflation pressure) Driving under normal conditions Front: 35 psi (240 kPa, 2.4 kgf/cm2 or bar)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_rear",
+     "label": "Tire pressure — rear",
+     "options": [
+      {
+       "value": "35 psi",
+       "page": 15,
+       "snippet": "Front: 35 psi (240 kPa, 2.4 kgf/cm2 or bar) Rear: 35 psi (240 kPa, 2.4 kgf/cm2 or bar) Spare: 60 psi (420 kPa, 4.2 kgf/cm2 or bar) Driving at high speeds (above 100 mph [160 km/h]) (in"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_spare",
+     "label": "Tire pressure — spare",
+     "options": [
+      {
+       "value": "60 psi",
+       "page": 15,
+       "snippet": "Rear: 35 psi (240 kPa, 2.4 kgf/cm2 or bar) Spare: 60 psi (420 kPa, 4.2 kgf/cm2 or bar) Driving at high speeds (above 100 mph [160 km/h]) (in countries where such speeds are permitted by law)"
+      }
+     ]
+    },
+    {
+     "key": "wheelbase",
+     "label": "Wheelbase",
+     "options": [
+      {
+       "value": "107.5 in",
+       "page": 7,
+       "snippet": "AWD 55.1 in. (1400 mm) Wheelbase 107.5 in. (2730 mm) Tread *1 Front 62.2 in. (1580 mm)"
+      }
+     ]
+    },
+    {
+     "key": "payload_capacity",
+     "label": "Payload / load capacity",
+     "options": [
+      {
+       "value": "700 lb",
+       "page": 7,
+       "snippet": "Rear 63.0 in. (1600 mm) 61.8 in. (1570 mm)*2 Vehicle capacity weight (Occupants + luggage) 700 lb. (320 kg) Overall length 185.2 in. (4705 mm)"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_gap",
+     "label": "Spark plug gap",
+     "options": [
+      {
+       "value": "1.1 mm",
+       "page": 11,
+       "snippet": "Make DENSO FK20HBR11 DENSO FK20HBR-J8 Gap 0.043 in. (1.1 mm) 0.031 in. (0.8 mm) NOTICE ■ Iridium-tipped spark plugs"
+      },
+      {
+       "value": "0.8 mm",
+       "page": 11,
+       "snippet": "Make DENSO FK20HBR11 DENSO FK20HBR-J8 Gap 0.043 in. (1.1 mm) 0.031 in. (0.8 mm) NOTICE ■ Iridium-tipped spark plugs"
+      }
+     ]
+    },
+    {
+     "key": "bulb_turn_front",
+     "label": "Front turn signal bulb",
+     "options": [
+      {
+       "value": "7444NA",
+       "page": 16,
+       "snippet": "Exterior Front turn signal lights (bulb type) 7444NA 28/8 A Rear turn signal lights  21 A Back-up lights 921 16 B"
+      }
+     ]
+    },
+    {
+     "key": "bulb_reverse",
+     "label": "Reverse light bulb",
+     "options": [
+      {
+       "value": "921",
+       "page": 16,
+       "snippet": "Rear turn signal lights  21 A Back-up lights 921 16 B Interior Door courtesy lights 168 5 B"
+      }
+     ]
+    },
+    {
+     "key": "brake_pad_wear_limit",
+     "label": "Brake pad wear limit",
+     "options": [
+      {
+       "value": "1.0 mm",
+       "page": 14,
+       "snippet": "Pedal free play 0.04 — 0.24 in. (1.0 — 6.0 mm) Brake pad wear limit 0.04 in. (1.0 mm) Parking brake lining wear limit 0.04 in. (1.0 mm) Parking brake pedal travel*2 7  10 clicks"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "real_ford_escape_topic_pages",
+   "pages": [
+    "Engine Oil Capacity and Specification - 2.0L EcoBoost™\n﻿\nUse oil that meets the defined specification and viscosity grade.\nIf you do not use oil that meets the defined specification and viscosity grade, it could result in:\nComponent damage that your vehicle warranty does not cover.\nLonger engine cranking periods.\nIncreased emission levels.\nReduced vehicle performance.\nReduced fuel economy.\nAn oil that displays this symbol conforms to current engine, emission system and fuel economy performance standards of ILSAC.\nWe recommend Motorcraft motor oil for your vehicle. If Motorcraft oil is not available, use motor oils of the recommended viscosity grade that display the API Certification Mark for gasoline engines.\nDo not use supplemental engine oil additives because they are unnecessary and could lead to engine damage that your vehicle warranty does not cover.\nCapacities\nVariant\nIncluding the Oil Filter\nAll.\n6.13 qt (5.8 L)\nMaterials\nName Specification\nEngine Oil - SAE 5W-30 WSS-M2C961-A1\nAlternative Engine Oil for Extremely Cold Climates\nTo improve engine cold start performance, we recommend that you use the following alternative engine oil in extremely cold climates, where the ambient temperature reaches\n-22.0 °F (-30 °C) or below.\nMaterials\nName Specification\nEngine Oil - SAE 0W-30 WSS-M2C963-A1\nNote:\nIf you use your vehicle regularly above the altitude of\n5,000 ft (1,524 m) and below the temperature of\n-4.0 °F (-20 °C), it is recommended to use the alternative engine oil.",
+    "Cooling System Capacity and Specification - 2.0L EcoBoost™\n﻿\nCapacities\nVariant\nQuantity\nAll.\n2.25 gal (8.5 L)\nMaterials\nName Specification\nAntifreeze WSS-M97B57-A2\nWSS-M97B57-A2 is yellow coolant. It may appear fluorescent green in some cooling systems which is a normal characteristic.\nNote:\nThe WSS-M97B57-A2 yellow coolant is compatible with the WSS-M97B44-D orange coolant so all vehicles with orange coolant can be serviced with yellow coolant. However, if the vehicle was manufactured with yellow coolant it must be serviced with yellow coolant to maintain a longer service life.",
+    "Fuel Tank Capacity - 1.5L EcoBoost™/2.0L EcoBoost™\n﻿\nCapacities\nVariant\nQuantity\n1.5L all-wheel drive.\n15.7 gal (59.5 L)\n1.5L front-wheel drive.\n14.8 gal (56.2 L)\n2.0L all-wheel drive.\n15.7 gal (59.5 L)\n2.0L front-wheel drive.\n15.7 gal (59.5 L)",
+    "Air Conditioning System Capacity and Specification - 2.0L EcoBoost™\n﻿\nWARNING:\nThe air conditioning refrigerant system contains refrigerant under high pressure. Only qualified personnel should service the air conditioning refrigerant system. Opening the air conditioning refrigerant system can cause personal injury.\nUse refrigerant and oil that meets the defined specifications.\nIf you do not use refrigerant and oil that meets the defined specifications, it could result in:\nComponent damage that your vehicle warranty does not cover.\nReduced vehicle performance.\nCapacities\nVariant\nRefrigerant\nRefrigerant Oil\nAll.\n19.4 oz (0.55 kg) 3.4 fl oz (100 ml)\nMaterials\nName Specification\nRefrigerant - R-1234yf WSS-M17B21-A\nRefrigerant Oil WSS-M2C300-A2",
+    "Washer Fluid Specification\n﻿\nCapacities\nVariant\nQuantity\nAll.\nFill as required.\nMaterials\nName Specification\nWindshield Washer Fluid WSS-M14P19-A",
+    "Automatic Transmission Fluid Capacity and Specification - 8-Speed Automatic Transmission\n﻿\nCapacities\nVariant\nQuantity\nEight-speed automatic transmission (8F35).\n11.6 qt (11 L)1\n1 Approximate dry fill capacity.Actual amount could vary during fluid changes.\nMaterials\nName Specification\nAutomatic Transmission Fluid WSS-M2C949-A,\nNote:\nOnly use transmission fluid that conforms to the defined specification. Use of other fluids could result in vehicle damage not covered by the vehicle warranty.",
+    "Brake Fluid Specification.",
+    "Rear Axle Fluid Capacity and Specification\n﻿\nFluid changes or level checks are not required, unless a leak is suspected or the assembly has been submerged in water.\nIf submerged or suspecting a leak, have your vehicle checked by an authorized dealer.\nCapacities\nVariant\nQuantity\nAll.\n0.8 qt (0.75 L)\nMaterials\nName Specification\nGear/Transmission Fluid -",
+    "Wheel Nuts\n﻿\nWARNING:\nWhen you install a wheel, remove any corrosion, dirt or foreign materials present on the mounting surfaces of the wheel or the surface of the wheel hub, brake drum or brake disc that contacts the wheel. Make sure to secure any fasteners that attach the rotor to the hub so they do not interfere with the mounting surfaces of the wheel. Installing wheels without following these steps can cause the wheel nuts to loosen and the wheel to come off while your vehicle is in motion, resulting in loss of vehicle control, personal injury or death.\nBolt size\nlb.ft (Nm)\nM12 x 1.5\n100 lb.ft (135 Nm)\n*Torque specifications are for nut and bolt threads free of dirt and rust. Use only Ford recommended replacement fasteners.\nRetighten the wheel nuts to the specified torque within\n100 mi (160 km) after any wheel disturbance (such as tire rotation, changing a flat tire, wheel removal).\nAWheel pilot bore.\nInspect the wheel pilot bore and mounting surface prior to installation. Remove any visible corrosion or loose particles.",
+    "Motorcraft Parts - 2.0L EcoBoost™\n﻿\nComponent\nMotorcraft Part Number\nAir filter element.\nFA-2064\nBattery.\nBAGM-48H6-760\nCabin air filter.\nFP-100-A\nEngine oil filter.1\nFL-2127\nSpark plug.\nSP-597-X\nWindshield wiper blade.\nWW-2502-A (driver side)\nWW-2051-A (passenger side)\nWW-1112-A (rear window)\n1If a Motorcraft oil filter is not available, use an oil filter that aligns to SAE/USCAR – 36 Performance Specifications. Filter Type B.\nWe recommend Motorcraft parts that are available at your authorized dealer or at www.fordparts.com. We engineer these parts for your vehicle to meet or exceed our specifications. Use of other parts could impact vehicle performance, emissions and durability. Your warranty could be void for any damage related to use of other parts.",
+    "Engine Specifications - 2.0L EcoBoost™\n﻿\nEngine\nSpecification\nCompression ratio.\n10.8:1\nDisplacement.\n121.7 in³ (1,995 cm³)\nFiring order.\n1-3-4-2\nIgnition system.\nCoil on plug\nSpark plug gap.\n0.026–0.030 in (0.65–0.75 mm)",
+    "Recommended Towing Weights - Canada/United States of America\n﻿\nUnited States of America\nhttps://www.fordpro.com/en-us/fleet-vehicles/manuals-and-guides/\nCanada (English)\nhttps://www.fordpro.ca/en-ca/fleet-vehicles/manuals-and-guides/\nCanada (French)\nhttps://www.fordpro.ca/fr-ca/fleet-vehicles/manuals-and-guides/",
+    "Tire Pressure Monitoring System Sensors - Vehicles With: 315 MHz Sensors\n﻿\nDevice\nSupplier\nType Designation\n315 MHz Faraday PAL Sensor\nSchrader/Sensata\nAG2SM3\nBrazil\n05062-18-08001\nEste equipamento não tem direito à proteção contra interferência prejudicial e não pode causar interferência em sistemas devidamente autorizados.\nJamaica\nThis product has been Type Approved by Jamaica: SMA - AG2SM3\nMexico\nIFT: RCPSCAG18-1886\nes posible que este equipo o dispositivo no cause interferencia perjudicial y\neste equipo o dispositivo debe aceptar cualquier interferencia, incluyendo la que pueda causar su operación no deseada.\nTaiwan\nCCAH18LP2400T0\nUnited States and Canada\nFCC ID: MRXAG2SM3\nIC: 2546A-AG2SM3\nThis device may not cause harmful interference, and\nThis device must accept any interference received, including interference that may cause undesired operation.\nL'appareil ne doit pas produire de brouillage;\nL'appareil doit accepter tout brouillage radioélectrique subi, même si le brouillage est susceptible d'en compromettre le fonctionnement.\nNote:\nChanges or modifications not expressly approved by the party responsible for compliance could void the user's authority to operate the equipment.",
+    "Brake Fluid Specification\n﻿\nMaterials\nName Specification\nBrake Fluid WSS-M6C65-A2\nNote:\nWe recommend using DOT 4 LV (Low Viscosity) High Performance Brake Fluid meeting WSS-M6C65-A2 or ISO 4925 Class 6 standards. Use of any fluid other than the recommended fluid could cause reduced brake performance and not meet our performance standards. Keep brake fluid clean and dry. Contamination with dirt, water, petroleum products or other materials could result in brake system damage and possible failure."
+   ],
+   "titles": [
+    "Engine Oil Capacity and Specification - 2.0L EcoBoost™",
+    "Cooling System Capacity and Specification - 2.0L EcoBoost™",
+    "Fuel Tank Capacity - 1.5L EcoBoost™/2.0L EcoBoost™",
+    "Air Conditioning System Capacity and Specification - 2.0L EcoBoost™",
+    "Washer Fluid Specification",
+    "Automatic Transmission Fluid Capacity and Specification - 8-Speed Automatic Transmission",
+    "Brake Fluid Specification",
+    "Rear Axle Fluid Capacity and Specification",
+    "Wheel Nuts",
+    "Motorcraft Parts - 2.0L EcoBoost™",
+    "Engine Specifications - 2.0L EcoBoost™",
+    "Recommended Towing Weights - Canada/United States of America",
+    "Tire Pressure Monitoring System Sensors - Vehicles With: 315 MHz Sensors",
+    "Brake Fluid Specification"
+   ],
+   "expect": [
+    {
+     "key": "oil_type",
+     "label": "Engine oil type / viscosity",
+     "options": [
+      {
+       "value": "5W-30",
+       "page": 1,
+       "snippet": "Name Specification Engine Oil - SAE 5W-30 WSS-M2C961-A1 Alternative Engine Oil for Extremely Cold Climates To improve engine cold start performance, we recommend that you use the following alternative engine oil in extre"
+      },
+      {
+       "value": "0W-30",
+       "page": 1,
+       "snippet": "Name Specification Engine Oil - SAE 0W-30 WSS-M2C963-A1 Note: If you use your vehicle regularly above the altitude of"
+      }
+     ]
+    },
+    {
+     "key": "oil_capacity",
+     "label": "Engine oil capacity (with filter)",
+     "options": [
+      {
+       "value": "6.13 qt (5.8 L)",
+       "page": 1,
+       "snippet": "Variant Including the Oil Filter All. 6.13 qt (5.8 L)"
+      }
+     ]
+    },
+    {
+     "key": "coolant_type",
+     "label": "Coolant type",
+     "options": [
+      {
+       "value": "Antifreeze WSS-M97B57-A2",
+       "page": 2,
+       "snippet": "Name Specification Antifreeze WSS-M97B57-A2 WSS-M97B57-A2 is yellow coolant. It may appear fluorescent green in some cooling systems which is a normal characteristic. Note:"
+      }
+     ]
+    },
+    {
+     "key": "coolant_capacity",
+     "label": "Coolant capacity",
+     "options": [
+      {
+       "value": "2.25 gal (8.5 L)",
+       "page": 2,
+       "snippet": "All. 2.25 gal (8.5 L) Materials Name Specification"
+      }
+     ]
+    },
+    {
+     "key": "transmission_fluid_type",
+     "label": "Transmission fluid type",
+     "options": [
+      {
+       "value": "WSS-M2C949-A",
+       "page": 6,
+       "snippet": "Name Specification Automatic Transmission Fluid WSS-M2C949-A, Note: Only use transmission fluid that conforms to the defined specification. Use of other fluids could result in vehicle damage not covered by the vehicle wa"
+      }
+     ]
+    },
+    {
+     "key": "transmission_fluid_capacity",
+     "label": "Transmission fluid capacity",
+     "options": [
+      {
+       "value": "11.6 qt (11 L)",
+       "page": 6,
+       "snippet": "Eight-speed automatic transmission (8F35). 11.6 qt (11 L)1 1 Approximate dry fill capacity.Actual amount could vary during fluid changes. Materials"
+      }
+     ]
+    },
+    {
+     "key": "brake_fluid_type",
+     "label": "Brake fluid type",
+     "options": [
+      {
+       "value": "DOT 4 LV",
+       "page": 14,
+       "snippet": "Name Specification Brake Fluid WSS-M6C65-A2 Note: We recommend using DOT 4 LV (Low Viscosity) High Performance Brake Fluid meeting WSS-M6C65-A2 or ISO 4925 Class 6 standards. Use of any fluid other than the recommended f"
+      }
+     ]
+    },
+    {
+     "key": "fuel_capacity",
+     "label": "Fuel tank capacity",
+     "options": [
+      {
+       "value": "15.7 gal (59.5 L)",
+       "page": 3,
+       "snippet": "1.5L all-wheel drive. 15.7 gal (59.5 L) 1.5L front-wheel drive. 14.8 gal (56.2 L)"
+      },
+      {
+       "value": "14.8 gal (56.2 L)",
+       "page": 3,
+       "snippet": "1.5L front-wheel drive. 14.8 gal (56.2 L) 2.0L all-wheel drive. 15.7 gal (59.5 L)"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_part",
+     "label": "Spark plug part number",
+     "options": [
+      {
+       "value": "SP-597-X",
+       "page": 10,
+       "snippet": "FL-2127 Spark plug. SP-597-X Windshield wiper blade."
+      }
+     ]
+    },
+    {
+     "key": "lug_nut_torque",
+     "label": "Lug nut torque",
+     "options": [
+      {
+       "value": "100 ft-lb",
+       "page": 9,
+       "snippet": "M12 x 1.5 100 lb.ft (135 Nm) *Torque specifications are for nut and bolt threads free of dirt and rust. Use only Ford recommended replacement fasteners. Retighten the wheel nuts to the specified torque within"
+      }
+     ]
+    },
+    {
+     "key": "oil_filter_part",
+     "label": "Oil filter part number",
+     "options": [
+      {
+       "value": "FL-2127",
+       "page": 10,
+       "snippet": "FP-100-A Engine oil filter.1 FL-2127 Spark plug."
+      }
+     ]
+    },
+    {
+     "key": "air_filter_part",
+     "label": "Engine air filter part number",
+     "options": [
+      {
+       "value": "FA-2064",
+       "page": 10,
+       "snippet": "Motorcraft Part Number Air filter element. FA-2064 Battery."
+      }
+     ]
+    },
+    {
+     "key": "cabin_filter_part",
+     "label": "Cabin air filter part number",
+     "options": [
+      {
+       "value": "FP-100-A",
+       "page": 10,
+       "snippet": "BAGM-48H6-760 Cabin air filter. FP-100-A Engine oil filter.1"
+      }
+     ]
+    },
+    {
+     "key": "battery_group",
+     "label": "Battery group size",
+     "options": [
+      {
+       "value": "Group 48 (H6)",
+       "page": 10,
+       "snippet": "FA-2064 Battery. BAGM-48H6-760 Cabin air filter."
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_driver",
+     "label": "Wiper size — driver",
+     "options": [
+      {
+       "value": "WW-2502-A",
+       "page": 10,
+       "snippet": "SP-597-X Windshield wiper blade. WW-2502-A (driver side) WW-2051-A (passenger side)"
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_passenger",
+     "label": "Wiper size — passenger",
+     "options": [
+      {
+       "value": "WW-2051-A",
+       "page": 10,
+       "snippet": "SP-597-X Windshield wiper blade. WW-2502-A (driver side) WW-2051-A (passenger side)"
+      }
+     ]
+    },
+    {
+     "key": "ac_refrigerant",
+     "label": "A/C refrigerant",
+     "options": [
+      {
+       "value": "R-1234yf, 19.4 oz",
+       "page": 4,
+       "snippet": "Name Specification Refrigerant - R-1234yf WSS-M17B21-A Refrigerant Oil WSS-M2C300-A2"
+      }
+     ]
+    },
+    {
+     "key": "battery_cca",
+     "label": "Battery CCA",
+     "options": [
+      {
+       "value": "760 CCA",
+       "page": 10,
+       "snippet": "FA-2064 Battery. BAGM-48H6-760 Cabin air filter."
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_gap",
+     "label": "Spark plug gap",
+     "options": [
+      {
+       "value": "0.65–0.75 mm",
+       "page": 11,
+       "snippet": "Coil on plug Spark plug gap. 0.026–0.030 in (0.65–0.75 mm)"
       }
      ]
     }
@@ -958,6 +1536,7 @@
     "Engine Oil Capacity and Specification - 2.0L\nWe recommend a motor oil of the recommended viscosity grade.\nCapacities\nVariant Including the Oil Filter\nAll. 5.7 qt (5.4 L)\nMaterials\nName Specification\nEngine Oil - SAE 5W-30 WSS-M2C961-A1\nFish & chips <3 – ™ café °F ±",
     "Engine Oil Capacity and Specification - 1.5L EcoBoost™/2.0L EcoBoost™\nCapacities\nIncluding the Oil Filter\nAll.\n5.7 qt (5.4 L)"
    ],
+   "titles": null,
    "expect": [
     {
      "key": "oil_type",
@@ -966,7 +1545,7 @@
       {
        "value": "5W-30",
        "page": 1,
-       "snippet": "Engine Oil - SAE 5W-30 WSS-M2C961-A1 Fish & chips <3 – ™ café °F ±"
+       "snippet": "Name Specification Engine Oil - SAE 5W-30 WSS-M2C961-A1 Fish & chips <3 – ™ café °F ±"
       }
      ]
     },
@@ -977,7 +1556,7 @@
       {
        "value": "5.7 qt (5.4 L)",
        "page": 1,
-       "snippet": "Variant Including the Oil Filter All. 5.7 qt (5.4 L) Materials"
+       "snippet": "Capacities Variant Including the Oil Filter All. 5.7 qt (5.4 L) Materials"
       }
      ]
     }

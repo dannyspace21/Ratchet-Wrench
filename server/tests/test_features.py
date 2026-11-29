@@ -604,3 +604,24 @@ def test_newest_wins_even_after_a_delete(client, admin):
     assert client.get(f"/api/parts?vehicle_id={v['id']}", headers=admin).status_code in (200, 404)
     rows = client.get("/api/sync", headers=admin).json()["parts"]
     assert all(p["deleted_at"] for p in rows if p["id"] == pid)          # its vehicle is gone: stays deleted
+
+
+def test_carfax_phone_fixture_matches_the_parser_and_the_apply_schema():
+    """catalog/carfax_api_sample.json is what the Android screen is tested with: it must be what the parser
+    really produces, and every entry must be accepted by /carfax/apply (the phone sends back only those fields)."""
+    from pathlib import Path
+
+    from app import schemas
+    from app.carfax import parse_carfax
+    from app.uploads import run_pdf_worker
+
+    root = Path(__file__).resolve().parents[2]
+    fx = json.loads((root / "catalog" / "carfax_api_sample.json").read_text())
+    r = run_pdf_worker((root / "tools" / "screenshots" / "sample-carfax.pdf").read_bytes(), "layout", 60)
+    fmt, props = parse_carfax(r["text"], r.get("layout"))
+    assert fmt == fx["format"] and len(props) == len(fx["entries"])
+    for got, want in zip(props, fx["entries"]):
+        assert {k: v for k, v in want.items() if k not in ("duplicate",)} == {k: v for k, v in got.items()} | ({"suggested": False} if want["duplicate"] else {})
+    allowed = {"date", "mileage", "type_key", "custom_type", "kind", "description", "shop_name", "performed_by", "notes", "cost_cents"}
+    for e in fx["entries"]:
+        schemas.CarfaxEntryIn(**{k: v for k, v in e.items() if k in allowed})   # validates like the server does

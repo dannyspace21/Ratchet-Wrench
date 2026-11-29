@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.time.LocalDate
@@ -47,5 +48,17 @@ class RecallsTest {
         val body = """{"results":[{"NHTSACampaignNumber":"20V-012000","Component":"FUEL","Summary":"s","Consequence":"c",
             "Remedy":"r","ReportReceivedDate":"13/01/2020","parkIt":false,"parkOutSide":true}]}"""
         assertEquals(listOf(Nhtsa.RecallInfo("20V012000", "FUEL", "s", "c", "r", "2020-01-13", true)), Nhtsa.parseRecalls(body))
+    }
+
+    /** #11: when NHTSA can't be reached, the message says WHY (same wording as the server). */
+    @Test fun failureMessagesNameTheRealReason() {
+        fun d(e: Throwable) = Nhtsa.describeError(e)
+        assertTrue(d(java.net.UnknownHostException("api.nhtsa.gov")).contains("address couldn't be found"))
+        assertTrue(d(java.net.SocketTimeoutException("timeout")).contains("too long to answer"))
+        assertTrue(d(java.net.ConnectException("refused")).contains("refused"))
+        assertTrue(d(javax.net.ssl.SSLHandshakeException("handshake")).contains("secure connection failed"))
+        assertTrue(d(java.security.cert.CertificateException("bad")).contains("certificate was rejected"))
+        assertTrue(d(java.net.SocketException("reset")).contains("dropped"))
+        assertTrue(d(java.io.IOException("odd")).startsWith("IOException: odd"))
     }
 }

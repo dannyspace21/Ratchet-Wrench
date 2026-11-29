@@ -167,8 +167,8 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
     }
 
     /** Find the specs in these pages (on the phone) and show the review. */
-    suspend fun review(pages: List<String>, where: List<String>) {
-        val specs = withContext(Dispatchers.Default) { com.ratchetwrench.app.domain.ManualSpecs.find(pages) }
+    suspend fun review(pages: List<String>, where: List<String>, titles: List<String?>? = null) {
+        val specs = withContext(Dispatchers.Default) { com.ratchetwrench.app.domain.ManualSpecs.find(pages, titles) }
         val saved = repo.db.specs().observeFor(vehicleId).first().associateBy { it.key }
         proposals.clear()
         proposals.addAll(specs.map { s ->
@@ -213,26 +213,29 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
 
     fun readLinks(raw: String) = run {
         val links = com.ratchetwrench.app.data.ManualFetch.parseLinks(raw)
-        val pages = mutableListOf<String>(); val where = mutableListOf<String>()
+        val pages = mutableListOf<String>(); val where = mutableListOf<String>(); val titles = mutableListOf<String?>()
+        // The engine size (when known) picks which engine's pages to read first in a big web manual.
+        val prefer = repo.db.specs().find(vehicleId, "displacement_l")?.value?.trim()?.toDoubleOrNull()?.let { "%.1f".format(java.util.Locale.US, it) }
         for ((n, link) in links.withIndex()) {
-            val got = try { withContext(Dispatchers.IO) { com.ratchetwrench.app.data.ManualFetch.readLink(link, maxBytes) } }
+            val got = try { withContext(Dispatchers.IO) { com.ratchetwrench.app.data.ManualFetch.readLink(link, maxBytes, prefer) } }
                 catch (e: com.ratchetwrench.app.data.LinkError) { throw com.ratchetwrench.app.data.LinkError("Link ${n + 1}: ${e.message}") }
             for (g in got) {
                 val host = g.url.toHttpUrlOrNull()?.host ?: "link"
                 if (g.kind == "pdf") {
                     val f = withContext(Dispatchers.IO) { File(ctx.cacheDir, "manual-link.pdf").also { it.writeBytes(g.data) } }
                     val (p, w) = pdfPages(f, if (links.size > 1) "link ${n + 1}" else "")
-                    pages += p; where += w
+                    pages += p; where += w; titles += p.map { null }
                     keepPdf(f, "Owner's manual (from $host)")
                     f.delete()
                 } else {
                     pages += g.text
+                    titles += g.title.ifEmpty { null }
                     // A topic from the manual's contents is labelled with its title.
                     where += g.title.ifEmpty { if (links.size > 1) "link ${n + 1} ($host)" else host }
                 }
             }
         }
-        review(pages, where)
+        review(pages, where, titles)
     }
 
     fun readSaved(id: String) = run {

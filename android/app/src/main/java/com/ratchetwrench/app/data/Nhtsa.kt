@@ -111,19 +111,34 @@ object Nhtsa {
         val url = okhttp3.HttpUrl.Builder().scheme("https").host("api.nhtsa.gov").addPathSegments("recalls/recallsByVehicle")
             .addQueryParameter("make", mk).addQueryParameter("model", md).addQueryParameter("modelYear", year.toString()).build()
         var body: String? = null
-        for (attempt in 0..1) {
+        for (attempt in 0..2) {  // NHTSA sometimes drops a request: try again, a little later each time
             try {
                 body = client.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { res ->
-                    if (!res.isSuccessful) throw IOException("NHTSA answered with an error (${res.code}).")
+                    if (!res.isSuccessful) throw HttpFailure(res.code)
                     res.body.string().take(4 * 1024 * 1024)
                 }
                 break
             } catch (e: IOException) {
-                if (attempt == 1) throw IOException("Could not reach the NHTSA recall database. Try again later.")
-                Thread.sleep(1000)
+                if (attempt == 2) throw IOException("Could not reach the NHTSA recall database (${describeError(e)}). Try again later — “Check my VIN on NHTSA” opens their own page.")
+                Thread.sleep(1000L + attempt * 2000L)
             }
         }
         return parseRecalls(body ?: "")
+    }
+
+    class HttpFailure(val code: Int) : IOException("HTTP $code")
+
+    /** The real reason a download failed, in words a person can pass on (same wording as the server). */
+    fun describeError(e: Throwable): String = when (e) {
+        is HttpFailure -> "NHTSA answered with an error, HTTP ${e.code}"
+        is java.net.UnknownHostException -> "the website's address couldn't be found — check the internet connection or DNS"
+        is javax.net.ssl.SSLPeerUnverifiedException, is java.security.cert.CertificateException ->
+            "the secure connection's certificate was rejected — a network filter may be intercepting it"
+        is javax.net.ssl.SSLException -> "the secure connection failed"
+        is java.net.SocketTimeoutException -> "it took too long to answer"
+        is java.net.ConnectException -> "the connection was refused or the network is off"
+        is java.net.SocketException -> "the connection was dropped"
+        else -> "${e.javaClass.simpleName}: ${e.message.orEmpty().take(80)}"
     }
 
     /** NHTSA's recall answer -> tidy rows (same rules as the server). */

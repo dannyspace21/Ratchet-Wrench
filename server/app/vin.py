@@ -17,13 +17,17 @@ returns are offered, and every one is labelled "From VIN".
 from __future__ import annotations
 
 import json
+import logging
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Protocol
 
 from .config import get_settings
+
+_log = logging.getLogger("ratchetwrench.nhtsa")
 
 _TRANSLIT = {
     **{str(d): d for d in range(10)},
@@ -184,13 +188,20 @@ def decode_with_nhtsa(vin: str, timeout: float = 10.0) -> dict:
         raise RuntimeError("VIN decoding is turned off on this server.")
     url = f"{settings.nhtsa_base_url}/DecodeVinValues/{urllib.parse.quote(vin)}?format=json"
     req = urllib.request.Request(url, headers={"User-Agent": "RatchetWrench/1.0", "Accept": "application/json"})
-    try:
-        # Reviewed: the URL is a fixed https:// constant plus the URL-quoted,
-        # validated VIN (A-Z/0-9 only), so no file:// or other scheme is possible.
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosemgrep
-            body = resp.read(512 * 1024)
-    except (urllib.error.URLError, TimeoutError, OSError):
-        raise RuntimeError("Could not reach the NHTSA VIN service. Check the server's internet connection.") from None
+    body = b""
+    for attempt in range(2):  # NHTSA sometimes drops a request: try once more
+        try:
+            # Reviewed: the URL is a fixed https:// constant plus the URL-quoted,
+            # validated VIN (A-Z/0-9 only), so no file:// or other scheme is possible.
+            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosemgrep
+                body = resp.read(512 * 1024)
+            break
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            reason = describe_network_error(e)
+            _log.warning("NHTSA VIN decode failed (attempt %s of 2): %s", attempt + 1, reason)
+            if attempt == 1:
+                raise RuntimeError(f"Could not reach the NHTSA VIN service ({reason}). Check the server's internet connection.") from None
+            time.sleep(1)
     try:
         results = json.loads(body.decode("utf-8")).get("Results") or []
     except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
@@ -285,6 +296,31 @@ def _ddmmyyyy(text: str) -> str | None:
     return f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else None
 
 
+def describe_network_error(e: BaseException) -> str:
+    """The real reason a download failed, in words a person can pass on (shown in the error and logged)."""
+    import socket
+    import ssl
+
+    if isinstance(e, urllib.error.HTTPError):
+        return f"NHTSA answered with an error, HTTP {e.code}"
+    inner = e.reason if isinstance(e, urllib.error.URLError) and not isinstance(e.reason, str) else e
+    if isinstance(inner, socket.gaierror):
+        return "the website's address couldn't be found — check the internet connection or DNS"
+    if isinstance(inner, ssl.SSLCertVerificationError):
+        return "the secure connection's certificate was rejected — an antivirus or network filter may be intercepting it"
+    if isinstance(inner, ssl.SSLError):
+        return "the secure connection failed"
+    if isinstance(inner, (TimeoutError, socket.timeout)):
+        return "it took too long to answer"
+    if isinstance(inner, ConnectionRefusedError):
+        return "the connection was refused"
+    if isinstance(inner, ConnectionResetError):
+        return "the connection was dropped"
+    if isinstance(inner, (UnicodeDecodeError, json.JSONDecodeError, AttributeError)):
+        return "NHTSA sent an answer the app couldn't read"
+    return f"{type(inner).__name__}: {str(inner)[:80]}"
+
+
 def nhtsa_recalls(make: str, model: str, year: int, timeout: float = 15.0) -> list[dict]:
     """Every safety recall NHTSA lists for a year/make/model (not per VIN —
     NHTSA's public data can't say which recalls apply to, or were done on, one
@@ -306,16 +342,20 @@ def nhtsa_recalls(make: str, model: str, year: int, timeout: float = 15.0) -> li
     req = urllib.request.Request(f"{settings.nhtsa_recalls_url}/recalls/recallsByVehicle?{q}",
                                  headers={"User-Agent": "RatchetWrench/1.0", "Accept": "application/json"})
     results = None
-    for attempt in range(2):  # NHTSA sometimes drops the first request: try once more
+    reason = ""
+    for attempt in range(3):  # NHTSA sometimes drops a request: try again, a little later each time
         try:
             # Reviewed: fixed https:// base + urlencoded, validated make/model + int year.
             with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosemgrep
                 results = json.loads(resp.read(4 * 1024 * 1024).decode("utf-8")).get("results") or []
             break
-        except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError):
-            if attempt == 1:
-                raise RuntimeError("Could not reach the NHTSA recall database. Try again later.") from None
-            time.sleep(1)
+        except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError) as e:
+            reason = describe_network_error(e)
+            _log.warning("NHTSA recall lookup failed (attempt %s of 3): %s", attempt + 1, reason)
+            if attempt == 2:
+                raise RuntimeError(f"Could not reach the NHTSA recall database ({reason}). Try again later — "
+                                   "“Check my VIN on NHTSA” opens their own page.") from None
+            time.sleep(1 + attempt * 2)
     out = []
     for r in results:
         campaign = re.sub(r"[^0-9A-Z]", "", str(r.get("NHTSACampaignNumber") or "").upper())

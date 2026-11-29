@@ -228,12 +228,18 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     settings = get_settings()
     pages: list[str] = []
     where: list[str] = []      # where each page came from, for the review screen
+    titles: list[str | None] = []   # a topic page's title (web manuals with one page per topic), else None
+    # The engine size (when known) picks which engine's pages to read first in a big web manual.
+    disp = db.scalar(select(VehicleSpec.value).where(VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id,
+                                                      VehicleSpec.key == "displacement_l", VehicleSpec.deleted_at.is_(None)))
+    prefer = f"{float(disp):.1f}" if disp and re.fullmatch(r"\d(?:\.\d)?", disp.strip()) else None
     saved: list[Attachment] = []
 
     async def read_pdf(data: bytes, name: str) -> None:
         result = await asyncio.to_thread(run_pdf_worker, data, "text", settings.max_pdf_pages, settings.manual_parse_timeout_s)
         for n, t in enumerate(result.get("text", []), start=1):
             pages.append(t)
+            titles.append(None)
             where.append(f"page {n}" + (f" of {name}" if name else ""))
 
     def save_pdf(stored, caption: str, original: str) -> Attachment:
@@ -269,7 +275,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from None
         for n, link in enumerate(links, start=1):
             try:
-                got_all = await asyncio.to_thread(read_link, link, settings.max_pdf_mb * 1024 * 1024)
+                got_all = await asyncio.to_thread(read_link, link, settings.max_pdf_mb * 1024 * 1024, prefer)
             except LinkError as e:
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Link {n}: {e}") from None
             for got in got_all:
@@ -280,6 +286,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
                     await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
                 else:
                     pages.append(got.text)
+                    titles.append(got.title or None)
                     # A topic from the manual's contents is labelled with its title
                     # ("Engine Oil Capacity and Specification - 2.0L EcoBoost").
                     where.append(got.title or (f"link {n} ({host})" if len(links) > 1 else host))
@@ -290,6 +297,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "That's too much text — paste just the specification sections.")
         for n, t in enumerate(sections, start=1):
             pages.append(t)
+            titles.append(None)
             where.append("pasted text" if len(sections) == 1 else f"pasted section {n}")
     else:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose the owner's manual: a PDF, links to it, or pasted text.")
@@ -297,7 +305,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     rows = db.scalars(select(VehicleSpec).where(
         VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
     current = {s.key: s for s in rows}
-    specs = find_specs(pages)
+    specs = find_specs(pages, titles)
     for s in specs:
         row = current.get(s["key"])
         s["current"] = row.value if row else None

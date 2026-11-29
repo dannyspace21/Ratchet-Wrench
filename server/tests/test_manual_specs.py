@@ -321,3 +321,48 @@ def test_drivers_and_passengers_without_apostrophes_do_not_crash():
     got = _first([DRIVERS_WORDS])
     assert got["wiper_size_driver"] == "26 in" and got["wiper_size_passenger"] == "16 in"
     assert got["tire_pressure_front"] == got["tire_pressure_rear"] == "35 psi"
+
+
+def _real_lexus():
+    import json
+    from pathlib import Path
+
+    return json.loads((Path(__file__).parent / "real_lexus_excerpts.json").read_text())["pages"]
+
+
+def test_real_lexus_manual_pages_give_the_right_values():
+    """Real text from the 2015 Lexus RC 350 manual (issue #8): every value below was checked by eye against the page."""
+    pages = _real_lexus()
+    got = _all(list(pages.values()))
+    first = {k: v[0] for k, v in got.items()}
+    # fluids and capacities
+    assert first["oil_type"] == "0W-20 (ILSAC GF-5)" and got["oil_type"] == ["0W-20 (ILSAC GF-5)", "5W-30 (ILSAC GF-5)"]
+    assert first["oil_capacity"] == "6.6 qt" and first["fuel_capacity"] == "17.5 gal"
+    assert first["coolant_type"] == "Toyota Super Long Life Coolant" and first["coolant_capacity"] == "10.3 qt"
+    assert first["transmission_fluid_type"] == "ATF WS" and first["brake_fluid_type"] == "DOT 3"
+    assert first["differential_fluid_type"] == "75W-85 GL-5"
+    # the spark plug is the maker's code, NOT the model name "RC350"; its gap is the line under it
+    assert got["spark_plug_part"] == ["DENSO FK20HBR11", "DENSO FK20HBR-J8"]
+    assert got["spark_plug_gap"] == ["1.1 mm", "0.8 mm"]
+    # tires: letter-spaced heading "Ti r e  s i z e", "(spare)" on the same line, Front:/Rear:/Spare: lines under the heading
+    assert "235/45R18 94Y" in got["tire_size_front"] and "235/45R18 94Y" in got["tire_size_rear"]
+    assert "T155/70D17" in got["tire_size_spare"] and "T145/70D18" in got["tire_size_spare"]
+    assert first["tire_pressure_front"] == "35 psi" and "35 psi" in got["tire_pressure_rear"] and first["tire_pressure_spare"] == "60 psi"
+    assert "19 psi" not in sum((got[k] for k in got if k.startswith("tire_pressure")), [])   # "below 19 psi" is a warning
+    assert first["lug_nut_torque"] == "76 ft-lb"                                               # "76  f t •lbf"
+    # bulbs: the real table, and none of the index page numbers / "(→P. 211)" cross-references / "LED headlight system" remarks
+    assert got["bulb_turn_front"] == ["7444NA"] and got["bulb_reverse"] == ["921"]
+    assert not {"bulb_high_beam", "bulb_fog", "bulb_brake_tail", "bulb_license", "bulb_low_beam"} & set(got)
+    # a definition ("GVWR of 10,000 lb. or less") isn't the car's GVWR; "Normal occupant weight 150 lb" isn't a payload
+    assert "gvwr" not in got
+    assert got["payload_capacity"][0] == "700 lb" and "150 lb" not in got["payload_capacity"]
+    assert got["wheelbase"] == ["107.5 in"] and got["brake_pad_wear_limit"] == ["1.0 mm"]
+
+
+def test_unkern_only_joins_letter_spaced_headings():
+    from app.manual_specs import unkern
+
+    assert unkern("Ti r e  s i z e 235/45R18 94Y, T155/70D17 110M (spare)") == "Tire  size 235/45R18 94Y, T155/70D17 110M (spare)"
+    assert unkern("RC350 RC F") == "RC350 RC F"
+    assert unkern("If it is a no go") == "If it is a no go"           # ordinary short words stay words
+    assert unkern("Ig n i t i o n  s y s t e m") == "Ignition  system"

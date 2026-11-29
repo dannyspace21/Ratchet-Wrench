@@ -115,6 +115,8 @@ Build-sandbox notes: the sandbox blocks dl.google.com, api.osv.dev, semgrep.dev 
 
 - v1.0.45: manual reader no longer crashes on "drivers"/"passengers" (Error 500, issues #8/#12).
 
+- v1.0.46: issues #7–#12: manual reader tested on real Lexus / Ford manuals (many real-text fixes, Ford part numbers), recalls / VIN-decode errors name the cause, desktop VIN / password alignment, Import Carfax on the phone (D75).
+
 ## Ideas for later (not started)
 - Code-sign the desktop app (paid Apple/Microsoft certificates) to remove first-launch warnings; add an Intel-Mac build if needed.
 - Database migrations with Alembic once the schema needs to change.

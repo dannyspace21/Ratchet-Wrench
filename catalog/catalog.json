@@ -642,6 +642,18 @@
       "hint": ""
     },
     {
+      "key": "air_filter_part",
+      "label": "Engine air filter part number",
+      "group": "Engine & oil",
+      "hint": ""
+    },
+    {
+      "key": "cabin_filter_part",
+      "label": "Cabin air filter part number",
+      "group": "Engine & oil",
+      "hint": ""
+    },
+    {
       "key": "coolant_type",
       "label": "Coolant type",
       "group": "Fluids & capacities",
@@ -933,13 +945,13 @@
       "key": "wiper_size_driver",
       "label": "Wiper size — driver",
       "group": "Electrical",
-      "hint": "in"
+      "hint": "in, or the blade's part number"
     },
     {
       "key": "wiper_size_passenger",
       "label": "Wiper size — passenger",
       "group": "Electrical",
-      "hint": "in"
+      "hint": "in, or the blade's part number"
     },
     {
       "key": "spark_plug_part",
@@ -1113,6 +1125,8 @@
     "chain_size",
     "sprocket_front",
     "sprocket_rear",
+    "air_filter_part",
+    "cabin_filter_part",
     "chain_slack",
     "manual_transmission_oil_type",
     "manual_transmission_oil_capacity",
@@ -1621,6 +1635,18 @@
       "spec": "oil_filter_part",
       "type_key": "oil_filter",
       "name": "Oil filter",
+      "format": "{v}"
+    },
+    {
+      "spec": "air_filter_part",
+      "type_key": "air_filter",
+      "name": "Engine air filter",
+      "format": "{v}"
+    },
+    {
+      "spec": "cabin_filter_part",
+      "type_key": "cabin_filter",
+      "name": "Cabin air filter",
       "format": "{v}"
     },
     {

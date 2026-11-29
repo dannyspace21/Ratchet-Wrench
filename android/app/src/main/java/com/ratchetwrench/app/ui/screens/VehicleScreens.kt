@@ -162,6 +162,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ActionChip("Mileage", "gauge") { showMileage = true }
                     ActionChip("Door sticker", "sticker") { nav.navigate("sticker/$id") }
+                    ActionChip("Import Carfax", "carfax") { nav.navigate("carfax/$id") }
                     ActionChip("Report PDF", "download") {
                         scope.launch {
                             snack.showSnackbar(try {

@@ -442,7 +442,7 @@ export async function vehicleFormView(main, { params }) {
   const fillMakes = () => makeList.replaceChildren(...(makeNames[kind] || []).map((m) => h("option", { value: m })));
   const kindSeg = segmented([{ value: "car", label: "Car", icon: "u-car" }, { value: "motorcycle", label: "Motorcycle", icon: "u-motorcycle" }], kind,
     (val) => { kind = val; fillMakes(); loadModels(); saveDraft(); }, "Vehicle type");
-  const vin = field("VIN", { value: v.vin || "", maxlength: 17, autocapitalize: "characters", spellcheck: "false" }, "17 characters. Find it on the dashboard, the door jamb or your registration.");
+  const vin = field("VIN", { value: v.vin || "", maxlength: 17, autocapitalize: "characters", spellcheck: "false" });
   const year = field("Year", { inputmode: "numeric", value: v.year ?? "", maxlength: 4 });
   const make = field("Make", { value: v.make || "", maxlength: 64, placeholder: "Pick or type, e.g. Lexus", list: "rw-make-list", autocomplete: "off" });
   const model = field("Model", { value: v.model || "", maxlength: 64, placeholder: "Pick or type, e.g. RC 350", list: "rw-model-list", autocomplete: "off" });
@@ -527,7 +527,9 @@ export async function vehicleFormView(main, { params }) {
     } catch (err) { showError(err); } finally { save.disabled = false; }
   } },
   h("div", { class: "field" }, h("span", {}, "Type"), kindSeg),
-  h("div", { class: "row", style: null }, h("div", { style: null }, vin), decodeBtn),
+  // The Decode button sits in the same row as the VIN BOX (label above, hint below), so the two line up.
+  h("label", { class: "field vin-field" }, h("span", {}, "VIN"), h("div", { class: "vin-input-row" }, vin.input, decodeBtn),
+    h("span", { class: "hint" }, "17 characters. Find it on the dashboard, the door jamb or your registration.")),
   h("div", { class: "form-grid" }, year, make, model, trim, nick, mileage, unit),
   photo.el, h("div", { class: "form-grid" }, parts, owners), notes,
   h("div", { class: "btn-row" }, save,

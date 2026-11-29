@@ -177,6 +177,8 @@ def test_shared_link_cases_match_android():
     from app.manual_fetch import topic_links, topic_text
     c = _shared("manual_link_tests.json")
     assert [list(x) for x in topic_links(c["toc"]["html"], c["toc"]["base_url"])] == c["toc"]["expect"]
+    assert [list(x) for x in topic_links(c["toc"]["html"], c["toc"]["base_url"], c["toc"]["prefer"])] == c["toc"]["expect_prefer"]
+    assert c["toc"]["expect_prefer"] != c["toc"]["expect"]   # the engine preference matters when there are more topics than the limit
     assert topic_links(c["not_toc"]["html"], c["not_toc"]["base_url"]) == []
     for x in c["html_to_text"]:
         assert html_to_text(x["html"]) == x["expect"]
@@ -186,7 +188,7 @@ def test_shared_link_cases_match_android():
 def test_shared_reader_cases_match_android():
     from app.manual_specs import find_specs
     for c in _shared("manual_tests.json")["cases"]:
-        assert find_specs(c["pages"]) == c["expect"], c["name"]
+        assert find_specs(c["pages"], c.get("titles")) == c["expect"], c["name"]
 
 
 def test_table_of_contents_link_follows_spec_topics(client, admin, monkeypatch):

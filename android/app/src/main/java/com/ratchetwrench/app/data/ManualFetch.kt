@@ -48,7 +48,23 @@ object ManualFetch {
         "inflation\\s+pressure|wiper\\s+blades?\\s+(?:size|specification)|motorcraft\\s+parts|replacement\\s+parts|parts\\s+list|" +
         "battery\\s+(?:size|specification|type)|towing\\s+weights?|weight\\s+ratings?|spark\\s+plugs?", RegexOption.IGNORE_CASE)
     private val NOT_SPEC_TOPIC_RE = Regex("(?U)warning\\s+lamps|information\\s+messages|precautions|troubleshooting|frequently\\s+asked|limitations|locating|" +
-        "checking|adding|cleaning|recycl|what\\s+is|how\\s+does|overview", RegexOption.IGNORE_CASE)
+        "checking|adding|cleaning|recycl|what\\s+is|how\\s+does|overview|changing|viewing|roof\\s+rack|\\bmexico\\b", RegexOption.IGNORE_CASE)
+    // Which topics matter most when there are more than MAX_TOPICS: the "Capacity and Specification" pages first.
+    private val TOPIC_SCORES = listOf(
+        Regex("(?U)capacity\\s+and\\s+specification", RegexOption.IGNORE_CASE) to 6, Regex("(?U)bulb", RegexOption.IGNORE_CASE) to 5,
+        Regex("(?U)specifications?\\b", RegexOption.IGNORE_CASE) to 4, Regex("(?U)capacit", RegexOption.IGNORE_CASE) to 3,
+        Regex("(?U)wheel\\s+nuts?|lug\\s+nuts?|motorcraft\\s+parts|replacement\\s+parts|parts\\s+list", RegexOption.IGNORE_CASE) to 3)
+    private val ENGINE_SIZE_RE = Regex("(?U)\\b(\\d\\.\\d)\\s?L\\b", RegexOption.IGNORE_CASE)
+
+    private fun topicScore(title: String, prefer: String?): Int {
+        var score = TOPIC_SCORES.sumOf { (rx, pts) -> if (rx.containsMatchIn(title)) pts else 0 }
+        if (prefer != null) {
+            val sizes = ENGINE_SIZE_RE.findAll(title).map { it.groupValues[1] }.toList()
+            if (prefer in sizes) score += 4        // the vehicle's own engine
+            else if (sizes.isNotEmpty()) score -= 1  // another engine's page: still useful if there's room
+        }
+        return score
+    }
 
     fun parseLinks(raw: String): List<String> {
         val links = raw.replace(",", "\n").split(Regex("\\s+")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -157,11 +173,11 @@ object ManualFetch {
     }
 
     /** The pasted link, plus — if it's a table of contents — its spec topics. */
-    fun readLink(url: String, maxBytes: Int): List<Fetched> {
+    fun readLink(url: String, maxBytes: Int, prefer: String? = null): List<Fetched> {
         val first = fetch(url, maxBytes)
         val out = mutableListOf(first)
         if (first.kind == "text" && first.html.isNotEmpty()) {
-            for ((topicUrl, title) in topicLinks(first.html, first.url)) {
+            for ((topicUrl, title) in topicLinks(first.html, first.url, prefer)) {
                 val page = try { fetch(topicUrl, maxBytes) } catch (e: LinkError) { continue }  // one topic that won't load doesn't stop the rest
                 if (page.kind == "text") out += Fetched(page.url, "text", text = topicText(page.text, title), title = title)
             }
@@ -215,7 +231,7 @@ object ManualFetch {
     }
 
     /** If the page is a manual's table of contents (20+ links on the same site), its spec topics. */
-    fun topicLinks(html: String, baseUrl: String): List<Pair<String, String>> {
+    fun topicLinks(html: String, baseUrl: String, prefer: String? = null): List<Pair<String, String>> {
         val base = baseUrl.toHttpUrlOrNull() ?: return emptyList()
         val anchors = mutableListOf<Pair<String?, StringBuilder>>()
         var open: Pair<String?, StringBuilder>? = null
@@ -241,15 +257,23 @@ object ManualFetch {
             if (url in seen || url == baseUrl || title.isEmpty() || !SPEC_TOPIC_RE.containsMatchIn(title) || NOT_SPEC_TOPIC_RE.containsMatchIn(title)) continue
             seen += url
             out += url to title.take(120)
-            if (out.size >= MAX_TOPICS) break
+        }
+        if (out.size > MAX_TOPICS) {
+            val keep = out.indices.sortedWith(compareBy({ -topicScore(out[it].second, prefer) }, { it })).take(MAX_TOPICS).sorted()
+            return keep.map { out[it] }   // the most relevant, back in the manual's own order
         }
         return out
     }
 
     /** A topic page usually repeats the table of contents first; keep the text from the topic's own heading on. */
+    private val FEEDBACK_RE = Regex("(?U)\\n\\s*(?:Owner[’']s Manual\\s+)?Feedback\\b", RegexOption.IGNORE_CASE)
+
+    /** A topic page repeats the contents first and ends with a feedback form: keep the topic's own text. */
     fun topicText(text: String, title: String): String {
         val i = text.lastIndexOf(title)
-        return if (i > 0) text.substring(i) else text
+        val t = if (i > 0) text.substring(i) else text
+        val m = FEEDBACK_RE.find(t)
+        return if (m != null) t.substring(0, m.range.first) else t
     }
 
     private val ENTITIES = mapOf(
