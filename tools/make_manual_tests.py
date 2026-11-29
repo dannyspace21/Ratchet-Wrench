@@ -33,6 +33,8 @@ for name in ["TOYOTA_STYLE", "KIA_STYLE", "TOYOTA_TABLE", "KIA_SENTENCES", "MOTO
     cases.append({"name": name, "pages": pages, "titles": None, "expect": find_specs(pages)})
 real_lexus = list(json.loads((Path("tests") / "real_lexus_excerpts.json").read_text(encoding="utf-8"))["pages"].values())
 cases.append({"name": "real_lexus_rc350_excerpts", "pages": real_lexus, "titles": None, "expect": find_specs(real_lexus)})
+real_mazda = json.loads((Path("tests") / "real_mazda_excerpts.json").read_text(encoding="utf-8"))["pages"]
+cases.append({"name": "real_mazda6_2021_excerpts", "pages": real_mazda, "titles": None, "expect": find_specs(real_mazda)})
 rf = json.loads((Path("tests") / "real_ford_excerpts.json").read_text(encoding="utf-8"))
 cases.append({"name": "real_ford_escape_topic_pages", "pages": rf["pages"], "titles": rf["titles"], "expect": find_specs(rf["pages"], rf["titles"])})
 ford = [tt["expect"], "Engine Oil Capacity and Specification - 1.5L EcoBoost™/2.0L EcoBoost™\nCapacities\nIncluding the Oil Filter\nAll.\n5.7 qt (5.4 L)"]

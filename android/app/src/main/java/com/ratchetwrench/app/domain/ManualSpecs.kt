@@ -24,6 +24,23 @@ object ManualSpecs {
     private val VISC_RE = re("""\b(?:SAE\s*)?(0W|5W|10W|15W|20W)\s*-?\s*(\d{2})\b""")
     private val OIL_STD_RE = re("""\b(API\s+S[A-Z](?:\s*(?:/|,|or)\s*S[A-Z])?|ILSAC\s+GF-?\d[A-Z]?|ACEA\s+[A-C]\d(?:/[A-C]\d)?)\b""")
     private val BRAKE_RE = re("""\bDOT[\s-]?(3|4|5\.1|5)\b(\s*LV\b)?|\bSAE\s?J1703\b|\bFMVSS\s*(?:No\.?\s*)?116\b""")
+    private val FL_COOLANT_RE = re("""\bFL-?(\d{2})\b""", false)  // Mazda's "FL-22"
+    // Which engine (and region) an oil grade / capacity is for: "SKYACTIV-G 2.5T", "2.0L EcoBoost", "2.5L 4-cylinder".  Only the manual's own words.
+    private val ENGINE_LABEL_RE = re("""SKYACTIV-[GDX]\s?\d\.\d(?!\d)(?:T\b)?|\b\d\.\d\s?L\s+(?:EcoBoost|Turbo|V6|V8|I4|I-4|Hybrid|Diesel|4-cylinder|6-cylinder)\b""")
+    private val REGION_RE = re("""(?:Except\s+)?U\.S\.A\.(?:\s*,\s*(?:and\s+)?Canada)?|\bCanada\b|\bMexico\b""")
+    private val ENGINE_DEPENDENT = setOf("oil_type", "oil_capacity")
+
+    /** The engine (with its region heading, if one comes first) named in the few lines up to and including line [i]. */
+    private fun engineLabel(lines: List<String>, i: Int): String? {
+        val text = lines.subList(maxOf(0, i - 5), i + 1).joinToString(" ")
+        val engines = ENGINE_LABEL_RE.findAll(text).toList()
+        if (engines.isEmpty()) return null
+        val last = engines.last()
+        val label = last.value.replace(WS, " ")
+        val region = REGION_RE.findAll(text).filter { it.range.first < last.range.first }.lastOrNull()
+        return if (region != null) "$label (${region.value.replace(WS, " ")})" else label
+    }
+
     private val ATF_RE = re("""(ATF\s?(?:WS|T-IV|Type\s?T-IV|SP-?[IV]{1,4}|DW-1|Z-1|\+4|Matic[\w -]{0,10})|Dexron[®™\w -]{0,12}|Mercon[®™\w -]{0,12}|CVT\s?Fluid[\w -]{0,15}|CVTF[\w -]{0,10}|ATF\s?(?-i:[A-Z0-9+-]{2,8})|(?-i:(?:WSS|WSD|WSE)-[A-Z0-9]{3,}-[A-Z0-9]{1,3}))""")
     private val GEAR_RE = re("""\b(\d{2}W-\d{2,3}|API\s+GL-[45]|GL-[45]|Hypoid gear oil[\w -]{0,20})\b""")
     private val PLUG_RE = re("""\b(?:(DENSO|NGK|Champion|Bosch|Motorcraft|AC\s?Delco|Autolite)\s+)?([A-Z]{1,6}\d{1,3}[A-Z0-9]{0,6}(?:-[A-Z0-9]{1,6})?)\b""", false)
@@ -204,7 +221,8 @@ object ManualSpecs {
             if (visc != null || gl != null) listOfNotNull(visc?.g(1), gl?.g(1)?.uppercase()).filter { it.isNotEmpty() }.joinToString(" ")
             else GEAR_RE.find(text)?.let { squash(it.g(1)!!).trim() }
         }
-        "coolant" -> re("""((?:[A-Z][\w®™-]*\s+){0,6}(?:Long\s*Life\s*Coolant|LLC|Coolant|Antifreeze)(?:\s*\([^)]{0,30}\))?)""", false)
+        // A coded coolant ("Coolant: FL-22 type" in Mazda's table) is named by its code only.
+        "coolant" -> FL_COOLANT_RE.find(text)?.let { "FL-${it.g(1)}" } ?: re("""((?:[A-Z][\w®™-]*\s+){0,6}(?:Long\s*Life\s*Coolant|LLC|Coolant|Antifreeze)(?:\s*\([^)]{0,30}\))?)""", false)
             .findAll(text).map { squash(it.g(1)!!).trim() }
             .firstOrNull { words(it).size >= 2 && it.lowercase() !in setOf("engine coolant", "the coolant", "coolant type") }
             ?: re("""\b(?:Antifreeze|Coolant)\s+((?:WSS|WSD|WSE)-[A-Z0-9]{3,}-[A-Z0-9]{1,3})\b""", false).find(text)?.let { "Antifreeze ${it.g(1)}" }
@@ -414,7 +432,7 @@ object ManualSpecs {
         return false
     }
 
-    private class Opt(val value: String, val page: Int, val snippet: String, var score: Int)
+    private class Opt(val value: String, val page: Int, var snippet: String, var score: Int, val engines: MutableList<String> = mutableListOf())
 
     /** Candidates for each spec found in the manual's pages, best first.  Specs not found are absent. */
     fun find(pages: List<String>, titles: List<String?>? = null): List<ManualSpecResult> {
@@ -466,6 +484,7 @@ object ManualSpecs {
                         // the line above is in the snippet: it often says which variant a table row is for ("2.0L all-wheel drive.")
                         val o = opts.getOrPut(dk) { Opt(v, pageNo, lines.subList(maxOf(0, i - 1), minOf(i + 3, lines.size)).joinToString(" ").take(220), 0) }
                         o.score += if (specPage) 3 else 1
+                        if (key in ENGINE_DEPENDENT) engineLabel(lines, i)?.let { if (it !in o.engines) o.engines += it }
                     }
                 }
             }
@@ -475,9 +494,16 @@ object ManualSpecs {
             // "0W-20" and "0W-20 (ILSAC GF-5)" are the same answer: keep the one with the qualifier, and its score.
             for ((low, o) in opts.entries.toList()) {
                 val longer = opts.entries.filter { it.key != low && it.key.startsWith("$low(") }.map { it.value }
-                if (longer.isNotEmpty()) { longer.maxByOrNull { it.score }!!.score += o.score; opts.remove(low) }
+                if (longer.isNotEmpty()) {
+                    val top = longer.maxByOrNull { it.score }!!
+                    top.score += o.score
+                    top.engines += o.engines.filter { it !in top.engines }
+                    opts.remove(low)
+                }
             }
             val best = opts.values.sortedWith(compareBy<Opt>({ -it.score }, { it.page })).take(4)
+            // An oil grade differs by engine: say which engine(s) the manual names it for.
+            best.forEach { if (it.engines.isNotEmpty()) it.snippet = "${it.engines.joinToString("; ")} — ${it.snippet}" }
             ManualSpecResult(key, LABELS.getValue(key), best.map { ManualFound(it.value, it.page, it.snippet) })
         }
     }

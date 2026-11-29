@@ -366,3 +366,36 @@ def test_unkern_only_joins_letter_spaced_headings():
     assert unkern("RC350 RC F") == "RC350 RC F"
     assert unkern("If it is a no go") == "If it is a no go"           # ordinary short words stay words
     assert unkern("Ig n i t i o n  s y s t e m") == "Ignition  system"
+
+
+def _real_mazda():
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).parent / "real_mazda_excerpts.json").read_text(encoding="utf-8"))["pages"]
+
+
+def test_real_mazda6_oil_grade_per_engine_and_fl22_coolant():
+    """Real 2021 Mazda6 manual: the oil grade depends on the engine, so each option says which engine (and region) the manual names it for;
+    the coolant is Mazda's coded "FL-22"."""
+    res = {s["key"]: s for s in find_specs(_real_mazda())}
+    oil = {o["value"]: o["snippet"] for o in res["oil_type"]["options"]}
+    assert "0W-20" in oil and "5W-30" in oil
+    # 0W-20 is the U.S.A./Canada 2.5; 5W-30 is for the 2.5T (and appears for the 2.5 elsewhere); each says so.
+    assert oil["0W-20"].startswith("SKYACTIV-G 2.5 (U.S.A., Canada) — ")
+    assert oil["5W-30"].startswith("SKYACTIV-G 2.5T; SKYACTIV-G 2.5 — ")
+    assert "  " not in oil["0W-20"] and "  " not in oil["5W-30"]            # tidy labels
+    # nothing is guessed: a grade the manual doesn't tie to a named engine gets no engine label
+    assert "SKYACTIV-D" not in " ".join(oil.values()).split(" — ")[0]
+    cap = {o["value"]: o["snippet"] for o in res["oil_capacity"]["options"]}
+    assert cap["4.5 L (4.8 US qt, 4.0 Imp qt)"].startswith("SKYACTIV-G 2.5 — ")
+    assert cap["4.8 L (5.1 US qt, 4.2 Imp qt)"].startswith("SKYACTIV-G 2.5T — ")
+    assert cap["5.1 L (5.4 US qt, 4.5 Imp qt)"].startswith("SKYACTIV-D 2.2 — ")
+    assert [o["value"] for o in res["coolant_type"]["options"]] == ["FL-22"]
+    assert res["brake_fluid_type"]["options"][0]["value"] == "DOT 3"
+    assert res["transmission_fluid_type"]["options"][0]["value"] == "ATF FZ"
+
+
+def test_fl22_is_found_on_a_plain_line_and_other_coolants_still_work():
+    assert {s["key"]: s["options"][0]["value"] for s in find_specs(["Specifications\nCoolant FL-22 type\n"])}["coolant_type"] == "FL-22"
+    assert {s["key"]: s["options"][0]["value"] for s in find_specs(["Engine coolant: Toyota Super Long Life Coolant\n"])}["coolant_type"] == "Toyota Super Long Life Coolant"
+    assert "coolant_type" not in {s["key"] for s in find_specs(["Coolant temperature gauge FL 220 is shown\n"])}   # not a code

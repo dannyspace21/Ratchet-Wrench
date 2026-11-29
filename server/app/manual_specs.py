@@ -31,6 +31,25 @@ ENGINE_AFTER_RE = re.compile(r"\s*(?:/\s*\d|EcoBoost|Duratec|engine|turbo|TFSI|T
 VISC_RE = re.compile(r"\b(?:SAE\s*)?(0W|5W|10W|15W|20W)\s*-?\s*(\d{2})\b", re.IGNORECASE)
 OIL_STD_RE = re.compile(r"\b(API\s+S[A-Z](?:\s*(?:/|,|or)\s*S[A-Z])?|ILSAC\s+GF-?\d[A-Z]?|ACEA\s+[A-C]\d(?:/[A-C]\d)?)\b", re.IGNORECASE)
 BRAKE_RE = re.compile(r"\bDOT[\s-]?(3|4|5\.1|5)\b(\s*LV\b)?|\bSAE\s?J1703\b|\bFMVSS\s*(?:No\.?\s*)?116\b", re.IGNORECASE)
+FL_COOLANT_RE = re.compile(r"\bFL-?(\d{2})\b")  # Mazda's "FL-22"
+# Which engine (and region) an oil grade / capacity is for: "SKYACTIV-G 2.5T", "2.0L EcoBoost", "2.5L 4-cylinder".  Only the manual's own words.
+ENGINE_LABEL_RE = re.compile(r"SKYACTIV-[GDX]\s?\d\.\d(?!\d)(?:T\b)?|\b\d\.\d\s?L\s+(?:EcoBoost|Turbo|V6|V8|I4|I-4|Hybrid|Diesel|4-cylinder|6-cylinder)\b", re.IGNORECASE)
+REGION_RE = re.compile(r"(?:Except\s+)?U\.S\.A\.(?:\s*,\s*(?:and\s+)?Canada)?|\bCanada\b|\bMexico\b", re.IGNORECASE)
+ENGINE_DEPENDENT = ("oil_type", "oil_capacity")
+
+
+def _engine_label(lines: list[str], i: int) -> str | None:
+    """The engine (with its region heading, if one comes first) named in the few lines up to and including line i."""
+    text = " ".join(lines[max(0, i - 5):i + 1])
+    engines = list(ENGINE_LABEL_RE.finditer(text))
+    if not engines:
+        return None
+    last = engines[-1]
+    label = re.sub(r"\s+", " ", last.group(0))
+    regions = [m for m in REGION_RE.finditer(text) if m.start() < last.start()]
+    return f"{label} ({re.sub(r'\s+', ' ', regions[-1].group(0))})" if regions else label
+
+
 ATF_RE = re.compile(r"(ATF\s?(?:WS|T-IV|Type\s?T-IV|SP-?[IV]{1,4}|DW-1|Z-1|\+4|Matic[\w -]{0,10})|Dexron[®™\w -]{0,12}|Mercon[®™\w -]{0,12}|CVT\s?Fluid[\w -]{0,15}|CVTF[\w -]{0,10}|ATF\s?(?-i:[A-Z0-9+-]{2,8})|(?-i:(?:WSS|WSD|WSE)-[A-Z0-9]{3,}-[A-Z0-9]{1,3}))", re.IGNORECASE)
 GEAR_RE = re.compile(r"\b(\d{2}W-\d{2,3}|API\s+GL-[45]|GL-[45]|Hypoid gear oil[\w -]{0,20})\b", re.IGNORECASE)
 PLUG_RE = re.compile(r"\b(?:(DENSO|NGK|Champion|Bosch|Motorcraft|AC\s?Delco|Autolite)\s+)?([A-Z]{1,6}\d{1,3}[A-Z0-9]{0,6}(?:-[A-Z0-9]{1,6})?)\b")
@@ -211,6 +230,10 @@ def _value(kind: str, text: str) -> str | None:
         m = GEAR_RE.search(text)
         return re.sub(r"\s+", " ", m.group(1)).strip() if m else None
     if kind == "coolant":
+        # A coded coolant ("Coolant: FL-22 type" in Mazda's table) is named by its code only.
+        code = FL_COOLANT_RE.search(text)
+        if code:
+            return f"FL-{code.group(1)}"
         # The coolant's own name, e.g. "Toyota Super Long Life Coolant".
         for m in re.finditer(r"((?:[A-Z][\w®™-]*\s+){0,6}(?:Long\s*Life\s*Coolant|LLC|Coolant|Antifreeze)(?:\s*\([^)]{0,30}\))?)", text):
             v = re.sub(r"\s+", " ", m.group(1)).strip()
@@ -591,8 +614,12 @@ def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list
                     o = opts.get(dk)
                     if o is None:
                         # the line above is in the snippet: it often says which variant a table row is for ("2.0L all-wheel drive.")
-                        o = opts[dk] = {"value": value, "page": page_no, "snippet": " ".join(lines[max(0, i - 1):i + 3])[:220], "score": 0}
+                        o = opts[dk] = {"value": value, "page": page_no, "snippet": " ".join(lines[max(0, i - 1):i + 3])[:220], "score": 0, "engines": []}
                     o["score"] += 3 if spec_page else 1
+                    if key in ENGINE_DEPENDENT:
+                        label = _engine_label(lines, i)
+                        if label and label not in o["engines"]:
+                            o["engines"].append(label)
     out = []
     for key in RULES:
         if key not in found:
@@ -602,9 +629,15 @@ def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list
         for low, o in list(opts.items()):
             longer = [x for lk, x in opts.items() if lk != low and lk.startswith(low + "(")]
             if longer:
-                max(longer, key=lambda x: x["score"])["score"] += o["score"]
+                best = max(longer, key=lambda x: x["score"])
+                best["score"] += o["score"]
+                best["engines"] += [e for e in o["engines"] if e not in best["engines"]]
                 del opts[low]
         options = sorted(opts.values(), key=lambda o: (-o["score"], o["page"]))[:4]
+        for o in options:
+            # An oil grade differs by engine: say which engine(s) the manual names it for.
+            if o["engines"]:
+                o["snippet"] = f"{'; '.join(o['engines'])} — {o['snippet']}"
         out.append({"key": key, "label": LABELS[key],
                     "options": [{k: o[k] for k in ("value", "page", "snippet")} for o in options]})
     return out
