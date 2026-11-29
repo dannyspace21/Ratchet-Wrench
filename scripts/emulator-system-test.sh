@@ -44,7 +44,7 @@ step "Vehicle tabs"
 for tab in "Reminders" "Parts" "History" "Metrics" "Specs" "Docs"; do
   xy="$(find_text "$tab")"; if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1.5; check_no_crash "tab $tab"; pass "tab $tab"; fi
 done
-adb shell input keyevent KEYCODE_BACK; sleep 1; ok "back to the garage"
+go_garage; ok "back to the garage"
 
 step "Settings: every card"
 tap_text "Settings"; wait_text "Appearance" 20
@@ -66,8 +66,9 @@ tap_text "Continue on GitHub"; wait_text "Please describe the problem in a few w
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 step "Shopping cart"
-adb shell input keyevent KEYCODE_BACK; sleep 1
-if [ -n "$(find_text "Shopping")" ]; then tap_text "Shopping"; sleep 2; ok "shopping cart opens"; fi
+go_garage
+tap_text "Shopping Cart"; wait_text "Shopping Cart" 10; ok "shopping cart opens"
+go_garage
 
 step "Rotate the screen on Settings and rotate back"
 tap_text "Settings"; wait_text "Appearance" 15
