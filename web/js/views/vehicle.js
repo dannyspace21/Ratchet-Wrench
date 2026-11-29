@@ -1,8 +1,9 @@
 // vehicle.js — one vehicle's page (with tabs) and the add/edit vehicle form.
 
 import { api, getCatalog, getMe } from "../api.js";
+import { KIND_ORDER, KIND_PLURAL, kindIcon } from "../kinds.js";
 import {
-  h, mount, icon, typeBadge, money, miles, dateText, today, vehicleName, vehicleFull, emptyState, field,
+  h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, vehicleFull, emptyState, field,
   segmented, modal, confirmBox, toast, showError, parseIntOrNull, filePicker,
 } from "../ui.js";
 import { reminderItem } from "./dashboard.js";
@@ -78,7 +79,7 @@ async function logMileage(v) {
 }
 
 // ---------------------------------------------------------------------------
-// History tab: maintenance & repair entries, filterable
+// History tab: every record (maintenance, repair, inspection, ownership expense), filterable
 // ---------------------------------------------------------------------------
 const historyFilter = new Map();
 
@@ -96,12 +97,17 @@ async function historyTab(body, v, { label }) {
     if (filter === "recalls") { recallsPanel(list, v, entries, recalls); return; }
     const shown = entries.filter((e) => filter === "all" || e.kind === filter);
     const sum = (k) => entries.filter((e) => e.kind === k).reduce((s, e) => s + (e.cost_cents || 0), 0);
-    totals.textContent = `Maintenance ${money(sum("maintenance"))} · Repairs ${money(sum("repair"))} · Total ${money(sum("maintenance") + sum("repair"))}`;
+    // One figure per class that has records (Maintenance and Repairs always), then the total of everything.
+    const parts = KIND_ORDER.filter((k) => k === "maintenance" || k === "repair" || entries.some((e) => e.kind === k)).map((k) => `${KIND_PLURAL[k]} ${money(sum(k))}`);
+    totals.textContent = `${parts.join(" · ")} · Total ${money(KIND_ORDER.reduce((s, k) => s + sum(k), 0))}`;
     mount(list, shown.length ? shown.map((e) => entryItem(e, label, photos[e.id] || [], v)) :
-      emptyState("u-list", "No records yet", "Log your first maintenance or repair.", h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add entry")));
+      emptyState("u-list", "No records yet", "Log your first maintenance, repair, inspection or expense.", h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add entry")));
   };
   const openCount = sortRecalls(recalls, entries, today()).filter((x) => x.s.status === "open").length;
-  const seg = segmented([{ value: "all", label: "All" }, { value: "maintenance", label: "Maintenance", icon: "u-maintenance" }, { value: "repair", label: "Repairs", icon: "u-repair" },
+  // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.
+  const kindButtons = KIND_ORDER.filter((k) => k === "maintenance" || k === "repair" || entries.some((e) => e.kind === k))
+    .map((k) => ({ value: k, label: KIND_PLURAL[k], icon: kindIcon(k) }));
+  const seg = segmented([{ value: "all", label: "All" }, ...kindButtons,
     { value: "recalls", label: openCount ? `Recalls (${openCount} open)` : "Recalls", icon: "t-recall" }],
     filter, (val) => { filter = val; historyFilter.set(v.id, val); draw(); }, "Filter records");
   draw();
@@ -120,7 +126,7 @@ export function entryItem(e, label, photos, v) {
         h("span", {}, e.performed_by === "shop" ? (e.shop_name || "Shop") : "DIY"), e.source === "carfax" ? h("span", {}, "From Carfax") : null),
       photos.length ? h("div", { class: "thumbs" }, photos.slice(0, 5).map((a) => h("img", { src: `/api/attachments/${a.id}/thumb`, alt: a.caption || "Photo", loading: "lazy" }))) : null),
     h("div", { class: "right" },
-      h("span", { class: "pill " + (e.kind === "repair" ? "repair" : "maint") }, e.kind === "repair" ? "Repair" : "Maintenance"),
+      kindPill(e.kind),
       h("strong", {}, money(e.cost_cents))));
 }
 

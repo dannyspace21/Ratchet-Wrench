@@ -6,560 +6,883 @@
       "label": "Oil change",
       "category": "Engine",
       "applies_to": "both",
-      "icon": "oil_change.svg"
+      "icon": "oil_change.svg",
+      "kinds": [
+        "maintenance"
+      ]
     },
     {
       "key": "oil_filter",
       "label": "Oil filter",
       "category": "Engine",
       "applies_to": "both",
-      "icon": "oil_filter.svg"
+      "icon": "oil_filter.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "air_filter",
       "label": "Engine air filter",
       "category": "Engine",
       "applies_to": "both",
-      "icon": "air_filter.svg"
+      "icon": "air_filter.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "cabin_filter",
       "label": "Cabin air filter",
       "category": "Interior",
       "applies_to": "car",
-      "icon": "cabin_filter.svg"
+      "icon": "cabin_filter.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "fuel_filter",
       "label": "Fuel filter",
       "category": "Fuel system",
       "applies_to": "both",
-      "icon": "fuel_filter.svg"
+      "icon": "fuel_filter.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "spark_plugs",
       "label": "Spark plugs",
       "category": "Ignition",
       "applies_to": "both",
-      "icon": "spark_plugs.svg"
+      "icon": "spark_plugs.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "ignition_coils",
       "label": "Ignition coils",
       "category": "Ignition",
       "applies_to": "both",
-      "icon": "ignition_coils.svg"
+      "icon": "ignition_coils.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "serpentine_belt",
       "label": "Serpentine / drive belt",
       "category": "Engine",
       "applies_to": "car",
-      "icon": "serpentine_belt.svg"
+      "icon": "serpentine_belt.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "timing_belt",
       "label": "Timing belt",
       "category": "Engine",
       "applies_to": "both",
-      "icon": "timing_belt.svg"
+      "icon": "timing_belt.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "timing_chain",
       "label": "Timing chain",
       "category": "Engine",
       "applies_to": "both",
-      "icon": "timing_chain.svg"
+      "icon": "timing_chain.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "valve_adjustment",
       "label": "Valve adjustment / desmo service",
       "category": "Engine",
       "applies_to": "both",
-      "icon": "valve_adjustment.svg"
+      "icon": "valve_adjustment.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "pcv_valve",
       "label": "PCV valve",
       "category": "Engine",
       "applies_to": "car",
-      "icon": "pcv_valve.svg"
+      "icon": "pcv_valve.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "throttle_body",
       "label": "Throttle body cleaning / sync",
       "category": "Fuel system",
       "applies_to": "both",
-      "icon": "throttle_body.svg"
+      "icon": "throttle_body.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "fuel_system_cleaning",
       "label": "Fuel system / injector cleaning",
       "category": "Fuel system",
       "applies_to": "both",
-      "icon": "fuel_system_cleaning.svg"
+      "icon": "fuel_system_cleaning.svg",
+      "kinds": [
+        "maintenance"
+      ]
     },
     {
       "key": "engine_mounts",
       "label": "Engine / transmission mounts",
       "category": "Engine",
       "applies_to": "car",
-      "icon": "engine_mounts.svg"
+      "icon": "engine_mounts.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "coolant",
       "label": "Coolant flush / top-up",
       "category": "Cooling",
       "applies_to": "both",
-      "icon": "coolant.svg"
+      "icon": "coolant.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "radiator",
       "label": "Radiator",
       "category": "Cooling",
       "applies_to": "both",
-      "icon": "radiator.svg"
+      "icon": "radiator.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "water_pump",
       "label": "Water pump",
       "category": "Cooling",
       "applies_to": "both",
-      "icon": "water_pump.svg"
+      "icon": "water_pump.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "thermostat",
       "label": "Thermostat",
       "category": "Cooling",
       "applies_to": "both",
-      "icon": "thermostat.svg"
+      "icon": "thermostat.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "hoses",
       "label": "Hoses",
       "category": "Cooling",
       "applies_to": "both",
-      "icon": "hoses.svg"
+      "icon": "hoses.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "transmission_fluid",
       "label": "Transmission fluid",
       "category": "Fluids",
       "applies_to": "both",
-      "icon": "transmission_fluid.svg"
+      "icon": "transmission_fluid.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "brake_fluid",
       "label": "Brake fluid",
       "category": "Brakes",
       "applies_to": "both",
-      "icon": "brake_fluid.svg"
+      "icon": "brake_fluid.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "clutch_fluid",
       "label": "Clutch fluid",
       "category": "Fluids",
       "applies_to": "both",
-      "icon": "clutch_fluid.svg"
+      "icon": "clutch_fluid.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "power_steering_fluid",
       "label": "Power steering fluid",
       "category": "Fluids",
       "applies_to": "car",
-      "icon": "power_steering_fluid.svg"
+      "icon": "power_steering_fluid.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "differential_fluid",
       "label": "Differential fluid",
       "category": "Fluids",
       "applies_to": "car",
-      "icon": "differential_fluid.svg"
+      "icon": "differential_fluid.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "transfer_case_fluid",
       "label": "Transfer case fluid",
       "category": "Fluids",
       "applies_to": "car",
-      "icon": "transfer_case_fluid.svg"
+      "icon": "transfer_case_fluid.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "final_drive_oil",
       "label": "Final drive oil",
       "category": "Fluids",
       "applies_to": "motorcycle",
-      "icon": "final_drive_oil.svg"
+      "icon": "final_drive_oil.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "washer_fluid",
       "label": "Washer fluid",
       "category": "Fluids",
       "applies_to": "car",
-      "icon": "washer_fluid.svg"
+      "icon": "washer_fluid.svg",
+      "kinds": [
+        "maintenance"
+      ]
     },
     {
       "key": "tire_rotation",
       "label": "Tire rotation",
       "category": "Tires & wheels",
       "applies_to": "car",
-      "icon": "tire_rotation.svg"
+      "icon": "tire_rotation.svg",
+      "kinds": [
+        "maintenance"
+      ]
     },
     {
       "key": "tire_tread_depth",
       "label": "Tire tread depth",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "tire_tread_depth.svg"
+      "icon": "tire_tread_depth.svg",
+      "kinds": [
+        "maintenance",
+        "inspection"
+      ]
     },
     {
       "key": "tire_pressure",
       "label": "Tire pressure",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "tire_pressure.svg"
+      "icon": "tire_pressure.svg",
+      "kinds": [
+        "maintenance",
+        "inspection"
+      ]
     },
     {
       "key": "tire_replacement",
       "label": "Tire replacement",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "tire_replacement.svg"
+      "icon": "tire_replacement.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "tire_repair",
       "label": "Flat / puncture repair",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "tire_repair.svg"
+      "icon": "tire_repair.svg",
+      "kinds": [
+        "repair"
+      ]
     },
     {
       "key": "wheel_alignment",
       "label": "Wheel alignment",
       "category": "Tires & wheels",
       "applies_to": "car",
-      "icon": "wheel_alignment.svg"
+      "icon": "wheel_alignment.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "wheel_balance",
       "label": "Wheel balancing",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "wheel_balance.svg"
+      "icon": "wheel_balance.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "tpms_sensor",
       "label": "TPMS sensor",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "tpms_sensor.svg"
+      "icon": "tpms_sensor.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "wheel_bearings",
       "label": "Wheel bearings",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "wheel_bearings.svg"
+      "icon": "wheel_bearings.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "wheel_repair",
       "label": "Wheel repair / refinish",
       "category": "Tires & wheels",
       "applies_to": "both",
-      "icon": "wheel_repair.svg"
+      "icon": "wheel_repair.svg",
+      "kinds": [
+        "repair"
+      ]
     },
     {
       "key": "brake_pads",
       "label": "Brake pads",
       "category": "Brakes",
       "applies_to": "both",
-      "icon": "brake_pads.svg"
+      "icon": "brake_pads.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "brake_rotors",
       "label": "Brake rotors / discs",
       "category": "Brakes",
       "applies_to": "both",
-      "icon": "brake_rotors.svg"
+      "icon": "brake_rotors.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "brake_calipers",
       "label": "Brake calipers",
       "category": "Brakes",
       "applies_to": "both",
-      "icon": "brake_calipers.svg"
+      "icon": "brake_calipers.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "brake_lines",
       "label": "Brake lines / hoses",
       "category": "Brakes",
       "applies_to": "both",
-      "icon": "brake_lines.svg"
+      "icon": "brake_lines.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "battery",
       "label": "Battery",
       "category": "Electrical",
       "applies_to": "both",
-      "icon": "battery.svg"
+      "icon": "battery.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "alternator",
       "label": "Alternator / charging",
       "category": "Electrical",
       "applies_to": "both",
-      "icon": "alternator.svg"
+      "icon": "alternator.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "starter",
       "label": "Starter motor",
       "category": "Electrical",
       "applies_to": "both",
-      "icon": "starter.svg"
+      "icon": "starter.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "lights_bulbs",
       "label": "Lights / bulbs",
       "category": "Electrical",
       "applies_to": "both",
-      "icon": "lights_bulbs.svg"
+      "icon": "lights_bulbs.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "fuses",
       "label": "Fuses / relays",
       "category": "Electrical",
       "applies_to": "both",
-      "icon": "fuses.svg"
+      "icon": "fuses.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "diagnostics",
       "label": "Diagnostics / check engine light",
       "category": "Electrical",
       "applies_to": "both",
-      "icon": "diagnostics.svg"
+      "icon": "diagnostics.svg",
+      "kinds": [
+        "repair",
+        "inspection"
+      ]
     },
     {
       "key": "suspension",
       "label": "Suspension",
       "category": "Suspension & steering",
       "applies_to": "both",
-      "icon": "suspension.svg"
+      "icon": "suspension.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "shocks_struts",
       "label": "Shocks / struts",
       "category": "Suspension & steering",
       "applies_to": "car",
-      "icon": "shocks_struts.svg"
+      "icon": "shocks_struts.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "steering",
       "label": "Steering / tie rods",
       "category": "Suspension & steering",
       "applies_to": "car",
-      "icon": "steering.svg"
+      "icon": "steering.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "cv_axles",
       "label": "CV axles / boots",
       "category": "Drivetrain",
       "applies_to": "car",
-      "icon": "cv_axles.svg"
+      "icon": "cv_axles.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "clutch",
       "label": "Clutch",
       "category": "Drivetrain",
       "applies_to": "both",
-      "icon": "clutch.svg"
+      "icon": "clutch.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "exhaust",
       "label": "Exhaust / muffler",
       "category": "Exhaust",
       "applies_to": "both",
-      "icon": "exhaust.svg"
+      "icon": "exhaust.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "catalytic_converter",
       "label": "Catalytic converter",
       "category": "Exhaust",
       "applies_to": "both",
-      "icon": "catalytic_converter.svg"
+      "icon": "catalytic_converter.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "ac_service",
       "label": "A/C service / recharge",
       "category": "Climate",
       "applies_to": "car",
-      "icon": "ac_service.svg"
+      "icon": "ac_service.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "wipers",
       "label": "Wiper blades",
       "category": "Body & glass",
       "applies_to": "car",
-      "icon": "wipers.svg"
+      "icon": "wipers.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "glass",
       "label": "Windshield / glass",
       "category": "Body & glass",
       "applies_to": "car",
-      "icon": "glass.svg"
+      "icon": "glass.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "body_paint",
       "label": "Body / paint repair",
       "category": "Body & glass",
       "applies_to": "both",
-      "icon": "body_paint.svg"
+      "icon": "body_paint.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "detailing",
       "label": "Detailing / wash",
       "category": "Body & glass",
       "applies_to": "both",
-      "icon": "detailing.svg"
+      "icon": "detailing.svg",
+      "kinds": [
+        "expense"
+      ]
     },
     {
       "key": "locks_keys",
       "label": "Locks / keys / fob battery",
       "category": "Body & glass",
       "applies_to": "both",
-      "icon": "locks_keys.svg"
+      "icon": "locks_keys.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "chain_adjustment",
       "label": "Chain adjustment",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "chain_adjustment.svg"
+      "icon": "chain_adjustment.svg",
+      "kinds": [
+        "maintenance"
+      ]
     },
     {
       "key": "chain_lube",
       "label": "Chain clean & lube",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "chain_lube.svg"
+      "icon": "chain_lube.svg",
+      "kinds": [
+        "maintenance"
+      ]
     },
     {
       "key": "chain_replacement",
       "label": "Chain replacement",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "chain_replacement.svg"
+      "icon": "chain_replacement.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "sprockets",
       "label": "Sprockets",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "sprockets.svg"
+      "icon": "sprockets.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "shock_maintenance",
       "label": "Rear shock service",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "shock_maintenance.svg"
+      "icon": "shock_maintenance.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "fork_oil",
       "label": "Fork oil",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "fork_oil.svg"
+      "icon": "fork_oil.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "fork_seals",
       "label": "Fork seals",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "fork_seals.svg"
+      "icon": "fork_seals.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "steering_head_bearings",
       "label": "Steering head bearings",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "steering_head_bearings.svg"
+      "icon": "steering_head_bearings.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "cables",
       "label": "Clutch / throttle cables",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "cables.svg"
+      "icon": "cables.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "brake_lever",
       "label": "Levers / controls",
       "category": "Motorcycle",
       "applies_to": "motorcycle",
-      "icon": "brake_lever.svg"
+      "icon": "brake_lever.svg",
+      "kinds": [
+        "maintenance",
+        "repair"
+      ]
     },
     {
       "key": "scheduled_service",
       "label": "Scheduled service (e.g. 30,000-mile)",
       "category": "Paperwork",
       "applies_to": "both",
-      "icon": "scheduled_service.svg"
+      "icon": "scheduled_service.svg",
+      "kinds": [
+        "maintenance"
+      ]
     },
     {
       "key": "inspection",
       "label": "Inspection",
       "category": "Paperwork",
       "applies_to": "both",
-      "icon": "inspection.svg"
+      "icon": "inspection.svg",
+      "kinds": [
+        "inspection"
+      ]
     },
     {
       "key": "emissions",
       "label": "Emissions test",
       "category": "Paperwork",
       "applies_to": "both",
-      "icon": "emissions.svg"
+      "icon": "emissions.svg",
+      "kinds": [
+        "inspection"
+      ]
     },
     {
       "key": "registration",
       "label": "Registration",
       "category": "Paperwork",
       "applies_to": "both",
-      "icon": "registration.svg"
+      "icon": "registration.svg",
+      "kinds": [
+        "expense"
+      ]
     },
     {
       "key": "insurance",
       "label": "Insurance",
       "category": "Paperwork",
       "applies_to": "both",
-      "icon": "insurance.svg"
+      "icon": "insurance.svg",
+      "kinds": [
+        "expense"
+      ]
     },
     {
       "key": "recall",
       "label": "Recall / service campaign",
       "category": "Paperwork",
       "applies_to": "both",
-      "icon": "recall.svg"
+      "icon": "recall.svg",
+      "kinds": [
+        "repair"
+      ]
     },
     {
       "key": "accident_damage",
       "label": "Accident / damage repair",
       "category": "Repairs",
       "applies_to": "both",
-      "icon": "accident_damage.svg"
+      "icon": "accident_damage.svg",
+      "kinds": [
+        "repair"
+      ]
     },
     {
       "key": "general_repair",
       "label": "General repair",
       "category": "Repairs",
       "applies_to": "both",
-      "icon": "general_repair.svg"
+      "icon": "general_repair.svg",
+      "kinds": [
+        "repair"
+      ]
     },
     {
       "key": "custom",
       "label": "Custom / other",
       "category": "Other",
       "applies_to": "both",
-      "icon": "custom.svg"
+      "icon": "custom.svg",
+      "kinds": [
+        "maintenance",
+        "repair",
+        "inspection",
+        "expense"
+      ]
+    }
+  ],
+  "entry_kinds": [
+    {
+      "key": "maintenance",
+      "label": "Maintenance"
+    },
+    {
+      "key": "repair",
+      "label": "Repair"
+    },
+    {
+      "key": "inspection",
+      "label": "Inspection"
+    },
+    {
+      "key": "expense",
+      "label": "Ownership expense"
     }
   ],
   "specs": [

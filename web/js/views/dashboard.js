@@ -2,7 +2,7 @@
 // vehicles, and the latest work logged.
 
 import { api } from "../api.js";
-import { h, mount, icon, typeBadge, money, dateText, vehicleName, vehicleFull, emptyState } from "../ui.js";
+import { h, mount, icon, typeBadge, kindPill, money, dateText, vehicleName, vehicleFull, emptyState } from "../ui.js";
 import { getCatalog } from "../api.js";
 
 export async function dashboardView(main) {
@@ -41,7 +41,7 @@ export async function dashboardView(main) {
       typeBadge(e.type_key, e.kind),
       h("div", { class: "main" }, h("span", { class: "title" }, e.custom_type || label[e.type_key] || "Entry"),
         h("span", { class: "meta" }, h("span", {}, byId[e.vehicle_id] ? vehicleName(byId[e.vehicle_id]) : ""), h("span", {}, dateText(e.date)))),
-      h("div", { class: "right" }, h("span", { class: "pill " + (e.kind === "repair" ? "repair" : "maint") }, e.kind === "repair" ? "Repair" : "Maintenance"),
+      h("div", { class: "right" }, kindPill(e.kind),
         h("span", { class: "small muted" }, money(e.cost_cents))))))
       : h("p", { class: "muted" }, "No records yet."));
 

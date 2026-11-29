@@ -69,10 +69,15 @@ def reset_engine() -> None:
 
 
 def init_db() -> None:
-    """Create any missing tables.  Safe to run on every start."""
-    from . import models  # noqa: F401  (import registers the tables)
+    """Create any missing tables, then upgrade an older database to the newest layout (see migrations.py).  Safe on every start."""
+    from sqlalchemy import inspect
 
-    Base.metadata.create_all(get_engine())
+    from . import migrations, models  # noqa: F401  (importing models registers the tables)
+
+    engine = get_engine()
+    existing = inspect(engine).has_table("entries")  # tables from an earlier release are already there
+    Base.metadata.create_all(engine)
+    migrations.upgrade(engine, existing=existing, db_path=get_settings().db_path)
 
 
 def get_db() -> Iterator[Session]:

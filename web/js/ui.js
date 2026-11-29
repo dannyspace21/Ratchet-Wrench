@@ -5,6 +5,8 @@
 // so text you type (or text read from a sticker or a Carfax PDF) can never
 // turn into code in the page (this prevents "cross-site scripting").
 
+import { kindClass, kindLabel } from "./kinds.js";
+
 const SPRITE = "/icons/sprite.svg";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -49,7 +51,13 @@ export function icon(name, cls = "") {
 
 /** The coloured square icon for a maintenance/repair type. */
 export function typeBadge(typeKey, kind = "maintenance") {
-  return h("span", { class: "type-badge" + (kind === "repair" ? " repair" : "") }, icon("t-" + (typeKey || "custom"), "lg"));
+  const k = kindClass(kind);
+  return h("span", { class: "type-badge" + (k === "maint" ? "" : " " + k) }, icon("t-" + (typeKey || "custom"), "lg"));
+}
+
+/** The small coloured label for an entry's class (Maintenance / Repair / Inspection / Ownership expense). */
+export function kindPill(kind) {
+  return h("span", { class: "pill " + kindClass(kind) }, kindLabel(kind));
 }
 
 /** Replace everything inside an element. */

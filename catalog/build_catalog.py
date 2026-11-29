@@ -28,6 +28,43 @@ HERE = Path(__file__).resolve().parent
 #   category   -> used to group types in pick lists
 #   applies_to -> "car", "motorcycle" or "both" (filters the pick list)
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Record classes (issue #18).  Every history entry has one "kind":
+#   maintenance  routine, scheduled, preventative work
+#   repair       corrective work: a failure, damage, a recall fix
+#   inspection   checks and tests: inspections, emissions, diagnostics
+#   expense      ownership expenses that aren't work on the vehicle (registration, insurance, detailing)
+# A type's "kinds" lists the classes it is offered under in the Add Entry form.  It only filters the pick list:
+# old records keep whatever class they were saved with (nothing is reclassified on its own), and every type key
+# keeps its meaning.  Most mechanical types are valid as both maintenance and repair (a brake job can be either).
+# ---------------------------------------------------------------------------
+ENTRY_KINDS = [
+    {"key": "maintenance", "label": "Maintenance"},
+    {"key": "repair", "label": "Repair"},
+    {"key": "inspection", "label": "Inspection"},
+    {"key": "expense", "label": "Ownership expense"},
+]
+MAINTENANCE_ONLY = {"oil_change", "tire_rotation", "scheduled_service", "fuel_system_cleaning", "chain_lube", "chain_adjustment", "washer_fluid"}
+REPAIR_ONLY = {"accident_damage", "general_repair", "recall", "tire_repair", "wheel_repair"}
+KINDS_BY_TYPE = {
+    "inspection": ["inspection"], "emissions": ["inspection"],
+    "diagnostics": ["repair", "inspection"],
+    "tire_tread_depth": ["maintenance", "inspection"], "tire_pressure": ["maintenance", "inspection"],
+    "registration": ["expense"], "insurance": ["expense"], "detailing": ["expense"],
+    "custom": ["maintenance", "repair", "inspection", "expense"],
+}
+
+
+def type_kinds(key: str) -> list[str]:
+    if key in KINDS_BY_TYPE:
+        return KINDS_BY_TYPE[key]
+    if key in MAINTENANCE_ONLY:
+        return ["maintenance"]
+    if key in REPAIR_ONLY:
+        return ["repair"]
+    return ["maintenance", "repair"]
+
+
 TYPES = [
     # --- Engine oil & filters ---------------------------------------------
     ("oil_change", "Oil change", "Engine", "both"),
@@ -574,6 +611,12 @@ def main() -> None:
     assert len(spec_keys) == len(set(spec_keys)), "duplicate spec key"
     cats = [c for g in METRIC_GROUPS for c in g["categories"]]
     assert sorted(cats) == sorted({t[2] for t in TYPES}), "every category in exactly one metric group"
+    kind_keys = [k["key"] for k in ENTRY_KINDS]
+    assert set(KINDS_BY_TYPE) | MAINTENANCE_ONLY | REPAIR_ONLY <= set(keys), "type_kinds names an unknown type"
+    for k in keys:
+        assert type_kinds(k) and set(type_kinds(k)) <= set(kind_keys), f"{k}: bad kinds"
+    for kk in kind_keys:
+        assert any(kk in type_kinds(k) for k in keys), f"no type is offered under {kk}"
     pinned = [k for g in METRIC_GROUPS for k in g.get("types", [])]
     assert len(pinned) == len(set(pinned)) and set(pinned) <= set(keys), "metric group types"
     assert len(METRIC_GROUPS) <= 8, "a chart can't show more than 8 colours clearly"
@@ -584,9 +627,10 @@ def main() -> None:
     catalog = {
         "version": 1,
         "types": [
-            {"key": k, "label": label, "category": cat, "applies_to": applies, "icon": f"{k}.svg"}
+            {"key": k, "label": label, "category": cat, "applies_to": applies, "icon": f"{k}.svg", "kinds": type_kinds(k)}
             for (k, label, cat, applies) in TYPES
         ],
+        "entry_kinds": ENTRY_KINDS,
         "specs": [
             {"key": k, "label": label, "group": group, "hint": hint}
             for (k, label, group, hint) in SPECS

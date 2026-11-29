@@ -149,9 +149,14 @@ def _known_type(v):
     return v
 
 
+# The classes of history entry (issue #18); catalog.json lists the same keys as "entry_kinds".
+EntryKind = Literal["maintenance", "repair", "inspection", "expense"]
+ENTRY_KINDS = ("maintenance", "repair", "inspection", "expense")
+
+
 class EntryIn(SyncFields):
     vehicle_id: UUIDStr | None = None
-    kind: Literal["maintenance", "repair"] | None = None
+    kind: EntryKind | None = None
     type_key: str | None = None
     custom_type: Annotated[str, Field(max_length=64)] | None = None
     date: dt.date | None = None

@@ -53,6 +53,33 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.keyboard.press("Escape");
   });
 
+  await step("add entry: record classes", async () => {
+    await page.goto(`${BASE}/#/v/${vid}/entry/new`); await page.reload();
+    await page.waitForSelector("text=Kind of record");
+    const kinds = await page.locator("[aria-label='Kind of record'] button").allInnerTexts();
+    check("four record classes", kinds.map((k) => k.trim()).join("|") === "Maintenance|Repair|Inspection|Ownership expense", kinds.join("|"));
+    const typeNames = async () => (await page.locator(".type-grid .type-opt").allInnerTexts()).map((t) => t.trim());
+    check("Maintenance offers Oil change, not Insurance", (await typeNames()).includes("Oil change") && !(await typeNames()).includes("Insurance"));
+    await page.locator("[aria-label='Kind of record'] button", { hasText: "Ownership expense" }).click();
+    const exp = await typeNames();
+    check("Ownership expense offers Registration / Insurance / Detailing only", ["Registration", "Insurance", "Detailing"].every((t) => exp.some((x) => x.startsWith(t))) && !exp.includes("Oil change"), exp.join(","));
+    check("mileage and who-did-it are hidden for an expense", !(await page.getByLabel(/Mileage/).isVisible()) && !(await page.locator("text=Who did the work").isVisible()));
+    await page.locator("[aria-label='Kind of record'] button", { hasText: "Inspection" }).click();
+    check("Inspection offers Emissions", (await typeNames()).some((x) => x.startsWith("Emissions")));
+    await page.locator("[aria-label='Kind of record'] button", { hasText: "Repair" }).click();
+    check("Repair offers Recall (a recall fix is a repair)", (await typeNames()).includes("Recall") || (await page.locator(".type-opt", { hasText: "Recall" }).count()) > 0);
+    // save an inspection for real and see it in the history with its own label
+    await page.locator("[aria-label='Kind of record'] button", { hasText: "Inspection" }).click();
+    await page.locator(".type-opt", { hasText: "Emissions" }).first().click();
+    await page.fill("input[inputmode=decimal]", "25");
+    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.waitForSelector("text=Inspection", { timeout: 10000 });
+    check("saved inspection shows its class", true);
+    await page.goto(`${BASE}/#/v/${vid}/history`); await page.reload();
+    await page.waitForSelector(".item");
+    check("history has an Inspections filter once one exists", (await page.locator("[aria-label='Filter records'] button", { hasText: "Inspections" }).count()) === 1);
+  });
+
   await step("settings", async () => {
     await page.goto(BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });

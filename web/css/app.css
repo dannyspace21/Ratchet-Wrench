@@ -25,6 +25,10 @@
   --maint-soft: #e3f6f4;
   --repair: #dc2626;
   --repair-soft: #fdeaea;
+  --inspect: #1d4ed8;
+  --inspect-soft: #e5edff;
+  --expense: #6d28d9;
+  --expense-soft: #efe7fd;
   --warn: #b45309;
   --warn-soft: #fef3e2;
   --ok: #15803d;
@@ -53,6 +57,10 @@
     --maint-soft: #0f3330;
     --repair: #f87171;
     --repair-soft: #3b1618;
+    --inspect: #7aa2ff;
+    --inspect-soft: #172554;
+    --expense: #b49cf5;
+    --expense-soft: #2a1a55;
     --warn: #fbbf24;
     --warn-soft: #3a2a0c;
     --ok: #4ade80;
@@ -77,6 +85,10 @@
   --maint-soft: #0f3330;
   --repair: #f87171;
   --repair-soft: #3b1618;
+  --inspect: #7aa2ff;
+  --inspect-soft: #172554;
+  --expense: #b49cf5;
+  --expense-soft: #2a1a55;
   --warn: #fbbf24;
   --warn-soft: #3a2a0c;
   --ok: #4ade80;
@@ -241,6 +253,11 @@ a.item:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border))
   background: var(--maint-soft); color: var(--maint);
 }
 .type-badge.repair { background: var(--repair-soft); color: var(--repair); }
+.seg.seg-grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+.seg.seg-grid button { justify-content: center; }
+@media (min-width: 700px) { .seg.seg-grid { grid-template-columns: repeat(4, auto); width: fit-content; } }
+.type-badge.inspect { background: var(--inspect-soft); color: var(--inspect); }
+.type-badge.expense { background: var(--expense-soft); color: var(--expense); }
 .type-badge.neutral { background: var(--surface-2); color: var(--text); }
 .thumbs { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
@@ -249,6 +266,8 @@ a.item:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border))
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .pill.maint { background: var(--maint-soft); color: var(--maint); }
 .pill.repair { background: var(--repair-soft); color: var(--repair); }
+.pill.inspect { background: var(--inspect-soft); color: var(--inspect); }
+.pill.expense { background: var(--expense-soft); color: var(--expense); }
 .pill.overdue { background: var(--repair-soft); color: var(--repair); }
 .pill.due_soon { background: var(--warn-soft); color: var(--warn); }
 .pill.ok { background: var(--ok-soft); color: var(--ok); }

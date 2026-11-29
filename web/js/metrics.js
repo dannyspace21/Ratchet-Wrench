@@ -2,8 +2,8 @@
 //
 // Every number on the tab comes from ONE filtered list of history records,
 // so a number and the records shown when you click it can never disagree:
-//   * filterEntries() applies the active filters (time range, maintenance /
-//     repair, category group, service type, year, "had a cost", DIY / shop);
+//   * filterEntries() applies the active filters (time range, record class —
+//     maintenance / repair / inspection / ownership expense —, category group, service type, year, "had a cost", DIY / shop);
 //   * each chart is computed with every filter EXCEPT its own (so clicking a
 //     category highlights it while the others stay visible to pick instead);
 //   * totals/byGroup/byType/byYear/intervals only add up what they're given.
@@ -40,7 +40,8 @@ export function filterEntries(entries, f, catalog, today, except = []) {
   const from = skip.has("range") ? null : cutoff(f.range || "all", today);
   return entries.filter((e) => !e.deleted_at
     && (!from || e.date >= from)
-    && (skip.has("kind") || !f.kind || e.kind === f.kind)
+    // Ownership expenses (registration, insurance …) are not work on the vehicle: they count only when asked for.
+    && (skip.has("kind") ? e.kind !== "expense" : (f.kind ? e.kind === f.kind : e.kind !== "expense"))
     && (skip.has("group") || !f.group || groupOf(e.type_key, catalog) === f.group)
     && (skip.has("type") || !f.type || e.type_key === f.type)
     && (skip.has("year") || !f.year || Number(e.date.slice(0, 4)) === f.year)
@@ -78,13 +79,15 @@ export function byType(list, catalog) {
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
-/** Maintenance / repair counts and cost per year, every year from `from` to `to`. */
+/** Counts per record class and cost per year, every year from `from` to `to`.  An unknown class counts as maintenance. */
 export function byYear(list, from, to) {
   const out = [];
+  const other = (e) => e.kind !== "repair" && e.kind !== "inspection" && e.kind !== "expense";
   for (let y = from; y <= to; y++) {
     const rows = list.filter((e) => Number(e.date.slice(0, 4)) === y);
-    out.push({ year: y, maintenance: rows.filter((e) => e.kind !== "repair").length,
-      repair: rows.filter((e) => e.kind === "repair").length, cents: totals(rows).cents });
+    out.push({ year: y, maintenance: rows.filter(other).length, repair: rows.filter((e) => e.kind === "repair").length,
+      inspection: rows.filter((e) => e.kind === "inspection").length, expense: rows.filter((e) => e.kind === "expense").length,
+      cents: totals(rows).cents });
   }
   return out;
 }

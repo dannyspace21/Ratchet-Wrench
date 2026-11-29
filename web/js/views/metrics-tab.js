@@ -13,6 +13,7 @@
 // All numbers come from metrics.js (tested against hand-worked cases).
 
 import { api } from "../api.js";
+import { KIND_PLURAL, kindLabel } from "../kinds.js";
 import { h, mount, money, dateText, emptyState } from "../ui.js";
 import { byGroup, byType, byYear, cutoff, filterEntries, groupOf, intervals, newestFirst, totals } from "../metrics.js";
 
@@ -87,7 +88,7 @@ export async function metricsTab(body, v, { catalog, label }) {
     const add = (text, clear) => list.push(h("button", { class: "mx-chip", type: "button", "aria-label": `Remove filter: ${text}`, onclick: clear },
       text, h("span", { class: "x" }, "×")));
     if (f.range !== "all") add({ "5y": "Last 5 years", "2y": "Last 2 years", "1y": "Last 12 months" }[f.range], () => set({ range: "all" }));
-    if (f.kind) add(f.kind === "repair" ? "Repairs" : "Maintenance", () => set({ kind: null }));
+    if (f.kind) add(KIND_PLURAL[f.kind] || "Maintenance", () => set({ kind: null }));
     if (f.by) add(f.by === "diy" ? "Done myself" : "Done by a shop", () => set({ by: null }));
     if (f.group) add(groupLabel[f.group], () => set({ group: null }));
     if (f.type) add(label[f.type] || "Custom / other", () => set({ type: null }));
@@ -113,7 +114,7 @@ export async function metricsTab(body, v, { catalog, label }) {
     // ---- Filter bar
     const bar = h("div", { class: "mx-bar" },
       segmented([["all", "All time"], ["5y", "5 years"], ["2y", "2 years"], ["1y", "12 months"]], f.range, (r) => set({ range: r }), "Time range"),
-      segmented([[null, "All work"], ["maintenance", "Maintenance"], ["repair", "Repairs"]], f.kind, (k) => set({ kind: k }), "Kind of work"),
+      segmented([[null, "All work"], ["maintenance", "Maintenance"], ["repair", "Repairs"], ["inspection", "Inspections"], ["expense", "Expenses"]], f.kind, (k) => set({ kind: k }), "Kind of record"),
       segmented([[null, "Anyone"], ["diy", "DIY"], ["shop", "Shop"]], f.by, (b) => set({ by: b }), "Done by"));
 
     // ---- Tiles: each opens the records behind it
@@ -178,7 +179,10 @@ export async function metricsTab(body, v, { catalog, label }) {
     const firstYear = from ? Number(from.slice(0, 4)) : Math.min(...entries.filter((e) => !e.deleted_at).map((e) => Number(e.date.slice(0, 4))));
     const yd = byYear(ylist, firstYear, Number(today.slice(0, 4)));
     const W = Math.max(300, Math.min(1180, (body.clientWidth || 900) - 40)), H = 190, padL = 30, padB = 22;
-    const top = Math.max(2, ...yd.map((d) => d.maintenance + d.repair));
+    const KS = [["maintenance", "var(--m-maint)"], ["repair", "var(--m2)"], ["inspection", "var(--m3)"], ["expense", "var(--m7)"]];
+    const n = (d) => KS.reduce((sum, [k]) => sum + d[k], 0);
+    const say = (d) => KS.filter(([k]) => d[k]).map(([k]) => `${d[k]} ${k === "maintenance" ? "maintenance" : KIND_PLURAL[k].toLowerCase()}`).join(", ");
+    const top = Math.max(2, ...yd.map(n));
     const sy = (n) => H - padB - (n / top) * (H - padB - 10);
     const ysvg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "mx-axis", role: "img", "aria-label": "Records per year" });
     for (const tick of [0, Math.round(top / 2), top]) {
@@ -188,7 +192,7 @@ export async function metricsTab(body, v, { catalog, label }) {
     yd.forEach((d, i) => {
       const x = padL + i * bw + bw * 0.2, w = bw * 0.6;
       const g = s("g", { class: "mx-col" + (f.year === d.year ? " on" : ""), tabindex: 0, role: "button",
-        "aria-label": `${d.year}: ${d.maintenance} maintenance, ${d.repair} repairs, ${money(d.cents)}` });
+        "aria-label": `${d.year}: ${say(d) || "no records"}, ${money(d.cents)}` });
       g.append(s("rect", { x: padL + i * bw, y: 0, width: bw, height: H - padB, fill: "transparent", class: "hit" }));
       const seg = (n, base, kind, color, roundTop) => {
         if (!n) return;
@@ -196,20 +200,20 @@ export async function metricsTab(body, v, { catalog, label }) {
         r.addEventListener("click", (e) => { e.stopPropagation(); set({ year: d.year, kind }); });
         g.append(r);
       };
-      seg(d.maintenance, 0, "maintenance", "var(--m-maint)", !d.repair);
-      seg(d.repair, d.maintenance, "repair", "var(--m2)", true);
+      let base = 0;
+      KS.forEach(([k, color], j) => { seg(d[k], base, k, color, KS.slice(j + 1).every(([k2]) => !d[k2])); base += d[k]; });
       g.addEventListener("click", () => toggle("year", d.year));
       g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle("year", d.year); } });
-      g.addEventListener("pointermove", (e) => tip.show(e, `${d.maintenance + d.repair} records · ${money(d.cents)}`, `${d.year} · ${d.maintenance} maintenance, ${d.repair} repairs`));
+      g.addEventListener("pointermove", (e) => tip.show(e, `${n(d)} records · ${money(d.cents)}`, `${d.year} · ${say(d)}`));
       g.addEventListener("pointerleave", () => tip.hide());
       const lab = bw < 44 ? (i % 2 === 0 ? `'${String(d.year).slice(2)}` : null) : String(d.year);
       ysvg.append(g, lab ? s("text", { x: padL + i * bw + bw / 2, y: H - 6, "text-anchor": "middle" }, lab) : null);
     });
+    // A legend button for each class that actually appears (Maintenance and Repairs always).
     const yLegend = h("div", { class: "row", role: "group", "aria-label": "Show only" },
-      h("button", { type: "button", class: "btn small ghost", "aria-pressed": String(f.kind === "maintenance"), onclick: () => toggle("kind", "maintenance") },
-        paint(h("span", { class: "mx-sw" }), "var(--m-maint)", "background"), "Maintenance"),
-      h("button", { type: "button", class: "btn small ghost", "aria-pressed": String(f.kind === "repair"), onclick: () => toggle("kind", "repair") },
-        paint(h("span", { class: "mx-sw" }), "var(--m2)", "background"), "Repairs"));
+      KS.filter(([k]) => k === "maintenance" || k === "repair" || yd.some((d) => d[k])).map(([k, color]) =>
+        h("button", { type: "button", class: "btn small ghost", "aria-pressed": String(f.kind === k), onclick: () => toggle("kind", k) },
+          paint(h("span", { class: "mx-sw" }), color, "background"), KIND_PLURAL[k])));
 
     mount(root,
       bar, chips(), tiles,
@@ -299,7 +303,7 @@ export async function metricsTab(body, v, { catalog, label }) {
       h("table", { class: "mx-table" },
         h("thead", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Service"), h("th", { class: "r mx-hide-sm" }, "Mileage"), h("th", { class: "mx-hide-sm" }, "Done by"), h("th", { class: "r" }, "Cost"))),
         h("tbody", {}, rows.slice(0, shown).map((e) => row(e, [h("td", {}, dateText(e.date)),
-          h("td", {}, nameOf(e), e.kind === "repair" ? h("span", { class: "muted small" }, " · repair") : null),
+          h("td", {}, nameOf(e), e.kind && e.kind !== "maintenance" ? h("span", { class: "muted small" }, ` · ${kindLabel(e.kind).toLowerCase()}`) : null),
           h("td", { class: "r mx-hide-sm" }, mi(e.mileage)), h("td", { class: "mx-hide-sm" }, by(e)), h("td", { class: "r" }, money(e.cost_cents))]))),
         h("tfoot", {}, h("tr", {}, h("td", { colspan: 2 }, `Total (${rows.length})`), h("td", { class: "mx-hide-sm" }), h("td", { class: "mx-hide-sm" }), h("td", { class: "r" }, money(t.cents))))),
       more(rows.length),

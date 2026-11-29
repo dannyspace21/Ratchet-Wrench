@@ -36,6 +36,10 @@ MUTED = (100, 116, 139)
 LINE = (226, 232, 240)
 MAINT = (13, 148, 136)  # teal for maintenance
 REPAIR = (220, 38, 38)  # red for repairs
+INSPECT = (37, 99, 235)  # blue for inspections
+EXPENSE = (124, 58, 237)  # violet for ownership expenses
+KIND_COLOR = {"maintenance": MAINT, "repair": REPAIR, "inspection": INSPECT, "expense": EXPENSE}
+KIND_LABEL = {"maintenance": "Maintenance", "repair": "Repair", "inspection": "Inspection", "expense": "Ownership expense"}
 
 
 def _repo_dir(name: str) -> Path:
@@ -132,18 +136,19 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     pdf.ln(5)
 
     # ---- 2. Summary -----------------------------------------------------
-    maint_total = sum(e.cost_cents or 0 for e in entries if e.kind == "maintenance")
-    repair_total = sum(e.cost_cents or 0 for e in entries if e.kind == "repair")
+    cost = {k: sum(e.cost_cents or 0 for e in entries if e.kind == k) for k in KIND_LABEL}
+    count = {k: sum(e.kind == k for e in entries) for k in KIND_LABEL}
     summary = [
         ("Vehicle", full_name or "-"),
         ("Nickname", vehicle.nickname or "-"),
         ("Type", "Motorcycle" if vehicle.kind == "motorcycle" else "Car"),
         ("VIN", vehicle.vin or "-"),
         ("Current mileage", f"{vehicle.current_mileage:,} {unit}" if vehicle.current_mileage is not None else "-"),
-        ("Records", f"{sum(e.kind == 'maintenance' for e in entries)} maintenance, {sum(e.kind == 'repair' for e in entries)} repair"),
-        ("Maintenance cost", money(maint_total, currency)),
-        ("Repair cost", money(repair_total, currency)),
-        ("Total cost", money(maint_total + repair_total, currency)),
+        ("Records", ", ".join(f"{count[k]} {KIND_LABEL[k].lower()}" for k in KIND_LABEL if count[k] or k in ("maintenance", "repair"))),
+        ("Maintenance cost", money(cost["maintenance"], currency)),
+        ("Repair cost", money(cost["repair"], currency)),
+        *[(f"{KIND_LABEL[k]} cost", money(cost[k], currency)) for k in ("inspection", "expense") if count[k]],
+        ("Total cost", money(sum(cost.values()), currency)),
     ]
     pdf.set_font("Helvetica", "B", 13)
     pdf.set_text_color(*INK)
@@ -195,12 +200,12 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     if not entries:
         pdf.set_font("Helvetica", "I", 10)
         pdf.set_text_color(*MUTED)
-        pdf.cell(0, 7, "No maintenance or repair records yet.", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 7, "No records yet.", new_x="LMARGIN", new_y="NEXT")
 
     for e in entries:
         if pdf.get_y() > pdf.h - 60:
             pdf.add_page()
-        color = REPAIR if e.kind == "repair" else MAINT
+        color = KIND_COLOR.get(e.kind, MAINT)
         top = pdf.get_y()
         pdf.set_draw_color(*LINE)
         pdf.set_line_width(0.3)
@@ -220,7 +225,7 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
         pdf.cell(width - 50, 6, safe(name))
         pdf.set_font("Helvetica", "B", 8)
         pdf.set_text_color(*color)
-        pdf.cell(38, 6, "REPAIR" if e.kind == "repair" else "MAINTENANCE", align="R", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(38, 6, KIND_LABEL.get(e.kind, "Maintenance").upper(), align="R", new_x="LMARGIN", new_y="NEXT")
         pdf.set_x(pdf.l_margin + 12)
         pdf.set_font("Helvetica", "", 9)
         pdf.set_text_color(*MUTED)

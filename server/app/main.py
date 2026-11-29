@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from .catalog import load_catalog
 from .config import asset_path, get_settings
 from .database import get_db, init_db, session_scope
+from .schemas import ENTRY_KINDS
 from .models import User
 from .routers import attachments, auth, bugs, items, sync, vehicles
 from .security import current_user, hash_password, user_from_cookie
@@ -188,7 +189,9 @@ def create_app() -> FastAPI:
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:
         """Used by Docker to check the server is alive.  Reveals nothing."""
-        return {"status": "ok"}
+        # entry_kinds lets an app tell whether this server understands the newer record classes (Inspection,
+        # Ownership expense) before it sends them; older servers don't list it.
+        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS)}
 
     @app.get("/api/catalog", tags=["meta"])
     def catalog() -> dict:

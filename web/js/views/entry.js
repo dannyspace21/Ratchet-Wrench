@@ -1,26 +1,49 @@
-// entry.js — adding/editing a maintenance or repair entry (with photos and
+// entry.js — adding/editing a history entry: maintenance, repair, inspection or ownership expense (with photos and
 // receipts), and viewing one entry.
 
 import { api, getCatalog } from "../api.js";
+import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
 import {
-  h, mount, icon, typeBadge, money, miles, dateText, today, vehicleName, field, segmented, confirmBox,
+  h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, field, segmented, confirmBox,
   toast, showError, parseMoney, parseIntOrNull, filePicker,
 } from "../ui.js";
 
-/** A searchable grid of type icons; returns {el, value}. */
-function typePicker(types, selected, onPick) {
-  const state = { value: selected };
+/**
+ * Pick the type: a System dropdown (Engine, Brakes, Fluids …) narrows a searchable grid of type icons.  `getTypes()` gives
+ * the types valid right now (they change with the record class); returns {el, value, refresh()}.
+ */
+function typePicker(getTypes, selected, onPick) {
+  const state = { value: selected, system: "" };
   const search = h("input", { class: "input type-search", type: "search", placeholder: "Search types (e.g. brake, chain, oil)…", "aria-label": "Search types" });
+  const system = h("select", { class: "input", "aria-label": "System" });
   const grid = h("div", { class: "type-grid", role: "group", "aria-label": "Type" });
+  const fillSystems = () => {
+    const cats = [...new Set(getTypes().map((t) => t.category))];
+    if (state.system && !cats.includes(state.system)) state.system = "";
+    system.replaceChildren(h("option", { value: "" }, "All systems"), ...cats.map((c) => h("option", { value: c }, c)));
+    system.value = state.system;
+    system.hidden = cats.length < 2;
+  };
   const draw = () => {
     const q = search.value.trim().toLowerCase();
-    const shown = types.filter((t) => !q || t.label.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+    const shown = getTypes().filter((t) => (!state.system || t.category === state.system)
+      && (!q || t.label.toLowerCase().includes(q) || t.category.toLowerCase().includes(q)));
     grid.replaceChildren(...shown.map((t) => h("button", { class: "type-opt", type: "button", "aria-pressed": String(t.key === state.value),
       onclick: () => { state.value = t.key; draw(); onPick?.(t.key); } }, icon("t-" + t.key, "lg"), t.label)));
   };
   search.addEventListener("input", draw);
-  draw();
-  return { el: h("div", {}, search, grid), get value() { return state.value; } };
+  system.addEventListener("change", () => { state.system = system.value; draw(); });
+  fillSystems(); draw();
+  return {
+    el: h("div", {}, h("div", { class: "form-grid" }, system, search), grid),
+    get value() { return state.value; },
+    /** The record class changed: offer its types, and move to the first one if the current type isn't valid for it. */
+    refresh() {
+      const types = getTypes();
+      if (!types.some((t) => t.key === state.value) && types.length) { state.value = types[0].key; onPick?.(state.value); }
+      fillSystems(); draw();
+    },
+  };
 }
 
 /** Upload chosen files one by one, attached to an entry. */
@@ -43,13 +66,20 @@ export async function entryFormView(main, { params, entryEdit }) {
   let vehicleId = params[0];
   if (entryEdit) { entry = await api(`/api/entries/${params[0]}`); vehicleId = entry.vehicle_id; }
   const [v, catalog] = await Promise.all([api(`/api/vehicles/${vehicleId}`), getCatalog()]);
-  const types = catalog.types.filter((t) => t.applies_to === "both" || t.applies_to === v.kind);
-
-  let kind = entry?.kind || "maintenance";
-  const kindSeg = segmented([{ value: "maintenance", label: "Maintenance", icon: "u-maintenance" }, { value: "repair", label: "Repair", icon: "u-repair" }], kind, (val) => { kind = val; }, "Entry kind");
+  // The record class decides which types are offered.  A record being edited keeps its saved type even if the class
+  // wouldn't normally offer it (old records are never reclassified on their own).
+  let kind = knownKind(entry?.kind || "maintenance");
+  const keep = entry?.type_key || null;
+  const types = () => typesFor(catalog, kind, v.kind, keep);
+  const kindSeg = segmented(KIND_ORDER.map((k) => ({ value: k, label: KIND_LABELS[k], icon: kindIcon(k) })), kind, (val) => {
+    kind = val; picker.refresh(); applyKind();
+  }, "Kind of record");
+  kindSeg.classList.add("seg-grid");
   const customName = field("Custom type name", { value: entry?.custom_type || "", maxlength: 64, placeholder: "e.g. Ceramic coating" });
   customName.hidden = (entry?.type_key || "oil_change") !== "custom";
-  const picker = typePicker(types, entry?.type_key || "oil_change", (key) => { customName.hidden = key !== "custom"; });
+  const firstType = types().some((t) => t.key === (entry?.type_key || "oil_change")) ? (entry?.type_key || "oil_change") : (types()[0]?.key || "custom");
+  const picker = typePicker(types, firstType, (key) => { customName.hidden = key !== "custom"; });
+  customName.hidden = picker.value !== "custom";
   const date = field("Date", { type: "date", value: entry?.date || today(), required: true });
   const mileage = field(`Mileage (${v.mileage_unit})`, { inputmode: "numeric", value: entry?.mileage ?? v.current_mileage ?? "" });
   const desc = field("Description", { value: entry?.description || "", maxlength: 500, placeholder: "What was done?" });
@@ -58,16 +88,28 @@ export async function entryFormView(main, { params, entryEdit }) {
   let performed = entry?.performed_by || "diy";
   const shop = field("Shop name", { value: entry?.shop_name || "", maxlength: 128 });
   shop.hidden = performed !== "shop";
+  const byField = h("div", { class: "field" }, h("span", {}, "Who did the work"));
   const bySeg = segmented([{ value: "diy", label: "I did it (DIY)" }, { value: "shop", label: "A shop did it" }], performed, (val) => { performed = val; shop.hidden = val !== "shop"; }, "Who did the work");
+  byField.append(bySeg);
   const notes = field("Notes", { tag: "textarea", value: entry?.notes || "" });
+  // Fields that only make sense for work on the vehicle are hidden for an ownership expense (registration, insurance …);
+  // the wording follows the class.  Hidden fields keep their saved values.
+  const HINT = { maintenance: "What was done?", repair: "What was wrong, and what was done?", inspection: "What was inspected, and the result?", expense: "What was it for?" };
+  const applyKind = () => {
+    const expense = kind === "expense";
+    mileage.hidden = expense; byField.hidden = expense; shop.hidden = expense || performed !== "shop"; parts.hidden = expense;
+    desc.input.placeholder = HINT[kind];
+  };
   const files = filePicker({ label: entry ? "Add more photos or receipts" : "Add photos or receipts" });
+  applyKind();
 
   const save = h("button", { class: "btn primary", type: "submit" }, icon("u-check"), "Save entry");
   const form = h("form", { class: "form", onsubmit: async (e) => {
     e.preventDefault();
     save.disabled = true;
     const data = { kind, type_key: picker.value, custom_type: picker.value === "custom" ? customName.input.value.trim() : "", date: date.input.value,
-      mileage: parseIntOrNull(mileage.input.value), description: desc.input.value.trim(), parts_used: parts.input.value, cost_cents: parseMoney(cost.input.value),
+      // An ownership expense isn't work done at a mileage: a new one carries none (an old record keeps the one it had).
+      mileage: kind === "expense" ? (entry?.mileage ?? null) : parseIntOrNull(mileage.input.value), description: desc.input.value.trim(), parts_used: parts.input.value, cost_cents: parseMoney(cost.input.value),
       performed_by: performed, shop_name: performed === "shop" ? shop.input.value.trim() : "", notes: notes.input.value };
     try {
       const saved = await api(entry ? `/api/entries/${entry.id}` : "/api/entries", { method: entry ? "PATCH" : "POST", body: entry ? data : { vehicle_id: v.id, ...data } });
@@ -80,10 +122,10 @@ export async function entryFormView(main, { params, entryEdit }) {
       location.hash = `#/e/${saved.id}`;
     } catch (err) { showError(err); save.disabled = false; save.replaceChildren(icon("u-check"), "Save entry"); }
   } },
-  h("div", { class: "field" }, h("span", {}, "Kind"), kindSeg),
+  h("div", { class: "field" }, h("span", {}, "Kind of record"), kindSeg),
   h("div", { class: "field" }, h("span", {}, "Type"), picker.el), customName,
   h("div", { class: "form-grid" }, date, mileage, cost), desc,
-  h("div", { class: "field" }, h("span", {}, "Who did the work"), bySeg), shop,
+  byField, shop,
   parts, notes,
   h("div", { class: "field" }, h("span", {}, "Photos & receipts"), files.el),
   h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, "Cancel")));
@@ -108,7 +150,7 @@ export async function entryDetailView(main, { params }) {
     h("div", { class: "page-head" },
       h("div", { class: "row" }, typeBadge(e.type_key, e.kind),
         h("div", {}, h("h1", {}, e.custom_type || label[e.type_key] || "Entry"),
-          h("p", { class: "sub" }, h("span", { class: "pill " + (e.kind === "repair" ? "repair" : "maint") }, e.kind === "repair" ? "Repair" : "Maintenance")))),
+          h("p", { class: "sub" }, kindPill(e.kind)))),
       h("div", { class: "btn-row" }, h("a", { class: "btn", href: `#/e/${e.id}/edit` }, icon("u-edit"), "Edit"),
         h("button", { class: "btn danger", type: "button", onclick: async () => {
           if (await confirmBox("Delete entry?", "The entry and its photos will be deleted.")) {

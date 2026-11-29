@@ -59,3 +59,18 @@ test("bug #2: oil changes are their own category, never mixed with air filters",
   assert.ok(catalog.metric_groups.length <= 8);
   for (const t of catalog.types) assert.ok(catalog.metric_groups.some((g) => g.key === groupOf(t.key, catalog)), t.key);
 });
+
+test("record classes: inspections are service work, ownership expenses only when asked for (issue #18)", () => {
+  const k = c.kinds;
+  for (const x of k.filters) {
+    const list = filterEntries(k.entries, x.f, catalog, c.today);
+    assert.deepEqual(list.map((e) => e.id).sort(), x.ids.slice().sort(), JSON.stringify(x.f));
+    if (x.count !== undefined) assert.equal(totals(list).count, x.count);
+    if (x.cents !== undefined) assert.equal(totals(list).cents, x.cents);
+  }
+  assert.deepEqual(filterEntries(k.entries, { kind: "expense" }, catalog, c.today, ["kind"]).map((e) => e.id).sort(), k.except_kind_ids.slice().sort());
+  const all = filterEntries(k.entries, {}, catalog, c.today);
+  assert.deepEqual(byYear(all, k.years.from, k.years.to), k.years.years);
+  const exp = filterEntries(k.entries, { kind: "expense" }, catalog, c.today);
+  assert.deepEqual(byYear(exp, k.years_with_expense.from, k.years_with_expense.to), k.years_with_expense.years);
+});
