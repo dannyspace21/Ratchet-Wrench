@@ -1,0 +1,930 @@
+{
+ "_comment": "Owner's manual reader: every case must give exactly this result on the server (manual_specs.find_specs) and on Android (ManualSpecs.find). Regenerate with tools/make_manual_tests.py.",
+ "cases": [
+  {
+   "name": "TOYOTA_STYLE",
+   "pages": [
+    "Introduction\nRead this manual carefully.",
+    "4-3. Driving tips\nUse engine oil that meets the recommendations. Change the oil regularly.",
+    "9-1. Specifications\nMaintenance data (fuel, oil level, etc.)\nEngine\nModel 2GR-FSE\nLubrication system\nOil capacity (Drain and refill — reference*)\nWith filter\n5.7 L (6.0 qt., 5.0 Imp. qt.)\nEngine oil selection\nToyota Genuine Motor Oil SAE 0W-20 API SN, ILSAC GF-5 multigrade engine oil is used in your vehicle.\nCooling system\nCapacity\n9.0 L (9.5 qt., 7.9 Imp. qt.)\nCoolant type\nUse either of the following: Toyota Super Long Life Coolant or similar high quality ethylene glycol-based coolant\nAutomatic transmission\nFluid capacity 8.4 L (8.9 qt.)\nFluid type Toyota Genuine ATF WS\nBrakes\nFluid type SAE J1703 or FMVSS No.116 DOT 3\nFuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.)\nSpark plugs\nMake DENSO FK20HR-A8\nTires and wheels\nLug nut torque 76 ft·lbf (103 N·m)",
+    "In an emergency, if 0W-20 oil is not available, SAE 5W-20 engine oil may be used."
+   ],
+   "expect": [
+    {
+     "key": "oil_type",
+     "label": "Engine oil type / viscosity",
+     "options": [
+      {
+       "value": "0W-20 (API SN)",
+       "page": 3,
+       "snippet": "Engine oil selection Toyota Genuine Motor Oil SAE 0W-20 API SN, ILSAC GF-5 multigrade engine oil is used in your vehicle. Cooling system"
+      },
+      {
+       "value": "0W-20",
+       "page": 4,
+       "snippet": "In an emergency, if 0W-20 oil is not available, SAE 5W-20 engine oil may be used."
+      },
+      {
+       "value": "5W-20",
+       "page": 4,
+       "snippet": "In an emergency, if 0W-20 oil is not available, SAE 5W-20 engine oil may be used."
+      }
+     ]
+    },
+    {
+     "key": "oil_capacity",
+     "label": "Engine oil capacity (with filter)",
+     "options": [
+      {
+       "value": "5.7 L (6.0 qt., 5.0 Imp. qt.)",
+       "page": 3,
+       "snippet": "Oil capacity (Drain and refill — reference*) With filter 5.7 L (6.0 qt., 5.0 Imp. qt.)"
+      }
+     ]
+    },
+    {
+     "key": "coolant_type",
+     "label": "Coolant type",
+     "options": [
+      {
+       "value": "Toyota Super Long Life Coolant",
+       "page": 3,
+       "snippet": "Coolant type Use either of the following: Toyota Super Long Life Coolant or similar high quality ethylene glycol-based coolant Automatic transmission"
+      }
+     ]
+    },
+    {
+     "key": "coolant_capacity",
+     "label": "Coolant capacity",
+     "options": [
+      {
+       "value": "9.0 L (9.5 qt., 7.9 Imp. qt.)",
+       "page": 3,
+       "snippet": "Cooling system Capacity 9.0 L (9.5 qt., 7.9 Imp. qt.)"
+      }
+     ]
+    },
+    {
+     "key": "transmission_fluid_type",
+     "label": "Transmission fluid type",
+     "options": [
+      {
+       "value": "ATF WS",
+       "page": 3,
+       "snippet": "Fluid type Toyota Genuine ATF WS Brakes Fluid type SAE J1703 or FMVSS No.116 DOT 3"
+      }
+     ]
+    },
+    {
+     "key": "transmission_fluid_capacity",
+     "label": "Transmission fluid capacity",
+     "options": [
+      {
+       "value": "8.4 L (8.9 qt.)",
+       "page": 3,
+       "snippet": "Fluid capacity 8.4 L (8.9 qt.) Fluid type Toyota Genuine ATF WS Brakes"
+      }
+     ]
+    },
+    {
+     "key": "brake_fluid_type",
+     "label": "Brake fluid type",
+     "options": [
+      {
+       "value": "DOT 3",
+       "page": 3,
+       "snippet": "Fluid type SAE J1703 or FMVSS No.116 DOT 3 Fuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.) Spark plugs"
+      }
+     ]
+    },
+    {
+     "key": "fuel_capacity",
+     "label": "Fuel tank capacity",
+     "options": [
+      {
+       "value": "66 L (17.4 gal., 14.5 Imp. gal.)",
+       "page": 3,
+       "snippet": "Fuel tank capacity 66 L (17.4 gal., 14.5 Imp. gal.) Spark plugs Make DENSO FK20HR-A8"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_part",
+     "label": "Spark plug part number",
+     "options": [
+      {
+       "value": "DENSO FK20HR-A8",
+       "page": 3,
+       "snippet": "Spark plugs Make DENSO FK20HR-A8 Tires and wheels"
+      }
+     ]
+    },
+    {
+     "key": "lug_nut_torque",
+     "label": "Lug nut torque",
+     "options": [
+      {
+       "value": "76 ft-lb",
+       "page": 3,
+       "snippet": "Lug nut torque 76 ft·lbf (103 N·m)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "KIA_STYLE",
+   "pages": [
+    "Recommended lubricants and capacities\nEngine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.)\nRecommended engine oil viscosity SAE 5W-20, API SN or above.\nEngine coolant capacity: 6.5 L (6.87 US qt.)\nEngine coolant: Mixture of antifreeze and water (ethylene glycol-based coolant for aluminum radiator)\nAutomatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV\nBrake/clutch fluid: FMVSS 116 DOT-3 or DOT-4\nFuel tank capacity 50 L (13.2 US gal.)"
+   ],
+   "expect": [
+    {
+     "key": "oil_type",
+     "label": "Engine oil type / viscosity",
+     "options": [
+      {
+       "value": "5W-20 (API SN)",
+       "page": 1,
+       "snippet": "Engine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.) Recommended engine oil viscosity SAE 5W-20, API SN or above. Engine coolant capacity: 6.5 L (6.87 US qt.)"
+      }
+     ]
+    },
+    {
+     "key": "oil_capacity",
+     "label": "Engine oil capacity (with filter)",
+     "options": [
+      {
+       "value": "4.0 L (4.23 US qt.)",
+       "page": 1,
+       "snippet": "Engine oil (drain and refill) with oil filter: 4.0 L (4.23 US qt.) Recommended engine oil viscosity SAE 5W-20, API SN or above. Engine coolant capacity: 6.5 L (6.87 US qt.)"
+      }
+     ]
+    },
+    {
+     "key": "coolant_capacity",
+     "label": "Coolant capacity",
+     "options": [
+      {
+       "value": "6.5 L (6.87 US qt.)",
+       "page": 1,
+       "snippet": "Engine coolant capacity: 6.5 L (6.87 US qt.) Engine coolant: Mixture of antifreeze and water (ethylene glycol-based coolant for aluminum radiator) Automatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV"
+      }
+     ]
+    },
+    {
+     "key": "transmission_fluid_type",
+     "label": "Transmission fluid type",
+     "options": [
+      {
+       "value": "ATF SP-IV",
+       "page": 1,
+       "snippet": "Automatic transaxle fluid: SK ATF SP-IV, Hyundai Genuine ATF SP-IV Brake/clutch fluid: FMVSS 116 DOT-3 or DOT-4 Fuel tank capacity 50 L (13.2 US gal.)"
+      }
+     ]
+    },
+    {
+     "key": "brake_fluid_type",
+     "label": "Brake fluid type",
+     "options": [
+      {
+       "value": "DOT 3",
+       "page": 1,
+       "snippet": "Brake/clutch fluid: FMVSS 116 DOT-3 or DOT-4 Fuel tank capacity 50 L (13.2 US gal.)"
+      }
+     ]
+    },
+    {
+     "key": "fuel_capacity",
+     "label": "Fuel tank capacity",
+     "options": [
+      {
+       "value": "50 L (13.2 US gal.)",
+       "page": 1,
+       "snippet": "Fuel tank capacity 50 L (13.2 US gal.)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TOYOTA_TABLE",
+   "pages": [
+    "Specifications\nTires and wheels\nTire size 235/40R19 96W\nTire inflation pressure (Recommended cold tire inflation pressure)\nFront 240 kPa (2.4 kgf/cm2 or bar, 35 psi)\nRear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)\nSpare tire T155/70D18 420 kPa (60 psi)\nWheel size 19 x 8J\nLug nut torque 103 N·m (76 ft·lbf)\nBattery\nType 55D23L\nWiper blades\nDriver side 650 mm (26 in.)\nPassenger side 400 mm (16 in.)\nSeating capacity 4 persons\nFuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher\nCurb weight 3,748 lb (1,700 kg)\nWheelbase 2,730 mm (107.5 in.)\nPower steering fluid: Not applicable (electric)\nOil filter part number 04152-YZZA1"
+   ],
+   "expect": [
+    {
+     "key": "lug_nut_torque",
+     "label": "Lug nut torque",
+     "options": [
+      {
+       "value": "76 ft-lb",
+       "page": 1,
+       "snippet": "Lug nut torque 103 N·m (76 ft·lbf) Battery Type 55D23L"
+      }
+     ]
+    },
+    {
+     "key": "oil_filter_part",
+     "label": "Oil filter part number",
+     "options": [
+      {
+       "value": "04152-YZZA1",
+       "page": 1,
+       "snippet": "Oil filter part number 04152-YZZA1"
+      }
+     ]
+    },
+    {
+     "key": "fuel_type",
+     "label": "Fuel (octane)",
+     "options": [
+      {
+       "value": "91 octane",
+       "page": 1,
+       "snippet": "Fuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher Curb weight 3,748 lb (1,700 kg) Wheelbase 2,730 mm (107.5 in.)"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_front",
+     "label": "Tire size — front",
+     "options": [
+      {
+       "value": "235/40R19 96W",
+       "page": 1,
+       "snippet": "Tires and wheels Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure)"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_rear",
+     "label": "Tire size — rear",
+     "options": [
+      {
+       "value": "235/40R19 96W",
+       "page": 1,
+       "snippet": "Tires and wheels Tire size 235/40R19 96W Tire inflation pressure (Recommended cold tire inflation pressure)"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_spare",
+     "label": "Tire size — spare",
+     "options": [
+      {
+       "value": "T155/70D18",
+       "page": 1,
+       "snippet": "Spare tire T155/70D18 420 kPa (60 psi) Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_front",
+     "label": "Tire pressure — front",
+     "options": [
+      {
+       "value": "35 psi",
+       "page": 1,
+       "snippet": "Tire inflation pressure (Recommended cold tire inflation pressure) Front 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_rear",
+     "label": "Tire pressure — rear",
+     "options": [
+      {
+       "value": "35 psi",
+       "page": 1,
+       "snippet": "Tire inflation pressure (Recommended cold tire inflation pressure) Front 240 kPa (2.4 kgf/cm2 or bar, 35 psi) Rear 240 kPa (2.4 kgf/cm2 or bar, 35 psi)"
+      }
+     ]
+    },
+    {
+     "key": "rim_size_front",
+     "label": "Wheel size — front",
+     "options": [
+      {
+       "value": "19 x 8J",
+       "page": 1,
+       "snippet": "Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf) Battery"
+      }
+     ]
+    },
+    {
+     "key": "rim_size_rear",
+     "label": "Wheel size — rear",
+     "options": [
+      {
+       "value": "19 x 8J",
+       "page": 1,
+       "snippet": "Wheel size 19 x 8J Lug nut torque 103 N·m (76 ft·lbf) Battery"
+      }
+     ]
+    },
+    {
+     "key": "battery_group",
+     "label": "Battery group size",
+     "options": [
+      {
+       "value": "55D23L",
+       "page": 1,
+       "snippet": "Battery Type 55D23L Wiper blades"
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_driver",
+     "label": "Wiper size — driver",
+     "options": [
+      {
+       "value": "26 in",
+       "page": 1,
+       "snippet": "Wiper blades Driver side 650 mm (26 in.) Passenger side 400 mm (16 in.)"
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_passenger",
+     "label": "Wiper size — passenger",
+     "options": [
+      {
+       "value": "16 in",
+       "page": 1,
+       "snippet": "Wiper blades Driver side 650 mm (26 in.) Passenger side 400 mm (16 in.)"
+      }
+     ]
+    },
+    {
+     "key": "seating_capacity",
+     "label": "Seating capacity",
+     "options": [
+      {
+       "value": "4",
+       "page": 1,
+       "snippet": "Seating capacity 4 persons Fuel: Unleaded gasoline, Octane Rating 91 [Research Octane Number 96] or higher Curb weight 3,748 lb (1,700 kg)"
+      }
+     ]
+    },
+    {
+     "key": "curb_weight",
+     "label": "Curb weight",
+     "options": [
+      {
+       "value": "3748 lb",
+       "page": 1,
+       "snippet": "Curb weight 3,748 lb (1,700 kg) Wheelbase 2,730 mm (107.5 in.) Power steering fluid: Not applicable (electric)"
+      }
+     ]
+    },
+    {
+     "key": "wheelbase",
+     "label": "Wheelbase",
+     "options": [
+      {
+       "value": "107.5 in",
+       "page": 1,
+       "snippet": "Wheelbase 2,730 mm (107.5 in.) Power steering fluid: Not applicable (electric) Oil filter part number 04152-YZZA1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "KIA_SENTENCES",
+   "pages": [
+    "Lubricants and capacities\nWindshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm)\nTire size: front 225/40R18 92Y, rear 255/35R18 94Y\nTire pressure (cold): Front and rear 36 psi (250 kPa)\nBattery: Group 47 (H5) AGM"
+   ],
+   "expect": [
+    {
+     "key": "tire_size_front",
+     "label": "Tire size — front",
+     "options": [
+      {
+       "value": "225/40R18 92Y",
+       "page": 1,
+       "snippet": "Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_rear",
+     "label": "Tire size — rear",
+     "options": [
+      {
+       "value": "255/35R18 94Y",
+       "page": 1,
+       "snippet": "Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_front",
+     "label": "Tire pressure — front",
+     "options": [
+      {
+       "value": "36 psi",
+       "page": 1,
+       "snippet": "Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_rear",
+     "label": "Tire pressure — rear",
+     "options": [
+      {
+       "value": "36 psi",
+       "page": 1,
+       "snippet": "Tire pressure (cold): Front and rear 36 psi (250 kPa) Battery: Group 47 (H5) AGM"
+      }
+     ]
+    },
+    {
+     "key": "battery_group",
+     "label": "Battery group size",
+     "options": [
+      {
+       "value": "Group 47",
+       "page": 1,
+       "snippet": "Battery: Group 47 (H5) AGM"
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_driver",
+     "label": "Wiper size — driver",
+     "options": [
+      {
+       "value": "24 in",
+       "page": 1,
+       "snippet": "Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa)"
+      }
+     ]
+    },
+    {
+     "key": "wiper_size_passenger",
+     "label": "Wiper size — passenger",
+     "options": [
+      {
+       "value": "16 in",
+       "page": 1,
+       "snippet": "Windshield wiper blades: driver's 24 in. (600 mm), passenger's 16 in. (400 mm) Tire size: front 225/40R18 92Y, rear 255/35R18 94Y Tire pressure (cold): Front and rear 36 psi (250 kPa)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MOTORCYCLE",
+   "pages": [
+    "Specifications\nDrive chain: DID 520VX3, 114 links\nFront sprocket 15T  Rear sprocket 45T\nChain slack 25 - 35 mm (1.0 - 1.4 in)\nFork oil: Kawasaki KHL15-10 (10W)\nTire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+   ],
+   "expect": [
+    {
+     "key": "fork_oil_type",
+     "label": "Fork oil type",
+     "options": [
+      {
+       "value": "10W",
+       "page": 1,
+       "snippet": "Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_front",
+     "label": "Tire size — front",
+     "options": [
+      {
+       "value": "120/70ZR17 58W",
+       "page": 1,
+       "snippet": "Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_rear",
+     "label": "Tire size — rear",
+     "options": [
+      {
+       "value": "180/55ZR17 73W",
+       "page": 1,
+       "snippet": "Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+      }
+     ]
+    },
+    {
+     "key": "chain_size",
+     "label": "Drive chain size",
+     "options": [
+      {
+       "value": "520 x 114",
+       "page": 1,
+       "snippet": "Drive chain: DID 520VX3, 114 links Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in)"
+      }
+     ]
+    },
+    {
+     "key": "sprocket_front",
+     "label": "Front sprocket teeth",
+     "options": [
+      {
+       "value": "15",
+       "page": 1,
+       "snippet": "Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W)"
+      }
+     ]
+    },
+    {
+     "key": "sprocket_rear",
+     "label": "Rear sprocket teeth",
+     "options": [
+      {
+       "value": "45",
+       "page": 1,
+       "snippet": "Front sprocket 15T Rear sprocket 45T Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W)"
+      }
+     ]
+    },
+    {
+     "key": "chain_slack",
+     "label": "Chain slack",
+     "options": [
+      {
+       "value": "25 - 35 mm",
+       "page": 1,
+       "snippet": "Chain slack 25 - 35 mm (1.0 - 1.4 in) Fork oil: Kawasaki KHL15-10 (10W) Tire size front 120/70ZR17 M/C (58W) rear 180/55ZR17 M/C (73W)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CAR_EXTRAS",
+   "pages": [
+    "Specifications\nLight bulbs\nHeadlights Low beam H11 55W  High beam 9005 60W\nFront fog lights H16 19W\nFront turn signal lights 7444NA 28/8W\nRear turn signal lights 7440A 21W\nStop/tail lights 7443 21/5W\nBack-up lights 921 16W\nLicense plate lights 168 5W\nInterior light LED\nAir conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz)\nSpark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm\nBattery: Group 24F, 650 CCA\nWasher fluid capacity 4.5 L (4.8 qt)\nManual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)\nAutomatic transmission fluid ATF WS\nFront differential oil 75W-85 GL-5\nRear differential oil 75W-90 GL-5\nTransfer case oil 75W GL-5\nMaximum trailer weight 3,500 lb (1,588 kg)\nVehicle capacity weight 850 lbs (385 kg)"
+   ],
+   "expect": [
+    {
+     "key": "transmission_fluid_type",
+     "label": "Transmission fluid type",
+     "options": [
+      {
+       "value": "ATF WS",
+       "page": 1,
+       "snippet": "Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5 Rear differential oil 75W-90 GL-5"
+      }
+     ]
+    },
+    {
+     "key": "differential_fluid_type",
+     "label": "Differential fluid type",
+     "options": [
+      {
+       "value": "75W-90 GL-5",
+       "page": 1,
+       "snippet": "Rear differential oil 75W-90 GL-5 Transfer case oil 75W GL-5 Maximum trailer weight 3,500 lb (1,588 kg)"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_part",
+     "label": "Spark plug part number",
+     "options": [
+      {
+       "value": "DENSO FK20HBR11",
+       "page": 1,
+       "snippet": "Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt)"
+      }
+     ]
+    },
+    {
+     "key": "battery_group",
+     "label": "Battery group size",
+     "options": [
+      {
+       "value": "Group 24F",
+       "page": 1,
+       "snippet": "Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)"
+      }
+     ]
+    },
+    {
+     "key": "manual_transmission_oil_type",
+     "label": "Manual transmission oil type",
+     "options": [
+      {
+       "value": "75W-90 GL-4",
+       "page": 1,
+       "snippet": "Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5"
+      }
+     ]
+    },
+    {
+     "key": "manual_transmission_oil_capacity",
+     "label": "Manual transmission oil capacity",
+     "options": [
+      {
+       "value": "2.2 L (2.3 qt)",
+       "page": 1,
+       "snippet": "Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS Front differential oil 75W-85 GL-5"
+      }
+     ]
+    },
+    {
+     "key": "front_differential_fluid_type",
+     "label": "Front differential fluid type",
+     "options": [
+      {
+       "value": "75W-85 GL-5",
+       "page": 1,
+       "snippet": "Front differential oil 75W-85 GL-5 Rear differential oil 75W-90 GL-5 Transfer case oil 75W GL-5"
+      }
+     ]
+    },
+    {
+     "key": "transfer_case_fluid_type",
+     "label": "Transfer case fluid type",
+     "options": [
+      {
+       "value": "75W GL-5",
+       "page": 1,
+       "snippet": "Transfer case oil 75W GL-5 Maximum trailer weight 3,500 lb (1,588 kg) Vehicle capacity weight 850 lbs (385 kg)"
+      }
+     ]
+    },
+    {
+     "key": "washer_fluid_capacity",
+     "label": "Washer fluid capacity",
+     "options": [
+      {
+       "value": "4.5 L (4.8 qt)",
+       "page": 1,
+       "snippet": "Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt) Automatic transmission fluid ATF WS"
+      }
+     ]
+    },
+    {
+     "key": "ac_refrigerant",
+     "label": "A/C refrigerant",
+     "options": [
+      {
+       "value": "R-1234yf, 450 g",
+       "page": 1,
+       "snippet": "Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz) Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA"
+      }
+     ]
+    },
+    {
+     "key": "towing_capacity",
+     "label": "Towing capacity",
+     "options": [
+      {
+       "value": "3500 lb",
+       "page": 1,
+       "snippet": "Maximum trailer weight 3,500 lb (1,588 kg) Vehicle capacity weight 850 lbs (385 kg)"
+      }
+     ]
+    },
+    {
+     "key": "payload_capacity",
+     "label": "Payload / load capacity",
+     "options": [
+      {
+       "value": "850 lb",
+       "page": 1,
+       "snippet": "Vehicle capacity weight 850 lbs (385 kg)"
+      }
+     ]
+    },
+    {
+     "key": "battery_cca",
+     "label": "Battery CCA",
+     "options": [
+      {
+       "value": "650 CCA",
+       "page": 1,
+       "snippet": "Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt) Manual transmission oil: 75W-90 GL-4, capacity 2.2 L (2.3 qt)"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_gap",
+     "label": "Spark plug gap",
+     "options": [
+      {
+       "value": "1.0–1.1 mm",
+       "page": 1,
+       "snippet": "Spark plug: DENSO FK20HBR11, gap 1.0 - 1.1 mm Battery: Group 24F, 650 CCA Washer fluid capacity 4.5 L (4.8 qt)"
+      }
+     ]
+    },
+    {
+     "key": "bulb_low_beam",
+     "label": "Low beam bulb",
+     "options": [
+      {
+       "value": "H11",
+       "page": 1,
+       "snippet": "Headlights Low beam H11 55W High beam 9005 60W Front fog lights H16 19W Front turn signal lights 7444NA 28/8W"
+      }
+     ]
+    },
+    {
+     "key": "bulb_high_beam",
+     "label": "High beam bulb",
+     "options": [
+      {
+       "value": "9005",
+       "page": 1,
+       "snippet": "Headlights Low beam H11 55W High beam 9005 60W Front fog lights H16 19W Front turn signal lights 7444NA 28/8W"
+      }
+     ]
+    },
+    {
+     "key": "bulb_fog",
+     "label": "Fog light bulb",
+     "options": [
+      {
+       "value": "H16",
+       "page": 1,
+       "snippet": "Front fog lights H16 19W Front turn signal lights 7444NA 28/8W Rear turn signal lights 7440A 21W"
+      }
+     ]
+    },
+    {
+     "key": "bulb_turn_front",
+     "label": "Front turn signal bulb",
+     "options": [
+      {
+       "value": "7444NA",
+       "page": 1,
+       "snippet": "Front turn signal lights 7444NA 28/8W Rear turn signal lights 7440A 21W Stop/tail lights 7443 21/5W"
+      }
+     ]
+    },
+    {
+     "key": "bulb_turn_rear",
+     "label": "Rear turn signal bulb",
+     "options": [
+      {
+       "value": "7440A",
+       "page": 1,
+       "snippet": "Rear turn signal lights 7440A 21W Stop/tail lights 7443 21/5W Back-up lights 921 16W"
+      }
+     ]
+    },
+    {
+     "key": "bulb_brake_tail",
+     "label": "Brake / tail bulb",
+     "options": [
+      {
+       "value": "7443",
+       "page": 1,
+       "snippet": "Stop/tail lights 7443 21/5W Back-up lights 921 16W License plate lights 168 5W"
+      }
+     ]
+    },
+    {
+     "key": "bulb_reverse",
+     "label": "Reverse light bulb",
+     "options": [
+      {
+       "value": "921",
+       "page": 1,
+       "snippet": "Back-up lights 921 16W License plate lights 168 5W Interior light LED"
+      }
+     ]
+    },
+    {
+     "key": "bulb_license",
+     "label": "License plate bulb",
+     "options": [
+      {
+       "value": "168",
+       "page": 1,
+       "snippet": "License plate lights 168 5W Interior light LED Air conditioning system refrigerant: HFO-1234yf (R-1234yf), 450 ± 25 g (15.9 ± 0.9 oz)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "BIKE_TORQUES",
+   "pages": [
+    "Specifications\nValve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm\nIdle speed 1,300 ± 100 r/min\nTorque\nFront axle 108 N·m (80 ft·lbf)\nRear axle nut 127 N·m (94 ft·lbf)\nEngine oil drain bolt 30 N·m (22 ft·lbf)\nBrake pad lining wear limit 1 mm"
+   ],
+   "expect": [
+    {
+     "key": "front_axle_torque",
+     "label": "Front axle torque",
+     "options": [
+      {
+       "value": "80 ft-lb",
+       "page": 1,
+       "snippet": "Front axle 108 N·m (80 ft·lbf) Rear axle nut 127 N·m (94 ft·lbf) Engine oil drain bolt 30 N·m (22 ft·lbf)"
+      }
+     ]
+    },
+    {
+     "key": "rear_axle_torque",
+     "label": "Rear axle nut torque",
+     "options": [
+      {
+       "value": "94 ft-lb",
+       "page": 1,
+       "snippet": "Rear axle nut 127 N·m (94 ft·lbf) Engine oil drain bolt 30 N·m (22 ft·lbf) Brake pad lining wear limit 1 mm"
+      }
+     ]
+    },
+    {
+     "key": "drain_bolt_torque",
+     "label": "Oil drain bolt torque",
+     "options": [
+      {
+       "value": "22 ft-lb",
+       "page": 1,
+       "snippet": "Engine oil drain bolt 30 N·m (22 ft·lbf) Brake pad lining wear limit 1 mm"
+      }
+     ]
+    },
+    {
+     "key": "valve_clearance_intake",
+     "label": "Valve clearance — intake",
+     "options": [
+      {
+       "value": "0.10–0.20 mm",
+       "page": 1,
+       "snippet": "Valve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm Idle speed 1,300 ± 100 r/min Torque"
+      }
+     ]
+    },
+    {
+     "key": "valve_clearance_exhaust",
+     "label": "Valve clearance — exhaust",
+     "options": [
+      {
+       "value": "0.20–0.30 mm",
+       "page": 1,
+       "snippet": "Valve clearance (cold) IN 0.10 - 0.20 mm EX 0.20 - 0.30 mm Idle speed 1,300 ± 100 r/min Torque"
+      }
+     ]
+    },
+    {
+     "key": "idle_speed",
+     "label": "Idle speed",
+     "options": [
+      {
+       "value": "1300 ± 100 rpm",
+       "page": 1,
+       "snippet": "Idle speed 1,300 ± 100 r/min Torque Front axle 108 N·m (80 ft·lbf)"
+      }
+     ]
+    },
+    {
+     "key": "brake_pad_wear_limit",
+     "label": "Brake pad wear limit",
+     "options": [
+      {
+       "value": "1 mm",
+       "page": 1,
+       "snippet": "Brake pad lining wear limit 1 mm"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ford_topic_pages",
+   "pages": [
+    "Engine Oil Capacity and Specification - 2.0L\nWe recommend a motor oil of the recommended viscosity grade.\nCapacities\nVariant Including the Oil Filter\nAll. 5.7 qt (5.4 L)\nMaterials\nName Specification\nEngine Oil - SAE 5W-30 WSS-M2C961-A1\nFish & chips <3 – ™ café °F ±",
+    "Engine Oil Capacity and Specification - 1.5L EcoBoost™/2.0L EcoBoost™\nCapacities\nIncluding the Oil Filter\nAll.\n5.7 qt (5.4 L)"
+   ],
+   "expect": [
+    {
+     "key": "oil_type",
+     "label": "Engine oil type / viscosity",
+     "options": [
+      {
+       "value": "5W-30",
+       "page": 1,
+       "snippet": "Engine Oil - SAE 5W-30 WSS-M2C961-A1 Fish & chips <3 – ™ café °F ±"
+      }
+     ]
+    },
+    {
+     "key": "oil_capacity",
+     "label": "Engine oil capacity (with filter)",
+     "options": [
+      {
+       "value": "5.7 qt (5.4 L)",
+       "page": 1,
+       "snippet": "Variant Including the Oil Filter All. 5.7 qt (5.4 L) Materials"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

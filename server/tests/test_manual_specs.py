@@ -285,3 +285,25 @@ def test_motorcycle_torques_valves_and_idle():
     assert (got["front_axle_torque"], got["rear_axle_torque"], got["drain_bolt_torque"]) == ("80 ft-lb", "94 ft-lb", "22 ft-lb")
     assert got["valve_clearance_intake"] == "0.10–0.20 mm" and got["valve_clearance_exhaust"] == "0.20–0.30 mm"
     assert got["idle_speed"] == "1300 ± 100 rpm" and got["brake_pad_wear_limit"] == "1 mm"
+
+
+def test_vin_values_beat_the_owners_manual(client, admin):
+    """A spec from the VIN is never replaced by one from the owner's manual (even a newer one); your own edits still can."""
+    from conftest import make_vehicle
+
+    v = make_vehicle(client, admin)
+    client.post(f"/api/vehicles/{v['id']}/apply-specs?source=vin", headers=admin, json={"fields": [{"key": "curb_weight", "value": "3858 lb"}]})
+    scan = client.post(f"/api/vehicles/{v['id']}/manual/scan", headers=admin, data={"text": "Curb weight 3,748 lb (1,700 kg)\nCoolant type Toyota Super Long Life Coolant"}).json()
+    cw = next(s for s in scan["specs"] if s["key"] == "curb_weight")
+    assert cw["current"] == "3858 lb" and cw["current_source"] == "vin" and cw["locked"] is True
+    client.post(f"/api/vehicles/{v['id']}/manual/apply", headers=admin, json={"fields": [{"key": "curb_weight", "value": "3748 lb"},
+                                                                                       {"key": "coolant_type", "value": "Toyota Super Long Life Coolant"}]})
+    # Phone sync with a NEWER manual value: still refused.
+    client.post("/api/sync", headers=admin, json={"specs": [{"id": "6d1f0a0e-4a5b-4c3d-9e8f-000000000001", "vehicle_id": v["id"], "key": "curb_weight",
+                                                         "value": "3700 lb", "source": "manual", "updated_at": "2099-01-01T00:00:00Z"}]})
+    specs = {s["key"]: s for s in client.get(f"/api/specs?vehicle_id={v['id']}", headers=admin).json()}
+    assert specs["curb_weight"]["value"] == "3858 lb" and specs["curb_weight"]["source"] == "vin"
+    assert specs["coolant_type"]["source"] == "manual"
+    # You can still change it yourself.
+    client.patch(f"/api/specs/{specs['curb_weight']['id']}", headers=admin, json={"value": "3900 lb", "source": "user"})
+    assert {s["key"]: s["value"] for s in client.get(f"/api/specs?vehicle_id={v['id']}", headers=admin).json()}["curb_weight"] == "3900 lb"

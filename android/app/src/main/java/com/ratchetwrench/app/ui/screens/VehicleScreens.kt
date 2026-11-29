@@ -164,9 +164,11 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                         scope.launch {
                             snack.showSnackbar(try {
                                 // Connected: the computer/server builds it (with all photos).
-                                // Phone only: build it right here on the phone.
-                                if (repo.store.mode == "server") downloadReport(ctx, v)
-                                else LocalReport.createAndSave(ctx, v, repo.store.currency)
+                                // Phone only, or the computer can't be reached: build it right here on the phone.
+                                if (repo.store.mode == "server") {
+                                    try { downloadReport(ctx, v) }
+                                    catch (e: java.io.IOException) { LocalReport.createAndSave(ctx, v, repo.store.currency) + " (made on this phone — your computer wasn't reachable)" }
+                                } else LocalReport.createAndSave(ctx, v, repo.store.currency)
                             } catch (e: Exception) { "Could not create the report: ${e.message}" })
                         }
                     }

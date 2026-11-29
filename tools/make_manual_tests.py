@@ -1,0 +1,37 @@
+"""make_manual_tests.py — regenerate catalog/manual_tests.json and
+catalog/manual_link_tests.json from the server's reader (run from server/:
+python ../tools/make_manual_tests.py).  The server tests then check the
+server still gives these results, and the Android tests check the phone
+gives exactly the same.  Look at the diff before committing."""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "tests")
+sys.path.insert(0, ".")
+from app.manual_fetch import html_to_text, topic_links, topic_text  # noqa: E402
+from app.manual_specs import find_specs  # noqa: E402
+import test_manual_specs as T  # noqa: E402
+
+CAT = Path(__file__).resolve().parents[1] / "catalog"
+links = json.loads((CAT / "manual_link_tests.json").read_text())
+toc = links["toc"]
+toc["expect"] = [list(x) for x in topic_links(toc["html"], toc["base_url"])]
+for x in links["html_to_text"]:
+    x["expect"] = html_to_text(x["html"])
+tt = links["topic_text"]
+tt["text"] = links["html_to_text"][0]["expect"]
+tt["expect"] = topic_text(tt["text"], tt["title"])
+(CAT / "manual_link_tests.json").write_text(json.dumps(links, indent=1, ensure_ascii=False) + "\n")
+
+cases = []
+for name in ["TOYOTA_STYLE", "KIA_STYLE", "TOYOTA_TABLE", "KIA_SENTENCES", "MOTORCYCLE", "CAR_EXTRAS", "BIKE_TORQUES"]:
+    v = getattr(T, name)
+    pages = v if isinstance(v, list) else [v]
+    cases.append({"name": name, "pages": pages, "expect": find_specs(pages)})
+ford = [tt["expect"], "Engine Oil Capacity and Specification - 1.5L EcoBoost™/2.0L EcoBoost™\nCapacities\nIncluding the Oil Filter\nAll.\n5.7 qt (5.4 L)"]
+cases.append({"name": "ford_topic_pages", "pages": ford, "expect": find_specs(ford)})
+(CAT / "manual_tests.json").write_text(json.dumps({
+    "_comment": "Owner's manual reader: every case must give exactly this result on the server (manual_specs.find_specs) and on Android (ManualSpecs.find). Regenerate with tools/make_manual_tests.py.",
+    "cases": cases}, indent=1, ensure_ascii=False) + "\n")
+print({c["name"]: {s["key"]: s["options"][0]["value"] for s in c["expect"]} for c in cases[-1:]})

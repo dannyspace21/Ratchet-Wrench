@@ -1,0 +1,89 @@
+{
+ "_comment": "Owner's manual links: table-of-contents topic selection and web page -> text. server/app/manual_fetch.py and Android ManualFetch.kt must both pass (generated from the server's output, then checked by hand).",
+ "toc": {
+  "base_url": "https://manuals.example.com/OwnerManual/Home/Index?variant=1&lang=en",
+  "html": "<html><head><title>Manual</title><script>var x = \"<a href='/evil'>Capacities</a>\";</script></head><body>\n<a href=\"#\">Top</a><a href=\"https://other.example.org/x\">Fluid Capacities (other site)</a><a href=\"javascript:void(0)\">Specification</a>\n<ul><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G0&amp;lang=en\">Contacting Us</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G1&amp;lang=en\">About This Publication</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G2&amp;lang=en\">Child Safety Locks</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G3&amp;lang=en\">Seatbelt Precautions</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G4&amp;lang=en\">Adjusting the Steering Wheel</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G5&amp;lang=en\">Wiper Precautions</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G6&amp;lang=en\">Replacing the Front Wiper Blades</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G7&amp;lang=en\">Adding Washer Fluid</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G8&amp;lang=en\">What Is the Fuel Gauge</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G9&amp;lang=en\">Fuel Tank Capacity</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G10&amp;lang=en\">Locating the Brake Fluid Reservoir</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G11&amp;lang=en\">Brake Fluid Specification</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G12&amp;lang=en\">Checking the Tire Pressures</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G13&amp;lang=en\">Tire Pressure Monitoring System &ndash; Warning Lamps</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G14&amp;lang=en\">Wheel Nuts</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G15&amp;lang=en\">Engine Specifications - 1.5L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G16&amp;lang=en\">Engine Specifications - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G17&amp;lang=en\">Engine Oil Capacity and Specification - 1.5L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G18&amp;lang=en\">Engine Oil Capacity and Specification - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G19&amp;lang=en\">Cooling System Capacity and Specification - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G20&amp;lang=en\">Air Conditioning System Capacity and Specification - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G21&amp;lang=en\">Washer Fluid Specification</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G22&amp;lang=en\">Automatic Transmission Fluid Capacity and Specification - 8-Speed</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G23&amp;lang=en\">Rear Axle Fluid Capacity and Specification</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G24&amp;lang=en\">Bulb Specification Chart</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G25&amp;lang=en\">Changing the 12V Battery</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G26&amp;lang=en\">12V Battery Precautions</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G27&amp;lang=en\">Motorcraft Parts - 2.0L</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G28&amp;lang=en\">Recommended Towing Weights</a></li><li><a href=\"/OwnerManual/Home/Content?variant=1&amp;uid=G29&amp;lang=en\">Engine Oil Capacity and Specification - 2.0L</a></li></ul></body></html>",
+  "expect": [
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G9&lang=en",
+    "Fuel Tank Capacity"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G11&lang=en",
+    "Brake Fluid Specification"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G14&lang=en",
+    "Wheel Nuts"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G15&lang=en",
+    "Engine Specifications - 1.5L"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G16&lang=en",
+    "Engine Specifications - 2.0L"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G17&lang=en",
+    "Engine Oil Capacity and Specification - 1.5L"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G18&lang=en",
+    "Engine Oil Capacity and Specification - 2.0L"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G19&lang=en",
+    "Cooling System Capacity and Specification - 2.0L"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G20&lang=en",
+    "Air Conditioning System Capacity and Specification - 2.0L"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G21&lang=en",
+    "Washer Fluid Specification"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G22&lang=en",
+    "Automatic Transmission Fluid Capacity and Specification - 8-Speed"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G23&lang=en",
+    "Rear Axle Fluid Capacity and Specification"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G24&lang=en",
+    "Bulb Specification Chart"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G27&lang=en",
+    "Motorcraft Parts - 2.0L"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G28&lang=en",
+    "Recommended Towing Weights"
+   ],
+   [
+    "https://manuals.example.com/OwnerManual/Home/Content?variant=1&uid=G29&lang=en",
+    "Engine Oil Capacity and Specification - 2.0L"
+   ]
+  ]
+ },
+ "not_toc": {
+  "base_url": "https://manuals.example.com/OwnerManual/Home/Index?variant=1&lang=en",
+  "html": "<p><a href='/a'>Engine Oil Capacity</a> <a href='/b'>Bulbs</a></p>",
+  "expect": []
+ },
+ "html_to_text": [
+  {
+   "html": "<html><body><nav><ul><li>Fuel Tank Capacity</li><li>Engine Oil Capacity and Specification - 2.0L</li><li>Cooling System Capacity</li></ul></nav>\n<h1>Engine Oil Capacity and Specification - 2.0L</h1>\n<p>We recommend a motor oil of the recommended viscosity grade.</p>\n<table><tr><th>Capacities</th></tr><tr><td>Variant</td><td>Including the Oil Filter</td></tr><tr><td>All.</td><td>5.7&nbsp;qt (5.4&nbsp;L)</td></tr></table>\n<h2>Materials</h2><table><tr><td>Name</td><td>Specification</td></tr><tr><td>Engine Oil - SAE 5W-30</td><td>WSS-M2C961-A1</td></tr></table>\n<script>document.write(\"Engine oil 99W-99\")</script><style>p { color: red }</style>\n<p>Fish &amp; chips &lt;3 &#8211; &#x2122; caf&eacute; &deg;F &plusmn;</p></body></html>",
+   "expect": "Fuel Tank Capacity\nEngine Oil Capacity and Specification - 2.0L\nCooling System Capacity\nEngine Oil Capacity and Specification - 2.0L\nWe recommend a motor oil of the recommended viscosity grade.\nCapacities\nVariant Including the Oil Filter\nAll. 5.7 qt (5.4 L)\nMaterials\nName Specification\nEngine Oil - SAE 5W-30 WSS-M2C961-A1\nFish & chips <3 – ™ café °F ±"
+  }
+ ],
+ "topic_text": {
+  "text": "Fuel Tank Capacity\nEngine Oil Capacity and Specification - 2.0L\nCooling System Capacity\nEngine Oil Capacity and Specification - 2.0L\nWe recommend a motor oil of the recommended viscosity grade.\nCapacities\nVariant Including the Oil Filter\nAll. 5.7 qt (5.4 L)\nMaterials\nName Specification\nEngine Oil - SAE 5W-30 WSS-M2C961-A1\nFish & chips <3 – ™ café °F ±",
+  "title": "Engine Oil Capacity and Specification - 2.0L",
+  "expect": "Engine Oil Capacity and Specification - 2.0L\nWe recommend a motor oil of the recommended viscosity grade.\nCapacities\nVariant Including the Oil Filter\nAll. 5.7 qt (5.4 L)\nMaterials\nName Specification\nEngine Oil - SAE 5W-30 WSS-M2C961-A1\nFish & chips <3 – ™ café °F ±"
+ }
+}

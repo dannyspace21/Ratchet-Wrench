@@ -500,9 +500,10 @@ class ScreensTest {
     fun sharedManualTextOpensTheManualScreen() {
         startPhoneOnlyWithVehicle()
         rule.runOnIdle { SharedManualText.pending.value = "Technical data\nLow beam H7" }
-        // Phone only: the manual reader needs the computer, and says so.
+        // Read right here on the phone (no computer needed).
         waitForText("Fill from owner's manual")
-        waitForText("Needs your computer")
+        waitForText("Review what was found", substring = true)
+        waitForText("H7 · pasted text")
         org.junit.Assert.assertNull("the shared text was taken", SharedManualText.pending.value)
     }
 

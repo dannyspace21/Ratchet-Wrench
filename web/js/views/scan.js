@@ -324,24 +324,26 @@ export async function manualView(main, { params }) {
 /** One block per spec: the values found (with page and line), pick one, edit it, or skip it. */
 export function showManualReview(container, v, result, labels) {
   const blocks = result.specs.map((s) => {
-    const keep = h("input", { type: "checkbox", checked: !s.current, "aria-label": `Save ${labels[s.key] || s.label}` });
+    // A value from the VIN wins over the manual: shown, but not replaced from here.
+    const keep = h("input", { type: "checkbox", checked: !s.current && !s.locked, disabled: !!s.locked, "aria-label": `Save ${labels[s.key] || s.label}` });
     const input = h("input", { class: "input", value: s.options[0].value, maxlength: 255, "aria-label": labels[s.key] || s.label });
     const opts = s.options.map((o, i) => {
       const radio = h("input", { type: "radio", name: `opt-${s.key}`, checked: i === 0 });
-      radio.addEventListener("change", () => { input.value = o.value; keep.checked = true; block.classList.remove("rejected"); });
+      radio.addEventListener("change", () => { input.value = o.value; if (!s.locked) { keep.checked = true; block.classList.remove("rejected"); } });
       return h("label", { class: "manual-option" }, radio, h("span", {}, h("strong", {}, o.value),
         h("span", { class: "muted small" }, ` · ${o.where || `page ${o.page}`}`), h("span", { class: "snippet small" }, o.snippet)));
     });
     const block = h("div", { class: "review-row manual-block" + (keep.checked ? "" : " rejected") }, keep,
       h("div", { class: "field" }, h("span", {}, labels[s.key] || s.label),
-        s.current ? h("span", { class: "hint" }, "Saved now: ", h("strong", {}, s.current)) : null,
+        s.locked ? h("span", { class: "hint" }, "From VIN: ", h("strong", {}, s.current), " — the VIN wins over the manual, so this stays. (You can still change it yourself in Specs.)")
+          : s.current ? h("span", { class: "hint" }, "Saved now: ", h("strong", {}, s.current)) : null,
         opts.length > 1 ? h("div", { class: "stack" }, opts) : h("div", {}, opts), input,
         h("span", { class: "hint" }, h("span", { class: "pill src-manual" }, "From owner's manual"))));
     keep.addEventListener("change", () => block.classList.toggle("rejected", !keep.checked));
     return { s, keep, input, block };
   });
   const save = h("button", { class: "btn primary", type: "button", onclick: async () => {
-    const fields = blocks.filter((b) => b.keep.checked && b.input.value.trim()).map((b) => ({ key: b.s.key, value: b.input.value.trim() }));
+    const fields = blocks.filter((b) => b.keep.checked && !b.s.locked && b.input.value.trim()).map((b) => ({ key: b.s.key, value: b.input.value.trim() }));
     if (!fields.length) { toast("Nothing selected to save", "error"); return; }
     save.disabled = true;
     try {

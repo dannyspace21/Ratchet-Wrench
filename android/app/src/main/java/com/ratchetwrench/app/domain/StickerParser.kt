@@ -9,11 +9,11 @@
 package com.ratchetwrench.app.domain
 
 object StickerParser {
-    private val TIRE = Regex(
+    internal val TIRE = Regex(
         """\b(?:P|LT|T)?(\d{3})\s?/\s?(\d{2})\s?(Z?R|-)\s?(\d{2}(?:\.\d)?)(?:\s*(?:M/C)?\s*\(?(\d{2,3}[A-Z])\)?)?""",
         RegexOption.IGNORE_CASE,
     )
-    private val SPARE = Regex("""\bT(\d{3})\s?/\s?(\d{2})\s?(D|R)\s?(\d{2})\b""", RegexOption.IGNORE_CASE)
+    internal val SPARE = Regex("""\bT(\d{3})\s?/\s?(\d{2})\s?(D|R)\s?(\d{2})\b""", RegexOption.IGNORE_CASE)
     private val PSI = Regex("""(\d{2,3})\s*(?:PSI|LBS?\.?/?\s*IN)""", RegexOption.IGNORE_CASE)
     private const val LB = """([\d][\d,\.]{2,6})\s*(?:LB|LBS)"""
     private const val KG = """([\d][\d,\.]{2,6})\s*KG"""
@@ -43,7 +43,7 @@ object StickerParser {
         return null
     }
 
-    private fun tireString(m: MatchResult): String {
+    internal fun tireString(m: MatchResult): String {
         val g = m.groupValues
         val construction = if (g[3] == "-") "R" else g[3].uppercase()
         val size = "${g[1]}/${g[2]}$construction${g[4]}"
@@ -64,7 +64,7 @@ object StickerParser {
 
     private fun kgToLb(kg: String) = Math.round(num(kg).toDouble() * 2.20462).toString()
 
-    private fun weight(seg: String): String? =
+    internal fun weight(seg: String): String? =
         W_KG_LB.find(seg)?.let { num(it.groupValues[2]) }
             ?: W_LB.find(seg)?.let { num(it.groupValues[1]) }
             ?: W_KG.find(seg)?.let { kgToLb(it.groupValues[1]) }

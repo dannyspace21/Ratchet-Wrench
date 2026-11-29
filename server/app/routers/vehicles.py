@@ -220,7 +220,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     (attachment_id), a new PDF (file; saved), links pasted by the owner
     (urls, one per line: PDFs are saved, web pages are read), or text pasted
     by the owner.  Nothing is saved to Specs until /manual/apply."""
-    from ..manual_fetch import LinkError, fetch, parse_links
+    from ..manual_fetch import LinkError, parse_links, read_link
     from ..manual_specs import find_specs
     from ..uploads import store_bytes
 
@@ -269,17 +269,20 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from None
         for n, link in enumerate(links, start=1):
             try:
-                got = await asyncio.to_thread(fetch, link, settings.max_pdf_mb * 1024 * 1024)
+                got_all = await asyncio.to_thread(read_link, link, settings.max_pdf_mb * 1024 * 1024)
             except LinkError as e:
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Link {n}: {e}") from None
-            host = urllib.parse.urlsplit(got.url).hostname or "link"
-            if got.kind == "pdf":
-                stored = await asyncio.to_thread(store_bytes, got.data, True, False)
-                saved.append(save_pdf(stored, f"Owner's manual (from {host})", got.url.rsplit("/", 1)[-1] or "manual.pdf"))
-                await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
-            else:
-                pages.append(got.text)
-                where.append(f"link {n} ({host})" if len(links) > 1 else host)
+            for got in got_all:
+                host = urllib.parse.urlsplit(got.url).hostname or "link"
+                if got.kind == "pdf":
+                    stored = await asyncio.to_thread(store_bytes, got.data, True, False)
+                    saved.append(save_pdf(stored, f"Owner's manual (from {host})", got.url.rsplit("/", 1)[-1] or "manual.pdf"))
+                    await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
+                else:
+                    pages.append(got.text)
+                    # A topic from the manual's contents is labelled with its title
+                    # ("Engine Oil Capacity and Specification - 2.0L EcoBoost").
+                    where.append(got.title or (f"link {n} ({host})" if len(links) > 1 else host))
     elif text and any(t.strip() for t in text):
         # One or more pasted sections ("Technical data", then "Light bulbs"…), each read as a page.
         sections = [t for t in text if t.strip()][:20]
@@ -291,11 +294,16 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     else:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose the owner's manual: a PDF, links to it, or pasted text.")
 
-    current = {s.key: s.value for s in db.scalars(select(VehicleSpec).where(
-        VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()}
+    rows = db.scalars(select(VehicleSpec).where(
+        VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
+    current = {s.key: s for s in rows}
     specs = find_specs(pages)
     for s in specs:
-        s["current"] = current.get(s["key"])
+        row = current.get(s["key"])
+        s["current"] = row.value if row else None
+        s["current_source"] = row.source if row else None
+        # A value from the VIN wins over the manual: shown, but can't be replaced from here.
+        s["locked"] = bool(row and row.source in ("vin", "provider") and (row.value or "").strip())
         for o in s["options"]:
             o["where"] = where[o["page"] - 1] if 0 < o["page"] <= len(where) else f"page {o['page']}"
     return {"pages": len(pages), "readable_pages": sum(1 for t in pages if (t or "").strip()),

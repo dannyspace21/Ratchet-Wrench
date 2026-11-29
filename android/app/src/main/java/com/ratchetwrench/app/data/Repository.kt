@@ -41,6 +41,9 @@ class Repository(private val context: Context) {
     /** Save a spec value, reusing the existing row for that field. */
     suspend fun saveSpec(vehicleId: String, key: String, value: String, source: String) {
         val existing = db.specs().find(vehicleId, key)
+        // The VIN beats the owner's manual (same rule as the server): a value
+        // from the VIN is never replaced by one from the manual.
+        if (source == "manual" && existing != null && existing.deleted_at == null && existing.value.isNotBlank() && fromVin(existing.source)) return
         val spec = existing?.copy(value = value, source = source) ?: Spec(vehicle_id = vehicleId, key = key, value = value, source = source)
         db.specs().upsert(spec.copy(updated_at = nowIso(), dirty = true))
         applySpecPart(vehicleId, key, value)
@@ -48,6 +51,9 @@ class Repository(private val context: Context) {
     }
 
     companion object {
+        /** Sources that mean "decoded from the VIN" (NHTSA, or a VIN spec service). */
+        fun fromVin(source: String?) = source == "vin" || source == "provider"
+
         /** Part number for a spec value — same rule as the server (spec_parts.part_number); null = nothing to buy (e.g. LED). */
         fun partNumber(m: com.ratchetwrench.app.domain.SpecPart, value: String): String? {
             val v = value.trim()

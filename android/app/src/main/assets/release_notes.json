@@ -2,6 +2,23 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.43",
+      "date": "2026-11-29",
+      "new": [
+        "The phone reads owner's manuals by itself — links, PDFs, pasted and shared text — so it works away from home and when your computer is off. Values are saved on the phone and sync later.",
+        "Links to a manual's contents page (like Ford's online manual) now work: the specification pages are opened and each value shows the page it came from (e.g. “Engine Oil Capacity and Specification – 2.0L”), so you can pick your engine."
+      ],
+      "improved": [
+        "Values from the VIN always win over the owner's manual: the review shows them but doesn't replace them. You can still change them yourself.",
+        "Sync: if one side deleted something and the other changed it later, the later change wins and the item comes back.",
+        "History report PDF: if your computer can't be reached, the phone makes it instead."
+      ],
+      "fixed": [
+        "“Read manual” from a link failed when the phone couldn't reach your computer.",
+        "An engine size in a page title (e.g. “– 2.0L”) is no longer read as an oil capacity."
+      ]
+    },
+    {
       "version": "1.0.42",
       "date": "2026-11-27",
       "new": [

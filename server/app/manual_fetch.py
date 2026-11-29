@@ -67,6 +67,21 @@ class Fetched:
     kind: str          # "pdf" or "text"
     data: bytes = b""  # PDF bytes
     text: str = ""     # page text
+    html: str = ""     # the page's HTML (to find its table of contents)
+    title: str = ""    # the topic's title when reached from a table of contents
+
+
+# Web manuals split into one page per topic (e.g. Ford's): the pasted link is
+# a table of contents, and only these topics are opened.  Same rules on the
+# phone (ManualFetch.kt); shared cases in catalog/manual_link_tests.json.
+MAX_TOPICS = 30
+SPEC_TOPIC_RE = re.compile(
+    r"capacit|specification|technical\s+data|bulb|lubricant|fluids?\b|wheel\s+nuts?|lug\s+nuts?|tire\s+pressure|"
+    r"inflation\s+pressure|wiper\s+blades?\s+(?:size|specification)|motorcraft\s+parts|replacement\s+parts|parts\s+list|"
+    r"battery\s+(?:size|specification|type)|towing\s+weights?|weight\s+ratings?|spark\s+plugs?", re.IGNORECASE)
+NOT_SPEC_TOPIC_RE = re.compile(
+    r"warning\s+lamps|information\s+messages|precautions|troubleshooting|frequently\s+asked|limitations|locating|"
+    r"checking|adding|cleaning|recycl|what\s+is|how\s+does|overview", re.IGNORECASE)
 
 
 def parse_links(raw: str) -> list[str]:
@@ -162,7 +177,7 @@ def fetch(url: str, max_bytes: int) -> Fetched:
             # An empty "app shell" (the real content is loaded by JavaScript).
             if ctype != "text/plain" and len(plain) < 100 and re.search(r"<script\b", text, re.I):
                 raise LinkError(BROWSER_ONLY.format(host=u.hostname))
-            return Fetched(url, "text", text=plain)
+            return Fetched(url, "text", text=plain, html=text if ctype != "text/plain" else "")
         raise LinkError(f"{u.hostname} sent something that isn't a PDF or a web page.")
     raise LinkError("Too many redirects.")
 
@@ -205,6 +220,79 @@ class _Text(HTMLParser):
     def handle_data(self, data):
         if not self.skip:
             self.out.append(data)
+
+
+class _Anchors(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links: list[tuple[str, str]] = []
+        self._href: str | None = None
+        self._text: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self._href = dict(attrs).get("href")
+            self._text = []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.links.append((self._href, " ".join("".join(self._text).split())))
+            self._href = None
+
+
+def topic_links(html: str, base_url: str) -> list[tuple[str, str]]:
+    """If the page is a manual's table of contents (20+ links on the same
+    site), the (url, title) of its specification topics, at most MAX_TOPICS.
+    Otherwise []."""
+    p = _Anchors()
+    p.feed(html)
+    p.close()
+    host = urllib.parse.urlsplit(base_url).hostname
+    same = []
+    for href, title in p.links:
+        if not href or href.startswith(("#", "javascript:", "mailto:")):
+            continue
+        url = urllib.parse.urljoin(base_url, href)
+        u = urllib.parse.urlsplit(url)
+        if u.scheme == "https" and u.hostname == host:
+            same.append((urllib.parse.urlunsplit((u.scheme, u.netloc, u.path, u.query, "")), title))
+    if len(same) < 20:
+        return []
+    out, seen = [], set()
+    for url, title in same:
+        if url in seen or url == base_url or not title or not SPEC_TOPIC_RE.search(title) or NOT_SPEC_TOPIC_RE.search(title):
+            continue
+        seen.add(url)
+        out.append((url, title[:120]))
+        if len(out) >= MAX_TOPICS:
+            break
+    return out
+
+
+def topic_text(text: str, title: str) -> str:
+    """A topic page usually repeats the whole table of contents first; keep
+    the text from the topic's own heading (its last mention) onward."""
+    i = text.rfind(title)
+    return text[i:] if i > 0 else text
+
+
+def read_link(url: str, max_bytes: int) -> list[Fetched]:
+    """The pasted link, plus — if it's a table of contents — its spec topics."""
+    first = fetch(url, max_bytes)
+    out = [first]
+    if first.kind == "text" and first.html:
+        for topic_url, title in topic_links(first.html, first.url):
+            try:
+                page = fetch(topic_url, max_bytes)
+            except LinkError:
+                continue  # one topic that won't load doesn't stop the rest
+            if page.kind == "text":
+                out.append(Fetched(page.url, "text", text=topic_text(page.text, title), title=title))
+    return out
 
 
 def html_to_text(html: str) -> str:

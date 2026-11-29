@@ -36,6 +36,20 @@ class IssueFixesTest {
         assertTrue("no box measured yet: whole picture", ScanRegion.contains(null, r(10, 10)))
     }
 
+    /** A value from the VIN is never replaced by one from the owner's manual (same rule as the server); you still can. */
+    @Test fun vinValuesBeatTheOwnersManual() = runBlocking {
+        val repo = Repository(ctx)
+        val v = Vehicle(make = "Ford", model = "Escape")
+        repo.saveVehicle(v)
+        repo.saveSpec(v.id, "curb_weight", "3858 lb", "vin")
+        repo.saveSpec(v.id, "curb_weight", "3748 lb", "manual")
+        assertEquals("3858 lb", repo.db.specs().find(v.id, "curb_weight")!!.value)
+        repo.saveSpec(v.id, "coolant_type", "Motorcraft Orange", "manual")
+        assertEquals("manual", repo.db.specs().find(v.id, "coolant_type")!!.source)
+        repo.saveSpec(v.id, "curb_weight", "3900 lb", "user")
+        assertEquals("3900 lb", repo.db.specs().find(v.id, "curb_weight")!!.value)
+    }
+
     /** #5: "Check reminders now" shows every due reminder, even one notified recently. */
     @Test fun checkNowShowsDueRemindersEvenIfRecentlyNotified() = runBlocking {
         shadowOf(ctx as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)

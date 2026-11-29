@@ -52,7 +52,9 @@ import com.ratchetwrench.app.ui.SecondaryButton
 import com.ratchetwrench.app.ui.SectionCard
 import com.ratchetwrench.app.ui.TopBar
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -66,10 +68,12 @@ import java.io.File
 data class ManualOption(val value: String, val page: Int, val snippet: String, val where: String = "page $page")
 
 /** One spec on the review screen. */
-class ManualProposal(val key: String, val label: String, val current: String?, val options: List<ManualOption>) {
+class ManualProposal(val key: String, val label: String, val current: String?, val options: List<ManualOption>,
+                     /** The saved value came from the VIN: the VIN wins over the manual, so it can't be replaced here. */
+                     val locked: Boolean = false) {
     var chosen by mutableStateOf(0)
     var value by mutableStateOf(options.firstOrNull()?.value ?: "")
-    var keep by mutableStateOf(current.isNullOrBlank())
+    var keep by mutableStateOf(current.isNullOrBlank() && !locked)
 }
 
 object ManualResult {
@@ -86,7 +90,8 @@ object ManualResult {
                     val x = op.jsonObject
                     ManualOption(x["value"]!!.jsonPrimitive.content, x["page"]?.jsonPrimitive?.intOrNull ?: 0, x["snippet"]?.jsonPrimitive?.contentOrNull ?: "",
                     x["where"]?.jsonPrimitive?.contentOrNull ?: "page ${x["page"]?.jsonPrimitive?.intOrNull ?: 0}")
-                })
+                },
+                locked = s["locked"]?.jsonPrimitive?.booleanOrNull == true)
         }.filter { it.options.isNotEmpty() }
         return Triple(o["pages"]?.jsonPrimitive?.intOrNull ?: 0, o["readable_pages"]?.jsonPrimitive?.intOrNull ?: 0, specs)
     }
@@ -127,6 +132,8 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Connected to a computer: its saved manuals are listed too (if it can be reached).
+    // Everything else — links, pasted text, PDFs — is read right here on the phone.
     val server = repo.store.mode == "server"
     val manuals = remember { mutableStateListOf<SavedManual>() }
     val vehicle by repo.db.vehicles().observe(vehicleId).collectAsState(initial = null)
@@ -140,9 +147,10 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
     var loaded by remember { mutableStateOf(false) }
     var summary by remember { mutableStateOf<String?>(null) }
     val proposals = remember { mutableStateListOf<ManualProposal>() }
+    val maxBytes = 40 * 1024 * 1024
 
     LaunchedEffect(server) {
-        if (!server) return@LaunchedEffect
+        if (!server) { loaded = true; return@LaunchedEffect }
         try {
             val body = withContext(Dispatchers.IO) { Api(repo.store).get("/api/attachments?vehicle_id=$vehicleId") }
             manuals.clear()
@@ -151,31 +159,97 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                 .forEach { a -> manuals += SavedManual(a["id"]!!.jsonPrimitive.content,
                     (a["caption"]?.jsonPrimitive?.contentOrNull ?: a["original_name"]?.jsonPrimitive?.contentOrNull)?.ifBlank { null } ?: "Owner's manual") }
             picked = manuals.firstOrNull()?.id
-        } catch (e: Exception) { status = "Couldn't reach your computer: ${e.message}" }
+        } catch (e: Exception) {
+            // Not a problem: the phone reads manuals by itself.
+            status = "Your computer isn't reachable right now, so manuals saved on it aren't listed. You can still read a PDF, a link or pasted text on this phone."
+        }
         loaded = true
     }
 
-    fun read(fields: List<Pair<String, String>>, file: File?) {
-        busy = true; status = "Reading the manual on your computer… a long manual can take a minute or two."
-        scope.launch {
-            try {
-                val body = withContext(Dispatchers.IO) { Api(repo.store).postForm("/api/vehicles/$vehicleId/manual/scan", fields, file) }
-                val (pages, readable, specs) = ManualResult.parse(body)
-                proposals.clear(); proposals.addAll(specs)
-                summary = "$readable of $pages pages read"
-                status = when {
-                    specs.isNotEmpty() -> null
-                    readable == 0 -> "This PDF has no readable text (it may be a scan of paper pages), so nothing could be found."
-                    else -> "No fluid specs were found in this PDF. Look for the Specifications or Capacities pages and enter them by hand."
-                }
-            } catch (e: Exception) { status = "Couldn't read the manual: ${e.message}" } finally { busy = false; file?.delete() }
+    /** Find the specs in these pages (on the phone) and show the review. */
+    suspend fun review(pages: List<String>, where: List<String>) {
+        val specs = withContext(Dispatchers.Default) { com.ratchetwrench.app.domain.ManualSpecs.find(pages) }
+        val saved = repo.db.specs().observeFor(vehicleId).first().associateBy { it.key }
+        proposals.clear()
+        proposals.addAll(specs.map { s ->
+            val cur = saved[s.key]?.takeIf { it.value.isNotBlank() }
+            ManualProposal(s.key, s.label, cur?.value,
+                s.options.map { o -> ManualOption(o.value, o.page, o.snippet, where.getOrNull(o.page - 1) ?: "page ${o.page}") },
+                locked = cur != null && com.ratchetwrench.app.data.Repository.fromVin(cur.source))
+        })
+        val readable = pages.count { it.isNotBlank() }
+        summary = "$readable of ${pages.size} page${if (pages.size == 1) "" else "s"} read"
+        status = when {
+            specs.isNotEmpty() -> null
+            readable == 0 -> "No readable text was found (it may be a scan of paper pages). Copy the specifications and use “Paste text”."
+            else -> "No specs were found. Look for the Specifications or Capacities pages and paste them, or enter the values by hand."
         }
     }
+
+    /** A PDF's pages, read on the phone (Android 15+); otherwise by the computer if it can be reached. */
+    suspend fun pdfPages(file: File, label: String): Pair<List<String>, List<String>> {
+        val pages = withContext(Dispatchers.IO) { com.ratchetwrench.app.data.PdfText.pages(file) }
+        return pages to pages.indices.map { "page ${it + 1}" + if (label.isNotEmpty()) " of $label" else "" }
+    }
+
+    /** Keep a PDF with the vehicle's documents (uploaded to the computer at the next sync). */
+    suspend fun keepPdf(file: File, caption: String) {
+        val dest = withContext(Dispatchers.IO) {
+            File(ctx.filesDir, "manuals").apply { mkdirs() }.let { dir -> File(dir, "manual-${System.currentTimeMillis()}.pdf").also { file.copyTo(it) } }
+        }
+        repo.addPhoto(vehicleId, null, "manual", dest.path, "application/pdf", caption)
+    }
+
+    fun run(work: suspend () -> Unit) {
+        busy = true; status = "Reading the manual… a long one can take a minute."
+        scope.launch {
+            try { work() } catch (e: Exception) { status = "Couldn't read the manual: ${e.message}" } finally { busy = false }
+        }
+    }
+
+    fun readText(texts: List<String>) = run {
+        review(texts, texts.indices.map { if (texts.size == 1) "pasted text" else "pasted section ${it + 1}" })
+    }
+
+    fun readLinks(raw: String) = run {
+        val links = com.ratchetwrench.app.data.ManualFetch.parseLinks(raw)
+        val pages = mutableListOf<String>(); val where = mutableListOf<String>()
+        for ((n, link) in links.withIndex()) {
+            val got = try { withContext(Dispatchers.IO) { com.ratchetwrench.app.data.ManualFetch.readLink(link, maxBytes) } }
+                catch (e: com.ratchetwrench.app.data.LinkError) { throw com.ratchetwrench.app.data.LinkError("Link ${n + 1}: ${e.message}") }
+            for (g in got) {
+                val host = g.url.toHttpUrlOrNull()?.host ?: "link"
+                if (g.kind == "pdf") {
+                    val f = withContext(Dispatchers.IO) { File(ctx.cacheDir, "manual-link.pdf").also { it.writeBytes(g.data) } }
+                    val (p, w) = pdfPages(f, if (links.size > 1) "link ${n + 1}" else "")
+                    pages += p; where += w
+                    keepPdf(f, "Owner's manual (from $host)")
+                    f.delete()
+                } else {
+                    pages += g.text
+                    // A topic from the manual's contents is labelled with its title.
+                    where += g.title.ifEmpty { if (links.size > 1) "link ${n + 1} ($host)" else host }
+                }
+            }
+        }
+        review(pages, where)
+    }
+
+    fun readSaved(id: String) = run {
+        // A manual saved on the computer: download it, then read it here.
+        val f = withContext(Dispatchers.IO) { File(ctx.cacheDir, "manual-saved.pdf").also { it.writeBytes(Api(repo.store).bytes("/api/attachments/$id/file")) } }
+        try { val (p, w) = pdfPages(f, ""); review(p, w) } finally { f.delete() }
+    }
+
+    fun readPdf(f: File) = run {
+        try { val (p, w) = pdfPages(f, ""); keepPdf(f, "Owner's manual"); review(p, w) } finally { f.delete() }
+    }
+
     // Text shared from a browser ("Share → Ratchet Wrench"): put it in the paste box and read it.
     LaunchedEffect(Unit) {
         com.ratchetwrench.app.SharedManualText.take()?.let { text ->
             how = "text"; pastes[0] = text
-            if (server) read(listOf("text" to text), null)
+            readText(listOf(text))
         }
     }
 
@@ -187,27 +261,21 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                     File(ctx.cacheDir, "manual-upload.pdf").also { out -> ctx.contentResolver.openInputStream(uri)!!.use { i -> out.outputStream().use { i.copyTo(it) } } }
                 }.getOrNull()
             }
-            if (f == null) status = "Couldn't open that file." else read(emptyList(), f)
+            if (f == null) status = "Couldn't open that file." else readPdf(f)
         }
     }
 
     Scaffold(topBar = { TopBar("Fill from owner's manual", onBack = { nav.popBackStack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Finds the oil, coolant, transmission and brake fluid types and capacities in your owner's manual. You pick and confirm each one.",
+            Text("Finds the specs in your owner's manual — fluids, capacities, tires, bulbs, wipers and more. You pick and confirm each one.",
                 color = LocalExtra.current.muted)
-            if (!server) {
-                SectionCard {
-                    Text("Needs your computer", fontWeight = FontWeight.SemiBold)
-                    Text("The manual is read by Ratchet Wrench on your computer (phones can't read PDF text). Connect this phone to your computer in Settings, or use the web app's Specs tab → Fill from owner's manual.",
-                        color = LocalExtra.current.muted)
-                }
-            } else if (proposals.isEmpty()) {
+            if (proposals.isEmpty()) {
                 vehicle?.let { v ->
                     val owners = v.owners_url.ifBlank { Catalog.links(ctx, v.make, v.kind).owners ?: "" }
                     SectionCard {
                         Text("1. Find your manual", fontWeight = FontWeight.SemiBold)
-                        Text(if (owners.isNotBlank()) "${v.make}'s owner website has the manuals. Download the PDF, or copy the link(s) to the manual's pages."
+                        Text(if (owners.isNotBlank()) "${v.make}'s owner website has the manuals. Download the PDF, or copy the link to the manual (or its contents page)."
                              else "Search the web for the ${listOfNotNull(v.year?.toString(), v.make, v.model).joinToString(" ")} owner's manual on the manufacturer's website.",
                             color = LocalExtra.current.muted)
                         Text("Specs are usually in: " + MANUAL_SECTIONS.joinToString("; "), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
@@ -220,9 +288,9 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                     when (how) {
                         "links" -> {
                             Field("Links (one per line)", links, { links = it })
-                            Text("Your computer downloads only these links (public https websites — never your home network). If the site needs you to sign in, download the PDF instead.",
+                            Text("This phone downloads only these links (public https websites — never your home network). A link to a manual's contents page (like Ford's) also opens its specification pages. If the site needs you to sign in, download the PDF instead.",
                                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                            PrimaryButton("Read manual", "book", Modifier.fillMaxWidth(), enabled = !busy && links.isNotBlank()) { read(listOf("urls" to links), null) }
+                            PrimaryButton("Read manual", "book", Modifier.fillMaxWidth(), enabled = !busy && links.isNotBlank()) { readLinks(links) }
                         }
                         "text" -> {
                             pastes.forEachIndexed { i, t ->
@@ -232,23 +300,22 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                             Text("Works with any manual, including web manuals that only open in a browser (Audi, VW, Mercedes, BMW…): select the text there and paste it, or use Share → Ratchet Wrench.",
                                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                             PrimaryButton("Read text", "book", Modifier.fillMaxWidth(), enabled = !busy && pastes.any { it.isNotBlank() }) {
-                                read(pastes.filter { it.isNotBlank() }.map { "text" to it }, null)
+                                readText(pastes.filter { it.isNotBlank() })
                             }
                         }
                         else -> {
                             if (manuals.isNotEmpty()) {
-                                Text("Saved manuals", fontWeight = FontWeight.SemiBold)
+                                Text("Saved on your computer", fontWeight = FontWeight.SemiBold)
                                 manuals.forEach { m ->
                                     Row(Modifier.fillMaxWidth().clickable { picked = m.id }, verticalAlignment = Alignment.CenterVertically) {
                                         RadioButton(picked == m.id, { picked = m.id }); Text(m.title)
                                     }
                                 }
-                                PrimaryButton("Read manual", "book", Modifier.fillMaxWidth(), enabled = !busy && picked != null) { read(listOf("attachment_id" to picked!!), null) }
-                            } else if (loaded) {
-                                Text("No owner's manual saved for this vehicle yet.", color = LocalExtra.current.muted)
+                                PrimaryButton("Read manual", "book", Modifier.fillMaxWidth(), enabled = !busy && picked != null) { readSaved(picked!!) }
                             }
                             SecondaryButton("Choose a PDF…", "upload", Modifier.fillMaxWidth(), enabled = !busy) { pickPdf.launch(arrayOf("application/pdf")) }
-                            Text("Read on your own computer and kept with the vehicle's documents.",
+                            Text(if (com.ratchetwrench.app.data.PdfText.supported) "Read on this phone and kept with the vehicle's documents."
+                                 else "This phone's Android version can't read PDF text — use Links or Paste text, or read the PDF with your computer.",
                                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                         }
                     }
@@ -261,7 +328,7 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                     style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                 proposals.forEach { p -> ProposalCard(p, Catalog.specLabel(ctx, p.key).takeIf { it != p.key } ?: p.label) }
                 PrimaryButton("Save selected", "check", Modifier.fillMaxWidth(), enabled = !busy) {
-                    val chosen = proposals.filter { it.keep && it.value.isNotBlank() }
+                    val chosen = proposals.filter { it.keep && !it.locked && it.value.isNotBlank() }
                     if (chosen.isEmpty()) { status = "Nothing selected to save."; return@PrimaryButton }
                     scope.launch {
                         chosen.forEach { repo.saveSpec(vehicleId, it.key, it.value.trim(), "manual") }
@@ -278,15 +345,17 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
 private fun ProposalCard(p: ManualProposal, label: String) {
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(p.keep, { p.keep = it })
+            Checkbox(p.keep, { p.keep = it }, enabled = !p.locked)
             Column(Modifier.weight(1f)) {
                 Text(label, fontWeight = FontWeight.SemiBold)
-                p.current?.takeIf { it.isNotBlank() }?.let { Text("Saved now: $it", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
+                if (p.locked) Text("From VIN: ${p.current} — the VIN wins over the manual, so this stays. (You can still change it yourself in Specs.)",
+                    style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                else p.current?.takeIf { it.isNotBlank() }?.let { Text("Saved now: $it", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
             }
         }
         p.options.forEachIndexed { i, o ->
-            Row(Modifier.fillMaxWidth().clickable { p.chosen = i; p.value = o.value; p.keep = true }, verticalAlignment = Alignment.Top) {
-                RadioButton(p.chosen == i, { p.chosen = i; p.value = o.value; p.keep = true })
+            Row(Modifier.fillMaxWidth().clickable { p.chosen = i; p.value = o.value; p.keep = !p.locked }, verticalAlignment = Alignment.Top) {
+                RadioButton(p.chosen == i, { p.chosen = i; p.value = o.value; p.keep = !p.locked })
                 Column(Modifier.weight(1f).padding(top = 12.dp)) {
                     Text("${o.value} · ${o.where}", fontWeight = FontWeight.SemiBold)
                     Text(o.snippet, style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = LocalExtra.current.muted)

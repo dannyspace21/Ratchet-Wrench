@@ -165,3 +165,50 @@ def test_several_pasted_sections_are_read_together(client, admin):
     found = {s["key"]: s["options"][0] for s in r.json()["specs"]}
     assert found["oil_type"]["where"] == "pasted section 1"
     assert found["bulb_low_beam"]["value"] == "H7" and found["bulb_low_beam"]["where"] == "pasted section 2"
+
+
+def _shared(name):
+    from pathlib import Path
+    import json
+    return json.loads((Path(__file__).resolve().parents[2] / "catalog" / name).read_text())
+
+
+def test_shared_link_cases_match_android():
+    from app.manual_fetch import topic_links, topic_text
+    c = _shared("manual_link_tests.json")
+    assert [list(x) for x in topic_links(c["toc"]["html"], c["toc"]["base_url"])] == c["toc"]["expect"]
+    assert topic_links(c["not_toc"]["html"], c["not_toc"]["base_url"]) == []
+    for x in c["html_to_text"]:
+        assert html_to_text(x["html"]) == x["expect"]
+    assert topic_text(c["topic_text"]["text"], c["topic_text"]["title"]) == c["topic_text"]["expect"]
+
+
+def test_shared_reader_cases_match_android():
+    from app.manual_specs import find_specs
+    for c in _shared("manual_tests.json")["cases"]:
+        assert find_specs(c["pages"]) == c["expect"], c["name"]
+
+
+def test_table_of_contents_link_follows_spec_topics(client, admin, monkeypatch):
+    """Ford-style manual: the link is a table of contents; its spec topics are opened and labelled."""
+    from conftest import make_vehicle
+
+    c = _shared("manual_link_tests.json")
+    toc = c["toc"]
+    topic = c["html_to_text"][0]["html"]
+    seen = []
+
+    def fake_fetch(url, max_bytes):
+        seen.append(url)
+        if url == toc["base_url"]:
+            return mf.Fetched(url, "text", text=html_to_text(toc["html"]), html=toc["html"])
+        return mf.Fetched(url, "text", text=html_to_text(topic), html=topic)
+
+    monkeypatch.setattr(mf, "fetch", fake_fetch)
+    v = make_vehicle(client, admin)
+    r = client.post(f"/api/vehicles/{v['id']}/manual/scan", headers=admin, data={"urls": toc["base_url"]})
+    assert r.status_code == 200, r.text
+    assert len(seen) == 1 + len(toc["expect"])                          # the contents + each spec topic, nothing else
+    found = {s["key"]: s["options"] for s in r.json()["specs"]}
+    assert found["oil_capacity"][0]["value"] == "5.7 qt (5.4 L)"
+    assert found["oil_type"][0]["where"] in {t for _, t in toc["expect"]}  # labelled with a topic title

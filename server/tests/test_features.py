@@ -579,3 +579,28 @@ def test_bulb_and_wiper_specs_become_parts_and_led_removes_it(client, admin):
     client.patch(f"/api/specs/{spec['id']}", headers=admin, json={"value": "LED", "source": "user"})
     parts = {p["name"] for p in client.get(f"/api/parts?vehicle_id={v['id']}", headers=admin).json()}
     assert "Headlight bulb — low beam" not in parts
+
+
+def test_newest_wins_even_after_a_delete(client, admin):
+    """One side deleted a record, the other edited it LATER: the newer edit wins and brings it back;
+    an OLDER edit stays deleted; nothing comes back once its whole vehicle is deleted."""
+    from conftest import make_vehicle
+
+    v = make_vehicle(client, admin)
+    pid = "7b2e9c10-1111-4222-8333-000000000abc"
+    client.post("/api/sync", headers=admin, json={"parts": [{"id": pid, "vehicle_id": v["id"], "type_key": "wipers", "name": "Wiper blade",
+                                                          "updated_at": "2026-01-01T00:00:00Z"}]})
+    client.post("/api/sync", headers=admin, json={"parts": [{"id": pid, "vehicle_id": v["id"], "deleted_at": "2026-02-01T00:00:00Z",
+                                                          "updated_at": "2026-02-01T00:00:00Z"}]})
+    names = lambda: {p["name"] for p in client.get(f"/api/parts?vehicle_id={v['id']}", headers=admin).json()}
+    assert "Wiper blade" not in names()
+    old = {"id": pid, "vehicle_id": v["id"], "type_key": "wipers", "name": "Wiper blade (old edit)", "updated_at": "2026-01-15T00:00:00Z"}
+    client.post("/api/sync", headers=admin, json={"parts": [old]})
+    assert "Wiper blade (old edit)" not in names()                       # older than the delete: stays deleted
+    client.post("/api/sync", headers=admin, json={"parts": [dict(old, name="Wiper blade 26 in", updated_at="2026-03-01T00:00:00Z")]})
+    assert "Wiper blade 26 in" in names()                                # newer than the delete: back
+    client.delete(f"/api/vehicles/{v['id']}", headers=admin)
+    client.post("/api/sync", headers=admin, json={"parts": [dict(old, name="Revived?", updated_at="2099-01-01T00:00:00Z")]})
+    assert client.get(f"/api/parts?vehicle_id={v['id']}", headers=admin).status_code in (200, 404)
+    rows = client.get("/api/sync", headers=admin).json()["parts"]
+    assert all(p["deleted_at"] for p in rows if p["id"] == pid)          # its vehicle is gone: stays deleted

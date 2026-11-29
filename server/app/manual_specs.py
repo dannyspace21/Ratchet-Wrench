@@ -24,6 +24,7 @@ import re
 
 QTY = r"\d{1,3}(?:[.,]\d{1,2})?\s*(?:L|liters?|litres?|US\s*qt\.?|qt\.?|quarts?|gal\.?|gallons?|US\s*gal\.?|Imp\.?\s*qt\.?)\b"
 QTY_RE = re.compile(QTY + r"(?:\s*\([^)]{0,40}\))?", re.IGNORECASE)
+ENGINE_AFTER_RE = re.compile(r"\s*(?:/\s*\d|EcoBoost|Duratec|engine|turbo|TFSI|TSI|TDI|GDI|hybrid|FHEV|PHEV|HEV|V\d|I\d|\d-cyl)", re.IGNORECASE)
 VISC_RE = re.compile(r"\b(?:SAE\s*)?(0W|5W|10W|15W|20W)\s*-?\s*(\d{2})\b", re.IGNORECASE)
 OIL_STD_RE = re.compile(r"\b(API\s+S[A-Z](?:\s*(?:/|,|or)\s*S[A-Z])?|ILSAC\s+GF-?\d[A-Z]?|ACEA\s+[A-C]\d(?:/[A-C]\d)?)\b", re.IGNORECASE)
 BRAKE_RE = re.compile(r"\bDOT[\s-]?(3|4|5\.1|5)\b|\bSAE\s?J1703\b|\bFMVSS\s*(?:No\.?\s*)?116\b", re.IGNORECASE)
@@ -77,7 +78,7 @@ SPEC_WORDS = re.compile(r"capacit|specification|fluid\s+and\s+lubricant|lubrican
 # key -> (words that must appear on the line, how to pull the value out)
 RULES: dict[str, tuple[re.Pattern, str]] = {
     "oil_type": (re.compile(r"engine\s+oil|oil\s+(?:grade|type|viscosity|quality)|motor\s+oil|recommended\s+oil", re.I), "oil"),
-    "oil_capacity": (re.compile(r"(?:engine\s+oil|oil\s+capacity|oil\s+change)[^.]{0,60}(?:filter|capacit|drain|refill)|with\s+(?:oil\s+)?filter", re.I), "qty"),
+    "oil_capacity": (re.compile(r"(?:engine\s+oil|oil\s+capacity|oil\s+change)[^.]{0,60}(?:filter|capacit|drain|refill)|with\s+(?:oil\s+)?filter|including\s+(?:the\s+)?oil\s+filter", re.I), "qty"),
     "coolant_type": (re.compile(r"\bcoolant\b[^.]{0,40}(?:type|use|recommend|genuine|long\s*life|antifreeze|LLC)|\bantifreeze\b", re.I), "coolant"),
     "coolant_capacity": (re.compile(r"(?:engine\s+)?coolant[^.]{0,40}(?:capacit|system)|cooling\s+system", re.I), "qty"),
     "transmission_fluid_type": (re.compile(r"(?<!manual\s)(?:automatic\s+)?transmission\s+fluid|\bATF\b|\bCVT\b\s*fluid|transaxle\s+fluid", re.I), "atf"),
@@ -164,8 +165,12 @@ _PLUG_NOT = {"FOR", "TYPE", "AND", "THE", "WITH", "NGK", "DENSO", "SAE", "API", 
 def _value(kind: str, text: str) -> str | None:
     """Pull one value of this kind out of a short piece of text (or None)."""
     if kind == "qty":
-        m = QTY_RE.search(text)
-        return re.sub(r"\s+", " ", m.group(0)).strip() if m else None
+        for m in QTY_RE.finditer(text):
+            # Not an engine size: "… Specification - 2.0L", "1.5L/2.0L EcoBoost", "2.5L Hybrid".
+            if re.search(r"[-–/]\s*$", text[:m.start()]) or ENGINE_AFTER_RE.match(text, m.end()):
+                continue
+            return re.sub(r"\s+", " ", m.group(0)).strip()
+        return None
     if kind == "oil":
         vals = _oil_values(text)
         return vals[0] if vals else None

@@ -10,7 +10,10 @@ Rules enforced here:
   * References — a record's vehicle_id / entry_id must point at one of YOUR
     vehicles / entries.
   * Newest edit wins — if the phone and the server both changed a record,
-    the copy with the later updated_at is kept.
+    the copy with the later updated_at is kept.  An edit made after a
+    deletion brings the record back (unless its whole vehicle was deleted).
+  * The VIN beats the owner's manual — a spec "From VIN" is never replaced
+    by one "From owner's manual", whichever is newer (only you can change it).
   * Soft delete — deleting sets deleted_at; deleting a vehicle also marks
     everything belonging to it as deleted, so the phone learns about it.
 """
@@ -147,6 +150,9 @@ def _bump_vehicle_mileage(db: Session, vehicle_id: str | None, mileage: int | No
         v.server_modified_at = now
 
 
+VIN_SOURCES = {"vin", "provider"}  # decoded from the VIN (NHTSA or a VIN spec service)
+
+
 def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str | None = None) -> tuple[object, bool]:
     """Create or update one record.  Returns (row, applied).
 
@@ -176,6 +182,9 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
         )
 
     if existing is not None:
+        if (kind == "specs" and existing.deleted_at is None and existing.source in VIN_SOURCES
+                and values.get("source") == "manual" and (existing.value or "").strip()):
+            return existing, False  # From VIN beats From owner's manual
         if existing.updated_at and existing.updated_at > incoming_updated:
             return existing, False  # server copy is newer: keep it
         if deleted_at is not None:
@@ -184,7 +193,13 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
             db.commit()
             return existing, True
         if existing.deleted_at is not None:
-            return existing, False  # can't edit something already deleted
+            # The edit is newer than the deletion: newest wins, so it comes back —
+            # unless its vehicle is gone (then there's nothing to bring it back to).
+            vid = getattr(existing, "vehicle_id", None)
+            parent = db.get(Vehicle, vid) if vid else None
+            if kind == "vehicles" or (vid and (parent is None or parent.deleted_at is not None)):
+                return existing, False
+            existing.deleted_at = None
         obj = existing
     else:
         if kind == "attachments":
