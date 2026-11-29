@@ -12,6 +12,9 @@
         "Metrics keep ownership expenses out of the maintenance numbers unless you pick “Expenses”; Inspections count as service work.",
         "Under the hood: a database upgrade system, so new features can add fields to your existing data safely (a backup copy is saved first).",
         "If your phone syncs with a computer or server that hasn't been updated yet, the phone offers only the kinds that server understands and keeps newer records waiting, with a clear message."
+      ],
+      "fixed": [
+        "Owner's manual: a big PDF link (for example the 2021 Mazda 6 manual) no longer fails as “too large”. The phone now downloads it straight to storage instead of holding it in memory, with a download and “page N of M” progress, and accepts manuals up to 1 GB. The computer/server accepts up to 200 MB by default (it was 40) (issue #25)."
       ]
     },
     {

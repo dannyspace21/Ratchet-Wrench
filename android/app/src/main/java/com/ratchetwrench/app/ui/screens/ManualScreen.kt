@@ -188,7 +188,13 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
 
     /** A PDF's pages, read on the phone (Android 15+); otherwise by the computer if it can be reached. */
     suspend fun pdfPages(file: File, label: String): Pair<List<String>, List<String>> {
-        val pages = withContext(Dispatchers.IO) { com.ratchetwrench.app.data.PdfText.pages(file) }
+        val mb = file.length() / 1_000_000
+        val pages = withContext(Dispatchers.IO) {
+            com.ratchetwrench.app.data.PdfText.pages(file) { done, total ->
+                // A big manual takes a while: say how far along it is (every 10 pages, so the screen isn't flooded).
+                if (done % 10 == 0) scope.launch(Dispatchers.Main) { status = "Reading the manual ($mb MB): page ${done + 1} of $total…" }
+            }
+        }
         return pages to pages.indices.map { "page ${it + 1}" + if (label.isNotEmpty()) " of $label" else "" }
     }
 
@@ -217,12 +223,19 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
         // The engine size (when known) picks which engine's pages to read first in a big web manual.
         val prefer = repo.db.specs().find(vehicleId, "displacement_l")?.value?.trim()?.toDoubleOrNull()?.let { "%.1f".format(java.util.Locale.US, it) }
         for ((n, link) in links.withIndex()) {
-            val got = try { withContext(Dispatchers.IO) { com.ratchetwrench.app.data.ManualFetch.readLink(link, maxBytes, prefer) } }
+            val got = try {
+                withContext(Dispatchers.IO) {
+                    com.ratchetwrench.app.data.ManualFetch.readLink(link, maxBytes, prefer, ctx.cacheDir) { bytes ->
+                        scope.launch(Dispatchers.Main) { status = "Downloading the manual… ${bytes / 1_000_000} MB" }
+                    }
+                }
+            }
                 catch (e: com.ratchetwrench.app.data.LinkError) { throw com.ratchetwrench.app.data.LinkError("Link ${n + 1}: ${e.message}") }
             for (g in got) {
                 val host = g.url.toHttpUrlOrNull()?.host ?: "link"
                 if (g.kind == "pdf") {
-                    val f = withContext(Dispatchers.IO) { File(ctx.cacheDir, "manual-link.pdf").also { it.writeBytes(g.data) } }
+                    // Streamed straight to a file when downloaded (no size limit worth the name); small in-memory PDFs are written out.
+                    val f = withContext(Dispatchers.IO) { g.file ?: File(ctx.cacheDir, "manual-link.pdf").also { it.writeBytes(g.data) } }
                     val (p, w) = pdfPages(f, if (links.size > 1) "link ${n + 1}" else "")
                     pages += p; where += w; titles += p.map { null }
                     keepPdf(f, "Owner's manual (from $host)")

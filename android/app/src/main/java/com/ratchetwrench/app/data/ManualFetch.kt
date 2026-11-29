@@ -39,7 +39,36 @@ object ManualFetch {
 
     /** A downloaded page: a PDF (bytes) or a web page / text (plain text). */
     class Fetched(val url: String, val kind: String, val data: ByteArray = ByteArray(0), val text: String = "",
-                  val html: String = "", val title: String = "")
+                  val html: String = "", val title: String = "", val file: java.io.File? = null)
+
+    /**
+     * A PDF is streamed to a file (never held in memory), so a manual of hundreds of megabytes downloads fine.  This is only a
+     * safety cap for the phone's storage; there is no practical limit for a real owner's manual.
+     */
+    const val MAX_PDF_BYTES = 1_000_000_000L
+
+    /**
+     * Copy [input] to [out] (after the already-read [head]), stopping with a LinkError past [cap] bytes.  [onProgress] gets the
+     * running total.  Returns the number of bytes written.
+     */
+    fun streamToFile(head: ByteArray, input: java.io.InputStream, out: java.io.File, cap: Long, onProgress: ((Long) -> Unit)? = null): Long {
+        var total = 0L
+        out.outputStream().use { o ->
+            o.write(head); total += head.size
+            val chunk = ByteArray(64 * 1024)
+            var lastReport = 0L
+            while (true) {
+                val n = input.read(chunk)
+                if (n < 0) break
+                total += n
+                if (total > cap) { out.delete(); throw LinkError("That PDF is larger than ${cap / 1_000_000} MB, which is more than this phone will download. Download it on your computer and use the computer's manual reader instead.") }
+                o.write(chunk, 0, n)
+                if (onProgress != null && total - lastReport >= 512 * 1024) { lastReport = total; onProgress(total) }
+            }
+        }
+        onProgress?.invoke(total)
+        return total
+    }
 
     private const val BROWSER_ONLY = "%s only shows its manual inside a web browser (it builds the pages with JavaScript and blocks " +
         "automatic downloads), so it can't be read from a link. Open it in your browser, go to the Technical data / " +
@@ -128,21 +157,36 @@ object ManualFetch {
 
     // ---- Fetching -------------------------------------------------------------------------
 
-    fun fetch(start: String, maxBytes: Int): Fetched {
+    /**
+     * [workDir]: where a PDF is streamed to (a temp file, returned in Fetched.file); without it a PDF is read into memory (capped by
+     * [maxBytes]).  [onProgress] reports the bytes received so far.
+     */
+    fun fetch(start: String, maxBytes: Int, workDir: java.io.File? = null, onProgress: ((Long) -> Unit)? = null): Fetched {
         var url = start
         repeat(MAX_REDIRECTS + 1) {
             val u = checkUrl(url)
             val req = Request.Builder().url(u).header("User-Agent", USER_AGENT)
                 .header("Accept", "application/pdf,text/html;q=0.9,text/plain;q=0.8").get().build()
-            val (code, location, ctypeFull, body, headers) = try {
+            val (code, location, ctypeFull, body, headers, pdfFile) = try {
                 client.newCall(req).execute().use { res ->
                     val stream = res.body.byteStream()
-                    val buf = java.io.ByteArrayOutputStream()
+                    // Look at the first bytes: a PDF goes straight to a file, anything else is read into memory (web pages are small).
+                    val head = java.io.ByteArrayOutputStream()
                     val chunk = ByteArray(16 * 1024)
-                    while (buf.size() <= maxBytes) { val n = stream.read(chunk); if (n < 0) break; buf.write(chunk, 0, n) }
-                    Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", buf.toByteArray(), res.headers.toString())
+                    while (head.size() < 8192) { val n = stream.read(chunk, 0, minOf(chunk.size, 8192 - head.size())); if (n < 0) break; head.write(chunk, 0, n) }
+                    val first = head.toByteArray()
+                    if (res.code == 200 && workDir != null && first.size >= 5 && String(first, 0, 5, Charsets.ISO_8859_1) == "%PDF-") {
+                        val f = java.io.File.createTempFile("manual-", ".pdf", workDir)
+                        try { streamToFile(first, stream, f, MAX_PDF_BYTES, onProgress) } catch (e: Throwable) { f.delete(); throw e }
+                        Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", ByteArray(0), res.headers.toString(), f)
+                    } else {
+                        val buf = java.io.ByteArrayOutputStream(); buf.write(first)
+                        while (buf.size() <= maxBytes) { val n = stream.read(chunk); if (n < 0) break; buf.write(chunk, 0, n) }
+                        Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", buf.toByteArray(), res.headers.toString(), null)
+                    }
                 }
             } catch (e: LinkError) { throw e } catch (e: IOException) { throw LinkError("Couldn't download from ${u.host}.") }
+            if (pdfFile != null) return Fetched(url, "pdf", file = pdfFile)
             if (code in setOf(301, 302, 303, 307, 308)) {
                 url = location?.let { u.resolve(it)?.toString() } ?: throw LinkError("The website redirected without saying where.")
                 return@repeat
@@ -166,7 +210,7 @@ object ManualFetch {
         throw LinkError("Too many redirects.")
     }
 
-    private data class Five(val code: Int, val location: String?, val ctype: String, val body: ByteArray, val headers: String)
+    private data class Five(val code: Int, val location: String?, val ctype: String, val body: ByteArray, val headers: String, val pdfFile: java.io.File?)
 
     private fun charset(ctype: String): java.nio.charset.Charset {
         val name = Regex("charset=\"?([\\w.:-]+)", RegexOption.IGNORE_CASE).find(ctype)?.groupValues?.get(1)
@@ -174,8 +218,8 @@ object ManualFetch {
     }
 
     /** The pasted link, plus — if it's a table of contents — its spec topics. */
-    fun readLink(url: String, maxBytes: Int, prefer: String? = null): List<Fetched> {
-        val first = fetch(url, maxBytes)
+    fun readLink(url: String, maxBytes: Int, prefer: String? = null, workDir: java.io.File? = null, onProgress: ((Long) -> Unit)? = null): List<Fetched> {
+        val first = fetch(url, maxBytes, workDir, onProgress)
         val out = mutableListOf(first)
         if (first.kind == "text" && first.html.isNotEmpty()) {
             for ((topicUrl, title) in topicLinks(first.html, first.url, prefer)) {

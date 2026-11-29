@@ -15,12 +15,13 @@ object PdfText {
     val supported: Boolean get() = Build.VERSION.SDK_INT >= 35
 
     /** One string per page (empty for pages with no text layer, e.g. scans). */
-    fun pages(file: File): List<String> {
+    fun pages(file: File, onPage: ((done: Int, total: Int) -> Unit)? = null): List<String> {
         if (!supported) throw LinkError("This phone's Android version can't read PDF text. Use “Paste text” or links, or read it with your computer.")
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             PdfRenderer(fd).use { pdf ->
                 if (pdf.pageCount > MAX_PAGES) throw LinkError("That PDF has more than $MAX_PAGES pages.")
                 (0 until pdf.pageCount).map { i ->
+                    onPage?.invoke(i, pdf.pageCount)
                     pdf.openPage(i).use { page -> if (Build.VERSION.SDK_INT >= 35) page.textContents.joinToString("\n") { it.text } else "" }
                 }
             }

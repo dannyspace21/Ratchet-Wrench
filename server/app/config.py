@@ -73,7 +73,7 @@ class Settings:
 
     # Upload limits.
     max_image_mb: int = field(default_factory=lambda: _int("RW_MAX_IMAGE_MB", 20, 1, 200))
-    max_pdf_mb: int = field(default_factory=lambda: _int("RW_MAX_PDF_MB", 40, 1, 500))
+    max_pdf_mb: int = field(default_factory=lambda: _int("RW_MAX_PDF_MB", 200, 1, 500))
     max_pdf_pages: int = field(default_factory=lambda: _int("RW_MAX_PDF_PAGES", 1500, 1, 10000))
     pdf_parse_timeout_s: int = field(default_factory=lambda: _int("RW_PDF_PARSE_TIMEOUT_SECONDS", 30, 1, 600))
     # Owner's manuals run to hundreds of pages: reading one may take longer.
