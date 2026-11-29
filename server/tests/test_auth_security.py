@@ -239,3 +239,12 @@ def test_pairing_needs_a_signed_in_user_and_expires(client, admin):
             row.expires_at = utcnow() - timedelta(seconds=1)
         db.commit()
     assert client.post("/api/auth/pair/claim", json={"code": code}).status_code == 401
+
+
+def test_only_upload_routes_accept_big_bodies(client, admin):
+    """A 40 MB JSON body is refused on an ordinary route (cap 32 MB) but a 40 MB PDF upload is within the upload limit."""
+    big = b"x" * (40 * 1024 * 1024)
+    r = client.post("/api/vehicles", content=big, headers={**admin, "Content-Type": "application/json"})
+    assert r.status_code == 413
+    r = client.post("/api/attachments", content=big, headers={**admin, "Content-Type": "application/json"})
+    assert r.status_code != 413          # past the size guard (it then fails for being the wrong kind of body)

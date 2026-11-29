@@ -16,6 +16,7 @@ What happens here:
 
 from __future__ import annotations
 
+import re
 import asyncio
 import logging
 from contextlib import asynccontextmanager
@@ -102,20 +103,27 @@ async def lifespan(_app: FastAPI):
         task.cancel()
 
 
-class BodySizeLimit:
-    """Refuses request bodies larger than the biggest allowed upload, so an
-    attacker can't fill the disk or memory with a giant request."""
+# The only requests that carry files: photos / receipts / PDFs, and the manual, sticker and Carfax readers.
+_UPLOAD_PATH = re.compile(r"^/api/(attachments|vehicles/[^/]+/(manual|sticker|carfax)/[^/]+)/?$")
 
-    def __init__(self, app, max_bytes: int):
+
+class BodySizeLimit:
+    """Refuses oversized request bodies, so an attacker can't fill the disk or memory with a giant request.
+
+    Ordinary requests (JSON) get a small limit; only the upload routes get the big one (the biggest allowed file)."""
+
+    def __init__(self, app, max_bytes: int, upload_max_bytes: int | None = None):
         self.app = app
         self.max_bytes = max_bytes
+        self.upload_max_bytes = upload_max_bytes or max_bytes
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        limit = self.upload_max_bytes if (scope.get("method") == "POST" and _UPLOAD_PATH.match(scope.get("path", ""))) else self.max_bytes
         headers = dict(scope.get("headers") or [])
         length = headers.get(b"content-length")
-        if length is not None and length.isdigit() and int(length) > self.max_bytes:
+        if length is not None and length.isdigit() and int(length) > limit:
             response = JSONResponse({"detail": "Request is too large."}, status_code=413)
             return await response(scope, receive, send)
         received = 0
@@ -125,7 +133,7 @@ class BodySizeLimit:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_bytes:
+                if received > limit:
                     raise ValueError("request body too large")
             return message
 
@@ -179,8 +187,9 @@ def create_app() -> FastAPI:
             allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
         )
 
-    max_body = (max(settings.max_image_mb * 6, settings.max_pdf_mb) + 2) * 1024 * 1024
-    app.add_middleware(BodySizeLimit, max_bytes=max_body)
+    # 32 MB for ordinary requests (the biggest legitimate one is a phone sync); uploads may be as big as the biggest allowed file.
+    app.add_middleware(BodySizeLimit, max_bytes=32 * 1024 * 1024,
+                       upload_max_bytes=(max(settings.max_image_mb * 6, settings.max_pdf_mb) + 2) * 1024 * 1024)
 
     # --- API routes ------------------------------------------------------
     for r in (auth.router, attachments.router, vehicles.router, sync.router, items.router, bugs.router, bugs.feature_router):
