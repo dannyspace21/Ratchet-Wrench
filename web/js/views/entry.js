@@ -125,7 +125,7 @@ export async function entryFormView(main, { params, entryEdit }) {
         h("div", { class: "form-grid" }, bind(field("Part name", { value: r.name || "", maxlength: 128, placeholder: "e.g. Front brake pads" }), "name"),
           bind(field("Brand", { value: r.brand || "", maxlength: 64 }), "brand"),
           bind(field("Part number", { value: r.part_number || "", maxlength: 64 }), "part_number")),
-        h("div", { class: "form-grid" }, origin, bind(field("Quantity", { inputmode: "numeric", value: r.quantity || 1 }), "quantity", (t) => parseIntOrNull(t) || 1), unit),
+        h("div", { class: "form-grid" }, origin, bind(field("Quantity", { inputmode: "numeric", value: r.quantity > 1 ? r.quantity : "", placeholder: "1" }), "quantity", (t) => parseIntOrNull(t) || 1), unit),
         bind(field("Notes", { value: r.notes || "", maxlength: 500 }), "notes"),
         h("button", { class: "btn small", type: "button", onclick: () => { rows.splice(i, 1); drawParts(); } }, icon("u-trash"), "Remove this part"));
     }));

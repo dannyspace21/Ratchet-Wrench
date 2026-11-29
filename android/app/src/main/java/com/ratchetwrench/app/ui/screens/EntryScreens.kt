@@ -224,7 +224,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                         Field("Brand", d.brand, { installed[i] = d.copy(brand = it) })
                         Field("Part number", d.partNumber, { installed[i] = d.copy(partNumber = it) })
                         Segmented(listOf("unknown" to "Not sure", "oem" to "OEM", "aftermarket" to "Aftermarket"), d.origin) { installed[i] = d.copy(origin = it) }
-                        Field("Quantity", d.qty, { installed[i] = d.copy(qty = it.filter { c -> c.isDigit() }) }, numeric = true)
+                        Field("Quantity", d.qty, { installed[i] = d.copy(qty = it.filter { c -> c.isDigit() }) }, numeric = true, hint = "1")
                         Field("Unit cost", d.unit, { installed[i] = d.copy(unit = it) }, numeric = false, hint = "e.g. 45.00")
                         Field("Notes", d.notes, { installed[i] = d.copy(notes = it) })
                         SecondaryButton("Remove this part", "trash", Modifier.fillMaxWidth()) { installed.removeAt(i) }
@@ -340,7 +340,7 @@ fun EntryDetailScreen(nav: NavHostController, id: String) {
 /** A part as typed in the form (all text, so it survives turning the phone). */
 data class PartDraft(
     val id: String = "", val name: String = "", val brand: String = "", val partNumber: String = "", val origin: String = "unknown",
-    val qty: String = "1", val unit: String = "", val notes: String = "",
+    val qty: String = "", val unit: String = "", val notes: String = "",   // an empty quantity means 1 (so typing "2" gives 2, not "21")
 ) {
     fun hasContent() = listOf(name, brand, partNumber, notes, unit).any { it.isNotBlank() }
     fun toPart(vehicleId: String, entryId: String) = com.ratchetwrench.app.data.EntryPart(
