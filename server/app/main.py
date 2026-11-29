@@ -200,7 +200,9 @@ def create_app() -> FastAPI:
         """Used by Docker to check the server is alive.  Reveals nothing."""
         # entry_kinds lets an app tell whether this server understands the newer record classes (Inspection,
         # Ownership expense) before it sends them; older servers don't list it.
-        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS)}
+        # features: newer record details this server understands (itemized costs, parts per entry); older servers don't list it,
+        # so an app can tell and never sends what an older server would refuse.
+        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS), "features": ["itemized_costs", "entry_parts"]}
 
     @app.get("/api/catalog", tags=["meta"])
     def catalog() -> dict:

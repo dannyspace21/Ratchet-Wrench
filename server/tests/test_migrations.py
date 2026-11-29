@@ -97,3 +97,26 @@ def test_the_real_app_stamps_its_database(client):
     from app.database import get_engine
     with get_engine().connect() as c:
         assert get_version(c) == mig.latest_version()
+
+
+def test_real_steps_upgrade_a_1_0_54_database_for_itemized_costs_and_entry_parts(tmp_path):
+    """The two real steps (issue #18, phases 5-6) on a file shaped like release 1.0.54: data kept, new columns empty (not zero)."""
+    db = tmp_path / "rw.db"
+    con = sqlite3.connect(db)
+    con.executescript("""
+        CREATE TABLE users (id TEXT PRIMARY KEY);
+        CREATE TABLE vehicles (id TEXT PRIMARY KEY);
+        CREATE TABLE entries (id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'maintenance', cost_cents INTEGER);
+        INSERT INTO entries (id, kind, cost_cents) VALUES ('e1', 'repair', 38450), ('e2', 'maintenance', NULL);
+    """)
+    con.commit(); con.close()
+    eng = _engine(db)
+    assert upgrade(eng, existing=True, db_path=db) == mig.latest_version() >= 3
+    with eng.connect() as c:
+        cols = {r[1] for r in c.execute(text("PRAGMA table_info(entries)"))}
+        rows = [tuple(r) for r in c.execute(text("SELECT id, kind, cost_cents, parts_cost_cents, labor_cost_cents, other_cost_cents FROM entries ORDER BY id"))]
+        parts_cols = {r[1] for r in c.execute(text("PRAGMA table_info(entry_parts)"))}
+    assert {"parts_cost_cents", "labor_cost_cents", "other_cost_cents"} <= cols
+    assert rows == [("e1", "repair", 38450, None, None, None), ("e2", "maintenance", None, None, None, None)]
+    assert {"entry_id", "name", "brand", "part_number", "origin", "quantity", "unit_cost_cents", "notes", "part_id"} <= parts_cols
+    assert upgrade(eng, existing=True, db_path=db) == mig.latest_version()      # and a second start changes nothing

@@ -1,0 +1,22 @@
+{
+  "_comment": "Shared by the server (server/tests/test_entry_details.py) and the phone (EntryDetailTest.kt): how an entry's cost breakdown and installed parts are written in reports. Regenerate nothing by hand elsewhere — change here, both must still agree.",
+  "breakdown": [
+    {"parts": 4500, "labor": 12000, "other": null, "currency": "USD", "line": "Parts $45.00 | Labor $120.00"},
+    {"parts": null, "labor": null, "other": null, "currency": "USD", "line": ""},
+    {"parts": 0, "labor": null, "other": 1999, "currency": "USD", "line": "Parts $0.00 | Other $19.99"},
+    {"parts": 123456, "labor": 5000, "other": 250, "currency": "USD", "line": "Parts $1,234.56 | Labor $50.00 | Other $2.50"},
+    {"parts": 4500, "labor": null, "other": null, "currency": "CAD", "line": "Parts CAD 45.00"}
+  ],
+  "parts": [
+    {"name": "Brake pad set", "brand": "Akebono", "part_number": "ACT1234", "origin": "aftermarket", "quantity": 2, "unit": 4500, "currency": "USD",
+     "line": "2 x Brake pad set (Akebono, ACT1234, aftermarket) - $45.00 each"},
+    {"name": "Oil filter", "brand": "", "part_number": "04152-YZZA1", "origin": "oem", "quantity": 1, "unit": null, "currency": "USD",
+     "line": "Oil filter (04152-YZZA1, OEM)"},
+    {"name": "Drain plug gasket", "brand": "", "part_number": "", "origin": "unknown", "quantity": 1, "unit": 350, "currency": "USD",
+     "line": "Drain plug gasket - $3.50"},
+    {"name": "Wiper blade", "brand": "Bosch", "part_number": "", "origin": "unknown", "quantity": 1, "unit": null, "currency": "USD",
+     "line": "Wiper blade (Bosch)"},
+    {"name": "Spark plug", "brand": "NGK", "part_number": "ILKAR7B11", "origin": "oem", "quantity": 4, "unit": 1299, "currency": "EUR",
+     "line": "4 x Spark plug (NGK, ILKAR7B11, OEM) - EUR 12.99 each"}
+  ]
+}

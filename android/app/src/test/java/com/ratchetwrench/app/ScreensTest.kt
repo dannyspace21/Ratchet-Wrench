@@ -637,6 +637,43 @@ class ScreensTest {
         waitForText("Ownership expenses", substring = true)                 // its own filter + total in the history
     }
 
+    /** Issue #18, phases 5-6: itemize the cost and list the installed parts; the total fills itself; the detail page shows both. */
+    @Test
+    fun itemizedCostAndInstalledParts() {
+        startPhoneOnlyWithVehicle()
+        click("Add entry")
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
+        type("Description", "Front brake job")
+        org.junit.Assert.assertTrue("the breakdown starts closed", rule.onAllNodesWithText("Labor").fetchSemanticsNodes().isEmpty())
+        click("Break down the cost (optional)")
+        type("Parts", "45.00")
+        type("Labor", "120.00")
+        waitForText("165.00", substring = true)                              // the empty total filled itself from the breakdown
+        click("Add a part")
+        type("Part name", "Brake pad set"); type("Brand", "Akebono"); type("Part number", "ACT1234")
+        click("Aftermarket"); type("Quantity", "2"); type("Unit cost", "45.00")
+        waitForText("Parts add up to", substring = true)
+        click("Save entry")
+        openHistoryTab()
+        click("Front brake job")
+        waitForText("Cost breakdown")
+        waitForText("45.00 | Labor", substring = true)
+        waitForText("2 x Brake pad set (Akebono, ACT1234, aftermarket)", substring = true)
+        waitForText("Parts installed")
+    }
+
+    /** A part with no name is refused with a clear message (nothing is saved). */
+    @Test
+    fun aPartNeedsAName() {
+        startPhoneOnlyWithVehicle()
+        click("Add entry")
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
+        click("Add a part")
+        type("Brand", "NoName")
+        click("Save entry")
+        waitForText("Give each part a name", substring = true)
+    }
+
     /** A phone connected to a server from before the new classes offers only the two it knows (a newer record would be refused there). */
     @Test
     fun olderServerOffersOnlyMaintenanceAndRepair() {

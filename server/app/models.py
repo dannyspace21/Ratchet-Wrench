@@ -199,11 +199,35 @@ class Entry(SyncMixin, Base):
     mileage: Mapped[int | None] = mapped_column(Integer, nullable=True)
     description: Mapped[str] = mapped_column(String(500), default="")
     parts_used: Mapped[str] = mapped_column(Text, default="")
-    cost_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cost_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)  # the TOTAL: what every screen, report and Metric uses
+    # Optional breakdown of the total (issue #18, phase 5).  Empty = not itemized (never treated as zero).
+    parts_cost_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    labor_cost_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    other_cost_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     performed_by: Mapped[str] = mapped_column(String(8), default="diy")  # diy | shop
     shop_name: Mapped[str] = mapped_column(String(128), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     source: Mapped[str] = mapped_column(String(16), default="manual")  # manual | carfax
+
+
+class EntryPart(SyncMixin, Base):
+    """One part the owner says was installed in a history entry (issue #18, phase 6).
+
+    It records what the PERSON entered.  It is never filled from "compatible" or "recommended" data and never created
+    automatically.  `entries.parts_used` (free text) is kept as it is."""
+
+    __tablename__ = "entry_parts"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    entry_id: Mapped[str] = mapped_column(ForeignKey("entries.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(128), default="")
+    brand: Mapped[str] = mapped_column(String(64), default="")
+    part_number: Mapped[str] = mapped_column(String(64), default="")
+    origin: Mapped[str] = mapped_column(String(12), default="unknown")  # oem | aftermarket | unknown
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    unit_cost_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    part_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # link to a saved part (a hint, not enforced)
 
 
 class Attachment(SyncMixin, Base):

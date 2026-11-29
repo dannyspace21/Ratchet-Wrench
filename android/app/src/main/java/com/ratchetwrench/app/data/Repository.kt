@@ -116,8 +116,18 @@ class Repository(private val context: Context) {
         requestSync()
     }
 
-    suspend fun saveEntry(e: Entry, isNew: Boolean) {
+    /**
+     * Save an entry.  `parts` (issue #18, phase 6) is the COMPLETE list of parts installed in it as the form shows it: parts
+     * missing from the list are deleted, the rest are added or updated.  null = leave the entry's parts alone.
+     */
+    suspend fun saveEntry(e: Entry, isNew: Boolean, parts: List<EntryPart>? = null) {
         db.entries().upsert(e.copy(updated_at = nowIso(), dirty = true))
+        if (parts != null) {
+            val now = nowIso()
+            val keep = parts.map { it.id }.toSet()
+            for (old in db.entryParts().forEntry(e.id)) if (old.id !in keep) db.entryParts().upsert(old.copy(deleted_at = now, updated_at = now, dirty = true))
+            for (p in parts) db.entryParts().upsert(p.copy(vehicle_id = e.vehicle_id, entry_id = e.id, updated_at = now, deleted_at = null, dirty = true))
+        }
         bumpMileage(e.vehicle_id, e.mileage)
         // Any new record of this type (maintenance OR repair, e.g. a brake job
         // logged as a repair) moves matching reminders' "last done" forward.
@@ -129,6 +139,7 @@ class Repository(private val context: Context) {
         val e = db.entries().get(id) ?: return
         val now = nowIso()
         db.entries().upsert(e.copy(deleted_at = now, updated_at = now, dirty = true))
+        for (p in db.entryParts().forEntry(id)) db.entryParts().upsert(p.copy(deleted_at = now, updated_at = now, dirty = true))
         requestSync()
     }
 

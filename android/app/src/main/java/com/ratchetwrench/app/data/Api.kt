@@ -238,6 +238,17 @@ class Api(private val store: SecureStore) {
     } catch (e: ApiException) { emptyList() } catch (e: kotlinx.serialization.SerializationException) { emptyList() }
       catch (e: IllegalArgumentException) { emptyList() }
 
+    /**
+     * Newer record details the server understands (GET /api/health -> features): "itemized_costs", "entry_parts".
+     * A server from before them doesn't list the field: an empty list.  null = couldn't tell (offline, not our server).
+     */
+    fun serverFeatures(): List<String>? = try {
+        val h = json.parseToJsonElement(get("/api/health")).jsonObject
+        if (h["status"]?.jsonPrimitive?.content != "ok") null
+        else (h["features"] as? kotlinx.serialization.json.JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList()
+    } catch (e: ApiException) { null } catch (e: kotlinx.serialization.SerializationException) { null }
+      catch (e: IllegalArgumentException) { null }
+
     /** Sign in; returns the token. */
     fun login(username: String, password: String): String {
         val body = JsonObject(mapOf(

@@ -87,11 +87,41 @@ data class Entry(
     val mileage: Int? = null,
     val description: String = "",
     val parts_used: String = "",
+    /** The TOTAL: what every screen, report and Metric uses. */
     val cost_cents: Int? = null,
+    /** Optional breakdown of the total (issue #18, phase 5).  null = not itemized — never treated as zero. */
+    val parts_cost_cents: Int? = null,
+    val labor_cost_cents: Int? = null,
+    val other_cost_cents: Int? = null,
     val performed_by: String = "diy",
     val shop_name: String = "",
     val notes: String = "",
     val source: String = "manual",
+    val created_at: String = nowIso(),
+    override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @Transient override val dirty: Boolean = false,
+) : Synced
+
+/**
+ * One part the owner says was installed in a history entry (issue #18, phase 6).  It records what the PERSON entered —
+ * never filled from "compatible" or "recommended" data and never created automatically.
+ */
+@Serializable
+@Entity(tableName = "entry_parts", indices = [Index("vehicle_id"), Index("entry_id")])
+data class EntryPart(
+    @PrimaryKey override val id: String = newId(),
+    val vehicle_id: String,
+    val entry_id: String,
+    val name: String = "",
+    val brand: String = "",
+    val part_number: String = "",
+    /** "oem", "aftermarket" or "unknown" */
+    val origin: String = "unknown",
+    val quantity: Int = 1,
+    val unit_cost_cents: Int? = null,
+    val notes: String = "",
+    val part_id: String? = null,
     val created_at: String = nowIso(),
     override val updated_at: String = nowIso(),
     override val deleted_at: String? = null,
@@ -245,6 +275,7 @@ data class SyncPull(
     val vehicles: List<Vehicle> = emptyList(),
     val specs: List<Spec> = emptyList(),
     val entries: List<Entry> = emptyList(),
+    val entry_parts: List<EntryPart> = emptyList(),
     val reminders: List<Reminder> = emptyList(),
     val odometer: List<OdometerReading> = emptyList(),
     val parts: List<Part> = emptyList(),

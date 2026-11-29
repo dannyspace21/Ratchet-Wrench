@@ -24,6 +24,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.ContextCompat
 import com.ratchetwrench.app.R
+import com.ratchetwrench.app.domain.EntryDetails
 import com.ratchetwrench.app.domain.Kinds
 import com.ratchetwrench.app.data.AppDatabase
 import com.ratchetwrench.app.data.Attachment
@@ -120,6 +121,7 @@ object LocalReport {
         val specs = db.specs().observeFor(v.id).first().filter { it.value.isNotBlank() }
         val photos = db.attachments().observeForVehicle(v.id).first()
             .filter { it.entry_id != null && it.content_type.startsWith("image/") }.groupBy { it.entry_id!! }
+        val installed = db.entryParts().observeForVehicle(v.id).first().groupBy { it.entry_id }
         val catalog = Catalog.get(context)
         val order = catalog.specs.mapIndexed { i, s -> s.key to i }.toMap()
         val unit = v.mileage_unit
@@ -211,6 +213,10 @@ object LocalReport {
             pen.y += 2
             if (e.description.isNotBlank()) pen.text(e.description, 9.5f, INK, x = tx, width = tw)
             if (e.parts_used.isNotBlank()) pen.text("Parts: ${e.parts_used}", 9.5f, INK, bold = true, x = tx, width = tw)
+            // Same lines as the computer's report: what the owner listed as installed, and the cost breakdown if one was given.
+            for (p in installed[e.id].orEmpty()) pen.text("Installed: " + EntryDetails.partLine(p) { money(it, currency) }, 9.5f, INK, bold = true, x = tx, width = tw)
+            EntryDetails.breakdownLine(e.parts_cost_cents, e.labor_cost_cents, e.other_cost_cents) { money(it, currency) }.takeIf { it.isNotEmpty() }
+                ?.let { pen.text("Cost breakdown: $it", 9.5f, INK, bold = true, x = tx, width = tw) }
             if (e.notes.isNotBlank()) pen.text("Notes: ${e.notes}", 9.5f, INK, bold = true, x = tx, width = tw)
             drawPhotos(pen, photos[e.id].orEmpty(), tx, tw)
             pen.y += 8

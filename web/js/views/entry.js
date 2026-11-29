@@ -3,6 +3,7 @@
 
 import { api, getCatalog } from "../api.js";
 import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
+import { breakdownLine, partLine, partsTotal, sumCents } from "../entry-details.js";
 import {
   h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, field, segmented, confirmBox,
   toast, showError, parseMoney, parseIntOrNull, filePicker,
@@ -66,6 +67,8 @@ export async function entryFormView(main, { params, entryEdit }) {
   let vehicleId = params[0];
   if (entryEdit) { entry = await api(`/api/entries/${params[0]}`); vehicleId = entry.vehicle_id; }
   const [v, catalog] = await Promise.all([api(`/api/vehicles/${vehicleId}`), getCatalog()]);
+  // Parts the owner already listed on this entry (phase 6 of issue #18).
+  const savedParts = entryEdit ? (await api(`/api/entry_parts?vehicle_id=${vehicleId}`)).filter((p) => p.entry_id === entry.id) : [];
   // The record class decides which types are offered.  A record being edited keeps its saved type even if the class
   // wouldn't normally offer it (old records are never reclassified on their own).
   let kind = knownKind(entry?.kind || "maintenance");
@@ -85,6 +88,53 @@ export async function entryFormView(main, { params, entryEdit }) {
   const desc = field("Description", { value: entry?.description || "", maxlength: 500, placeholder: "What was done?" });
   const parts = field("Parts used", { tag: "textarea", value: entry?.parts_used || "", placeholder: "One per line, with part numbers if you have them" });
   const cost = field("Total cost", { inputmode: "decimal", value: entry?.cost_cents != null ? (entry.cost_cents / 100).toFixed(2) : "", placeholder: "0.00" });
+  // Optional breakdown of the total (issue #18): parts / labor / other.  A total typed by hand with no breakdown is always fine.
+  const cents = (c) => (c !== null && c !== undefined ? (c / 100).toFixed(2) : "");
+  const partsCost = field("Parts", { inputmode: "decimal", value: cents(entry?.parts_cost_cents), placeholder: "0.00" });
+  const laborCost = field("Labor", { inputmode: "decimal", value: cents(entry?.labor_cost_cents), placeholder: "0.00" });
+  const otherCost = field("Other", { inputmode: "decimal", value: cents(entry?.other_cost_cents), placeholder: "0.00" });
+  const breakdown = h("details", { class: "breakdown" }, h("summary", {}, "Break down the cost (optional)"),
+    h("div", { class: "form-grid" }, partsCost, laborCost, otherCost),
+    h("p", { class: "hint muted small" }, "Leave these empty if you only know the total. When you fill them in and the total is empty, the total is filled in for you — you can still change it."));
+  breakdown.open = [entry?.parts_cost_cents, entry?.labor_cost_cents, entry?.other_cost_cents].some((c) => c !== null && c !== undefined);
+  let autoTotal = null;   // the last total the breakdown filled in; a total typed by hand is never overwritten
+  const fillTotal = () => {
+    const sum = sumCents(parseMoney(partsCost.input.value), parseMoney(laborCost.input.value), parseMoney(otherCost.input.value));
+    if (sum !== null && (cost.input.value.trim() === "" || cost.input.value === autoTotal)) { autoTotal = (sum / 100).toFixed(2); cost.input.value = autoTotal; }
+  };
+  for (const f of [partsCost, laborCost, otherCost]) f.input.addEventListener("input", fillTotal);
+
+  // The parts installed (phase 6): what the owner says went in — never filled from "compatible" or "recommended" data.
+  const rows = savedParts.map((p) => ({ ...p }));
+  const partsList = h("div", { class: "stack" });
+  const partsSum = h("p", { class: "muted small" });
+  const ORIGINS = [{ value: "unknown", label: "Not sure" }, { value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }];
+  const drawSum = () => {
+    const total = partsTotal(rows);
+    partsSum.textContent = total !== null ? `Parts add up to ${money(total)} (quantity × unit cost) — type it in the cost breakdown if you want it there.` : "";
+  };
+  const drawParts = () => {
+    drawSum();
+    partsList.replaceChildren(...rows.map((r, i) => {
+      const bind = (f, key, parse) => { f.input.addEventListener("input", () => { r[key] = parse ? parse(f.input.value) : f.input.value; drawSum(); }); return f; };
+      const unit = field("Unit cost", { inputmode: "decimal", value: cents(r.unit_cost_cents), placeholder: "0.00" });
+      unit.input.addEventListener("input", () => { r.unit_cost_cents = parseMoney(unit.input.value); drawSum(); });
+      const origin = field("Origin", { tag: "select", options: ORIGINS, value: r.origin || "unknown" });
+      origin.input.addEventListener("change", () => { r.origin = origin.input.value; });
+      return h("div", { class: "part-row" },
+        h("div", { class: "form-grid" }, bind(field("Part name", { value: r.name || "", maxlength: 128, placeholder: "e.g. Front brake pads" }), "name"),
+          bind(field("Brand", { value: r.brand || "", maxlength: 64 }), "brand"),
+          bind(field("Part number", { value: r.part_number || "", maxlength: 64 }), "part_number")),
+        h("div", { class: "form-grid" }, origin, bind(field("Quantity", { inputmode: "numeric", value: r.quantity || 1 }), "quantity", (t) => parseIntOrNull(t) || 1), unit),
+        bind(field("Notes", { value: r.notes || "", maxlength: 500 }), "notes"),
+        h("button", { class: "btn small", type: "button", onclick: () => { rows.splice(i, 1); drawParts(); } }, icon("u-trash"), "Remove this part"));
+    }));
+  };
+  const addPart = h("button", { class: "btn", type: "button", onclick: () => { rows.push({ name: "", brand: "", part_number: "", origin: "unknown", quantity: 1, unit_cost_cents: null, notes: "" }); drawParts(); } },
+    icon("u-plus"), "Add a part");
+  const installed = h("div", { class: "field" }, h("span", {}, "Parts installed (optional)"), partsList, partsSum, addPart,
+    h("p", { class: "hint muted small" }, "List what was put on, with part numbers if you have them. “Parts used” below still works for a quick note."));
+  drawParts();
   let performed = entry?.performed_by || "diy";
   const shop = field("Shop name", { value: entry?.shop_name || "", maxlength: 128 });
   shop.hidden = performed !== "shop";
@@ -97,7 +147,7 @@ export async function entryFormView(main, { params, entryEdit }) {
   const HINT = { maintenance: "What was done?", repair: "What was wrong, and what was done?", inspection: "What was inspected, and the result?", expense: "What was it for?" };
   const applyKind = () => {
     const expense = kind === "expense";
-    mileage.hidden = expense; byField.hidden = expense; shop.hidden = expense || performed !== "shop"; parts.hidden = expense;
+    mileage.hidden = expense; byField.hidden = expense; shop.hidden = expense || performed !== "shop"; parts.hidden = expense; installed.hidden = expense;
     desc.input.placeholder = HINT[kind];
   };
   const files = filePicker({ label: entry ? "Add more photos or receipts" : "Add photos or receipts" });
@@ -106,13 +156,25 @@ export async function entryFormView(main, { params, entryEdit }) {
   const save = h("button", { class: "btn primary", type: "submit" }, icon("u-check"), "Save entry");
   const form = h("form", { class: "form", onsubmit: async (e) => {
     e.preventDefault();
+    const listed = kind === "expense" ? [] : rows.filter((r) => [r.name, r.brand, r.part_number, r.notes].some((x) => (x || "").trim()) || r.unit_cost_cents != null);
+    if (listed.some((r) => !(r.name || "").trim())) { toast("Give each part a name (or remove it).", "error"); return; }
     save.disabled = true;
     const data = { kind, type_key: picker.value, custom_type: picker.value === "custom" ? customName.input.value.trim() : "", date: date.input.value,
       // An ownership expense isn't work done at a mileage: a new one carries none (an old record keeps the one it had).
       mileage: kind === "expense" ? (entry?.mileage ?? null) : parseIntOrNull(mileage.input.value), description: desc.input.value.trim(), parts_used: parts.input.value, cost_cents: parseMoney(cost.input.value),
+      parts_cost_cents: parseMoney(partsCost.input.value), labor_cost_cents: parseMoney(laborCost.input.value), other_cost_cents: parseMoney(otherCost.input.value),
       performed_by: performed, shop_name: performed === "shop" ? shop.input.value.trim() : "", notes: notes.input.value };
     try {
       const saved = await api(entry ? `/api/entries/${entry.id}` : "/api/entries", { method: entry ? "PATCH" : "POST", body: entry ? data : { vehicle_id: v.id, ...data } });
+      // The parts list: add new ones, change edited ones, remove the ones taken off.
+      const keep = new Set(listed.filter((r) => r.id).map((r) => r.id));
+      for (const old of savedParts.filter((p) => !keep.has(p.id))) { try { await api(`/api/entry_parts/${old.id}`, { method: "DELETE" }); } catch (err) { showError(err); } }
+      for (const r of listed) {
+        const body = { name: r.name.trim(), brand: (r.brand || "").trim(), part_number: (r.part_number || "").trim(), origin: r.origin || "unknown",
+          quantity: r.quantity || 1, unit_cost_cents: r.unit_cost_cents ?? null, notes: r.notes || "" };
+        try { await api(r.id ? `/api/entry_parts/${r.id}` : "/api/entry_parts", { method: r.id ? "PATCH" : "POST", body: r.id ? body : { vehicle_id: v.id, entry_id: saved.id, ...body } }); }
+        catch (err) { showError(err); }
+      }
       const chosen = files.files();
       if (chosen.length) {
         save.textContent = "Uploading photos…";
@@ -124,9 +186,9 @@ export async function entryFormView(main, { params, entryEdit }) {
   } },
   h("div", { class: "field" }, h("span", {}, "Kind of record"), kindSeg),
   h("div", { class: "field" }, h("span", {}, "Type"), picker.el), customName,
-  h("div", { class: "form-grid" }, date, mileage, cost), desc,
+  h("div", { class: "form-grid" }, date, mileage, cost), breakdown, desc,
   byField, shop,
-  parts, notes,
+  installed, parts, notes,
   h("div", { class: "field" }, h("span", {}, "Photos & receipts"), files.el),
   h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, "Cancel")));
 
@@ -139,6 +201,7 @@ export async function entryDetailView(main, { params }) {
   const e = await api(`/api/entries/${params[0]}`);
   const [v, catalog, atts] = await Promise.all([api(`/api/vehicles/${e.vehicle_id}`), getCatalog(), api(`/api/attachments?vehicle_id=${e.vehicle_id}`)]);
   const label = Object.fromEntries(catalog.types.map((t) => [t.key, t.label]));
+  const listedParts = (await api(`/api/entry_parts?vehicle_id=${e.vehicle_id}`)).filter((p) => p.entry_id === e.id);
   const mine = atts.filter((a) => a.entry_id === e.id && a.has_file);
   const photos = mine.filter((a) => a.content_type.startsWith("image/"));
   const docs = mine.filter((a) => a.content_type === "application/pdf");
@@ -159,6 +222,11 @@ export async function entryDetailView(main, { params }) {
         } }, icon("u-trash"), "Delete"))),
     h("div", { class: "stack-lg" },
       h("div", { class: "stats" }, facts.map(([k, val]) => h("div", { class: "stat" }, h("div", { class: "label" }, k), h("div", { class: "value small" }, val)))),
+      e.parts_cost_cents != null || e.labor_cost_cents != null || e.other_cost_cents != null ? h("section", { class: "card" },
+        h("h3", {}, "Cost breakdown"), h("p", {}, breakdownLine(e.parts_cost_cents, e.labor_cost_cents, e.other_cost_cents, money)),
+        h("p", { class: "muted small" }, "The total above is what reports and Metrics use.")) : null,
+      listedParts.length ? h("section", { class: "card" }, h("h3", {}, "Parts installed"),
+        h("ul", { class: "plain" }, listedParts.map((p) => h("li", {}, partLine(p, money))))) : null,
       e.description || e.parts_used || e.notes ? h("section", { class: "card stack" },
         e.description ? h("div", {}, h("h3", {}, "Description"), h("p", {}, e.description)) : null,
         e.parts_used ? h("div", {}, h("h3", {}, "Parts used"), h("p", { class: "prewrap" }, e.parts_used)) : null,

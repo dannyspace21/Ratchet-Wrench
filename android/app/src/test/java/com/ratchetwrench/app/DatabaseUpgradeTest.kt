@@ -26,6 +26,42 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = TestApp::class)
 class DatabaseUpgradeTest {
+    /** Issue #18 (phases 5-6): a version-3 database (as release 1.0.54 made it) gets the cost-breakdown columns and the parts table, data intact. */
+    @Test fun version3DatabaseUpgradesToItemizedCostsAndEntryPartsWithoutLosingData() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        AppDatabase.resetForTests()
+        val file = ctx.getDatabasePath("ratchet-wrench.db")
+        file.parentFile?.mkdirs(); file.delete()
+        val schema = Json.parseToJsonElement(File("schemas/com.ratchetwrench.app.data.AppDatabase/3.json").readText())
+            .jsonObject["database"]!!.jsonObject
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            for (e in schema["entities"]!!.jsonArray) {
+                val table = e.jsonObject["tableName"]!!.jsonPrimitive.content
+                old.execSQL(e.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                e.jsonObject["indices"]?.jsonArray?.forEach { i -> old.execSQL(i.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table)) }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { old.execSQL(it.jsonPrimitive.content) }
+            old.execSQL("""INSERT INTO vehicles (id, kind, year, make, model, `trim`, nickname, vin, current_mileage, mileage_unit,
+                photo_attachment_id, parts_url, owners_url, notes, created_at, updated_at, deleted_at, dirty)
+                VALUES ('v1', 'car', 2015, 'Lexus', 'RC 350', '', 'Daily', '', 42000, 'mi', NULL, '', '', '', 'x', 'x', NULL, 0)""")
+            old.execSQL("""INSERT INTO entries (id, vehicle_id, kind, type_key, custom_type, date, mileage, description, parts_used, cost_cents,
+                performed_by, shop_name, notes, source, created_at, updated_at, deleted_at, dirty)
+                VALUES ('e1', 'v1', 'repair', 'brake_pads', '', '2024-05-01', 41000, 'Front pads', 'pads', 38450, 'shop', 'Dealer', '', 'manual', 'x', 'x', NULL, 0)""")
+            old.version = 3
+        }
+        val db = AppDatabase.get(ctx)
+        runBlocking {
+            val e = db.entries().get("e1")!!
+            assertEquals(38450, e.cost_cents)                               // the total is untouched …
+            assertEquals(null, e.parts_cost_cents); assertEquals(null, e.labor_cost_cents); assertEquals(null, e.other_cost_cents)   // … and "not itemized" is null, not zero
+            db.entries().upsert(e.copy(parts_cost_cents = 9000, labor_cost_cents = 29450))
+            assertEquals(29450, db.entries().get("e1")?.labor_cost_cents)
+            db.entryParts().upsert(com.ratchetwrench.app.data.EntryPart(id = "p1", vehicle_id = "v1", entry_id = "e1", name = "Brake pad set", quantity = 2))
+            assertEquals(2, db.entryParts().forEntry("e1").single().quantity)
+        }
+        AppDatabase.resetForTests()
+    }
+
     @Test fun version1DatabaseUpgradesWithoutLosingData() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         AppDatabase.resetForTests()

@@ -86,6 +86,65 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("history has an Inspections filter once one exists", (await page.locator("[aria-label='Filter records'] button", { hasText: "Inspections" }).count()) === 1);
   });
 
+  // Itemized cost and parts installed (issue #18, phases 5-6): fill them in the real form, read them back, edit, remove.
+  await step("entry: itemized cost and parts", async () => {
+    await go(page, `${BASE}/#/v/${vid}/entry/new`);
+    await page.waitForSelector(".breakdown", { timeout: 15000 });
+    check("cost breakdown starts closed and optional", (await page.locator("details.breakdown[open]").count()) === 0);
+    await page.locator("details.breakdown summary").click();
+    const total = page.locator("label.field", { hasText: "Total cost" }).locator("input");
+    await page.locator("label.field", { hasText: /^Parts$/ }).locator("input").fill("45.00");
+    await page.locator("label.field", { hasText: /^Labor$/ }).locator("input").fill("120.00");
+    check("the total fills itself from the breakdown", (await total.inputValue()) === "165.00", await total.inputValue());
+    await total.fill("170.00");                                                   // typed by hand (tax): kept
+    await page.locator("label.field", { hasText: /^Other$/ }).locator("input").fill("5.00");
+    check("a total typed by hand is not overwritten", (await total.inputValue()) === "170.00", await total.inputValue());
+    await page.locator("label.field", { hasText: "Description" }).locator("input").fill("Front brake job");
+    await page.getByRole("button", { name: "Add a part" }).click();
+    await page.locator("label.field", { hasText: "Part name" }).locator("input").fill("Brake pad set");
+    await page.locator("label.field", { hasText: "Brand" }).locator("input").fill("Akebono");
+    await page.locator("label.field", { hasText: "Part number" }).locator("input").fill("ACT1234");
+    await page.locator("label.field", { hasText: "Origin" }).locator("select").selectOption("aftermarket");
+    await page.locator("label.field", { hasText: "Quantity" }).locator("input").fill("2");
+    await page.locator("label.field", { hasText: "Unit cost" }).locator("input").fill("45.00");
+    check("the parts add up", (await page.getByText(/Parts add up to .*90\.00/).count()) === 1);
+    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.waitForURL(/#\/e\//, { timeout: 15000 });
+    await page.waitForSelector("text=Cost breakdown", { timeout: 10000 });
+    const body = await page.locator("main").innerText();
+    check("detail shows the breakdown", /Parts .*45\.00 \| Labor .*120\.00 \| Other .*5\.00/.test(body), body.slice(0, 200));
+    check("detail shows the part as entered", /2 x Brake pad set \(Akebono, ACT1234, aftermarket\) - .*45\.00 each/.test(body));
+    check("the total is the typed one", /170\.00/.test(body));
+    // edit: change the quantity, add a second part, then remove the first
+    await page.getByRole("link", { name: /Edit/ }).click();
+    await page.waitForSelector(".part-row", { timeout: 10000 });
+    check("the saved part is in the edit form", (await page.locator(".part-row").count()) === 1);
+    await page.locator("label.field", { hasText: "Quantity" }).locator("input").fill("4");
+    await page.getByRole("button", { name: "Add a part" }).click();
+    await page.locator(".part-row").nth(1).locator("label.field", { hasText: "Part name" }).locator("input").fill("Brake fluid");
+    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.waitForURL(/#\/e\/[0-9a-f-]+$/, { timeout: 15000 });
+    await page.waitForSelector("h3:has-text('Parts installed')", { timeout: 15000 });
+    let txt = await page.locator("main").innerText();
+    check("edit kept both parts", /4 x Brake pad set/.test(txt) && /Brake fluid/.test(txt));
+    await page.getByRole("link", { name: /Edit/ }).click();
+    await page.waitForSelector(".part-row", { timeout: 10000 });
+    await page.locator(".part-row").nth(0).getByRole("button", { name: /Remove this part/ }).click();
+    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.waitForURL(/#\/e\/[0-9a-f-]+$/, { timeout: 15000 });
+    await page.waitForSelector("h3:has-text('Parts installed')", { timeout: 15000 });
+    txt = await page.locator("main").innerText();
+    check("a removed part is gone, the other stays", !/Brake pad set/.test(txt) && /Brake fluid/.test(txt));
+    // a part without a name is refused (nothing saved)
+    await page.getByRole("link", { name: /Edit/ }).click();
+    await page.waitForSelector(".part-row", { timeout: 10000 });
+    await page.getByRole("button", { name: "Add a part" }).click();
+    await page.locator(".part-row").nth(1).locator("label.field", { hasText: "Brand" }).locator("input").fill("NoName");
+    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.waitForSelector("text=Give each part a name", { timeout: 10000 });
+    check("a part with no name is refused with a clear message", true);
+  });
+
   await step("settings", async () => {
     await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });

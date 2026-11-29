@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import schemas
-from .models import Attachment, Entry, OdometerReading, Part, Reminder, ShoppingItem, User, Vehicle, VehicleRecall, VehicleSpec, utcnow
+from .models import Attachment, Entry, EntryPart, OdometerReading, Part, Reminder, ShoppingItem, User, Vehicle, VehicleRecall, VehicleSpec, utcnow
 from .reminders import mark_done_from_entry
 from .spec_parts import apply_spec
 from .uploads import delete_stored
@@ -38,6 +38,7 @@ ENTITIES: dict[str, tuple[type, type[BaseModel]]] = {
     "vehicles": (Vehicle, schemas.VehicleIn),
     "specs": (VehicleSpec, schemas.SpecIn),
     "entries": (Entry, schemas.EntryIn),
+    "entry_parts": (EntryPart, schemas.EntryPartIn),
     "reminders": (Reminder, schemas.ReminderIn),
     "odometer": (OdometerReading, schemas.OdometerIn),
     "parts": (Part, schemas.PartIn),
@@ -53,6 +54,7 @@ HIDDEN = {"owner_id", "stored_name", "last_notified_status", "last_notified_at"}
 REQUIRED_ON_CREATE = {
     "specs": ("vehicle_id", "key"),
     "entries": ("vehicle_id", "date"),
+    "entry_parts": ("vehicle_id", "entry_id", "name"),
     "reminders": ("vehicle_id",),
     "odometer": ("vehicle_id", "date", "mileage"),
     "parts": ("vehicle_id",),
@@ -118,12 +120,13 @@ def soft_delete(db: Session, obj, when: datetime | None = None) -> None:
     obj.server_modified_at = now
     children = []
     if isinstance(obj, Vehicle):
-        for model in (VehicleSpec, Entry, Reminder, OdometerReading, Part, Attachment, ShoppingItem, VehicleRecall):
+        for model in (VehicleSpec, Entry, EntryPart, Reminder, OdometerReading, Part, Attachment, ShoppingItem, VehicleRecall):
             children += db.scalars(select(model).where(model.vehicle_id == obj.id, model.deleted_at.is_(None))).all()
     elif isinstance(obj, VehicleSpec):
         apply_spec(db, obj)  # its auto part goes too
     elif isinstance(obj, Entry):
-        children += db.scalars(select(Attachment).where(Attachment.entry_id == obj.id, Attachment.deleted_at.is_(None))).all()
+        for model in (Attachment, EntryPart):
+            children += db.scalars(select(model).where(model.entry_id == obj.id, model.deleted_at.is_(None))).all()
     for child in children:
         child.deleted_at = when
         child.updated_at = when
@@ -148,6 +151,16 @@ def _bump_vehicle_mileage(db: Session, vehicle_id: str | None, mileage: int | No
         v.current_mileage = mileage
         v.updated_at = now
         v.server_modified_at = now
+
+
+def fill_total_from_breakdown(entry) -> None:
+    """Itemized costs (issue #18): if someone gives a breakdown but no total, the total is the sum of what they gave.
+
+    A total typed by hand with no breakdown is always fine, and a total that differs from the breakdown is kept as typed
+    (tax, fees, a discount…) — the breakdown never overrides it."""
+    parts = [entry.parts_cost_cents, entry.labor_cost_cents, entry.other_cost_cents]
+    if entry.cost_cents is None and any(v is not None for v in parts):
+        entry.cost_cents = sum(v or 0 for v in parts)
 
 
 VIN_SOURCES = {"vin", "provider"}  # decoded from the VIN (NHTSA or a VIN spec service)
@@ -241,6 +254,20 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Describe the item.")
     if kind == "attachments" and values.get("entry_id"):
         get_owned(db, Entry, values["entry_id"], user)
+    if kind == "entry_parts":
+        if values.get("entry_id"):
+            entry = get_owned(db, Entry, values["entry_id"], user)
+            vehicle_id = values.get("vehicle_id") or (existing.vehicle_id if existing is not None else None)
+            if vehicle_id and entry.vehicle_id != vehicle_id:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "That entry belongs to another vehicle.")
+        if existing is not None and values.get("entry_id") and values["entry_id"] != existing.entry_id:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "A part can't be moved to another entry.")
+        if "name" in values and not str(values["name"] or "").strip():
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Give the part a name.")
+        if values.get("part_id"):   # a link to a saved part is only a hint: one that isn't yours is dropped
+            row = db.get(Part, values["part_id"])
+            if row is None or row.owner_id != user.id:
+                values["part_id"] = None
     if kind == "vehicles" and values.get("photo_attachment_id"):
         get_owned(db, Attachment, values["photo_attachment_id"], user)
 
@@ -250,6 +277,8 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
         db.add(obj)
     if kind == "specs" and not obj.source:
         obj.source = "user"
+    if kind == "entries":
+        fill_total_from_breakdown(obj)
     obj.updated_at = incoming_updated
     obj.server_modified_at = now
     db.flush()

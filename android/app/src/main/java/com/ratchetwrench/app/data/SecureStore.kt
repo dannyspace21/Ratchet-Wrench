@@ -164,6 +164,18 @@ class SecureStore(context: Context) {
         return if (mode == "server" && known.isNotEmpty()) com.ratchetwrench.app.domain.Kinds.ORDER.filter { it in known } else com.ratchetwrench.app.domain.Kinds.ORDER
     }
 
+    /** Newer record details the connected server understands (comma-separated; "none" = an older server; empty = not known yet). */
+    var serverFeatures: String
+        get() = prefs.getString("server_features", "") ?: ""
+        set(v) = prefs.edit().putString("server_features", v).apply()
+
+    /** Does the connected server understand this feature ("itemized_costs", "entry_parts")?  Not known yet = assume yes. */
+    fun serverHas(feature: String): Boolean {
+        if (mode != "server") return true
+        val known = serverFeatures
+        return known.isEmpty() || feature in known.split(',')
+    }
+
     var notesSeenCode: Int
         get() = prefs.getInt("notes_seen", 0)
         set(v) = prefs.edit().putInt("notes_seen", v).apply()

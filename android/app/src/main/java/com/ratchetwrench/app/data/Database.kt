@@ -97,6 +97,32 @@ interface EntryDao {
 }
 
 @Dao
+interface EntryPartDao {
+    @Query("UPDATE entry_parts SET dirty = 1")
+    suspend fun markAllDirty()
+
+    @Query("SELECT * FROM entry_parts WHERE entry_id = :entryId AND deleted_at IS NULL ORDER BY created_at")
+    fun observeForEntry(entryId: String): Flow<List<EntryPart>>
+
+    @Query("SELECT * FROM entry_parts WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY created_at")
+    fun observeForVehicle(vehicleId: String): Flow<List<EntryPart>>
+
+    @Query("SELECT * FROM entry_parts WHERE entry_id = :entryId AND deleted_at IS NULL ORDER BY created_at")
+    suspend fun forEntry(entryId: String): List<EntryPart>
+
+    @Query("SELECT * FROM entry_parts WHERE id = :id")
+    suspend fun get(id: String): EntryPart?
+
+    @Query("SELECT * FROM entry_parts WHERE dirty = 1")
+    suspend fun dirty(): List<EntryPart>
+
+    @Upsert suspend fun upsert(item: EntryPart)
+
+    @Query("DELETE FROM entry_parts WHERE id = :id")
+    suspend fun remove(id: String)
+}
+
+@Dao
 interface AttachmentDao {
     /** Mark every record as "needs sending" (used when connecting for the first time). */
     @Query("UPDATE attachments SET dirty = 1")
@@ -256,21 +282,25 @@ interface RecallDao {
     suspend fun remove(id: String)
 }
 
+// Version 4 (issue #18): three optional cost columns on entries and the entry_parts table — additions only, so the
+// automatic migration never touches existing data.
 // Version 2 added the shopping list table (an automatic migration: new
 // table only, nothing existing changes, so no data is touched).
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
-        ShoppingItem::class, VehicleRecall::class],
-    version = 3,
+        ShoppingItem::class, VehicleRecall::class, EntryPart::class],
+    version = 4,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
-    autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3)],
+    autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
+        androidx.room.AutoMigration(from = 3, to = 4)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicles(): VehicleDao
     abstract fun specs(): SpecDao
     abstract fun entries(): EntryDao
+    abstract fun entryParts(): EntryPartDao
     abstract fun attachments(): AttachmentDao
     abstract fun reminders(): ReminderDao
     abstract fun odometer(): OdometerDao
@@ -281,7 +311,7 @@ abstract class AppDatabase : RoomDatabase() {
     /** Before the first sync with a server, queue everything made on this
      *  phone so it is uploaded (photos taken here are queued separately). */
     suspend fun markEverythingForUpload() {
-        vehicles().markAllDirty(); specs().markAllDirty(); entries().markAllDirty(); reminders().markAllDirty()
+        vehicles().markAllDirty(); specs().markAllDirty(); entries().markAllDirty(); entryParts().markAllDirty(); reminders().markAllDirty()
         odometer().markAllDirty(); parts().markAllDirty(); shopping().markAllDirty(); recalls().markAllDirty()
     }
 

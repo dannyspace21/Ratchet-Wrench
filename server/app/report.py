@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from .catalog import load_catalog, spec_label, type_label
 from .config import asset_path
-from .models import Attachment, Entry, User, Vehicle, VehicleSpec
+from .models import Attachment, Entry, EntryPart, User, Vehicle, VehicleSpec
 from .uploads import file_path
 
 BRAND = (234, 88, 12)  # orange
@@ -65,6 +65,29 @@ def money(cents: int | None, currency: str = "USD") -> str:
         cents = 0  # no cost entered shows as $0.00
     symbol = "$" if currency == "USD" else currency + " "
     return f"{symbol}{cents / 100:,.2f}"
+
+
+ORIGIN_LABEL = {"oem": "OEM", "aftermarket": "aftermarket"}
+
+
+def breakdown_line(parts_cents: int | None, labor_cents: int | None, other_cents: int | None, currency: str = "USD") -> str:
+    """"Parts $12.00 | Labor $40.00" — only what was itemized ("" if nothing was; a missing amount is never shown as $0.00).
+
+    The phone's report (LocalReport.kt) builds the same lines; both are checked against catalog/entry_detail_tests.json."""
+    items = (("Parts", parts_cents), ("Labor", labor_cents), ("Other", other_cents))
+    return " | ".join(f"{label} {money(c, currency)}" for label, c in items if c is not None)
+
+
+def part_line(name: str, brand: str, part_number: str, origin: str, quantity: int, unit_cost_cents: int | None,
+              currency: str = "USD") -> str:
+    """"2 x Brake pad set (Akebono, ACT1234, aftermarket) - $45.00 each" — exactly what the owner entered, nothing added."""
+    text = f"{quantity} x {name}" if quantity and quantity > 1 else name
+    details = [x for x in (brand.strip(), part_number.strip(), ORIGIN_LABEL.get(origin, "")) if x]
+    if details:
+        text += f" ({', '.join(details)})"
+    if unit_cost_cents is not None:
+        text += f" - {money(unit_cost_cents, currency)}" + (" each" if quantity and quantity > 1 else "")
+    return text
 
 
 def _svg_icon(key: str, color: tuple[int, int, int]) -> io.BytesIO | None:
@@ -106,6 +129,12 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     ).all():
         if att.entry_id and att.content_type in ("image/jpeg", "image/png"):
             photos.setdefault(att.entry_id, []).append(att)
+
+    installed: dict[str, list[EntryPart]] = {}
+    for ep in db.scalars(
+        select(EntryPart).where(EntryPart.vehicle_id == vehicle.id, EntryPart.deleted_at.is_(None)).order_by(EntryPart.created_at)
+    ).all():
+        installed.setdefault(ep.entry_id, []).append(ep)
 
     title = vehicle.nickname or " ".join(str(x) for x in (vehicle.year, vehicle.make, vehicle.model) if x)
     full_name = " ".join(str(x) for x in (vehicle.year, vehicle.make, vehicle.model, vehicle.trim) if x)
@@ -235,7 +264,12 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
         pdf.cell(0, 5, safe("   |   ".join(m for m in meta if m)), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(1)
         text_x = pdf.l_margin + 12
-        for label, value in (("", e.description), ("Parts: ", e.parts_used), ("Notes: ", e.notes)):
+        lines = [("", e.description), ("Parts: ", e.parts_used)]
+        lines += [("Installed: ", part_line(p.name, p.brand, p.part_number, p.origin, p.quantity, p.unit_cost_cents, currency))
+                  for p in installed.get(e.id, [])]
+        lines += [("Cost breakdown: ", breakdown_line(e.parts_cost_cents, e.labor_cost_cents, e.other_cost_cents, currency)),
+                  ("Notes: ", e.notes)]
+        for label, value in lines:
             if value:
                 pdf.set_x(text_x)
                 pdf.set_font("Helvetica", "B" if label else "", 9.5)

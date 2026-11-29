@@ -17,6 +17,7 @@ import com.ratchetwrench.app.data.Api
 import com.ratchetwrench.app.data.AppDatabase
 import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Entry
+import com.ratchetwrench.app.data.EntryPart
 import com.ratchetwrench.app.data.JsonFormat
 import com.ratchetwrench.app.data.OdometerReading
 import com.ratchetwrench.app.data.Part
@@ -51,7 +52,10 @@ class SyncEngine(private val context: Context) {
             "current_mileage", "mileage_unit", "photo_attachment_id", "parts_url", "owners_url", "notes"),
         "specs" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "key", "value", "source"),
         "entries" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "kind", "type_key", "custom_type", "date", "mileage",
-            "description", "parts_used", "cost_cents", "performed_by", "shop_name", "notes", "source"),
+            "description", "parts_used", "cost_cents", "parts_cost_cents", "labor_cost_cents", "other_cost_cents", "performed_by",
+            "shop_name", "notes", "source"),
+        "entry_parts" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "entry_id", "name", "brand", "part_number", "origin",
+            "quantity", "unit_cost_cents", "notes", "part_id"),
         "reminders" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "type_key", "title", "interval_miles", "interval_months",
             "last_done_date", "last_done_mileage", "enabled", "notes"),
         "odometer" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "date", "mileage", "note"),
@@ -66,6 +70,9 @@ class SyncEngine(private val context: Context) {
     private fun <T> toPush(kind: String, ser: KSerializer<T>, item: T): JsonObject {
         val full = json.encodeToJsonElement(ser, item).jsonObject
         val out = full.filterKeys { it in allowed.getValue(kind) }.toMutableMap()
+        // A server from before itemized costs refuses the three extra fields (and with them the whole batch): leave them out;
+        // they stay on this phone (see keepBreakdown).
+        if (kind == "entries" && !store.serverHas("itemized_costs")) for (k in BREAKDOWN) out.remove(k)
         // A shopping line can be unlinked from its vehicle/reminder/part: send
         // those as explicit nulls (missing would mean "unchanged").
         if (kind == "shopping") for (k in listOf("vehicle_id", "reminder_id", "part_id")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
@@ -74,6 +81,13 @@ class SyncEngine(private val context: Context) {
     }
 
     private var heldBack = 0
+
+    private companion object { val BREAKDOWN = listOf("parts_cost_cents", "labor_cost_cents", "other_cost_cents") }
+
+    /** An older server doesn't know the cost breakdown, so its copy of an entry has none: keep this phone's. */
+    private fun keepBreakdown(server: Entry, local: Entry?): Entry =
+        if (local == null || store.serverHas("itemized_costs")) server
+        else server.copy(parts_cost_cents = local.parts_cost_cents, labor_cost_cents = local.labor_cost_cents, other_cost_cents = local.other_cost_cents)
 
     /** Run a full sync.  Throws on network/auth errors (the worker retries). */
     fun run() {
@@ -86,7 +100,9 @@ class SyncEngine(private val context: Context) {
         }
         try {
             api.serverEntryKinds().takeIf { it.isNotEmpty() }?.let { store.serverEntryKinds = it.joinToString(",") }
+            api.serverFeatures()?.let { store.serverFeatures = it.joinToString(",").ifEmpty { "none" } }
             push()
+            pushEntryParts()
             pushShopping()
             kotlinx.coroutines.runBlocking { pushRecalls() }
             uploadPhotos()
@@ -131,7 +147,9 @@ class SyncEngine(private val context: Context) {
         val results = json.parseToJsonElement(api.send("POST", "/api/sync", body)).jsonObject["results"]!!.jsonObject
         applyResults(results["vehicles"], Vehicle.serializer(), { db.vehicles().upsert(it) }, { db.vehicles().remove(it) }, { db.vehicles().get(it) }) { it.copy(dirty = false) }
         applyResults(results["specs"], Spec.serializer(), { db.specs().upsert(it) }, { db.specs().remove(it) }, { db.specs().get(it) }) { it.copy(dirty = false) }
-        applyResults(results["entries"], Entry.serializer(), { db.entries().upsert(it) }, { db.entries().remove(it) }, { db.entries().get(it) }) { it.copy(dirty = false) }
+        applyResults(results["entries"], Entry.serializer(), { db.entries().upsert(it) }, { db.entries().remove(it) }, { db.entries().get(it) }) { srv ->
+            keepBreakdown(srv, e.firstOrNull { it.id == srv.id }).copy(dirty = false)
+        }
         applyResults(results["reminders"], Reminder.serializer(), { db.reminders().upsert(it) }, { db.reminders().remove(it) }, { db.reminders().get(it) }) { it.copy(dirty = false) }
         applyResults(results["odometer"], OdometerReading.serializer(), { db.odometer().upsert(it) }, { db.odometer().remove(it) }, { db.odometer().get(it) }) { it.copy(dirty = false) }
         applyResults(results["parts"], Part.serializer(), { db.parts().upsert(it) }, { db.parts().remove(it) }, { db.parts().get(it) }) { it.copy(dirty = false) }
@@ -152,6 +170,22 @@ class SyncEngine(private val context: Context) {
             catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) return@runBlocking else throw e }
         val results = json.parseToJsonElement(res).jsonObject["results"]!!.jsonObject
         applyResults(results["shopping"], ShoppingItem.serializer(), { db.shopping().upsert(it) }, { db.shopping().remove(it) }, { db.shopping().get(it) }) { it.copy(dirty = false) }
+    }
+
+    /**
+     * The parts installed in entries, in their own request (after the entries they belong to).  A server from before
+     * this feature refuses them (422), or isn't known to have it: they stay on the phone, still queued, and go up once
+     * the server is updated.  A part whose entry hasn't reached the server yet waits for it.
+     */
+    private fun pushEntryParts() = kotlinx.coroutines.runBlocking {
+        if (!store.serverHas("entry_parts")) return@runBlocking
+        val items = db.entryParts().dirty().filter { db.entries().get(it.entry_id)?.dirty != true }
+        if (items.isEmpty()) return@runBlocking
+        val body = JsonObject(mapOf("entry_parts" to JsonArray(items.map { toPush("entry_parts", EntryPart.serializer(), it) })))
+        val res = try { api.send("POST", "/api/sync", body) }
+            catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) return@runBlocking else throw e }
+        val results = json.parseToJsonElement(res).jsonObject["results"]!!.jsonObject
+        applyResults(results["entry_parts"], EntryPart.serializer(), { db.entryParts().upsert(it) }, { db.entryParts().remove(it) }, { db.entryParts().get(it) }) { it.copy(dirty = false) }
     }
 
     /** Recalls, also in their own request (an older computer refuses them: they wait on the phone). */
@@ -236,7 +270,8 @@ class SyncEngine(private val context: Context) {
         }
         merge(data.vehicles, { db.vehicles().get(it) }) { db.vehicles().upsert(it) }
         merge(data.specs, { db.specs().get(it) }) { db.specs().upsert(it) }
-        merge(data.entries, { db.entries().get(it) }) { db.entries().upsert(it) }
+        merge(data.entries, { db.entries().get(it) }) { db.entries().upsert(keepBreakdown(it, db.entries().get(it.id))) }
+        merge(data.entry_parts, { db.entryParts().get(it) }) { db.entryParts().upsert(it) }
         merge(data.reminders, { db.reminders().get(it) }) { db.reminders().upsert(it) }
         merge(data.odometer, { db.odometer().get(it) }) { db.odometer().upsert(it) }
         merge(data.parts, { db.parts().get(it) }) { db.parts().upsert(it) }

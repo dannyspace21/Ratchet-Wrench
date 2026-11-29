@@ -35,8 +35,32 @@ BASELINE = 1  # the layout shipped through release 1.0.54
 
 Step = Callable[[Connection], None]
 
+def _itemized_costs(conn: Connection) -> None:
+    """Issue #18 phase 5: optional parts / labor / other split of an entry's cost (the total stays in cost_cents)."""
+    for column in ("parts_cost_cents", "labor_cost_cents", "other_cost_cents"):
+        add_column(conn, "entries", column, "INTEGER")
+
+
+def _entry_parts(conn: Connection) -> None:
+    """Issue #18 phase 6: the parts installed in an entry.  (create_all already makes the table on an upgraded file;
+    this makes sure the step is complete on its own too.)"""
+    conn.exec_driver_sql(
+        "CREATE TABLE IF NOT EXISTS entry_parts ("
+        "id VARCHAR(36) NOT NULL PRIMARY KEY, owner_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
+        "created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, deleted_at DATETIME, server_modified_at DATETIME NOT NULL, "
+        "vehicle_id VARCHAR(36) NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE, "
+        "entry_id VARCHAR(36) NOT NULL REFERENCES entries(id) ON DELETE CASCADE, "
+        "name VARCHAR(128) NOT NULL, brand VARCHAR(64) NOT NULL, part_number VARCHAR(64) NOT NULL, origin VARCHAR(12) NOT NULL, "
+        "quantity INTEGER NOT NULL, unit_cost_cents INTEGER, notes TEXT NOT NULL, part_id VARCHAR(36))")
+    for column in ("owner_id", "server_modified_at", "vehicle_id", "entry_id"):
+        conn.exec_driver_sql(f"CREATE INDEX IF NOT EXISTS ix_entry_parts_{column} ON entry_parts ({column})")
+
+
 # (target version, description, function).  Append only; never edit a released step.
-MIGRATIONS: list[tuple[int, str, Step]] = []
+MIGRATIONS: list[tuple[int, str, Step]] = [
+    (2, "itemized costs on entries (parts / labor / other)", _itemized_costs),
+    (3, "parts installed in an entry (entry_parts)", _entry_parts),
+]
 
 
 def latest_version(migrations: list[tuple[int, str, Step]] | None = None) -> int:

@@ -164,6 +164,9 @@ class EntryIn(SyncFields):
     description: Annotated[str, Field(max_length=500)] | None = None
     parts_used: Text | None = None
     cost_cents: CostCents | None = None
+    parts_cost_cents: CostCents | None = None
+    labor_cost_cents: CostCents | None = None
+    other_cost_cents: CostCents | None = None
     performed_by: Literal["diy", "shop"] | None = None
     shop_name: Short | None = None
     notes: Text | None = None
@@ -173,6 +176,21 @@ class EntryIn(SyncFields):
     @classmethod
     def valid_type(cls, v):
         return _known_type(v)
+
+
+class EntryPartIn(SyncFields):
+    """A part the owner says was installed in an entry."""
+
+    vehicle_id: UUIDStr | None = None
+    entry_id: UUIDStr | None = None
+    name: Short | None = None
+    brand: Annotated[str, Field(max_length=64)] | None = None
+    part_number: Annotated[str, Field(max_length=64)] | None = None
+    origin: Literal["oem", "aftermarket", "unknown"] | None = None
+    quantity: Annotated[int, Field(ge=1, le=999)] | None = None
+    unit_cost_cents: CostCents | None = None
+    notes: Text | None = None
+    part_id: UUIDStr | None = None
 
 
 class ReminderIn(SyncFields):
@@ -266,6 +284,7 @@ class SyncPushIn(Strict):
     vehicles: Annotated[list[VehicleIn], Field(max_length=500)] = []
     specs: Annotated[list[SpecIn], Field(max_length=500)] = []
     entries: Annotated[list[EntryIn], Field(max_length=500)] = []
+    entry_parts: Annotated[list[EntryPartIn], Field(max_length=500)] = []
     reminders: Annotated[list[ReminderIn], Field(max_length=500)] = []
     odometer: Annotated[list[OdometerIn], Field(max_length=500)] = []
     parts: Annotated[list[PartIn], Field(max_length=500)] = []
