@@ -266,6 +266,16 @@ class ScreensTest {
 
         // 2. From a saved part.
         click("Parts")
+        // #24: the part row's two actions sit on ONE line — Find Products (text) and an icon-only cart button — not two
+        // squeezed text buttons; there is no "Add to List" text or list icon on a part.
+        run {
+            val find = rule.onNodeWithContentDescription("Find Products for Engine air filter").fetchSemanticsNode().boundsInRoot
+            val cart = rule.onNodeWithContentDescription("Add Engine air filter to the shopping list").fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertTrue("same line", kotlin.math.abs(find.center.y - cart.center.y) < 4f)
+            org.junit.Assert.assertTrue("cart is to the right of Find Products", cart.left >= find.right)
+            org.junit.Assert.assertEquals("cart button is square", cart.width, cart.height, 1f)
+            org.junit.Assert.assertTrue("cart button is compact", cart.width < find.width)
+        }
         click("Add Engine air filter to the shopping list")
 
         // 3. The list (from the Garage).

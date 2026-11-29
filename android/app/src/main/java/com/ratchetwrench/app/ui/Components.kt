@@ -35,6 +35,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
@@ -130,6 +132,15 @@ fun SecondaryButton(text: String, icon: String? = null, modifier: Modifier = Mod
     OutlinedButton(onClick, enabled = enabled, modifier = modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
         if (icon != null) { UiIcon(icon, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         Text(text, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** A square icon-only outlined button (used where a text button would be squeezed); [description] is what a screen reader says. */
+@Composable
+fun IconOnlyButton(icon: String, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(onClick, modifier = modifier.size(52.dp).semantics { contentDescription = description },
+        shape = RoundedCornerShape(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        UiIcon(icon, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
     }
 }
 
