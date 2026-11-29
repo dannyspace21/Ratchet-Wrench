@@ -21,7 +21,9 @@ from ..models import Attachment, Entry, User, Vehicle, utcnow
 from ..records import get_owned, serialize
 from ..schemas import UUID_RE
 from ..security import current_user
-from ..uploads import accept_upload, file_path, safe_display_name, thumb_path
+from sqlalchemy import select
+
+from ..uploads import accept_upload, delete_stored, file_path, safe_display_name, thumb_path
 
 router = APIRouter(prefix="/api/attachments", tags=["attachments"])
 
@@ -99,6 +101,51 @@ async def upload(
         v.server_modified_at = now
     db.commit()
     return serialize(att)
+
+
+# A manual saved from a link keeps that link at the end of its caption ("Owner's manual (from host) https://…").
+LINK_AT_END_RE = re.compile(r"https?://\S+$")
+
+
+def manual_link(caption: str) -> str | None:
+    """The web address a saved manual came from, if its caption ends with one."""
+    m = LINK_AT_END_RE.search((caption or "").strip())
+    return m.group(0) if m else None
+
+
+def manual_caption(host: str, url: str) -> str:
+    """Caption for a manual PDF read from a link: its name and the link (kept even if the PDF is later deleted)."""
+    for cap in (f"Owner's manual (from {host}) {url}", f"Owner's manual {url}"):
+        if len(cap) <= 255:
+            return cap
+    return f"Owner's manual (from {host})"   # a link too long to keep
+
+
+@router.delete("/{attachment_id}/file")
+def remove_manual_file(attachment_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+    """Delete a saved owner's-manual PDF from this server — and NOTHING else.
+
+    The person decides whether to keep the file.  If the manual came from a link, the record stays as a link (it can be read again);
+    otherwise the record goes too.  The specs read from the manual are separate records and are never touched here.
+    """
+    att = get_owned(db, Attachment, attachment_id, user)
+    if att.category != "manual":
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Only a saved owner's manual can be removed this way.")
+    if not att.has_file or not att.stored_name:
+        raise HTTPException(status.HTTP_409_CONFLICT, "There's no saved file to delete.")
+    stored = att.stored_name
+    link = manual_link(att.caption)
+    now = utcnow()
+    att.has_file, att.stored_name, att.size_bytes, att.page_count, att.sha256 = False, "", 0, None, ""
+    if not link:
+        att.deleted_at = now
+    att.updated_at = now
+    att.server_modified_at = now
+    still_used = db.scalar(select(Attachment.id).where(Attachment.stored_name == stored, Attachment.id != att.id, Attachment.deleted_at.is_(None)))
+    db.commit()
+    if not still_used:
+        delete_stored(stored)
+    return {"removed": True, "kept_link": link, "attachment": serialize(att) if link else None}
 
 
 def _download_name(att: Attachment) -> str:

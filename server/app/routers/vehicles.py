@@ -223,6 +223,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     from ..manual_fetch import LinkError, parse_links, read_link
     from ..manual_specs import find_specs
     from ..uploads import store_bytes
+    from .attachments import manual_caption
 
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     settings = get_settings()
@@ -282,7 +283,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
                 host = urllib.parse.urlsplit(got.url).hostname or "link"
                 if got.kind == "pdf":
                     stored = await asyncio.to_thread(store_bytes, got.data, True, False)
-                    saved.append(save_pdf(stored, f"Owner's manual (from {host})", got.url.rsplit("/", 1)[-1] or "manual.pdf"))
+                    saved.append(save_pdf(stored, manual_caption(host, got.url), got.url.rsplit("/", 1)[-1] or "manual.pdf"))
                     await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
                 else:
                     pages.append(got.text)

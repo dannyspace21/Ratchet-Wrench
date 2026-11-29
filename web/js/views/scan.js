@@ -11,7 +11,7 @@
 // Nothing is saved until you press the final Save button.
 
 import { api, getCatalog, getMe } from "../api.js";
-import { h, mount, icon, vehicleName, filePicker, toast, showError, typeBadge, dateText, parseIntOrNull, segmented } from "../ui.js";
+import { h, mount, icon, vehicleName, filePicker, toast, showError, typeBadge, dateText, parseIntOrNull, segmented, confirmBox } from "../ui.js";
 
 // ===========================================================================
 // Door sticker
@@ -245,7 +245,9 @@ export async function manualView(main, { params }) {
   const [v, catalog, atts, links] = await Promise.all([api(`/api/vehicles/${id}`), getCatalog(), api(`/api/attachments?vehicle_id=${id}`),
     api(`/api/vehicles/${id}/links`).catch(() => ({}))]);
   const labels = Object.fromEntries(catalog.specs.map((s) => [s.key, s.label]));
-  const manuals = atts.filter((a) => a.category === "manual" && a.has_file);
+  // A manual saved from a link keeps the link at the end of its caption; deleting the PDF leaves the link.
+  const linkOf = (a) => /https?:\/\/\S+$/.exec((a.caption || "").trim())?.[0] || null;
+  const manuals = atts.filter((a) => a.category === "manual" && (a.has_file || linkOf(a)));
   const results = h("div", {});
 
   // Where to find the manual: the maker's owner site (when known).
@@ -259,10 +261,22 @@ export async function manualView(main, { params }) {
 
   // How to give it to us: a PDF, links, or pasted text.
   const mode = { value: manuals.length ? "saved" : "pdf" };
+  const refresh = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
   const choices = manuals.map((a, i) => {
     const radio = h("input", { type: "radio", name: "manual", value: a.id, checked: i === 0 });
-    return { a, radio, el: h("label", { class: "check" }, radio, h("span", {}, a.caption || a.original_name || "Owner's manual",
-      h("span", { class: "muted small" }, ` · ${dateText(a.created_at)}${a.page_count ? ` · ${a.page_count} pages` : ""}`))) };
+    const link = linkOf(a);
+    const name = (link ? (a.caption || "").replace(link, "") : (a.caption || "")).trim() || a.original_name || "Owner's manual";
+    const label = h("label", { class: "check" }, radio, h("span", {}, name,
+      a.has_file ? h("span", { class: "muted small" }, ` · ${dateText(a.created_at)}${a.page_count ? ` · ${a.page_count} pages` : ""}`)
+        : h("span", { class: "muted small" }, " · link only — the PDF was deleted; it is read again from the link")));
+    // The person decides whether the PDF stays on this computer.  Deleting it never touches the specs, and a link is kept.
+    const del = a.has_file ? h("button", { class: "btn small ghost", type: "button", "aria-label": `Delete the saved PDF: ${name}`, onclick: async () => {
+      const ok = await confirmBox("Delete the saved PDF?",
+        `The PDF will be deleted from this computer. The specs you saved from it stay exactly as they are.${link ? " The link is kept, so you can read the manual again." : ""}`, "Delete PDF");
+      if (!ok) return;
+      try { await api(`/api/attachments/${a.id}/file`, { method: "DELETE" }); toast(link ? "PDF deleted — the link is kept" : "PDF deleted"); refresh(); } catch (e) { showError(e); }
+    } }, icon("u-trash"), "Delete PDF") : null;
+    return { a, link, radio, el: h("div", { class: "row between" }, label, del) };
   });
   const picker = filePicker({ accept: "application/pdf", multiple: false, label: "Owner's manual (PDF)" });
   const urls = h("textarea", { class: "input", rows: 4, maxlength: 8000, placeholder: "https://…/owners-manual.pdf\nor several pages, one link per line", "aria-label": "Links to the manual" });
@@ -278,9 +292,9 @@ export async function manualView(main, { params }) {
   const addPasteBtn = h("button", { class: "btn small", type: "button", onclick: () => addPaste().focus() }, icon("u-plus"), "Add another section");
   const panes = {
     saved: choices.length ? h("div", { class: "stack" }, choices.map((c) => c.el)) : null,
-    pdf: h("div", { class: "stack" }, picker.el, h("p", { class: "muted small" }, "Saved with the vehicle's documents. Scanned paper pages (photos, no text) can't be read — use links or paste the text instead.")),
+    pdf: h("div", { class: "stack" }, picker.el, h("p", { class: "muted small" }, "Saved with the vehicle's documents — you can delete the PDF from the Saved manual tab whenever you like (the specs you approve stay). Scanned paper pages (photos, no text) can't be read — use links or paste the text instead.")),
     links: h("div", { class: "stack" }, urls, h("p", { class: "muted small" },
-      "Your Ratchet Wrench server downloads only these links (public https websites — never your home network). A PDF is saved with the vehicle's documents; web pages are just read. If the site needs you to sign in, download the PDF and upload it instead.")),
+      "Your Ratchet Wrench server downloads only these links (public https websites — never your home network). A PDF is saved with the vehicle's documents (you can delete it later; the link is kept); web pages are just read. If the site needs you to sign in, download the PDF and upload it instead.")),
     text: h("div", { class: "stack" }, pastedBox, h("div", {}, addPasteBtn),
       h("p", { class: "muted small" }, "Works with any manual, including web manuals that only open in a browser (Audi, VW, Mercedes, BMW…): open it, select the text, copy, paste. Add as many sections as you like.")),
   };
@@ -292,7 +306,10 @@ export async function manualView(main, { params }) {
 
   const readBtn = h("button", { class: "btn primary", type: "button", onclick: async () => {
     const fd = new FormData();
-    if (mode.value === "saved") fd.append("attachment_id", choices.find((c) => c.radio.checked).a.id);
+    if (mode.value === "saved") {
+      const c = choices.find((x) => x.radio.checked);
+      if (c.a.has_file) fd.append("attachment_id", c.a.id); else fd.append("urls", c.link);   // a link-only manual is read from its link again
+    }
     else if (mode.value === "pdf") {
       const [file] = picker.files();
       if (!file) { toast("Choose the PDF first", "error"); return; }
