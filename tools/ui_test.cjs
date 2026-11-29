@@ -76,8 +76,11 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator(".type-opt", { hasText: "Emissions" }).first().click();
     await page.fill("input[inputmode=decimal]", "25");
     await page.getByRole("button", { name: "Save entry" }).click();
-    await page.waitForSelector("text=Inspection", { timeout: 10000 });
-    check("saved inspection shows its class", true);
+    // Wait for the app to open the saved entry (the form also contains the word "Inspection", so waiting for the text proves nothing and
+    // moving on early would cancel the save request on a slow machine).
+    await page.waitForURL(/#\/e\//, { timeout: 20000 });
+    await page.waitForSelector(".pill.inspect", { timeout: 10000 });
+    check("saved inspection shows its own class", true);
     await go(page, `${BASE}/#/v/${vid}/history`); await page.reload();
     await page.waitForSelector(".item");
     check("history has an Inspections filter once one exists", (await page.locator("[aria-label='Filter records'] button", { hasText: "Inspections" }).count()) === 1);
