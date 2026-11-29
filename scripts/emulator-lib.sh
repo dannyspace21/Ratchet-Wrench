@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# emulator-lib.sh — helpers shared by emulator-smoke.sh and emulator-system-test.sh (source this file).
+# Drives the app through adb + uiautomator: find a label on screen, tap it, type into a field, fail on any crash.
+PKG=com.ratchetwrench.app
+export MSYS_NO_PATHCONV=1
+SHOTS="${SHOTS:-/tmp/rw-shots}"; mkdir -p "$SHOTS"
+
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+
+# Prints "x y" of the centre of the first node whose text or content-description contains $1 (case-insensitive).
+find_text() {
+  dump
+  python3 - "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+want = sys.argv[1].lower()
+for n in ET.parse("/tmp/ui.xml").iter("node"):
+    label = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).lower()
+    if want in label:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+}
+
+wait_text() {   # wait_text "text" [seconds]
+  for _ in $(seq 1 "${2:-20}"); do [ -n "$(find_text "$1")" ] && return 0; sleep 1; done
+  echo "::error::Never saw \"$1\" on screen"; adb exec-out screencap -p > "$SHOTS/failed.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed.xml" 2>/dev/null || true; fail_with_log
+}
+
+tap_text() {    # tap_text "text" — scrolls down a little if it isn't visible yet
+  for attempt in 1 2 3 4 5 6; do
+    local xy; xy="$(find_text "$1")"
+    if [ -n "$xy" ]; then adb shell input tap $xy; sleep 1.5; return 0; fi
+    adb shell input swipe 540 1700 540 700 300; sleep 1
+  done
+  echo "::error::Couldn't find \"$1\" to tap"; adb exec-out screencap -p > "$SHOTS/failed-tap.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed-tap.xml" 2>/dev/null || true; fail_with_log
+}
+
+crashes() { adb logcat -d -b crash 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -1 || true; }
+
+fail_with_log() {
+  echo "----- crash log -----"; adb logcat -d -b crash -b main 2>/dev/null | grep -B2 -A40 "FATAL EXCEPTION" | head -120
+  exit 1
+}
+
+check_no_crash() {
+  if [ -n "$(crashes)" ]; then echo "::error::The app crashed ($1)"; fail_with_log; fi
+}
+
+
+type_into() {   # type_into "Field label" "text" — taps the field by its label, types (spaces become %s)
+  tap_text "$1"; sleep 0.5
+  adb shell input text "$(printf '%s' "$2" | sed 's/ /%s/g')"; sleep 0.5
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true   # close the keyboard
+  sleep 0.5
+}
+
+shot() { adb exec-out screencap -p > "$SHOTS/$1.png" 2>/dev/null || true; }
+
+pass() { echo "PASS $1"; }
