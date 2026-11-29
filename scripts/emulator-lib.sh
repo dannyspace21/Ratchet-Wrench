@@ -105,6 +105,14 @@ tap_text() {    # tap_text "text" — finds the label anywhere on the screen (se
   echo "::error::Couldn't find \"$1\" to tap (looked over the whole screen, down and up)"; adb exec-out screencap -p > "$SHOTS/failed-tap.png" 2>/dev/null || true; cp /tmp/ui.xml "$SHOTS/failed-tap.xml" 2>/dev/null || true; fail_with_log
 }
 
+# tap_first "A" "B" … — taps the first of these labels that is on screen (a button reads differently in different builds:
+# a release that can send reports from the app shows "Send suggestion", one that can't shows "Continue on GitHub").
+tap_first() {
+  local l xy
+  for l in "$@"; do xy="$(seek_text "$l")"; [ -n "$xy" ] && { adb shell input tap $xy; sleep 1.5; return 0; }; done
+  echo "::error::None of these was on screen to tap: $*"; screen_texts; fail_with_log
+}
+
 crashes() { adb logcat -d -b crash 2>/dev/null | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -1 || true; }
 
 # Print every label currently on screen (so a CI log shows WHAT was there when an expected text was missing).

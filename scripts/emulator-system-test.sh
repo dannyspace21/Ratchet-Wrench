@@ -58,11 +58,12 @@ wait_text "About Ratchet Wrench" 10; ok "about card"
 
 step "Suggest a Feature form"
 tap_text "Suggest a Feature"; wait_text "Problem or improvement" 15; ok "suggest form opens"
-tap_text "Continue on GitHub"; wait_text "Please give your idea a short title." 10; ok "suggest form validates"
+# Empty form: the app refuses before sending anything (nothing reaches GitHub).
+tap_first "Send suggestion" "Continue on GitHub"; wait_text "Please give your idea a short title." 10; ok "suggest form validates"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 step "Report a Bug form"
 tap_text "Report a Bug"; wait_text "What happened" 15; ok "bug form opens"
-tap_text "Continue on GitHub"; wait_text "Please describe the problem in a few words." 10; ok "bug form validates"
+tap_first "Send report" "Continue on GitHub"; wait_text "Please describe the problem in a few words." 10; ok "bug form validates"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 step "Shopping cart"
