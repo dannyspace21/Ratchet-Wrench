@@ -10,7 +10,7 @@ def test_default_garage_has_120_diverse_vehicles_and_edge_cases():
     assert report["vehicles"]==120
     assert report["manufacturers"]>=15
     assert {"car","motorcycle"}<=set(report["vehicle_types"])
-    assert {"gasoline","hybrid","electric"}<=set(report["powertrains"])
+    assert {"gasoline","hybrid","electric","diesel"}<=set(report["powertrains"])
     assert report["maintenance_and_repair_records"]>=200
     assert {"missing_vin","high_mileage","no_history","zero_cost_service"}<=set(report["edge_cases"])
 
