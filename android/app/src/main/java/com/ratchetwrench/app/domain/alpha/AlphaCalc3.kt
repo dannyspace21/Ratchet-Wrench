@@ -44,8 +44,9 @@ object AlphaCalc3 {
     /**
      * Phase 3b, the SUMMARY of the confirmed installed parts (level 1 only): OEM vs aftermarket vs not sure, and brands.  Spend is unit cost x
      * quantity for parts that have a unit cost; a part with none is counted ("uncosted"), never as $0.  Brands are merged by spelling: the key is
-     * the brand with everything that is not a letter or digit removed, lower case ("Wix", "WIX" and "W.I.X." are one brand); the name shown is
-     * the spelling used most often, on a tie the one on the newest record (then the larger part id); the other spellings are listed.  A part
+     * the brand with everything that is not a letter or digit removed, lower case ("Wix", "WIX" and "W.I.X." are one brand); the name shown
+     * prefers a spelling with mixed capitals ("Toyota", "AcDelco"), then ALL CAPS ("BMW"), then lower case; within the same style the spelling
+     * used most often, then the one on the newest record (then the larger part id); the other spellings are listed.  A part
      * with no brand is counted apart.  Brands order: spend, then parts, then key.
      */
     fun partsSummary(rows: List<PartsComponent>): PartsSummary {
@@ -55,7 +56,9 @@ object AlphaCalc3 {
         val brands = parts.filter { keyOf(it).isNotEmpty() }.groupBy(keyOf).map { (key, ps) ->
             // per spelling: how many parts, and the newest (record date, part id) it was written on
             val spell = ps.groupBy { it.brand.trim() }
-            val best = spell.entries.maxWithOrNull(compareBy<Map.Entry<String, List<InstalledPart>>>({ it.value.size }, { e -> e.value.maxOf { it.date } },
+            // mixed capitals (2) beat ALL CAPS (1) beat anything else (0)
+            val style = { sp: String -> val up = sp.any { it.isUpperCase() }; val lo = sp.any { it.isLowerCase() }; if (up && lo) 2 else if (up) 1 else 0 }
+            val best = spell.entries.maxWithOrNull(compareBy<Map.Entry<String, List<InstalledPart>>>({ style(it.key) }, { it.value.size }, { e -> e.value.maxOf { it.date } },
                 { e -> e.value.filter { it.date == e.value.maxOf { x -> x.date } }.maxOf { it.id } }))!!.key
             val b = bucket(ps)
             BrandRow(key, best, spell.keys.filter { it != best }.sorted(), b.parts, b.units, b.cents, b.uncosted, origins(ps))

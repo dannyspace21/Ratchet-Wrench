@@ -2,6 +2,13 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.81",
+      "date": "2026-11-30",
+      "improved": [
+        "Alpha: a brand written several ways is shown with its mixed-capitals spelling (“Toyota”, “AcDelco”), then ALL CAPS (“BMW”), then lower case, instead of whichever was used most. The spellings were already merged into one brand."
+      ]
+    },
+    {
       "version": "1.0.80",
       "date": "2026-11-30",
       "new": [

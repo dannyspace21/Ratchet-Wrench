@@ -484,7 +484,8 @@ class ScreensTest {
         scrollTo("OEM vs aftermarket and brands")
         scrollTo("OEM: 2 parts, \$37.00")                 // 2,700 + 2 x 500
         scrollTo("Aftermarket: 1 part, \$18.50")
-        scrollTo("also written", substring = true)         // Toyota / TOYOTA are one brand
+        scrollTo("Toyota: 2 parts, \$37.00")                // Toyota / TOYOTA are one brand, shown with mixed capitals
+        scrollTo("also written TOYOTA", substring = true)
         scrollTo("Parts intelligence")
         scrollTo("Engine air filter: confirmed installed")
         scrollTo("not proof anything was installed", substring = true)

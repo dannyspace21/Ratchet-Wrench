@@ -280,6 +280,56 @@
    "origin": "oem",
    "quantity": 1,
    "unit_cost_cents": 500
+  },
+  {
+   "id": "ep14",
+   "entry_id": "e13",
+   "name": "Plug wire",
+   "brand": "ACDelco",
+   "part_number": "",
+   "origin": "aftermarket",
+   "quantity": 1,
+   "unit_cost_cents": 800
+  },
+  {
+   "id": "ep15",
+   "entry_id": "e13",
+   "name": "Plug wire 2",
+   "brand": "ACDELCO",
+   "part_number": "",
+   "origin": "aftermarket",
+   "quantity": 1,
+   "unit_cost_cents": 300
+  },
+  {
+   "id": "ep16",
+   "entry_id": "e14",
+   "name": "Plug wire 3",
+   "brand": "acdelco",
+   "part_number": "",
+   "origin": "aftermarket",
+   "quantity": 1,
+   "unit_cost_cents": 400
+  },
+  {
+   "id": "ep17",
+   "entry_id": "e13",
+   "name": "Sensor",
+   "brand": "BMW",
+   "part_number": "",
+   "origin": "oem",
+   "quantity": 1,
+   "unit_cost_cents": 2000
+  },
+  {
+   "id": "ep18",
+   "entry_id": "e14",
+   "name": "Sensor 2",
+   "brand": "bmw",
+   "part_number": "",
+   "origin": "oem",
+   "quantity": 1,
+   "unit_cost_cents": 2500
   }
  ],
  "saved_parts": [
@@ -537,6 +587,42 @@
          "unitCents": 900
         },
         {
+         "id": "ep17",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Sensor",
+         "brand": "BMW",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 2000
+        },
+        {
+         "id": "ep15",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Plug wire 2",
+         "brand": "ACDELCO",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 300
+        },
+        {
+         "id": "ep14",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Plug wire",
+         "brand": "ACDelco",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 800
+        },
+        {
          "id": "ep13",
          "entryId": "e13",
          "date": "2024-07-10",
@@ -604,6 +690,30 @@
        "system": "Body & glass",
        "n": 1,
        "installed": [
+        {
+         "id": "ep18",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Sensor 2",
+         "brand": "bmw",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 2500
+        },
+        {
+         "id": "ep16",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Plug wire 3",
+         "brand": "acdelco",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 400
+        },
         {
          "id": "ep12",
          "entryId": "e14",
@@ -725,22 +835,22 @@
      ],
      "summary": {
       "total": {
-       "parts": 10,
-       "units": 18,
-       "cents": 85450,
+       "parts": 15,
+       "units": 23,
+       "cents": 91450,
        "uncosted": 2
       },
       "origin": {
        "oem": {
-        "parts": 4,
-        "units": 7,
-        "cents": 22000,
+        "parts": 6,
+        "units": 9,
+        "cents": 26500,
         "uncosted": 0
        },
        "aftermarket": {
-        "parts": 4,
-        "units": 8,
-        "cents": 62750,
+        "parts": 7,
+        "units": 11,
+        "cents": 64250,
         "uncosted": 1
        },
        "unknown": {
@@ -785,13 +895,29 @@
         "cents": 8000,
         "uncosted": 0,
         "key": "toyota",
-        "name": "TOYOTA",
+        "name": "Toyota",
         "variants": [
-         "Toyota",
+         "TOYOTA",
          "toyota"
         ],
         "origins": {
          "oem": 3,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 2,
+        "units": 2,
+        "cents": 4500,
+        "uncosted": 0,
+        "key": "bmw",
+        "name": "BMW",
+        "variants": [
+         "bmw"
+        ],
+        "origins": {
+         "oem": 2,
          "aftermarket": 0,
          "unknown": 0
         }
@@ -806,6 +932,23 @@
         "variants": [
          "W.I.X.",
          "WIX"
+        ],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 3,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 3,
+        "cents": 1500,
+        "uncosted": 0,
+        "key": "acdelco",
+        "name": "ACDelco",
+        "variants": [
+         "ACDELCO",
+         "acdelco"
         ],
         "origins": {
          "oem": 0,
@@ -1017,6 +1160,42 @@
          "unitCents": 900
         },
         {
+         "id": "ep17",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Sensor",
+         "brand": "BMW",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 2000
+        },
+        {
+         "id": "ep15",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Plug wire 2",
+         "brand": "ACDELCO",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 300
+        },
+        {
+         "id": "ep14",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Plug wire",
+         "brand": "ACDelco",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 800
+        },
+        {
          "id": "ep13",
          "entryId": "e13",
          "date": "2024-07-10",
@@ -1084,6 +1263,30 @@
        "system": "Body & glass",
        "n": 1,
        "installed": [
+        {
+         "id": "ep18",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Sensor 2",
+         "brand": "bmw",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 2500
+        },
+        {
+         "id": "ep16",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Plug wire 3",
+         "brand": "acdelco",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 400
+        },
         {
          "id": "ep12",
          "entryId": "e14",
@@ -1215,22 +1418,22 @@
      ],
      "summary": {
       "total": {
-       "parts": 7,
-       "units": 14,
-       "cents": 68750,
+       "parts": 12,
+       "units": 19,
+       "cents": 74750,
        "uncosted": 1
       },
       "origin": {
        "oem": {
-        "parts": 2,
-        "units": 5,
-        "cents": 5300,
+        "parts": 4,
+        "units": 7,
+        "cents": 9800,
         "uncosted": 0
        },
        "aftermarket": {
-        "parts": 4,
-        "units": 8,
-        "cents": 62750,
+        "parts": 7,
+        "units": 11,
+        "cents": 64250,
         "uncosted": 1
        },
        "unknown": {
@@ -1272,6 +1475,22 @@
         }
        },
        {
+        "parts": 2,
+        "units": 2,
+        "cents": 4500,
+        "uncosted": 0,
+        "key": "bmw",
+        "name": "BMW",
+        "variants": [
+         "bmw"
+        ],
+        "origins": {
+         "oem": 2,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
         "parts": 3,
         "units": 4,
         "cents": 2750,
@@ -1281,6 +1500,23 @@
         "variants": [
          "W.I.X.",
          "WIX"
+        ],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 3,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 3,
+        "cents": 1500,
+        "uncosted": 0,
+        "key": "acdelco",
+        "name": "ACDelco",
+        "variants": [
+         "ACDELCO",
+         "acdelco"
         ],
         "origins": {
          "oem": 0,
@@ -1731,6 +1967,42 @@
          "unitCents": 900
         },
         {
+         "id": "ep17",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Sensor",
+         "brand": "BMW",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 2000
+        },
+        {
+         "id": "ep15",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Plug wire 2",
+         "brand": "ACDELCO",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 300
+        },
+        {
+         "id": "ep14",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Plug wire",
+         "brand": "ACDelco",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 800
+        },
+        {
          "id": "ep13",
          "entryId": "e13",
          "date": "2024-07-10",
@@ -1798,6 +2070,30 @@
        "system": "Body & glass",
        "n": 1,
        "installed": [
+        {
+         "id": "ep18",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Sensor 2",
+         "brand": "bmw",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 2500
+        },
+        {
+         "id": "ep16",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Plug wire 3",
+         "brand": "acdelco",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 400
+        },
         {
          "id": "ep12",
          "entryId": "e14",
@@ -1919,22 +2215,22 @@
      ],
      "summary": {
       "total": {
-       "parts": 11,
-       "units": 19,
-       "cents": 85450,
+       "parts": 16,
+       "units": 24,
+       "cents": 91450,
        "uncosted": 3
       },
       "origin": {
        "oem": {
-        "parts": 4,
-        "units": 7,
-        "cents": 22000,
+        "parts": 6,
+        "units": 9,
+        "cents": 26500,
         "uncosted": 0
        },
        "aftermarket": {
-        "parts": 4,
-        "units": 8,
-        "cents": 62750,
+        "parts": 7,
+        "units": 11,
+        "cents": 64250,
         "uncosted": 1
        },
        "unknown": {
@@ -1979,13 +2275,29 @@
         "cents": 8000,
         "uncosted": 0,
         "key": "toyota",
-        "name": "TOYOTA",
+        "name": "Toyota",
         "variants": [
-         "Toyota",
+         "TOYOTA",
          "toyota"
         ],
         "origins": {
          "oem": 3,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 2,
+        "units": 2,
+        "cents": 4500,
+        "uncosted": 0,
+        "key": "bmw",
+        "name": "BMW",
+        "variants": [
+         "bmw"
+        ],
+        "origins": {
+         "oem": 2,
          "aftermarket": 0,
          "unknown": 0
         }
@@ -2000,6 +2312,23 @@
         "variants": [
          "W.I.X.",
          "WIX"
+        ],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 3,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 3,
+        "cents": 1500,
+        "uncosted": 0,
+        "key": "acdelco",
+        "name": "ACDelco",
+        "variants": [
+         "ACDELCO",
+         "acdelco"
         ],
         "origins": {
          "oem": 0,

@@ -9,7 +9,8 @@ web/js/alpha/calc3.js or AlphaCalc3.kt, which must give exactly these answers.
 Phase 3b adds a SUMMARY of the confirmed installed parts (level 1 only): OEM vs aftermarket vs not sure, and brands.
   * Spend = unit cost x quantity, only for parts that have a unit cost; a part with no unit cost is counted ("uncosted"), never as $0.
   * Brands are merged by spelling: the key is the brand with everything that is not a letter or digit removed, lower case ("Wix", "WIX" and
-    "W.I.X." are one brand).  The name shown is the spelling used most often; on a tie, the one on the newest record (then the larger part id).
+    "W.I.X." are one brand).  The name shown prefers a spelling with mixed capitals ("Toyota", "AcDelco"), then ALL CAPS ("BMW"), then
+    lower case; within the same style, the spelling used most often, then the one on the newest record (then the larger part id).
     The other spellings are listed.  A part with no brand is counted apart ("brand not entered").  Brands order: spend, then parts, then key.
 
 Rules:
@@ -205,7 +206,10 @@ def summary(rows):
             e_ = spell.setdefault(sp, {"count": 0, "newest": ("", "")})
             e_["count"] += 1
             e_["newest"] = max(e_["newest"], (p["date"], p["id"]))
-        best = max(spell.items(), key=lambda kv: (kv[1]["count"], kv[1]["newest"]))[0]
+        def style(sp):
+            has_u, has_l = any(ch.isupper() for ch in sp), any(ch.islower() for ch in sp)
+            return 2 if has_u and has_l else 1 if has_u else 0     # mixed capitals, then ALL CAPS, then anything else
+        best = max(spell.items(), key=lambda kv: (style(kv[0]), kv[1]["count"], kv[1]["newest"]))[0]
         b = bucket(ps)
         b.update({"key": k, "name": best, "variants": sorted(x for x in spell if x != best), "origins": origins(ps)})
         brands.append(b)
@@ -253,6 +257,13 @@ ENTRY_PARTS = [
     {"id": "ep11", "entry_id": "e14", "name": "Wipers", "brand": "W.I.X.", "part_number": "", "origin": "aftermarket", "quantity": 2, "unit_cost_cents": None},
     {"id": "ep12", "entry_id": "e14", "name": "Rear wiper", "brand": "Bosch", "part_number": "", "origin": "bogus", "quantity": 1, "unit_cost_cents": 700},
     {"id": "ep13", "entry_id": "e13", "name": "Spark plug gasket", "brand": "TOYOTA", "part_number": "", "origin": "oem", "quantity": 1, "unit_cost_cents": 500},
+    # a brand written three ways: the mixed-capitals spelling is the name even though it is used least often
+    {"id": "ep14", "entry_id": "e13", "name": "Plug wire", "brand": "ACDelco", "part_number": "", "origin": "aftermarket", "quantity": 1, "unit_cost_cents": 800},
+    {"id": "ep15", "entry_id": "e13", "name": "Plug wire 2", "brand": "ACDELCO", "part_number": "", "origin": "aftermarket", "quantity": 1, "unit_cost_cents": 300},
+    {"id": "ep16", "entry_id": "e14", "name": "Plug wire 3", "brand": "acdelco", "part_number": "", "origin": "aftermarket", "quantity": 1, "unit_cost_cents": 400},
+    # no mixed spelling: ALL CAPS beats lower case, even on an older record
+    {"id": "ep17", "entry_id": "e13", "name": "Sensor", "brand": "BMW", "part_number": "", "origin": "oem", "quantity": 1, "unit_cost_cents": 2000},
+    {"id": "ep18", "entry_id": "e14", "name": "Sensor 2", "brand": "bmw", "part_number": "", "origin": "oem", "quantity": 1, "unit_cost_cents": 2500},
 ]
 SAVED = [
     {"id": "p1", "type_key": "air_filter", "name": "Engine air filter", "part_number": "17801-31120", "brand": "Toyota"},

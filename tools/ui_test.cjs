@@ -344,6 +344,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a part with no unit cost anywhere says cost not entered, not $0.00", /Not sure\s*\n?\s*1 part · cost not entered/.test(oem));
     check("brand spellings are merged: Toyota/TOYOTA and Wix/WIX are one row each (plus 'brand not entered')", (await page.locator("#al-oem .al-brand").count()) === 3, String(await page.locator("#al-oem .al-brand").count()));
     check("a merged brand lists the other spellings", oem.includes("also written"));
+    const names = await page.locator("#al-oem .al-brand .al-name").allInnerTexts();
+    check("brands show the mixed-capitals spelling (Toyota, Wix), not the all-caps one", names.includes("Toyota") && names.includes("Wix") && !names.includes("TOYOTA") && !names.includes("WIX"), names.join("|"));
     check("parts spend says it is kept apart from the itemized Parts cost", oem.includes("never added together"));
     check("the Parts rail button is on", await page.locator(".al-rail button", { hasText: "Parts" }).isEnabled());
   });

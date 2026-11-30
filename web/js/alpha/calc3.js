@@ -13,7 +13,8 @@
 //   * Phase 3b, the SUMMARY of the confirmed installed parts (level 1 only): OEM vs aftermarket vs not sure, and brands.  Spend is unit cost
 //     x quantity for parts that have a unit cost; a part with none is counted ("uncosted"), never as $0.  Brands are merged by spelling: the
 //     key is the brand with everything that is not a letter or digit removed, lower case ("Wix", "WIX" and "W.I.X." are one brand); the name
-//     shown is the spelling used most often, on a tie the one on the newest record (then the larger part id); the other spellings are listed.
+//     shown prefers a spelling with mixed capitals ("Toyota", "AcDelco"), then ALL CAPS ("BMW"), then lower case; within the same style the
+//     spelling used most often, then the one on the newest record (then the larger part id); the other spellings are listed.
 //     A part with no brand is counted apart.  Brands order: spend, then parts, then key.
 // Nothing here touches the Metrics tab.
 
@@ -49,9 +50,12 @@ export function partsSummary(rows) {
       if (p.date > e.newest[0] || (p.date === e.newest[0] && p.id > e.newest[1])) e.newest = [p.date, p.id];   // the newest record, then the larger part id
       spell.set(sp, e);
     }
+    // mixed capitals (2) beat ALL CAPS (1) beat anything else (0); then the most used spelling; then the newest record, then the larger part id
+    const style = (sp) => { const up = [...sp].some((c) => c !== c.toLowerCase()), lo = [...sp].some((c) => c !== c.toUpperCase()); return up && lo ? 2 : up ? 1 : 0; };
     let best = null;
     for (const [sp, e] of spell) {
-      if (!best || e.count > best.e.count || (e.count === best.e.count && (e.newest[0] > best.e.newest[0] || (e.newest[0] === best.e.newest[0] && e.newest[1] > best.e.newest[1])))) best = { sp, e };
+      const st = style(sp);
+      if (!best || st > best.st || (st === best.st && (e.count > best.e.count || (e.count === best.e.count && (e.newest[0] > best.e.newest[0] || (e.newest[0] === best.e.newest[0] && e.newest[1] > best.e.newest[1])))))) best = { sp, e, st };
     }
     brands.push({ ...bucket(ps), key, name: best.sp, variants: [...spell.keys()].filter((x) => x !== best.sp).sort(compare), origins: originCounts(ps) });
   }
