@@ -28,30 +28,29 @@ jobs:
       - name: Run complete server regression suite, including the 120-vehicle API round-trip
         working-directory: server
         run: python -m pytest -q -p no:cacheprovider
+      - name: Prepare workflow artifact directory
+        run: mkdir -p server/tests/artifacts
       - name: Refresh public NHTSA make/model catalog (informational)
         continue-on-error: true
         working-directory: server
-        run: python tests/vehicle_garage.py refresh-nhtsa --output "$RUNNER_TEMP/nhtsa-model-catalog.json"
+        run: python tests/vehicle_garage.py refresh-nhtsa --output tests/artifacts/nhtsa-model-catalog.json
       - name: Generate 120-vehicle test garage
         working-directory: server
         run: |
           python tests/vehicle_garage.py generate --count 120 --seed 20261129 \
-            --nhtsa-catalog "$RUNNER_TEMP/nhtsa-model-catalog.json" \
-            --output "$RUNNER_TEMP/ratchet-wrench-test-garage.json"
+            --nhtsa-catalog tests/artifacts/nhtsa-model-catalog.json \
+            --output tests/artifacts/ratchet-wrench-test-garage.json
       - name: Validate dataset and independently reconcile costs
         working-directory: server
         run: |
           python tests/vehicle_garage.py validate \
-            --input "$RUNNER_TEMP/ratchet-wrench-test-garage.json" \
-            --minimum 100 --report "$RUNNER_TEMP/test-garage-report.json"
+            --input tests/artifacts/ratchet-wrench-test-garage.json \
+            --minimum 100 --report tests/artifacts/test-garage-report.json
       - name: Upload generated garage and validation report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ratchet-wrench-test-garage
-          path: |
-            \${{ runner.temp }}/ratchet-wrench-test-garage.json
-            \${{ runner.temp }}/test-garage-report.json
-            \${{ runner.temp }}/nhtsa-model-catalog.json
+          path: server/tests/artifacts/*.json
           retention-days: 14
           if-no-files-found: ignore
