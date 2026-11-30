@@ -538,27 +538,25 @@ private fun PartsTab(v: Vehicle) {
                     Text(p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }, fontWeight = FontWeight.Bold)
                     Text(p.part_number.ifBlank { "No part number yet" }, fontWeight = FontWeight.SemiBold)
                     if (p.notes.isNotBlank()) Text(p.notes, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                    // The buttons get their own line under the text (side by side with it, they
-                    // squeezed the part's name to a sliver on a phone).
-                    val partName = p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        // Smart Shopping: search this part (its exact part number when saved).
-                        // Just the magnifying glass (no text): both actions are compact icon buttons, so the part's name keeps its room.
-                        if (shopOn) com.ratchetwrench.app.ui.IconOnlyButton("search", "Find Products for $partName") {
-                            val (q, exact) = com.ratchetwrench.app.domain.Shopping.partQuery(p.part_number, p.name, Catalog.typeLabel(ctx, p.type_key), shopCtx)
-                            shopping = "Find Products — $partName" to listOf(com.ratchetwrench.app.domain.ShopItem(partName, q, exact, null,
-                                p.part_number.trim().ifEmpty { null }, com.ratchetwrench.app.domain.Shopping.vehicleOf(shopCtx)))
-                        }
-                        // Put it on the shopping list (once).
-                        // A checklist icon (a check mark between two lines; no text): the text button was squeezed on a phone (#24).
-                        com.ratchetwrench.app.ui.IconOnlyButton("checklist", "Add $partName to the shopping list") {
-                            scope.launch {
-                                val added = repo.addToShoppingList(listOf(com.ratchetwrench.app.data.ShoppingItem(vehicle_id = v.id, part_id = p.id,
-                                    type_key = p.type_key, description = partName, part_number = p.part_number)))
-                                com.ratchetwrench.app.ui.onMain {
-                                    android.widget.Toast.makeText(ctx, if (added == 0) "Already on your shopping list" else "Added to the shopping list",
-                                        android.widget.Toast.LENGTH_SHORT).show()
-                                }
+                }
+                // The two actions sit at the right of the part, centred with its text (not on a line of their own below it, issue #28).
+                // They are small icon-only buttons, so the part's name keeps its room.
+                val partName = p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Smart Shopping: search this part (its exact part number when saved).
+                    if (shopOn) com.ratchetwrench.app.ui.IconOnlyButton("search", "Find Products for $partName", size = 44.dp) {
+                        val (q, exact) = com.ratchetwrench.app.domain.Shopping.partQuery(p.part_number, p.name, Catalog.typeLabel(ctx, p.type_key), shopCtx)
+                        shopping = "Find Products — $partName" to listOf(com.ratchetwrench.app.domain.ShopItem(partName, q, exact, null,
+                            p.part_number.trim().ifEmpty { null }, com.ratchetwrench.app.domain.Shopping.vehicleOf(shopCtx)))
+                    }
+                    // Put it on the shopping list (once): a checklist icon, no text.
+                    com.ratchetwrench.app.ui.IconOnlyButton("checklist", "Add $partName to the shopping list", size = 44.dp) {
+                        scope.launch {
+                            val added = repo.addToShoppingList(listOf(com.ratchetwrench.app.data.ShoppingItem(vehicle_id = v.id, part_id = p.id,
+                                type_key = p.type_key, description = partName, part_number = p.part_number)))
+                            com.ratchetwrench.app.ui.onMain {
+                                android.widget.Toast.makeText(ctx, if (added == 0) "Already on your shopping list" else "Added to the shopping list",
+                                    android.widget.Toast.LENGTH_SHORT).show()
                             }
                         }
                     }

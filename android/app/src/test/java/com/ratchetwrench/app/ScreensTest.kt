@@ -290,6 +290,10 @@ class ScreensTest {
             org.junit.Assert.assertEquals("search button is square", find.width, find.height, 1f)
             org.junit.Assert.assertEquals("list button is square", cart.width, cart.height, 1f)
             rule.onAllNodesWithText("Find Products").assertCountEquals(0)
+            // Issue #28: the buttons sit beside the part (level with its name), not on a line of their own below it.
+            val name = rule.onAllNodesWithText("Engine air filter")[0].fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertTrue("buttons are level with the part's name, not below it", find.top < name.bottom && find.bottom > name.top)
+            org.junit.Assert.assertTrue("buttons are at the right of the text", find.left > name.right || find.left > name.left)
         }
         click("Add Engine air filter to the shopping list")
 

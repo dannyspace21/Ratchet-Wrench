@@ -145,8 +145,8 @@ fun SecondaryButton(text: String, icon: String? = null, modifier: Modifier = Mod
 
 /** A square icon-only outlined button (used where a text button would be squeezed); [description] is what a screen reader says. */
 @Composable
-fun IconOnlyButton(icon: String, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick, modifier = modifier.size(52.dp).semantics { contentDescription = description },
+fun IconOnlyButton(icon: String, description: String, modifier: Modifier = Modifier, size: Dp = 52.dp, onClick: () -> Unit) {
+    OutlinedButton(onClick, modifier = modifier.size(size).semantics { contentDescription = description },
         shape = RoundedCornerShape(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         UiIcon(icon, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
     }
