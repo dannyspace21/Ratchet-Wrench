@@ -9,7 +9,7 @@ def test_default_garage_has_120_diverse_vehicles_and_edge_cases():
     report=validate(data)
     assert report["vehicles"]==120
     assert report["manufacturers"]>=20
-    assert report["distinct_models"]>=100
+    assert report["distinct_models"]==120
     assert {"car","motorcycle"}<=set(report["vehicle_types"])
     assert {"gasoline","hybrid","electric","diesel"}<=set(report["powertrains"])
     assert report["maintenance_and_repair_records"]>=200
