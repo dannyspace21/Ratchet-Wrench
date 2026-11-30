@@ -386,6 +386,8 @@ UI_ICONS: dict[str, list[str]] = {
     "sticker": [rect(3, 3, 18, 18, 2), line(7, 8, 17, 8), line(7, 12, 14, 12), line(7, 16, 12, 16), "M15 15.5l1.5 1.5 3-3"],
     "carfax": ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M8 15l2.5 2.5L16 12"],
     "cart": [circle(9, 20, 1.3), circle(18, 20, 1.3), "M2 3h2.5l2.6 11.2a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.5-1.1L21 7H6"],
+    # A shopping basket with a plus: "add to the shopping list" (chosen by the owner from the icon picker; the cart is Find Products).
+    "basket_plus": ["M3 9h18l-1.8 10.2a1.5 1.5 0 0 1-1.5 1.3H6.3a1.5 1.5 0 0 1-1.5-1.3z", "M8 9l3-5", "M16 9l-3-5", line(12, 12.5, 12, 17), line(9.75, 14.75, 14.25, 14.75)],
     "checklist": [line(4, 5, 20, 5), "M7.5 12.5l3 3 6-6.5", line(4, 19, 20, 19)],
     "list": [line(8, 6, 21, 6), line(8, 12, 21, 12), line(8, 18, 21, 18), dot(3.5, 6), dot(3.5, 12), dot(3.5, 18)],
     "spec": [rect(4, 3, 16, 18, 2), line(8, 8, 16, 8), line(8, 12, 16, 12), line(8, 16, 12, 16)],

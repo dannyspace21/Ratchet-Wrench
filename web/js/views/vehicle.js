@@ -366,7 +366,7 @@ async function partsTab(body, v, { catalog, label }) {
         links.parts && p.part_number ? h("a", { class: "btn small", href: links.parts, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), "Find") : null,
         partShopButton(p, v, catalog),
         h("button", { class: "btn small", type: "button", "aria-label": `Add ${p.name || label[p.type_key]} to the shopping list`,
-          onclick: () => addPartToList(v, p, label[p.type_key] || "Part").catch(showError) }, icon("u-list"), "Add to List"),
+          onclick: () => addPartToList(v, p, label[p.type_key] || "Part").catch(showError) }, icon("u-basket_plus"), "Add to List"),
         h("button", { class: "btn small ghost", type: "button", "aria-label": "Edit part", onclick: () => editPart(v, p, catalog) }, icon("u-edit")))))))
       : emptyState("u-part", "No parts saved", "Add your oil filter, air filter, spark plugs, brake pads…")));
 }

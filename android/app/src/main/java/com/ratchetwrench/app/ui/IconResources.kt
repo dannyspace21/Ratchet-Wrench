@@ -146,6 +146,7 @@ val UI_ICON_RES: Map<String, Int> = mapOf(
     "sticker" to R.drawable.ic_ui_sticker,
     "carfax" to R.drawable.ic_ui_carfax,
     "cart" to R.drawable.ic_ui_cart,
+    "basket_plus" to R.drawable.ic_ui_basket_plus,
     "checklist" to R.drawable.ic_ui_checklist,
     "list" to R.drawable.ic_ui_list,
     "spec" to R.drawable.ic_ui_spec,

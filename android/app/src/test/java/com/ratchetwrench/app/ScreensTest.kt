@@ -280,22 +280,25 @@ class ScreensTest {
 
         // 2. From a saved part.
         click("Parts")
-        // The part row has ONE compact icon-only button, a shopping cart (Find Products), with no text on it.  The add-to-list button is
-        // off the Parts tab for now (the owner is choosing its icon).
+        // The part row has two compact icon-only buttons on ONE line, level with the part's name: a shopping cart (Find Products)
+        // and a basket with a plus (add to the shopping list), with no text on them (#24, #28).
         run {
             val find = rule.onNodeWithContentDescription("Find Products for Engine air filter").fetchSemanticsNode().boundsInRoot
+            val add = rule.onNodeWithContentDescription("Add Engine air filter to the shopping list").fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertTrue("same line", kotlin.math.abs(find.center.y - add.center.y) < 4f)
+            org.junit.Assert.assertTrue("the basket is to the right of the cart", add.left >= find.right)
             org.junit.Assert.assertEquals("the cart button is square", find.width, find.height, 1f)
+            org.junit.Assert.assertEquals("the basket button is square", add.width, add.height, 1f)
             rule.onAllNodesWithText("Find Products").assertCountEquals(0)
-            rule.onAllNodesWithContentDescription("Add Engine air filter to the shopping list").assertCountEquals(0)
-            // Issue #28: the button sits beside the part (level with its name), not on a line of its own below it.
             val name = rule.onAllNodesWithText("Engine air filter")[0].fetchSemanticsNode().boundsInRoot
-            org.junit.Assert.assertTrue("the button is level with the part's name, not below it", find.top < name.bottom && find.bottom > name.top)
-            org.junit.Assert.assertTrue("the button is at the right of the text", find.left > name.left)
+            org.junit.Assert.assertTrue("the buttons are level with the part's name, not below it", find.top < name.bottom && find.bottom > name.top)
+            org.junit.Assert.assertTrue("the buttons are at the right of the text", find.left > name.left)
         }
+        click("Add Engine air filter to the shopping list")
 
         // 3. The list (from the Garage).
         tapIcon("Back")
-        tapIcon("Shopping Cart, 2 to buy")
+        tapIcon("Shopping Cart, 3 to buy")
         waitForText("Engine oil")
         waitForText("0W-20 full synthetic")
         waitForText("For: Oil change", substring = true)
