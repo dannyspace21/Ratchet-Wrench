@@ -58,6 +58,82 @@ MODELS = [
 ("Kawasaki","Ninja 650","motorcycle",2008,2025,"gasoline","chain","sport motorcycle","649cc parallel twin"),
 ("Suzuki","V-Strom 650","motorcycle",2008,2025,"gasoline","chain","adventure motorcycle","645cc V-twin"),
 ("Ducati","Monster","motorcycle",2008,2025,"gasoline","chain","naked motorcycle","air/liquid-cooled L-twin"),
+# Additional distinct models broaden make/model coverage to 120+ names.
+("Toyota","Highlander","car",2008,2025,"hybrid","AWD/FWD","SUV","2.5L hybrid / 3.5L V6"),
+("Toyota","Tundra","car",2008,2025,"gasoline","RWD/4WD","pickup","3.4T/5.7L V8"),
+("Toyota","4Runner","car",2008,2025,"gasoline","4WD","SUV","4.0L V6"),
+("Toyota","Sienna","car",2008,2025,"hybrid","FWD/AWD","minivan","2.5L hybrid"),
+("Toyota","Venza","car",2009,2025,"hybrid","AWD/FWD","crossover","2.5L hybrid"),
+("Toyota","Sequoia","car",2008,2025,"hybrid","4WD","SUV","3.4T hybrid V6"),
+("Toyota","GR86","car",2017,2025,"gasoline","RWD","coupe","2.4L flat-four"),
+("Toyota","Supra","car",2019,2025,"gasoline","RWD","sports car","2.0T/3.0T"),
+("Toyota","bZ4X","car",2022,2025,"electric","FWD/AWD","SUV","battery-electric"),
+("Honda","Pilot","car",2008,2025,"gasoline","FWD/AWD","SUV","3.5L V6"),
+("Honda","Passport","car",2019,2025,"gasoline","FWD/AWD","SUV","3.5L V6"),
+("Honda","Odyssey","car",2008,2025,"gasoline","FWD","minivan","3.5L V6"),
+("Honda","HR-V","car",2016,2025,"gasoline","FWD/AWD","crossover","2.0L/1.5T I4"),
+("Honda","Ridgeline","car",2008,2025,"gasoline","AWD","pickup","3.5L V6"),
+("Honda","Fit","car",2008,2020,"gasoline","FWD","hatchback","1.5L I4"),
+("Honda","Insight","car",2010,2022,"hybrid","FWD","sedan","1.5L hybrid"),
+("Honda","Rebel 500","motorcycle",2017,2025,"gasoline","chain","cruiser motorcycle","471cc parallel twin"),
+("Honda","CBR650R","motorcycle",2019,2025,"gasoline","chain","sport motorcycle","649cc inline-four"),
+("Ford","Explorer","car",2008,2025,"gasoline","RWD/4WD","SUV","2.3T/3.0T/3.3L"),
+("Ford","Bronco Sport","car",2021,2025,"gasoline","4WD","SUV","1.5T/2.0T"),
+("Ford","Ranger","car",2008,2025,"gasoline/diesel","RWD/4WD","pickup","2.3T/2.7T"),
+("Ford","Maverick","car",2022,2025,"hybrid","FWD/AWD","pickup","2.5L hybrid / 2.0T"),
+("Ford","Edge","car",2008,2024,"gasoline","FWD/AWD","SUV","2.0T/2.7T"),
+("Ford","Expedition","car",2008,2025,"gasoline","RWD/4WD","SUV","3.5T V6"),
+("Ford","Transit","car",2015,2025,"gasoline","RWD/AWD","van","3.5L V6"),
+("Ford","Fusion","car",2008,2020,"hybrid","FWD","sedan","2.5L/2.0L hybrid"),
+("Ford","Focus","car",2008,2018,"gasoline","FWD","hatchback/sedan","2.0L I4"),
+("Chevrolet","Tahoe","car",2008,2025,"gasoline/diesel","RWD/4WD","SUV","5.3L/6.2L V8"),
+("Chevrolet","Suburban","car",2008,2025,"gasoline/diesel","RWD/4WD","SUV","5.3L/6.2L V8"),
+("Chevrolet","Traverse","car",2009,2025,"gasoline","FWD/AWD","SUV","2.5T/3.6L V6"),
+("Chevrolet","Trax","car",2013,2025,"gasoline","FWD/AWD","crossover","1.2T/1.4T"),
+("Chevrolet","Malibu","car",2008,2025,"gasoline","FWD","sedan","1.5T/2.0T"),
+("Chevrolet","Camaro","car",2008,2024,"gasoline","RWD","coupe/convertible","2.0T/3.6L/6.2L"),
+("Chevrolet","Bolt EV","car",2017,2023,"electric","FWD","hatchback","battery-electric"),
+("Chevrolet","Colorado","car",2008,2025,"gasoline","RWD/4WD","pickup","2.7T/3.6L"),
+("Nissan","Sentra","car",2008,2025,"gasoline","FWD","sedan","2.0L I4"),
+("Nissan","Pathfinder","car",2008,2025,"gasoline","FWD/4WD","SUV","3.5L V6"),
+("Nissan","Murano","car",2008,2025,"gasoline","FWD/AWD","SUV","3.5L V6"),
+("Nissan","Leaf","car",2011,2025,"electric","FWD","hatchback","battery-electric"),
+("Nissan","Kicks","car",2018,2025,"gasoline","FWD/AWD","crossover","1.6L/2.0L I4"),
+("Hyundai","Sonata","car",2008,2025,"hybrid","FWD","sedan","2.5L / 2.0L hybrid"),
+("Hyundai","Santa Fe","car",2008,2025,"gasoline/hybrid","FWD/AWD","SUV","2.5T/3.5L"),
+("Hyundai","Palisade","car",2020,2025,"gasoline","FWD/AWD","SUV","3.8L V6"),
+("Hyundai","Kona","car",2018,2025,"electric","FWD/AWD","crossover","gasoline / battery-electric"),
+("Hyundai","Ioniq 5","car",2022,2025,"electric","RWD/AWD","crossover","battery-electric"),
+("Kia","Soul","car",2009,2025,"gasoline/electric","FWD","hatchback","2.0L / EV"),
+("Kia","Sorento","car",2008,2025,"hybrid","FWD/AWD","SUV","2.5T / hybrid"),
+("Kia","Telluride","car",2020,2025,"gasoline","FWD/AWD","SUV","3.8L V6"),
+("Kia","Niro","car",2017,2025,"hybrid/electric","FWD","crossover","hybrid / battery-electric"),
+("Kia","EV6","car",2022,2025,"electric","RWD/AWD","crossover","battery-electric"),
+("Subaru","Forester","car",2008,2025,"gasoline","AWD","SUV","2.5L/2.0T boxer"),
+("Subaru","Impreza","car",2008,2025,"gasoline","AWD","sedan/hatchback","2.0L/2.5L boxer"),
+("Subaru","WRX","car",2008,2025,"gasoline","AWD","sedan","2.0T/2.5T boxer"),
+("Subaru","Ascent","car",2019,2025,"gasoline","AWD","SUV","2.4T boxer"),
+("Mazda","CX-30","car",2020,2025,"gasoline","FWD/AWD","crossover","2.5L I4"),
+("Mazda","CX-50","car",2023,2025,"gasoline","AWD","SUV","2.5L/2.5T I4"),
+("Mazda","MX-5 Miata","car",2008,2025,"gasoline","RWD","roadster","2.0L/2.5L I4"),
+("Lexus","ES 350","car",2008,2025,"gasoline/hybrid","FWD","sedan","2.5L hybrid / 3.5L V6"),
+("Lexus","IS 350","car",2008,2025,"gasoline","RWD/AWD","sedan","3.5L V6"),
+("Lexus","NX 350","car",2015,2025,"hybrid","FWD/AWD","SUV","2.4T / hybrid"),
+("Lexus","GX 460","car",2010,2023,"gasoline","4WD","SUV","4.6L V8"),
+("BMW","5 Series","car",2008,2025,"gasoline/diesel/hybrid","RWD/AWD","sedan/wagon","2.0T/3.0T/4.4T"),
+("BMW","X3","car",2008,2025,"gasoline/diesel","RWD/AWD","SUV","2.0T/3.0T"),
+("BMW","X1","car",2013,2025,"gasoline","FWD/AWD","SUV","2.0T I4"),
+("BMW","i4","car",2022,2025,"electric","RWD/AWD","sedan","battery-electric"),
+("BMW","S 1000 RR","motorcycle",2009,2025,"gasoline","chain","sport motorcycle","999cc inline-four"),
+("Mercedes-Benz","E-Class","car",2008,2025,"gasoline/diesel/hybrid","RWD/AWD","sedan/wagon","2.0T/3.0T"),
+("Mercedes-Benz","GLC","car",2016,2025,"gasoline/hybrid","RWD/AWD","SUV","2.0T / plug-in hybrid"),
+("Mercedes-Benz","GLE","car",2016,2025,"gasoline/diesel/hybrid","RWD/AWD","SUV","2.0T/3.0T/4.0T"),
+("Volkswagen","Jetta","car",2008,2025,"gasoline/diesel","FWD","sedan","1.4T/1.8T/2.0T"),
+("Volkswagen","Atlas","car",2018,2025,"gasoline","FWD/AWD","SUV","2.0T/3.6L V6"),
+("Volkswagen","ID.4","car",2021,2025,"electric","RWD/AWD","SUV","battery-electric"),
+("Jeep","Compass","car",2008,2025,"gasoline","FWD/4WD","SUV","2.0T/2.4L"),
+("Jeep","Gladiator","car",2020,2025,"gasoline/diesel","4WD","pickup","3.6L/3.0L diesel"),
+("Jeep","Cherokee","car",2008,2023,"gasoline","FWD/4WD","SUV","2.4L/3.2L V6"),
 ]
 SERVICES = {
 "car":[("oil_change","maintenance",2800,9500,1500,3500),("brake_pads","repair",9000,32000,12000,42000),
@@ -87,8 +163,8 @@ def build_garage(count=120, seed=20261129, nhtsa_catalog=None):
         raise ValueError(f"count must be between 1 and {len(MODELS)*3}")
     rng=random.Random(seed)
     nhtsa,nmeta=nhtsa_index(nhtsa_catalog)
-    selected=[(row,y) for row in MODELS for y in years(row[3],row[4])[:2]]
-    selected += [(row,years(row[3],row[4])[2]) for row in MODELS]
+    selected=[(row,years(row[3],row[4])[1]) for row in MODELS]
+    selected += [(row,y) for row in MODELS for y in (years(row[3],row[4])[0],years(row[3],row[4])[2])]
     vehicles=[]
     for i,(row,year) in enumerate(selected[:count],1):
         make,model,kind,start,end,fuel,drive,body,engine=row
@@ -191,7 +267,9 @@ def validate(data, minimum=100):
     if len(vs)<minimum: raise ValueError(f"Expected at least {minimum} vehicles, found {len(vs)}")
     makes={v["make"] for v in vs}; kinds={v["kind"] for v in vs}
     fuels={v["specs"]["fuel_type"]["value"] for v in vs}
-    if len(makes)<15: raise ValueError(f"Expected 15 manufacturers, found {len(makes)}")
+    if len(makes)<20: raise ValueError(f"Expected 20 manufacturers, found {len(makes)}")
+    distinct_models={(v["make"],v["model"]) for v in vs}
+    if len(distinct_models)<100: raise ValueError(f"Expected 100 distinct make/model combinations, found {len(distinct_models)}")
     if not {"car","motorcycle"}<=kinds: raise ValueError("Car and motorcycle scenarios are required")
     if not {"gasoline","hybrid","electric","diesel"}<=fuels: raise ValueError(f"Missing powertrain scenarios: {fuels}")
     if len({v["id"] for v in vs})!=len(vs): raise ValueError("Duplicate vehicle IDs")
@@ -210,7 +288,7 @@ def validate(data, minimum=100):
     required={"missing_vin","high_mileage","motorcycle","electric","hybrid","zero_cost_service","no_history",
               "unitemized_cost","multiple_records_same_day"}
     if required-flags: raise ValueError(f"Missing edge cases: {sorted(required-flags)}")
-    return {"vehicles":len(vs),"manufacturers":len(makes),"vehicle_types":sorted(kinds),
+    return {"vehicles":len(vs),"manufacturers":len(makes),"distinct_models":len({(v["make"],v["model"]) for v in vs}),"vehicle_types":sorted(kinds),
             "powertrains":sorted(fuels),"maintenance_and_repair_records":records,
             "expected_total_cost_cents":total_all,"edge_cases":sorted(flags),
             "nhtsa_catalog_status":data.get("nhtsa_catalog",{}).get("status","not_checked")}
