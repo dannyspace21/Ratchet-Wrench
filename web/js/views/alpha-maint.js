@@ -28,7 +28,7 @@ function gapPlot(root, row, unit, recById, openHref) {
   const pts = row.gaps.filter((g) => (useMiles ? g.miles != null && !g.typo : true)).map((g) => ({ g, v: useMiles ? g.miles : g.months }));
   const rem = row.reminder.state === "set" ? (useMiles ? row.reminder.intervalMiles : row.reminder.intervalMonths != null ? row.reminder.intervalMonths * 10 : null) : null;
   const med = useMiles ? row.miles.median : row.months.median;
-  const W = 400, H = 150, P = { l: 56, r: 106, t: 16, b: 26 };
+  const W = 400, H = 150, P = { l: 56, r: 34, t: 16, b: 26 };   // the reminder and median are named in the legend under the chart, not on it
   const vals = [...pts.map((p) => p.v), ...(rem ? [rem] : [])];
   const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max((hi - lo) * 0.2, hi * 0.05, 1);
   const y0 = Math.max(0, lo - pad), y1 = hi + pad;
@@ -44,11 +44,9 @@ function gapPlot(root, row, unit, recById, openHref) {
   }
   if (rem) {
     svg.append(svgEl("line", { x1: P.l, x2: W - P.r, y1: y(rem), y2: y(rem), stroke: warn, "stroke-dasharray": "4 4" }));
-    const t = svgEl("text", { x: W - P.r + 4, y: y(rem) + 3.5, fill: warn, "font-size": 12 }); t.textContent = `reminder ${fmt(rem)}`; svg.append(t);
   }
   if (med != null) {
     svg.append(svgEl("line", { x1: P.l, x2: W - P.r, y1: y(med), y2: y(med), stroke: acc }));
-    const t = svgEl("text", { x: W - P.r + 4, y: y(med) + (rem && Math.abs(y(med) - y(rem)) < 12 ? 14 : 3.5), fill: acc, "font-size": 12 }); t.textContent = `median ${fmt(med)}`; svg.append(t);
   }
   // At most one date label per ~56 units of width, so many gaps never pile their labels up.
   const dx = pts.length < 2 ? Infinity : (W - P.l - P.r) / (pts.length - 1);
@@ -124,6 +122,14 @@ export function maintenanceSections({ root, live, reminders, catalog, v, openHre
     const kids = [head, h("div", { class: "al-dim al-sm" }, `${r.n} record${r.n === 1 ? "" : "s"} · ${reminderLine(r)}`)];
     if (r.n >= 2 && (r.months.of > 0)) {
       kids.push(gapPlot(root, r, unit, recById, openHref));
+      // what the two lines are, named under the chart so no label can sit on top of another
+      const useMiles = r.gaps.some((g) => g.miles != null && !g.typo);
+      const remV = r.reminder.state === "set" ? (useMiles ? r.reminder.intervalMiles : r.reminder.intervalMonths != null ? r.reminder.intervalMonths * 10 : null) : null;
+      const medV = useMiles ? r.miles.median : r.months.median;
+      const showV = (n) => (useMiles ? `${n.toLocaleString()} ${unit}` : tenths(n));
+      kids.push(h("div", { class: "al-lgline" },
+        medV != null ? h("span", { class: "al-lg" }, h("i", { class: "al-solid" }), `median ${showV(medV)}`) : null,
+        remV != null ? h("span", { class: "al-lg" }, h("i", { class: "al-dash al-warnline" }), `reminder ${showV(remV)}`) : null));
       const facts = [];
       facts.push(r.miles.median != null ? h("span", {}, h("b", { class: "al-num" }, mi(r.miles.median)), ` typical (${r.miles.min.toLocaleString()} – ${r.miles.max.toLocaleString()})`) : h("span", { class: "al-dim" }, "miles: needs two mileages"));
       facts.push(h("span", {}, h("b", { class: "al-num" }, tenths(r.months.median)), ` typical (${tenth1(r.months.min)} – ${tenth1(r.months.max)})`));

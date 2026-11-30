@@ -17,6 +17,7 @@ import { graphSection } from "./alpha-graph.js";
 const KIND_COLOR = { maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" };
 const RANGES = [["all", "All time"], ["5y", "5 years"], ["2y", "2 years"], ["1y", "12 months"]];
 const filters = new Map();   // remembered per vehicle while the page re-draws
+const tabMemory = new Map();   // the Alpha section you were on, per vehicle
 
 // The app's content-security rules refuse style="…" attributes, so colours and widths are set from code (allowed), like the Metrics tab does.
 const st = (el, props) => { for (const k in props) el.style.setProperty(k, props[k]); return el; };
@@ -83,21 +84,33 @@ export async function alphaTab(body, v, { catalog, label }) {
   const pt = partsSection({ catalog, v, openHref: (id) => `#/e/${id}` });
   const tl = timelineSection({ root, live, catalog, label, v, openHref: (id) => `#/e/${id}` });
 
-  const goto = (el) => () => el.scrollIntoView({ behavior: "smooth", block: "start" });
-  const rail = h("nav", { class: "al-rail", "aria-label": "Alpha sections" },
-    h("button", { type: "button", onclick: goto(overview) }, "Overview"),
-    h("button", { type: "button", onclick: goto(spending) }, "Spending"),
-    h("button", { type: "button", onclick: () => recsBox.scrollIntoView({ behavior: "smooth", block: "center" }) }, "Records"),
-    h("button", { type: "button", onclick: goto(maint.maintenance) }, "Maintenance"),
-    h("button", { type: "button", onclick: goto(maint.comps) }, "Components"),
-    h("button", { type: "button", onclick: goto(tl.el) }, "Timeline"),
-    h("button", { type: "button", onclick: goto(pt.el) }, "Parts"),
-    h("button", { type: "button", onclick: goto(gr.el) }, "Knowledge graph"));
+  // The filters stay on top for every section; each section is its own tab, so nothing is a very long scroll.
+  const TABS = [["overview", "Overview", overview], ["spending", "Spending", spending], ["maintenance", "Maintenance", maint.maintenance], ["components", "Components", maint.comps],
+    ["timeline", "Timeline", tl.el], ["parts", "Parts", pt.el], ["graph", "Graph", gr.el]];
+  let tab = tabMemory.get(v.id) || "overview";
+  if (!TABS.some((t) => t[0] === tab)) tab = "overview";
+  const tabBar = h("div", { class: "al-tabs", role: "tablist", "aria-label": "Alpha sections" });
+  function showTab(k, focus = false) {
+    tab = k; tabMemory.set(v.id, k);
+    for (const [key, , sec] of TABS) { sec.hidden = key !== k; sec.setAttribute("role", "tabpanel"); sec.setAttribute("aria-labelledby", `al-tab-${key}`); }
+    for (const b of tabBar.children) { const on = b.dataset.key === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); }
+    render();   // the section that just appeared draws at its real width
+  }
+  for (const [k, name] of TABS) {
+    const b = h("button", { type: "button", role: "tab", class: "al-tab", id: `al-tab-${k}`, "aria-selected": "false", onclick: () => showTab(k) }, name);
+    b.dataset.key = k;
+    b.addEventListener("keydown", (ev) => {
+      const i = TABS.findIndex((t) => t[0] === k);
+      if (ev.key === "ArrowRight") { ev.preventDefault(); showTab(TABS[(i + 1) % TABS.length][0], true); }
+      if (ev.key === "ArrowLeft") { ev.preventDefault(); showTab(TABS[(i + TABS.length - 1) % TABS.length][0], true); }
+    });
+    tabBar.append(b);
+  }
 
   mount(body, mount(root,
     h("div", { class: "al-note" }, h("span", { class: "al-badge" }, "ALPHA"),
       h("span", {}, "Experimental view of your own records, beside the Metrics tab. It only reads what you have saved.")),
-    h("div", { class: "al-layout" }, rail, h("div", { class: "al-main" }, filterBar, active, overview, spending, maint.maintenance, maint.comps, tl.el, pt.el, gr.el))));
+    h("div", { class: "al-main" }, filterBar, active, tabBar, ...TABS.map((t) => t[2]))));
 
   const set = (patch) => { F = { ...F, ...patch }; filters.set(v.id, F); render(); };
   const reset = () => { F = DEFAULT_FILTER(); filters.set(v.id, F); render(); };
@@ -203,6 +216,8 @@ export async function alphaTab(body, v, { catalog, label }) {
     const list = filterRecords(live, F, catalog, T);
     drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list); tl.draw(list, F.range, T); pt.draw(list, entryParts, savedParts, specs, F.system); gr.draw(list, entryParts, savedParts, specs, F.system, vehicleName(v));
   }
+  for (const [key, , sec] of TABS) { sec.hidden = key !== tab; sec.setAttribute("role", "tabpanel"); sec.setAttribute("aria-labelledby", `al-tab-${key}`); }
+  for (const b of tabBar.children) { const on = b.dataset.key === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
   render();
   try {
     const y = Number(sessionStorage.getItem(scrollKey)); sessionStorage.removeItem(scrollKey);

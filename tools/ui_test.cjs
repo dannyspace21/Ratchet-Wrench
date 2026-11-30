@@ -17,6 +17,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   const errors = [];
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource/.test(m.text())) errors.push("console: " + m.text()); });
+  // the Alpha tab's sections are tabs inside it (the filters stay on top of all of them)
+  const tab = async (name) => { await page.getByRole("tab", { name, exact: true }).click(); };
   const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, String(e.message).split("\n")[0]); } };
 
   await step("sign in", async () => {
@@ -203,6 +205,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("turning ownership expenses on shows the chip", (await page.locator(".alpha .al-active .al-x", { hasText: "Including ownership expenses" }).count()) === 1);
     const rec = page.locator(".alpha a.al-rec").first(); const href = await rec.getAttribute("href");
     check("a record in the list opens that record", /^#\/e\//.test(href || ""), href);
+    await tab("Spending");
     check("Spending shows parts and labor with its coverage", (await page.locator(".alpha").innerText()).includes("Parts and labor"));
     // the Metrics tab is untouched
     await page.locator("nav.tabs a", { hasText: "Metrics" }).click();
@@ -235,12 +238,14 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       return v;
     });
     await go(page, `${BASE}/#/v/${mid}/alpha`); await page.reload();
+    await tab("Maintenance");
     await page.waitForSelector(".alpha #al-maintenance .al-card", { timeout: 15000 });
     const maint = await page.locator("#al-maintenance").innerText();
     check("Maintenance shows the oil change's typical gap (5,550 mi, 6.2 mo)", maint.includes("5,550") && maint.includes("6.2 mo"), maint.slice(0, 300));
     check("and compares it with the reminder (ran long on miles)", maint.includes("ran long") && maint.includes("reminder every 5,000 mi / 6 months"));
     check("the gap chart is drawn with a dot per gap", (await page.locator("#al-maintenance svg.al-gap circle").count()) >= 2);
     check("a dot opens its record", /^#\/e\//.test((await page.locator("#al-maintenance a.al-dotlink").first().getAttribute("href")) || ""));
+    await tab("Components");
     const comp = await page.locator("#al-components").innerText();
     check("Components lists the oil change with 3 records", /Oil change[\s\S]*3/.test(comp));
     check("a wear item with one record says there is not enough history", /Wiper blades[\s\S]*not enough history/.test(comp), comp.slice(0, 400));
@@ -255,8 +260,12 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForFunction(() => document.querySelector(".al-recur")?.innerText.includes("No component was repaired again"), null, { timeout: 5000 });
     check("a tighter window recalculates the list", true);
     await page.locator("#al-win-months").fill("12"); await page.locator("#al-win-miles").fill("12000"); await page.locator("#al-win-miles").dispatchEvent("change");
-    check("the sections rail jumps to Maintenance", (await page.locator(".al-rail button", { hasText: "Maintenance" }).isEnabled()));
+    const tabNames = await page.locator(".alpha [role=tab]").allInnerTexts();
+    check("the Alpha sections are tabs inside it", tabNames.join("|") === "Overview|Spending|Maintenance|Components|Timeline|Parts|Graph", tabNames.join("|"));
+    check("the filters stay on top while another tab is open", await page.locator(".alpha .al-filters").isVisible());
+    check("only the open section shows (Maintenance is hidden on the Components tab)", !(await page.locator("#al-maintenance").isVisible()));
     // Timeline (phase 2b): one lane per system, a dot per record, a card with the records behind a dot.
+    await tab("Timeline");
     await page.waitForSelector("#al-timeline svg .al-tldot", { timeout: 10000 });
     check("the timeline has a dot for each of the 6 records", (await page.locator("#al-timeline svg .al-tldot").count()) === 6, String(await page.locator("#al-timeline svg .al-tldot").count()));
     check("lanes are by system (Engine, Brakes, Body & glass)", await page.evaluate(() => { const t = document.querySelector("#al-timeline svg").textContent; return t.includes("Engine") && t.includes("Brakes") && t.includes("Body & glass"); }));
@@ -273,7 +282,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForFunction(() => document.querySelectorAll("#al-timeline svg .al-tldot").length < 6, null, { timeout: 5000 });
     check("the filter bar's time range narrows the timeline", true);
     await page.getByRole("button", { name: "Reset filters" }).click();
-    check("the Timeline rail button is on", (await page.locator(".al-rail button", { hasText: "Timeline" }).isEnabled()));
+    check("the filters are still there on the Timeline tab", await page.locator(".alpha .al-filters").isVisible());
     check("no JavaScript errors from the new sections", true);
   });
 
@@ -293,10 +302,12 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, `${BASE}/#/v/${bid}/entry/new`); await page.waitForSelector("h1");
     check("the form is called Add Service", (await page.locator("h1").first().innerText()) === "Add Service");
     await go(page, `${BASE}/#/v/${bid}/alpha`); await page.reload();
+    await tab("Maintenance");
     await page.waitForSelector("#al-maintenance svg.al-gap", { timeout: 15000 });
     const dates = await page.locator("#al-maintenance svg.al-gap text").evaluateAll((ts) => ts.map((t) => t.textContent).filter((t) => /^[A-Za-z]{3,5}\.? ?[’']?\d{2}$/.test(t)));
     check("23 gaps do not pile up 23 date labels (at most 8)", dates.length >= 3 && dates.length <= 8, `${dates.length}: ${dates.join(", ")}`);
     check("all 23 dots are still drawn", (await page.locator("#al-maintenance svg.al-gap circle").count()) === 23);
+    await tab("Overview");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const y0 = await page.evaluate(() => window.scrollY);
     await page.evaluate(() => document.querySelector(".alpha a.al-rec").click());
@@ -329,6 +340,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       return v;
     });
     await go(page, `${BASE}/#/v/${pid}/alpha`); await page.reload();
+    await tab("Parts");
     await page.waitForSelector("#al-parts .al-card", { timeout: 15000 });
     const t = await page.locator("#al-parts").innerText();
     check("Parts shows confirmed installed parts", t.includes("Confirmed installed") && t.includes("17801-31120"), t.slice(0, 200));
@@ -350,10 +362,11 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("brands show the mixed-capitals spelling (Toyota, Wix), not the all-caps one", names.includes("Toyota") && names.includes("Wix") && !names.includes("TOYOTA") && !names.includes("WIX"), names.join("|"));
     check("parts spend says it is kept apart from the itemized Parts cost", oem.includes("never added together"));
     // Knowledge graph (phase 4): the first layer only, then systems -> components -> records; a shop opens ALL its work.
+    await tab("Graph");
     await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
     const gl = (sel) => page.locator(`#al-graph .al-gnode[aria-label^="${sel}"]`);
     const gtext = async () => (await page.locator("#al-graph").innerText());
-    check("the graph opens on the first layer only: the vehicle, its systems and who did the work", (await gl("Vehicle:").count()) === 1 && (await gl("System:").count()) >= 2 && (await gl("Shop:").count()) >= 1 && (await gl("Component:").count()) === 0 && (await gl("Record:").count()) === 0);
+    check("the graph opens on the first layer only: the vehicle and its systems (no shops, components or records yet)", (await gl("Vehicle:").count()) === 1 && (await gl("System:").count()) >= 2 && (await gl("Shop:").count()) === 0 && (await gl("Component:").count()) === 0 && (await gl("Record:").count()) === 0);
     const legendText = await page.locator("#al-graph .al-glegend").innerText();
     check("a legend sits above the picture (like the other charts)", legendText.includes("Vehicle") && legendText.includes("System") && legendText.includes("OEM part") && legendText.includes("Shop") && legendText.includes("dashed"), legendText.replace(/\n/g, " | "));
     const gt0 = await gtext();
@@ -378,14 +391,20 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const boxes = await page.locator("#al-graph svg .al-glabel").evaluateAll((ts) => ts.map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, t.textContent]; }));
     let overlaps = 0; for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1) overlaps++; }
     check("no two labels sit on top of each other", boxes.length >= 3 && overlaps === 0, `${overlaps} overlaps among ${boxes.length}: ` + boxes.map((b) => b[4]).join(" | "));
-    // Collapse goes back to the first layer; a shop opens ALL its work, in every system
+    // Collapse goes back to the first layer; then a shop (it appears with the records it did) draws lines to everything it worked on
     await page.locator("#al-graph .al-chip", { hasText: "Collapse" }).click();
-    check("Collapse returns to the first layer", (await gl("Component:").count()) === 0 && (await gl("Record:").count()) === 0);
+    check("Collapse returns to the first layer", (await gl("Component:").count()) === 0 && (await gl("Record:").count()) === 0 && (await gl("Shop:").count()) === 0);
+    await gl("System: Engine").click(); await gl("Component: Engine air filter").click();
+    await page.waitForSelector('#al-graph .al-gnode[aria-label^="Shop:"]', { timeout: 5000 });
+    const recordsBefore = await gl("Record:").count();
     await gl("Shop:").first().click();
-    await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
-    check("opening a shop shows its work in other systems too (their components and systems open up)", (await gl("Record:").count()) >= 3 && (await gl("Component: Cabin air filter").count()) === 1 && (await gl("Component: Engine air filter").count()) === 1);
+    await page.waitForSelector('#al-graph .al-gnode[aria-label^="Component: Cabin air filter"]', { timeout: 5000 });
+    check("opening a shop connects it to the other systems it worked in, without opening every record", (await gl("Component: Cabin air filter").count()) === 1 && (await gl("Record:").count()) === recordsBefore);
     const shopCard = await page.locator("#al-graph .al-gcard").innerText();
     check("the shop's card lists where its work was done", shopCard.includes("Work in:") && shopCard.includes("Engine") && shopCard.includes("Interior"), shopCard.replace(/\n/g, " | ").slice(0, 200));
+    // everything is still inside the frame after such an opening (the picture re-fits itself)
+    const inside = await page.evaluate(() => { const svg = document.querySelector("#al-graph .al-gstage svg").getBoundingClientRect(); return [...document.querySelectorAll("#al-graph svg .al-gnode circle")].every((c) => { const r = c.getBoundingClientRect(); return r.left >= svg.left - 2 && r.right <= svg.right + 2 && r.top >= svg.top - 2 && r.bottom <= svg.bottom + 2; }); });
+    check("after opening, every node is inside the picture's frame", inside);
     // Tidy re-spaces without losing anything
     const nBefore = await page.locator("#al-graph svg .al-gnode").count();
     await page.locator("#al-graph .al-chip", { hasText: "Tidy" }).click();
@@ -402,7 +421,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const listText = await page.locator("#al-graph .al-glist").innerText();
     check("the same graph is a text list (with the opened shop's work)", listText.includes("Engine air filter") && listText.includes("replaced") && listText.includes("done by"), listText.slice(0, 200));
     await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
-    check("the Parts rail button is on", await page.locator(".al-rail button", { hasText: "Parts" }).isEnabled());
+    check("the Graph tab is the one open now, and Parts is its own tab", (await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) === "true" && (await page.getByRole("tab", { name: "Parts", exact: true }).isEnabled()));
   });
 
   await step("settings", async () => {

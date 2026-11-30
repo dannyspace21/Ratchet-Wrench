@@ -7,7 +7,6 @@
 //   * component -> record: "serviced by" / "repaired by" / "inspected by" / "recorded as expense" from the record's kind, and "replaced" ONLY
 //     when that record has an installed part (a record alone can't prove a replacement).
 //   * record -> installed part: "installed".  part -> brand: "made by" (brands merged by spelling, as on the Parts section).
-//   * vehicle -> provider: "work done at" (so a shop is reachable from the first layer and opens ALL the work it did).
 //   * record -> provider: "done by": the shop name on the record (shops merged by spelling); DIY records go to "You (DIY)"; a shop record with
 //     no name goes to "Shop (name not entered)".
 //   * component -> saved part number / spec: dashed "compatible (not verified)" / "spec (not verified)" lines.  Never "installed".
@@ -77,7 +76,7 @@ export function buildGraph(list, view, vehicleLabel, catalog) {
     } else { k = "you"; name = "You (DIY)"; variants = []; }
     const pid = "prov:" + k;
     provCount.set(pid, (provCount.get(pid) || 0) + 1);
-    if (!nodes.has(pid)) { add({ id: pid, kind: "provider", label: name, variants, records: 0 }); edge("veh", pid, "provider", "work done at"); }
+    if (!nodes.has(pid)) add({ id: pid, kind: "provider", label: name, variants, records: 0 });
     const rid = "rec:" + e.id;
     add({ id: rid, kind: "record", label: componentLabel(e, catalog), entryId: e.id, date: e.date, rkind: knownKind(e.kind), mileage: e.mileage ?? null, cents: e.cost_cents ?? null, provider: pid });
     edge("cmp:" + componentKey(e), rid, "record", hasParts.has(e.id) ? "replaced" : VERB[knownKind(e.kind)]);

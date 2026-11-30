@@ -2,6 +2,21 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.85",
+      "date": "2026-11-30",
+      "new": [
+        "Alpha now has tabs inside it: Overview, Spending, Maintenance, Components, Timeline, Parts and Graph. The filters (time range, kinds, system, who did the work) stay on top for every tab, so nothing is a very long scroll."
+      ],
+      "improved": [
+        "Knowledge graph: it now starts with just your systems (Engine, Suspension, …). Shops and DIY are no longer their own bubbles at the start: they appear when you open records, and tapping one draws lines to every component it worked on, with how many jobs. Every time something opens, the picture is laid out again with room that grows with how crowded it is and fitted to the frame, and Tidy up gives it even more room. The Tidy up and Collapse buttons wrap so they are always visible.",
+        "Maintenance chart: the median and reminder are named in a small legend under the chart instead of on top of it, so their labels can no longer collide."
+      ],
+      "fixed": [
+        "Maintenance chart: moving your finger up or down while picking a dot no longer scrolls the page.",
+        "Knowledge graph: a big expansion no longer leaves the picture stuck or unreadable; it always refits and can still be moved."
+      ]
+    },
+    {
       "version": "1.0.84",
       "date": "2026-11-30",
       "fixed": [

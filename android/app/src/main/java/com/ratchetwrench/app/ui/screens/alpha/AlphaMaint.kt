@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardOptions
@@ -101,7 +102,7 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
     var picked by remember(row.key, pts.size) { mutableStateOf<Int?>(null) }
     // where each dot is, in pixels, for a canvas of this size
     fun dotAt(i: Int, size: androidx.compose.ui.geometry.Size, d: androidx.compose.ui.unit.Density): Offset = with(d) {
-        val padL = 52.dp.toPx(); val padR = 92.dp.toPx(); val padT = 14.dp.toPx(); val padB = 24.dp.toPx()
+        val padL = 52.dp.toPx(); val padR = 28.dp.toPx(); val padT = 14.dp.toPx(); val padB = 24.dp.toPx()
         val w = size.width - padL - padR; val h = size.height - padT - padB
         Offset(padL + if (pts.size < 2) w / 2 else i * w / (pts.size - 1), (padT + h * (1 - (pts[i].second - y0) / (y1 - y0))).toFloat())
     }
@@ -111,9 +112,11 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
         Canvas(Modifier.fillMaxWidth().height(150.dp).clipToBounds().semantics { contentDescription = desc }.pointerInput(pts) {
             awaitEachGesture {
                 val down = awaitFirstDown()
+                down.consume()
                 touch = down.position
                 while (true) {
                     val ch = awaitPointerEvent().changes.first()
+                    ch.consume()           // the chart owns the touch while it is held, so the page does not scroll up or down under the finger
                     if (!ch.pressed) break
                     touch = ch.position
                 }
@@ -124,7 +127,7 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
                 touch = null
             }
         }) {
-            val padL = 52.dp.toPx(); val padR = 92.dp.toPx(); val padT = 14.dp.toPx(); val padB = 24.dp.toPx()
+            val padL = 52.dp.toPx(); val padR = 28.dp.toPx(); val padT = 14.dp.toPx(); val padB = 24.dp.toPx()
             val w = size.width - padL - padR; val h = size.height - padT - padB
             fun y(v: Double) = (padT + h * (1 - (v - y0) / (y1 - y0))).toFloat()
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 11.sp.toPx(); typeface = android.graphics.Typeface.MONOSPACE }
@@ -137,12 +140,9 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
             }
             if (rem != null) {
                 drawLine(c.warn, Offset(padL, y(rem.toDouble())), Offset(size.width - padR, y(rem.toDouble())), strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
-                label("reminder ${fmt(rem.toDouble())}", size.width - padR + 4.dp.toPx(), y(rem.toDouble()) + 4.dp.toPx(), c.warn, android.graphics.Paint.Align.LEFT)
             }
             if (med != null) {
                 drawLine(c.acc, Offset(padL, y(med.toDouble())), Offset(size.width - padR, y(med.toDouble())), strokeWidth = 1.5.dp.toPx())
-                val near = rem != null && Math.abs(y(med.toDouble()) - y(rem.toDouble())) < 14.dp.toPx()
-                label("median ${fmt(med.toDouble())}", size.width - padR + 4.dp.toPx(), y(med.toDouble()) + (if (near) 18.dp.toPx() else 4.dp.toPx()), c.acc, android.graphics.Paint.Align.LEFT)
             }
             // where the finger is, and the dot it would pick
             val t = touch
@@ -164,6 +164,17 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
             val step = maxOf(1, Math.ceil(56.dp.toPx() / dxPx.toDouble()).toInt())
             pts.forEachIndexed { i, p -> if ((pts.size - 1 - i) % step == 0) label(dateOf(p.first.to), dotAt(i, size, this).x, size.height - 6.dp.toPx(), c.ink3, android.graphics.Paint.Align.CENTER) }
         }
+        // what the two lines are, named under the chart so no label can sit on top of another
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (med != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Canvas(Modifier.size(16.dp, 4.dp)) { drawLine(c.acc, Offset(0f, this.size.height / 2), Offset(this.size.width, this.size.height / 2), strokeWidth = 2.dp.toPx()) }
+                AText("median " + (if (useMiles) "${commas(med)} $unit" else tenths(med)), c.ink2, 11.5.sp)
+            }
+            if (rem != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Canvas(Modifier.size(16.dp, 4.dp)) { drawLine(c.warn, Offset(0f, this.size.height / 2), Offset(this.size.width, this.size.height / 2), strokeWidth = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f))) }
+                AText("reminder " + (if (useMiles) "${commas(rem)} $unit" else tenths(rem)), c.ink2, 11.5.sp)
+            }
+        }
         val sel = picked
         if (sel == null) AText("Touch a dot to see it. Your finger shows as a ring.", c.ink3, 11.sp)
         else {
@@ -180,7 +191,7 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
 
 fun LazyListScope.maintenanceItems(
     nav: NavHostController, c: AlphaColors, list: List<Entry>, all: List<Entry>, reminders: List<Reminder>, catalog: CatalogData, unit: String, currency: String,
-    winMonths: String, winMiles: String, setMonths: (String) -> Unit, setMiles: (String) -> Unit,
+    winMonths: String, winMiles: String, setMonths: (String) -> Unit, setMiles: (String) -> Unit, section: String,
 ) {
     val comp = AlphaCalc2.components(list, reminders, catalog)
     val byId = all.associateBy { it.id }
@@ -188,8 +199,8 @@ fun LazyListScope.maintenanceItems(
     fun longDate(id: String) = prettyDate(byId[id]?.date)
     fun shortDate(id: String) = byId[id]?.date?.let { d -> java.time.LocalDate.parse(d).let { "${it.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())} ’${"%02d".format(it.year % 100)}" } } ?: ""
 
-    // ---- Maintenance intelligence
-    item {
+    // ---- Maintenance intelligence (its own section)
+    if (section == "maintenance") item {
         var showAll by rememberSaveable { mutableStateOf(false) }
         val rows = comp.rows.filter { it.n >= 2 || it.reminder.state != "none" }
         AlphaCard(c) {
@@ -225,8 +236,8 @@ fun LazyListScope.maintenanceItems(
         }
     }
 
-    // ---- Components
-    item {
+    // ---- Components (its own section, with the recurring repairs)
+    if (section == "components") item {
         var open by rememberSaveable { mutableStateOf("") }
         AlphaCard(c) {
             AText("Components", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
@@ -267,7 +278,7 @@ fun LazyListScope.maintenanceItems(
     }
 
     // ---- Recurring repairs
-    item {
+    if (section == "components") item {
         val w = RepairWindow((winMonths.toIntOrNull() ?: 12).coerceIn(1, 120), (winMiles.toIntOrNull() ?: 12000).coerceIn(100, 200000))
         val rows = AlphaCalc2.recurring(list, catalog, w)
         AlphaCard(c) {

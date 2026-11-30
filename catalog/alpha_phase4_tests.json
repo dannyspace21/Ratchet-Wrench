@@ -4770,34 +4770,6 @@
       },
       {
        "from": "veh",
-       "to": "prov:acmeauto",
-       "type": "provider",
-       "verb": "work done at",
-       "dashed": false
-      },
-      {
-       "from": "veh",
-       "to": "prov:cornergarage",
-       "type": "provider",
-       "verb": "work done at",
-       "dashed": false
-      },
-      {
-       "from": "veh",
-       "to": "prov:unnamed",
-       "type": "provider",
-       "verb": "work done at",
-       "dashed": false
-      },
-      {
-       "from": "veh",
-       "to": "prov:you",
-       "type": "provider",
-       "verb": "work done at",
-       "dashed": false
-      },
-      {
-       "from": "veh",
        "to": "sys:Body & glass",
        "type": "contains",
        "verb": "contains",
@@ -4958,13 +4930,6 @@
        "to": "cmp:brake_pads",
        "type": "contains",
        "verb": "contains",
-       "dashed": false
-      },
-      {
-       "from": "veh",
-       "to": "prov:cornergarage",
-       "type": "provider",
-       "verb": "work done at",
        "dashed": false
       },
       {
@@ -5364,20 +5329,6 @@
        "to": "cmp:tire_replacement",
        "type": "contains",
        "verb": "contains",
-       "dashed": false
-      },
-      {
-       "from": "veh",
-       "to": "prov:cornergarage",
-       "type": "provider",
-       "verb": "work done at",
-       "dashed": false
-      },
-      {
-       "from": "veh",
-       "to": "prov:you",
-       "type": "provider",
-       "verb": "work done at",
        "dashed": false
       },
       {

@@ -7,7 +7,7 @@
 // opts.spacing (default 1) spreads everything out (the "Tidy" button uses a bigger number on a cluttered picture).
 
 export const NODE_R = { vehicle: 20, system: 13, component: 10, record: 6, part: 7, brand: 7, provider: 7, ref: 7 };
-const REST = { contains: 95, record: 60, installed: 46, madeby: 46, doneby: 72, ref: 56 };
+const REST = { contains: 95, record: 60, installed: 46, madeby: 46, doneby: 72, ref: 56, worked: 110 };
 const RANK = { vehicle: 0, system: 1, component: 2, record: 3, part: 4, brand: 5, provider: 6, ref: 7 };
 
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }

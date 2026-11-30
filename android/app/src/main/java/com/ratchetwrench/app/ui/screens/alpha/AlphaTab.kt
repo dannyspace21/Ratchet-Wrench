@@ -14,6 +14,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -91,9 +93,9 @@ internal fun AlphaCard(c: AlphaColors, modifier: Modifier = Modifier, content: @
 }
 
 @Composable
-internal fun Chip(c: AlphaColors, text: String, on: Boolean, dot: Color? = null, onClick: () -> Unit) {
+internal fun Chip(c: AlphaColors, text: String, on: Boolean, dot: Color? = null, desc: String? = null, onClick: () -> Unit) {
     // A 44dp touch target around a smaller visible chip.
-    Box(Modifier.heightIn(min = 44.dp).clickable(onClick = onClick).semantics { contentDescription = "$text, ${if (on) "on" else "off"}" }, contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 44.dp).clickable(onClick = onClick).semantics { contentDescription = desc ?: "$text, ${if (on) "on" else "off"}" }, contentAlignment = Alignment.Center) {
         Row(Modifier.clip(RoundedCornerShape(50)).background(if (on) c.hi else Color.Transparent).border(1.dp, if (on) Color.Transparent else c.line2, RoundedCornerShape(50))
             .padding(horizontal = 11.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (dot != null) Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
@@ -217,6 +219,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     var kInspect by rememberSaveable { mutableStateOf(true) }
     var kExpense by rememberSaveable { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
+    var section by rememberSaveable { mutableStateOf("overview") }   // which Alpha section (tab) is showing; the filters above stay for all of them
     var winMonths by rememberSaveable { mutableStateOf("12") }
     var winMiles by rememberSaveable { mutableStateOf("12000") }
     val hidden = remember { mutableStateListOf<String>() }
@@ -291,7 +294,17 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                 Box(Modifier.heightIn(min = 44.dp).clickable { resetAll() }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { AText("Reset filters", c.acc, 12.sp) }
             }
         }
+        // ---- the sections as tabs: the filters above stay for every one of them
+        item {
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("overview" to "Overview", "spending" to "Spending", "maintenance" to "Maintenance", "components" to "Components", "timeline" to "Timeline", "parts" to "Parts", "graph" to "Graph").forEach { (k, name) ->
+                    Chip(c, name, section == k, desc = "Section $name, ${if (section == k) "selected" else "not selected"}") { section = k }
+                }
+            }
+        }
         // ---- KPIs
+        if (section == "overview") {
         val tot = AlphaCalc.totals(list)
         val cpm = AlphaCalc.costPerMile(list)
         val up = list.filter { Kinds.known(it.kind) != "expense" }
@@ -383,7 +396,9 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                 if (rows.size > 8) Box(Modifier.heightIn(min = 44.dp).clickable { showAll = !showAll }, contentAlignment = Alignment.CenterStart) { AText(if (showAll) "Show fewer" else "Show all ${rows.size}", c.acc, 12.5.sp) }
             }
         }
+        }
         // ---- spending section
+        if (section == "spending") {
         item {
             val kinds = AlphaCalc.byKind(list); val kmax = kinds.maxOfOrNull { it.cents } ?: 1L
             AlphaCard(c) {
@@ -418,10 +433,11 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                 else { Bar(c, "Parts", pl.parts, pm, fmt(pl.parts)); Bar(c, "Labor", pl.labor, pm, fmt(pl.labor)); Bar(c, "Other", pl.other, pm, fmt(pl.other)) }
             }
         }
-        // ---- phase 2a: maintenance intelligence, components, recurring repairs
-        maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it })
-        timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
-        partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
-        graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, v.displayName(), v.mileage_unit, cur)
+        }
+        // ---- the other sections
+        maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it }, section)
+        if (section == "timeline") timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
+        if (section == "parts") partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
+        if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, v.displayName(), v.mileage_unit, cur)
     }
 }

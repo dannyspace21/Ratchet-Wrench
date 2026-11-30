@@ -2,9 +2,10 @@
 // components, the records that serviced them, installed parts, brands and who did the work.  Every line comes from something you saved
 // (AlphaCalc4, tested against catalog/alpha_phase4_tests.json, shared with the web app); a part that only might fit is drawn dashed and called
 // "compatible (not verified)", and a record only "replaced" something when a part was listed on it.
-// It opens with the first layer only (the vehicle, its systems, and the shops that worked on it).  Tap a system to see its components, a
-// component to see its records, a shop to see ALL the work it did (in every system).  Tidy re-spaces a crowded picture; Collapse goes back to
-// the first layer.  The same graph is always available as a text list, and every node's details are text.
+// It opens with the first layer only: the vehicle and its systems (Engine, Suspension, ...).  Tap a system to see its components, a component
+// to see its records (and with them the shops and parts); tap a shop to draw lines to every component it worked on, with how many jobs.
+// Every time something opens, the whole picture is laid out again (with room that grows with how crowded it is) and fitted to the frame;
+// Tidy up gives it even more room; Collapse goes back to the first layer.  The same graph is always available as a text list, and every node's details are text.
 // The picture is the same small built-in force layout as the web app (AlphaGraphLayout): the same picture on every visit.
 package com.ratchetwrench.app.ui.screens.alpha
 
@@ -17,6 +18,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,6 +64,7 @@ import com.ratchetwrench.app.domain.CatalogData
 import com.ratchetwrench.app.domain.alpha.AlphaCalc3
 import com.ratchetwrench.app.domain.alpha.AlphaCalc4
 import com.ratchetwrench.app.domain.alpha.AlphaGraphLayout
+import com.ratchetwrench.app.domain.alpha.GEdge
 import com.ratchetwrench.app.domain.alpha.GNode
 import com.ratchetwrench.app.domain.alpha.LBounds
 import com.ratchetwrench.app.domain.alpha.LEdge
@@ -113,15 +117,21 @@ fun LazyListScope.graphItem(
         fun nameOf(n: GNode) = if (n.kind == "record") prettyDate(n.date) else n.label
 
         // what is on screen: the first layer always; the rest only under whatever is opened
-        val shown = HashSet<String>(graph.nodes.filter { it.kind in setOf("vehicle", "system", "provider") }.map { it.id })
+        val shown = HashSet<String>(graph.nodes.filter { it.kind in setOf("vehicle", "system") }.map { it.id })
         val comps = HashSet<String>(expComp)
         for (s in expSys) for (e in out[s].orEmpty()) if (e.type == "contains") comps.add(e.to)
         val recs = HashSet<String>()
-        for (p in expProv) for (e in inn[p].orEmpty()) if (e.type == "doneby") { recs.add(e.from); componentOf(e.from)?.let { comps.add(it.id) } }
         for (cid in expComp) for (e in out[cid].orEmpty()) if (e.type == "record") recs.add(e.to)
         for (cid in comps) { shown.add(cid); for (e in out[cid].orEmpty()) if (e.type == "ref") shown.add(e.to) }
         for (r in recs) { shown.add(r); for (f in out[r].orEmpty()) { shown.add(f.to); for (g in out[f.to].orEmpty()) shown.add(g.to) } }
-        val vNodes = graph.nodes.filter { it.id in shown }; val vEdges = graph.edges.filter { it.from in shown && it.to in shown }
+        // a shop you opened (it shows once a record it did is open): lines to every component it worked on, with how many jobs.  Worked out from the
+        // records; the components open without all their records, so nothing floods the picture.
+        val worked = ArrayList<GEdge>()
+        for (p in expProv) if (p in shown) {
+            val per = recordsOf(p).mapNotNull { r -> componentOf(r.id)?.id }.groupingBy { it }.eachCount()
+            for ((cid, n) in per) { shown.add(cid); for (e in out[cid].orEmpty()) if (e.type == "ref") shown.add(e.to); worked.add(GEdge(p, cid, "worked", "$n job${if (n == 1) "" else "s"}", false)) }
+        }
+        val vNodes = graph.nodes.filter { it.id in shown }; val vEdges = graph.edges.filter { it.from in shown && it.to in shown } + worked
 
         var positions by remember { mutableStateOf<Map<String, Pt>>(emptyMap()) }
         var bounds by remember { mutableStateOf<LBounds?>(null) }
@@ -130,8 +140,8 @@ fun LazyListScope.graphItem(
         var scale by remember { mutableStateOf(1f) }
         var off by remember { mutableStateOf(Offset.Zero) }
         var fitted by remember { mutableStateOf(false) }
-        var spacing by remember { mutableStateOf(1.0) }
-        val key = vNodes.joinToString("|") { it.id } + "@" + spacing
+        var boost by remember { mutableStateOf(1.0) }
+        val key = vNodes.joinToString("|") { it.id } + "|" + vEdges.size + "@" + boost
 
         fun fit(b: LBounds, s: IntSize) {
             if (s.width == 0) return
@@ -153,11 +163,11 @@ fun LazyListScope.graphItem(
         // lay out again only when the set of things on screen changed (opening something), off the main thread
         LaunchedEffect(key) {
             if (key == laidKey || vNodes.size < 2) return@LaunchedEffect
-            val prev = positions; val sp = spacing
-            val res = withContext(Dispatchers.Default) { AlphaGraphLayout.layout(vNodes.map { LNode(it.id, it.kind) }, vEdges.map { LEdge(it.from, it.to, it.type) }, prev, steps = if (prev.isNotEmpty()) 140 else 260, spacing = sp) }
+            // the whole picture is laid out again each time (never nudged from the last one), with room that grows with how crowded it is, then fitted
+            val sp = min(2.0, 1.0 + max(0, vNodes.size - 14) / 60.0) * boost
+            val res = withContext(Dispatchers.Default) { AlphaGraphLayout.layout(vNodes.map { LNode(it.id, it.kind) }, vEdges.map { LEdge(it.from, it.to, it.type) }, steps = 260, spacing = sp) }
             positions = res.pos; bounds = res.bounds; laidKey = key
-            val offScreen = size.width > 0 && res.pos.values.any { p -> val x = p.x.toFloat() * scale + off.x; val y = p.y.toFloat() * scale + off.y; x < 24 || x > size.width - 24 || y < 24 || y > size.height - 44 }
-            if (!fitted || offScreen) { fit(res.bounds, size); fitted = size.width > 0 }
+            fit(res.bounds, size); fitted = size.width > 0
         }
         LaunchedEffect(size) { if (!fitted && size.width > 0) bounds?.let { fit(it, size); fitted = true } }
 
@@ -191,16 +201,18 @@ fun LazyListScope.graphItem(
                 }
             }
             if (graph.guard.applied) AText("This history is large (${graph.guard.total} things), so the graph shows systems and components only. Narrow the time range or the system and the records come back.", c.ink3, 11.5.sp)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // the buttons wrap onto more lines instead of scrolling sideways, so Tidy up and Collapse are always in sight
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip(c, "Picture", mode == "picture") { mode = "picture" }
                 Chip(c, "List", mode == "list") { mode = "list" }
                 if (mode == "picture") {
-                    Chip(c, "Zoom out", false) { scale = max(0.3f, scale / 1.25f); off = clamp(off, scale) }
+                    Chip(c, "Zoom out", false) { scale = max(0.1f, scale / 1.25f); off = clamp(off, scale) }
                     Chip(c, "Zoom in", false) { scale = min(4f, scale * 1.25f); off = clamp(off, scale) }
                     Chip(c, "Fit", false) { bounds?.let { fit(it, size) } }
-                    Chip(c, "Tidy", false) { spacing = 1.5; positions = emptyMap(); laidKey = ""; fitted = false }
+                    Chip(c, "Tidy up", false) { boost = min(boost * 1.3, 2.4) }
                 }
-                Chip(c, "Collapse", false) { sysRaw = ArrayList(); compRaw = ArrayList(); provRaw = ArrayList(); selected = ""; spacing = 1.0; positions = emptyMap(); laidKey = ""; fitted = false }
+                Chip(c, "Collapse", false) { sysRaw = ArrayList(); compRaw = ArrayList(); provRaw = ArrayList(); selected = ""; boost = 1.0 }
             }
             if (mode == "picture") {
                 val near = if (sel.isEmpty()) emptySet() else (out[sel].orEmpty().map { it.to } + inn[sel].orEmpty().map { it.from }).toSet()
@@ -208,7 +220,7 @@ fun LazyListScope.graphItem(
                     "Drag to move, pinch to zoom, tap a node for its details. The List view has the same information as text."
                 Canvas(Modifier.fillMaxWidth().height(380.dp).clipToBounds().onSizeChanged { size = it }.semantics { contentDescription = desc }
                     .pointerInput(bounds) { detectTransformGestures { centroid, pan, zoom, _ ->
-                        val ns = (scale * zoom).coerceIn(0.3f, 4f); val f = ns / scale
+                        val ns = (scale * zoom).coerceIn(0.1f, 4f); val f = ns / scale
                         off = clamp(Offset((off.x - centroid.x) * f + centroid.x + pan.x, (off.y - centroid.y) * f + centroid.y + pan.y), ns); scale = ns } }
                     .pointerInput(positions, scale, off, key) {
                         detectTapGestures { o ->
@@ -306,7 +318,7 @@ fun LazyListScope.graphItem(
                 val outs = out[sel].orEmpty(); val ins = inn[sel].orEmpty()
                 AText(if (n.kind == "record") "Record: ${n.label}, ${prettyDate(n.date)}" else "${KIND_NAME.getValue(n.kind)}: ${n.label}", c.ink, 14.sp, FontWeight.Medium, AlphaFonts.head)
                 when (n.kind) {
-                    "vehicle" -> AText("${graph.nodes.count { it.kind == "system" }} systems, ${graph.nodes.count { it.kind == "component" }} components and ${graph.nodes.count { it.kind == "provider" }} shops or DIY in view.", c.ink2, 12.sp)
+                    "vehicle" -> AText("${graph.nodes.count { it.kind == "system" }} systems and ${graph.nodes.count { it.kind == "component" }} components in view. Tap a system to open it.", c.ink2, 12.sp)
                     "system" -> AText("Components: " + outs.filter { it.type == "contains" }.joinToString(", ") { byId.getValue(it.to).let { x -> "${x.label} (${x.records})" } }, c.ink2, 12.sp)
                     "component" -> {
                         AText("${n.records} record${if (n.records == 1) "" else "s"} in view · ${n.parts} installed part${if (n.parts == 1) "" else "s"}", c.ink2, 12.sp)
@@ -333,6 +345,7 @@ fun LazyListScope.graphItem(
                         val bySystem = recordsOf(sel).groupingBy { componentOf(it.id)?.system ?: "Other" }.eachCount()
                         AText("${n.records} record${if (n.records == 1) "" else "s"}" + (if (n.variants.orEmpty().isNotEmpty()) " · also written ${n.variants!!.joinToString(", ")}" else ""), c.ink2, 12.sp)
                         AText("Work in: " + bySystem.entries.joinToString(", ") { "${it.key} (${it.value})" }, c.ink2, 12.sp)
+                        AText(if (sel in expProv) "Tap the shop again to hide where it worked." else "Tap the shop again to draw lines to every component it worked on.", c.ink3, 11.5.sp)
                     }
                     "ref" -> {
                         AText("Compatible (not verified), not proof anything was installed.", c.ink, 12.sp, FontWeight.Medium)

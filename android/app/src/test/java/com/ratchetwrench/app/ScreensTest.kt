@@ -100,6 +100,13 @@ class ScreensTest {
     }
 
     /** Tap the icon-only button with this screen-reader label. */
+    private fun openSection(name: String) {
+        // the Alpha sections are tabs; the filters above stay for all of them
+        scrollTo("Section $name, not selected")
+        tapIcon("Section $name, not selected")
+        rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Section $name, selected").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     private fun tapIcon(description: String) {
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithContentDescription(description)[0].performClick()
@@ -445,11 +452,15 @@ class ScreensTest {
             repo.saveReminder(com.ratchetwrench.app.data.Reminder(vehicle_id = v.id, type_key = "oil_change", title = "Oil change", interval_miles = 5000, interval_months = 6))
         }
         click("Alpha")
+        openSection("Maintenance")
         scrollTo("Maintenance intelligence")
         // gaps 5,200 and 5,900 mi -> median 5,550 (+11% over 5,000: ran long); 5.8 and 6.5 months -> 6.2
         scrollTo("5,550 mi typical", substring = true)
         scrollTo("6.2 mo typical", substring = true)
         scrollTo("ran long")
+        scrollTo("median", substring = true)                // the lines are named in a legend under the chart, not on top of it
+        scrollTo("reminder 5,000 mi", substring = true)
+        openSection("Components")
         scrollTo("Components")
         scrollTo("Wiper blades, 1 record. Show its records")
         // an opened component lists EVERY record (2 brake jobs = 2 rows), not only the gap between them (issue #37)
@@ -460,6 +471,7 @@ class ScreensTest {
         scrollTo("Recurring repairs")
         scrollTo("repaired again once")
         // Timeline: 6 records in 3 systems (Engine, Brakes, Body & glass), one lane each
+        openSection("Timeline")
         scrollTo("Timeline: 6 records in 3 systems", substring = true)
         scrollTo("Touch a dot to see the record behind it.")
     }
@@ -486,6 +498,7 @@ class ScreensTest {
             repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "air_filter", name = "Engine air filter", part_number = "17801 31120", brand = "Toyota"))
         }
         click("Alpha")
+        openSection("Parts")
         scrollTo("OEM vs aftermarket and brands")
         scrollTo("OEM: 2 parts, \$37.00")                 // 2,700 + 2 x 500
         scrollTo("Aftermarket: 1 part, \$18.50")
@@ -497,6 +510,7 @@ class ScreensTest {
         scrollTo("matches the part installed", substring = true)
         scrollTo("Cabin air filter: unknown")
         // Knowledge graph: the picture is a canvas, so the test uses its text list, which carries the same facts
+        openSection("Graph")
         scrollTo("Knowledge graph picture", substring = true)
         tapIcon("List, off")
         scrollTo("Engine air filter · 2 records", substring = true)

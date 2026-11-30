@@ -12,7 +12,6 @@ Rules (every line comes from a stored field; nothing is guessed):
   * component -> record: "serviced by" / "repaired by" / "inspected by" / "recorded as expense" from the record's kind, and "replaced" ONLY
     when that record has an installed part (a record alone can't prove a replacement).
   * record -> installed part: "installed".  part -> brand: "made by" (brands merged by spelling, as on the Parts section).
-  * vehicle -> provider: "work done at" (so a shop is reachable from the first layer and opens ALL the work it did).
   * record -> provider: "done by".  The shop name on the record (shops merged by spelling); DIY records go to "You (DIY)"; a shop record with
     no name goes to "Shop (name not entered)".
   * component -> saved part number / spec: dashed "compatible (not verified)" / "spec (not verified)" lines.  Never "installed".
@@ -92,7 +91,6 @@ def graph(lst, view, vehicle_label):
         prov_count[pid] = prov_count.get(pid, 0) + 1
         if pid not in nodes:
             add({"id": pid, "kind": "provider", "label": name, "variants": variants, "records": 0})
-            edges.append({"from": "veh", "to": pid, "type": "provider", "verb": "work done at", "dashed": False})
         rid = "rec:" + e["id"]
         add({"id": rid, "kind": "record", "label": p3.clabel_entry(e), "entryId": e["id"], "date": e["date"], "rkind": p3.kind_of(e),
              "mileage": e.get("mileage"), "cents": e.get("cost_cents"), "provider": pid})

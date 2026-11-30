@@ -2,9 +2,10 @@
 // the records that serviced them, installed parts, brands and who did the work.  Every line comes from something you saved (alpha/calc4.js,
 // tested against catalog/alpha_phase4_tests.json); a part that only might fit is drawn dashed and called "compatible (not verified)", and a
 // record is only said to have "replaced" something when a part was listed on it.
-// It opens with the first layer only (the vehicle, its systems, and the shops that worked on it).  Tap a system to see its components, a
-// component to see its records, a shop to see ALL the work it did (in every system).  Tidy re-spaces a crowded picture; Collapse goes back to
-// the first layer.  The same graph is always available as a text list, and every node's details are text.
+// It opens with the first layer only: the vehicle and its systems (Engine, Suspension, ...).  Tap a system to see its components, a component
+// to see its records (and with them the shops and parts); tap a shop to draw lines to every component it worked on, with how many jobs.
+// Every time something opens, the whole picture is laid out again (with room that grows with how crowded it is) and fitted to the frame;
+// Tidy gives it even more room; Collapse goes back to the first layer.  The same graph is always available as a text list, and every node's details are text.
 // The picture is a small built-in force layout with a fixed seed (alpha/graph-layout.js): the same picture on every visit.
 
 import { h, money, dateText } from "../ui.js";
@@ -31,7 +32,7 @@ export function graphSection({ catalog, v, openHref }) {
   const zoomIn = h("button", { type: "button", class: "al-chip", "aria-label": "Zoom in" }, "+");
   const zoomOut = h("button", { type: "button", class: "al-chip", "aria-label": "Zoom out" }, "−");
   const zoomFit = h("button", { type: "button", class: "al-chip" }, "Fit");
-  const tidyBtn = h("button", { type: "button", class: "al-chip", title: "Re-space the picture so nothing is crowded" }, "Tidy");
+  const tidyBtn = h("button", { type: "button", class: "al-chip", title: "Re-arrange the picture with more room so nothing is crowded" }, "Tidy up");
   const collapseBtn = h("button", { type: "button", class: "al-chip", title: "Back to the first layer" }, "Collapse");
   const tools = h("div", { class: "al-gtools" }, modePicture, modeList, h("span", { class: "al-sep", "aria-hidden": "true" }), zoomOut, zoomIn, zoomFit, tidyBtn, collapseBtn);
   const legend = h("div", { class: "al-legend al-glegend" });
@@ -40,7 +41,7 @@ export function graphSection({ catalog, v, openHref }) {
 
   let graph = null, byId = new Map(), out = new Map(), inn = new Map(), last = null;
   let expSys = new Set(), expComp = new Set(), expProv = new Set(), selected = null, mode = "picture";
-  let positions = new Map(), tf = { k: 1, x: 0, y: 0 }, fitted = false, lastBounds = null, layoutKey = "", spacing = 1;
+  let positions = new Map(), tf = { k: 1, x: 0, y: 0 }, fitted = false, lastBounds = null, layoutKey = "", boost = 1;
 
   function drawLegend() {
     const root = el.closest(".alpha") || el;
@@ -50,18 +51,22 @@ export function graphSection({ catalog, v, openHref }) {
 
   // ---- what is on screen: the first layer always; the rest only under whatever is opened
   function visible() {
-    const ids = new Set(graph.nodes.filter((n) => ["vehicle", "system", "provider"].includes(n.kind)).map((n) => n.id));
-    const comps = new Set(expComp);
+    const ids = new Set(graph.nodes.filter((n) => ["vehicle", "system"].includes(n.kind)).map((n) => n.id));
+    const comps = new Set(expComp), addRefs = (c) => { for (const e of out.get(c) || []) if (e.type === "ref") ids.add(e.to); };
     for (const s of expSys) for (const e of out.get(s) || []) if (e.type === "contains") comps.add(e.to);
     const recs = new Set();
-    for (const p of expProv) for (const e of inn.get(p) || []) if (e.type === "doneby") {
-      recs.add(e.from);
-      const c = (inn.get(e.from) || []).find((x) => x.type === "record"); if (c) comps.add(c.from);    // the shop's work in other systems opens up too
-    }
     for (const c of expComp) for (const e of out.get(c) || []) if (e.type === "record") recs.add(e.to);
-    for (const c of comps) { ids.add(c); for (const e of out.get(c) || []) if (e.type === "ref") ids.add(e.to); }
+    for (const c of comps) { ids.add(c); addRefs(c); }
     for (const r of recs) { ids.add(r); for (const f of out.get(r) || []) { ids.add(f.to); for (const g of out.get(f.to) || []) ids.add(g.to); } }
-    return { nodes: graph.nodes.filter((n) => ids.has(n.id)), edges: graph.edges.filter((e) => ids.has(e.from) && ids.has(e.to)) };
+    // a shop you opened (it shows once a record it did is open): lines to every component it worked on, with how many jobs.
+    // These lines are worked out from the records, and the components open without all their records, so nothing floods the picture.
+    const worked = [];
+    for (const p of expProv) if (ids.has(p)) {
+      const per = new Map();
+      for (const r of recordsOf(p)) { const c = componentOf(r.id); if (c) per.set(c.id, (per.get(c.id) || 0) + 1); }
+      for (const [cid, n] of per) { ids.add(cid); addRefs(cid); worked.push({ from: p, to: cid, type: "worked", verb: `${n} job${n === 1 ? "" : "s"}`, dashed: false }); }
+    }
+    return { nodes: graph.nodes.filter((n) => ids.has(n.id)), edges: graph.edges.filter((e) => ids.has(e.from) && ids.has(e.to)).concat(worked) };
   }
   const neighbors = (id) => new Set([...(out.get(id) || []).map((e) => e.to), ...(inn.get(id) || []).map((e) => e.from)]);
   const recordsOf = (provId) => (inn.get(provId) || []).filter((e) => e.type === "doneby").map((e) => byId.get(e.from));
@@ -75,7 +80,7 @@ export function graphSection({ catalog, v, openHref }) {
     const row = (...kids) => card.append(h("div", { class: "al-sm" }, ...kids));
     card.append(h("h3", { class: "al-ct" }, n.kind === "record" ? `Record: ${n.label}, ${dateText(n.date)}` : `${KIND_NAME[n.kind]}: ${n.label}`));
     const outs = out.get(id) || [], ins = inn.get(id) || [];
-    if (n.kind === "vehicle") row(`${graph.nodes.filter((x) => x.kind === "system").length} systems, ${graph.nodes.filter((x) => x.kind === "component").length} components and ${graph.nodes.filter((x) => x.kind === "provider").length} shops or DIY in view.`);
+    if (n.kind === "vehicle") row(`${graph.nodes.filter((x) => x.kind === "system").length} systems and ${graph.nodes.filter((x) => x.kind === "component").length} components in view. Tap a system to open it.`);
     if (n.kind === "system") {
       row("Components: ", outs.filter((e) => e.type === "contains").map((e) => `${byId.get(e.to).label} (${byId.get(e.to).records})`).join(", "));
       card.append(h("button", { type: "button", class: "al-link", onclick: () => toggleSet(expSys, id) }, expSys.has(id) ? "Hide the components" : "Show the components"));
@@ -106,7 +111,7 @@ export function graphSection({ catalog, v, openHref }) {
       for (const r of recs) { const c = componentOf(r.id); const s = c ? c.system : "Other"; bySystem.set(s, (bySystem.get(s) || 0) + 1); }
       row(`${n.records} record${n.records === 1 ? "" : "s"}${n.variants.length ? ` · also written ${n.variants.join(", ")}` : ""}`);
       row("Work in: ", [...bySystem].map(([s, c]) => `${s} (${c})`).join(", "));
-      card.append(h("button", { type: "button", class: "al-link", onclick: () => toggleSet(expProv, id) }, expProv.has(id) ? "Hide this shop's work" : "Show all the work done here"));
+      card.append(h("button", { type: "button", class: "al-link", onclick: () => toggleSet(expProv, id) }, expProv.has(id) ? "Hide where this shop worked" : "Show where this shop worked"));
     }
     if (n.kind === "ref") {
       row(h("b", {}, "Compatible (not verified), not proof anything was installed."));
@@ -202,7 +207,7 @@ export function graphSection({ catalog, v, openHref }) {
     svg.addEventListener("wheel", (ev) => { ev.preventDefault(); zoomBy(ev.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
     stage.append(svg);
   }
-  function zoomBy(f) { tf.k = Math.max(0.3, Math.min(4, tf.k * f)); clampPan(); render(true); }
+  function zoomBy(f) { tf.k = Math.max(0.1, Math.min(4, tf.k * f)); clampPan(); render(true); }
 
   // ---- the list: the same graph as text (keyboard and screen-reader friendly)
   function recordLine(e, r, withComponent) {
@@ -254,12 +259,13 @@ export function graphSection({ catalog, v, openHref }) {
     const nw = Math.max(300, Math.min(820, cw)), nh = cw < 520 ? Math.round(nw * 1.15) : Math.round(nw * 0.63);
     if (nw !== W || nh !== H) { W = nw; H = nh; fitted = false; layoutKey = ""; }
     // Lay out again only when the set of things on screen changed (opening something), so picking a node never makes the picture drift.
-    const key = nodes.map((n) => n.id).join("|") + "@" + spacing;
+    const key = nodes.map((n) => n.id).join("|") + "|" + edges.length + "@" + boost;
     if (key !== layoutKey) {
-      const res = layout(nodes, edges, { prev: positions, steps: positions.size ? 140 : 260, spacing });
+      // the whole picture is laid out again each time (never nudged from the last one), with room that grows with how crowded it is, then fitted
+      const crowd = Math.min(2, 1 + Math.max(0, nodes.length - 14) / 60);
+      const res = layout(nodes, edges, { steps: 260, spacing: crowd * boost });
       positions = res.pos; lastBounds = res.bounds; layoutKey = key;
-      const off = [...positions.values()].some((p) => p.x * tf.k + tf.x < 24 || p.x * tf.k + tf.x > W - 24 || p.y * tf.k + tf.y < 24 || p.y * tf.k + tf.y > H - 44);
-      if (!fitted || off) { fit(res.bounds); fitted = true; }
+      fit(res.bounds); fitted = true;
     }
     stage.hidden = mode !== "picture"; listBox.hidden = mode !== "list";
     for (const b of [zoomIn, zoomOut, zoomFit, tidyBtn]) b.hidden = mode !== "picture";
@@ -273,8 +279,8 @@ export function graphSection({ catalog, v, openHref }) {
   zoomIn.onclick = () => zoomBy(1.25); zoomOut.onclick = () => zoomBy(1 / 1.25);
   zoomFit.onclick = () => { if (lastBounds) { fit(lastBounds); render(true); } };
   // Tidy: start the picture again with more room between things, then fit it
-  tidyBtn.onclick = () => { spacing = 1.5; positions = new Map(); layoutKey = ""; fitted = false; render(); };
-  collapseBtn.onclick = () => { expSys = new Set(); expComp = new Set(); expProv = new Set(); selected = null; spacing = 1; positions = new Map(); layoutKey = ""; fitted = false; render(); };
+  tidyBtn.onclick = () => { boost = Math.min(boost * 1.3, 2.4); layoutKey = ""; render(); };
+  collapseBtn.onclick = () => { expSys = new Set(); expComp = new Set(); expProv = new Set(); selected = null; boost = 1; layoutKey = ""; render(); };
 
   function draw(list, entryParts, savedParts, specs, system, vehicleLabel) {
     last = [list, entryParts, savedParts, specs, system, vehicleLabel];

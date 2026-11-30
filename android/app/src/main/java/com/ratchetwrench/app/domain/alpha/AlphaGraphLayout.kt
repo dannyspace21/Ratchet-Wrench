@@ -20,7 +20,7 @@ data class LayoutResult(val pos: Map<String, Pt>, val bounds: LBounds)
 
 object AlphaGraphLayout {
     val NODE_R = mapOf("vehicle" to 20.0, "system" to 13.0, "component" to 10.0, "record" to 6.0, "part" to 7.0, "brand" to 7.0, "provider" to 7.0, "ref" to 7.0)
-    private val REST = mapOf("contains" to 95.0, "record" to 60.0, "installed" to 46.0, "madeby" to 46.0, "doneby" to 72.0, "ref" to 56.0)
+    private val REST = mapOf("contains" to 95.0, "record" to 60.0, "installed" to 46.0, "madeby" to 46.0, "doneby" to 72.0, "ref" to 56.0, "worked" to 110.0)
     private val RANK = mapOf("vehicle" to 0, "system" to 1, "component" to 2, "record" to 3, "part" to 4, "brand" to 5, "provider" to 6, "ref" to 7)
 
     private fun hash(s: String): Int { var h = -2128831035; for (ch in s) { h = h xor ch.code; h *= 16777619 }; return h }
