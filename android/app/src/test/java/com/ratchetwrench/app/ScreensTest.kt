@@ -506,9 +506,11 @@ class ScreensTest {
         scrollTo("made by Toyota", substring = true)
         // a shop opens ALL the work it did, in every system (issue #38)
         scrollTo("Work done by", substring = true)
+        scrollTo("You (DIY), 3 records. Show all the work done here")   // scroll to the row first: a tap on a row that is off-screen never lands
         tapIcon("You (DIY), 3 records. Show all the work done here")
         scrollTo("replaced Engine air filter", substring = true)
         scrollTo("serviced by Cabin air filter", substring = true)
+        scrollTo("Collapse, off")
         tapIcon("Collapse, off")
     }
 
