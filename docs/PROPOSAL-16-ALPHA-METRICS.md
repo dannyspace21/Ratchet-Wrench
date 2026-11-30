@@ -1,6 +1,6 @@
 # Proposal for issue #16 — Alpha Metrics
 
-**Status: approved. Built so far: A0 (prototype, shared catalog/alpha_tests.json) and A1 (Overview, Spending, Records on web and phone, beside Metrics), A2a (Maintenance intelligence, Components, Recurring repairs), A2b (Timeline) and A3a (Parts intelligence, four levels) and A3b (OEM vs aftermarket, merged brands). The knowledge graph (A4) is not started.** Original note: proposal — The issue asks for an assessment and a plan first; code starts only after the owner
+**Status: approved. Built so far: A0 (prototype, shared catalog/alpha_tests.json) and A1 (Overview, Spending, Records on web and phone, beside Metrics), A2a (Maintenance intelligence, Components, Recurring repairs), A2b (Timeline) and A3a (Parts intelligence, four levels) and A3b (OEM vs aftermarket, merged brands) and A4 (the knowledge graph). Validation against the owner's own vehicle records is the remaining step.** Original note: proposal — The issue asks for an assessment and a plan first; code starts only after the owner
 approves the decisions in §8. Everything below was read from the current code (server, web, Android, catalog), not assumed.
 
 ## 1. Architecture assessment

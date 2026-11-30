@@ -347,6 +347,35 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const names = await page.locator("#al-oem .al-brand .al-name").allInnerTexts();
     check("brands show the mixed-capitals spelling (Toyota, Wix), not the all-caps one", names.includes("Toyota") && names.includes("Wix") && !names.includes("TOYOTA") && !names.includes("WIX"), names.join("|"));
     check("parts spend says it is kept apart from the itemized Parts cost", oem.includes("never added together"));
+    // Knowledge graph (phase 4): structure first, records only under an opened component, text for everything.
+    await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
+    const gAll = () => page.locator("#al-graph svg .al-gnode");
+    check("the graph starts with structure only: no record or installed-part nodes yet", (await page.locator('#al-graph .al-gnode[aria-label^="Record:"]').count()) === 0 && (await page.locator('#al-graph .al-gnode[aria-label^="Installed part:"]').count()) === 0);
+    check("it has the vehicle, systems, components and compatible numbers", (await page.locator('#al-graph .al-gnode[aria-label^="Vehicle:"]').count()) === 1 && (await page.locator('#al-graph .al-gnode[aria-label^="System:"]').count()) >= 2 && (await page.locator('#al-graph .al-gnode[aria-label^="Component:"]').count()) >= 3 && (await page.locator('#al-graph .al-gnode[aria-label^="Compatible or reference:"]').count()) >= 2);
+    check("compatible numbers and specs hang on dashed lines", (await page.locator("#al-graph svg line[stroke-dasharray]").count()) >= 2);
+    await page.locator('#al-graph .al-gnode[aria-label^="Compatible or reference:"]').first().click();
+    const refCard = await page.locator("#al-graph .al-gcard").innerText();
+    check("a compatible number says it is not verified and not proof of installation", refCard.includes("not verified") && refCard.includes("not proof anything was installed"), refCard.slice(0, 200));
+    await page.locator('#al-graph .al-gnode[aria-label^="Component: Engine air filter"]').click();
+    await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
+    check("opening a component shows its records and installed parts", (await page.locator('#al-graph .al-gnode[aria-label^="Record:"]').count()) === 2 && (await page.locator('#al-graph .al-gnode[aria-label^="Installed part:"]').count()) >= 3);
+    const compCard = await page.locator("#al-graph .al-gcard").innerText();
+    check("records with a listed part are said to have replaced the component", (compCard.match(/replaced/g) || []).length === 2 && !compCard.includes("serviced by"), compCard.replace(/\n/g, " | ").slice(0, 260));
+    await page.locator('#al-graph .al-gnode[aria-label^="Component: Cabin air filter"]').click();
+    const cabinCard = await page.locator("#al-graph .al-gcard").innerText();
+    check("a record with no part listed is only 'serviced by', never 'replaced'", cabinCard.includes("serviced by") && !cabinCard.includes("replaced"), cabinCard.replace(/\n/g, " | ").slice(0, 200));
+    await page.locator('#al-graph .al-gnode[aria-label^="Installed part: Engine air filter"]').first().click();
+    const partCard = await page.locator("#al-graph .al-gcard").innerText();
+    check("an installed part's card gives its origin and brand", /OEM/.test(partCard) && partCard.includes("made by Toyota"), partCard.slice(0, 200));
+    await page.locator('#al-graph .al-gnode[aria-label^="Brand:"]').first().focus(); await page.keyboard.press("Enter");
+    check("a node works from the keyboard", (await page.locator("#al-graph .al-gcard").innerText()).startsWith("Brand:"));
+    const k0 = await page.evaluate(() => document.querySelector("#al-graph svg > g").getAttribute("transform"));
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    check("zoom changes the picture", (await page.evaluate(() => document.querySelector("#al-graph svg > g").getAttribute("transform"))) !== k0);
+    await page.locator("#al-graph .al-chip", { hasText: "List" }).click();
+    const listText = await page.locator("#al-graph .al-glist").innerText();
+    check("the same graph is a text list (with the opened component's records)", listText.includes("Engine air filter") && listText.includes("replaced") && listText.includes("done by"), listText.slice(0, 200));
+    await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
     check("the Parts rail button is on", await page.locator(".al-rail button", { hasText: "Parts" }).isEnabled());
   });
 

@@ -422,5 +422,6 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it })
         timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
         partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
+        graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, v.displayName(), v.mileage_unit, cur)
     }
 }

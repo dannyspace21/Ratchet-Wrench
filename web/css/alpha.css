@@ -12,18 +12,21 @@
   --ink: #0f1d34; --ink2: #44506a; --ink3: #6b7489; --acc: #00916a; --acc2: #0089a8; --acc-ink: #ffffff; --focus: #00916a;
   --k-maint: #0d9488; --k-rep: #e11d48; --k-insp: #7c3aed; --k-exp: #b45309; --warn: #b45309;
   --tip: rgba(15, 29, 52, .92); --grid: rgba(15, 29, 52, .09); --fade0: .30; --fade1: .03;
+  --g-sys: #5a6b86; --g-oem: #16a34a; --g-aft: #ea580c; --g-brand: #7c3aed; --g-prov: #64748b;
   --f-text: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif; --f-head: "Geologica", "IBM Plex Sans", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .alpha {
   --l0: #070e1a; --l1: #0c1524; --l2: #0f1d34; --hi: #253348; --line: #252a35; --line2: #424751;
   --ink: #f2f2f3; --ink2: #afb0b6; --ink3: #848592; --acc: #00e5a0; --acc2: #00bcd4; --acc-ink: #04231a; --focus: #bdffed;
   --k-maint: #2dd4bf; --k-rep: #fb7185; --k-insp: #a78bfa; --k-exp: #fbbf24; --warn: #f0b04a;
-  --tip: rgba(0, 0, 0, .78); --grid: rgba(255, 255, 255, .07); --fade0: .45; --fade1: .04; } }
+  --tip: rgba(0, 0, 0, .78); --grid: rgba(255, 255, 255, .07); --fade0: .45; --fade1: .04;
+  --g-sys: #8aa0be; --g-oem: #4ade80; --g-aft: #fb923c; --g-brand: #a78bfa; --g-prov: #94a3b8; } }
 :root[data-theme="dark"] .alpha {
   --l0: #070e1a; --l1: #0c1524; --l2: #0f1d34; --hi: #253348; --line: #252a35; --line2: #424751;
   --ink: #f2f2f3; --ink2: #afb0b6; --ink3: #848592; --acc: #00e5a0; --acc2: #00bcd4; --acc-ink: #04231a; --focus: #bdffed;
   --k-maint: #2dd4bf; --k-rep: #fb7185; --k-insp: #a78bfa; --k-exp: #fbbf24; --warn: #f0b04a;
-  --tip: rgba(0, 0, 0, .78); --grid: rgba(255, 255, 255, .07); --fade0: .45; --fade1: .04; }
+  --tip: rgba(0, 0, 0, .78); --grid: rgba(255, 255, 255, .07); --fade0: .45; --fade1: .04;
+  --g-sys: #8aa0be; --g-oem: #4ade80; --g-aft: #fb923c; --g-brand: #a78bfa; --g-prov: #94a3b8; }
 
 .alpha { background: var(--l0); background-image: linear-gradient(100deg, var(--l0) 0%, var(--l1) 100%); color: var(--ink);
   font-family: var(--f-text); font-size: 14.4px; line-height: 1.45; border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 16px; min-width: 0; }
@@ -151,3 +154,16 @@
 .alpha .al-otile { background: var(--l2); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; display: grid; gap: 2px; align-content: start; }
 .alpha .al-otile b { font-family: var(--f-head); font-weight: 500; font-size: 15px; }
 .alpha .al-brand { display: grid; gap: 1px; padding-bottom: 6px; }
+
+/* ---- phase 4: the knowledge graph ---- */
+.alpha .al-gtools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.alpha .al-gstage { border: 1px solid var(--line); border-radius: 4px; background: var(--l2); overflow: hidden; touch-action: none; }
+.alpha .al-gstage svg { display: block; width: 100%; height: auto; cursor: grab; }
+.alpha .al-gstage svg:active { cursor: grabbing; }
+.alpha .al-gnode { cursor: pointer; outline: none; }
+.alpha .al-gnode:focus-visible circle { stroke: var(--focus); stroke-width: 4; }
+.alpha .al-gnode text { font-family: var(--f-text); pointer-events: none; paint-order: stroke; stroke: var(--l2); stroke-width: 3px; }
+.alpha .al-gcard { display: grid; gap: 4px; padding-top: 4px; }
+.alpha .al-glist ul { list-style: none; margin: 0; padding-left: 16px; display: grid; gap: 3px; font-size: 12.5px; }
+.alpha .al-glist > ul.al-gl { padding-left: 0; }
+.alpha .al-glist summary { cursor: pointer; padding: 4px 0; }
