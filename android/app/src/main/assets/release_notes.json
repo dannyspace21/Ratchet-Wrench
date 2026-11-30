@@ -2,6 +2,20 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.83",
+      "date": "2026-11-30",
+      "improved": [
+        "Settings in the Garage is just the gear icon.",
+        "Cost fields (Total cost, Parts, Labor, Other, Unit cost) show the currency symbol as you type, on the phone and the computer.",
+        "Knowledge graph: it opens on the first layer only (your vehicle, its systems and who did the work); tap a system for its components, a component for its records, and a shop to see all the work it did in every system. A legend sits on top, the long explanation is gone, labels no longer sit on top of each other, and there are Tidy and Collapse buttons."
+      ],
+      "fixed": [
+        "Maintenance chart: tapping empty space no longer opens a record. Touching the chart shows a ring where your finger is, and a dot is picked only when you lift your finger on it (then Open the record).",
+        "Components: opening a component now lists every record (2 records show 2 rows) with the time and miles between each pair, instead of only the gaps.",
+        "Knowledge graph: the picture can no longer be dragged past its buttons."
+      ]
+    },
+    {
       "version": "1.0.82",
       "date": "2026-11-30",
       "new": [

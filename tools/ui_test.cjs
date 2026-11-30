@@ -246,7 +246,9 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a wear item with one record says there is not enough history", /Wiper blades[\s\S]*not enough history/.test(comp), comp.slice(0, 400));
     check("a record with no cost says so", comp.includes("no cost entered"));
     await page.locator("#al-components .al-rowbtn", { hasText: "Oil change" }).click();
-    check("selecting a row lists its gaps with links", (await page.locator("#al-components .al-gaps a").count()) >= 4);
+    check("an opened component lists every one of its records (3 oil changes = 3 rows) with the gap between each pair", (await page.locator("#al-components .al-gaps a").count()) === 3 && (await page.locator("#al-components .al-gaps .al-gapline").count()) === 2);
+    await page.locator("#al-components .al-rowbtn", { hasText: "Brake pads" }).click();
+    check("a component with 2 records shows 2 records (and the 1 gap between them), not just the gap", (await page.locator("#al-components .al-gaps").last().locator("a").count()) === 2, String(await page.locator("#al-components .al-gaps").count()));
     check("recurring repairs finds the brake pads", (await page.locator("#al-components .al-recur").innerText()).includes("Brake pads"));
     await page.locator("#al-win-months").fill("1"); await page.locator("#al-win-miles").fill("100");
     await page.locator("#al-win-miles").dispatchEvent("change");
@@ -347,34 +349,58 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const names = await page.locator("#al-oem .al-brand .al-name").allInnerTexts();
     check("brands show the mixed-capitals spelling (Toyota, Wix), not the all-caps one", names.includes("Toyota") && names.includes("Wix") && !names.includes("TOYOTA") && !names.includes("WIX"), names.join("|"));
     check("parts spend says it is kept apart from the itemized Parts cost", oem.includes("never added together"));
-    // Knowledge graph (phase 4): structure first, records only under an opened component, text for everything.
+    // Knowledge graph (phase 4): the first layer only, then systems -> components -> records; a shop opens ALL its work.
     await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
-    const gAll = () => page.locator("#al-graph svg .al-gnode");
-    check("the graph starts with structure only: no record or installed-part nodes yet", (await page.locator('#al-graph .al-gnode[aria-label^="Record:"]').count()) === 0 && (await page.locator('#al-graph .al-gnode[aria-label^="Installed part:"]').count()) === 0);
-    check("it has the vehicle, systems, components and compatible numbers", (await page.locator('#al-graph .al-gnode[aria-label^="Vehicle:"]').count()) === 1 && (await page.locator('#al-graph .al-gnode[aria-label^="System:"]').count()) >= 2 && (await page.locator('#al-graph .al-gnode[aria-label^="Component:"]').count()) >= 3 && (await page.locator('#al-graph .al-gnode[aria-label^="Compatible or reference:"]').count()) >= 2);
-    check("compatible numbers and specs hang on dashed lines", (await page.locator("#al-graph svg line[stroke-dasharray]").count()) >= 2);
-    await page.locator('#al-graph .al-gnode[aria-label^="Compatible or reference:"]').first().click();
+    const gl = (sel) => page.locator(`#al-graph .al-gnode[aria-label^="${sel}"]`);
+    const gtext = async () => (await page.locator("#al-graph").innerText());
+    check("the graph opens on the first layer only: the vehicle, its systems and who did the work", (await gl("Vehicle:").count()) === 1 && (await gl("System:").count()) >= 2 && (await gl("Shop:").count()) >= 1 && (await gl("Component:").count()) === 0 && (await gl("Record:").count()) === 0);
+    const legendText = await page.locator("#al-graph .al-glegend").innerText();
+    check("a legend sits above the picture (like the other charts)", legendText.includes("Vehicle") && legendText.includes("System") && legendText.includes("OEM part") && legendText.includes("Shop") && legendText.includes("dashed"), legendText.replace(/\n/g, " | "));
+    const gt0 = await gtext();
+    check("no long explanation above the picture", !gt0.includes("every line comes from something you saved") && !gt0.includes("Tap a component to open"));
+    await gl("System: Engine").click();
+    await page.waitForSelector('#al-graph .al-gnode[aria-label^="Component:"]', { timeout: 5000 });
+    check("opening a system shows its components and their compatible numbers (dashed lines)", (await gl("Component:").count()) >= 2 && (await page.locator("#al-graph svg line[stroke-dasharray]").count()) >= 2 && (await gl("Compatible or reference:").count()) >= 2);
+    await gl("Compatible or reference:").first().click();
     const refCard = await page.locator("#al-graph .al-gcard").innerText();
     check("a compatible number says it is not verified and not proof of installation", refCard.includes("not verified") && refCard.includes("not proof anything was installed"), refCard.slice(0, 200));
-    await page.locator('#al-graph .al-gnode[aria-label^="Component: Engine air filter"]').click();
+    await gl("Component: Engine air filter").click();
     await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
-    check("opening a component shows its records and installed parts", (await page.locator('#al-graph .al-gnode[aria-label^="Record:"]').count()) === 2 && (await page.locator('#al-graph .al-gnode[aria-label^="Installed part:"]').count()) >= 3);
+    check("opening a component shows its records and installed parts", (await gl("Record:").count()) === 2 && (await gl("Installed part:").count()) >= 3);
     const compCard = await page.locator("#al-graph .al-gcard").innerText();
     check("records with a listed part are said to have replaced the component", (compCard.match(/replaced/g) || []).length === 2 && !compCard.includes("serviced by"), compCard.replace(/\n/g, " | ").slice(0, 260));
-    await page.locator('#al-graph .al-gnode[aria-label^="Component: Cabin air filter"]').click();
-    const cabinCard = await page.locator("#al-graph .al-gcard").innerText();
-    check("a record with no part listed is only 'serviced by', never 'replaced'", cabinCard.includes("serviced by") && !cabinCard.includes("replaced"), cabinCard.replace(/\n/g, " | ").slice(0, 200));
-    await page.locator('#al-graph .al-gnode[aria-label^="Installed part: Engine air filter"]').first().click();
+    await gl("Installed part: Engine air filter").first().click();
     const partCard = await page.locator("#al-graph .al-gcard").innerText();
     check("an installed part's card gives its origin and brand", /OEM/.test(partCard) && partCard.includes("made by Toyota"), partCard.slice(0, 200));
-    await page.locator('#al-graph .al-gnode[aria-label^="Brand:"]').first().focus(); await page.keyboard.press("Enter");
+    await gl("Brand:").first().focus(); await page.keyboard.press("Enter");
     check("a node works from the keyboard", (await page.locator("#al-graph .al-gcard").innerText()).startsWith("Brand:"));
+    // labels never sit on top of each other
+    const boxes = await page.locator("#al-graph svg .al-glabel").evaluateAll((ts) => ts.map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, t.textContent]; }));
+    let overlaps = 0; for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1) overlaps++; }
+    check("no two labels sit on top of each other", boxes.length >= 3 && overlaps === 0, `${overlaps} overlaps among ${boxes.length}: ` + boxes.map((b) => b[4]).join(" | "));
+    // Collapse goes back to the first layer; a shop opens ALL its work, in every system
+    await page.locator("#al-graph .al-chip", { hasText: "Collapse" }).click();
+    check("Collapse returns to the first layer", (await gl("Component:").count()) === 0 && (await gl("Record:").count()) === 0);
+    await gl("Shop:").first().click();
+    await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
+    check("opening a shop shows its work in other systems too (their components and systems open up)", (await gl("Record:").count()) >= 3 && (await gl("Component: Cabin air filter").count()) === 1 && (await gl("Component: Engine air filter").count()) === 1);
+    const shopCard = await page.locator("#al-graph .al-gcard").innerText();
+    check("the shop's card lists where its work was done", shopCard.includes("Work in:") && shopCard.includes("Engine") && shopCard.includes("Interior"), shopCard.replace(/\n/g, " | ").slice(0, 200));
+    // Tidy re-spaces without losing anything
+    const nBefore = await page.locator("#al-graph svg .al-gnode").count();
+    await page.locator("#al-graph .al-chip", { hasText: "Tidy" }).click();
+    check("Tidy keeps every node", (await page.locator("#al-graph svg .al-gnode").count()) === nBefore);
+    // the picture can't be dragged out of its frame
+    const box = await page.locator("#al-graph .al-gstage svg").boundingBox();
+    await page.mouse.move(box.x + 10, box.y + 10); await page.mouse.down(); await page.mouse.move(box.x + 3000, box.y + 3000, { steps: 8 }); await page.mouse.up();
+    const tx = await page.evaluate(() => Number((document.querySelector("#al-graph svg > g").getAttribute("transform").match(/translate\(([-\d.]+) ([-\d.]+)\)/) || [])[1]));
+    check("dragging far away cannot take the graph out of its frame", Math.abs(tx) < 1600, String(tx));
     const k0 = await page.evaluate(() => document.querySelector("#al-graph svg > g").getAttribute("transform"));
     await page.getByRole("button", { name: "Zoom in" }).click();
     check("zoom changes the picture", (await page.evaluate(() => document.querySelector("#al-graph svg > g").getAttribute("transform"))) !== k0);
     await page.locator("#al-graph .al-chip", { hasText: "List" }).click();
     const listText = await page.locator("#al-graph .al-glist").innerText();
-    check("the same graph is a text list (with the opened component's records)", listText.includes("Engine air filter") && listText.includes("replaced") && listText.includes("done by"), listText.slice(0, 200));
+    check("the same graph is a text list (with the opened shop's work)", listText.includes("Engine air filter") && listText.includes("replaced") && listText.includes("done by"), listText.slice(0, 200));
     await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
     check("the Parts rail button is on", await page.locator(".al-rail button", { hasText: "Parts" }).isEnabled());
   });

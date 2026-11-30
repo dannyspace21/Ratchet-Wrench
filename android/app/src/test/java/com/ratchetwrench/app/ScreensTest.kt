@@ -451,7 +451,12 @@ class ScreensTest {
         scrollTo("6.2 mo typical", substring = true)
         scrollTo("ran long")
         scrollTo("Components")
-        scrollTo("Wiper blades, 1 record. Show its gaps")
+        scrollTo("Wiper blades, 1 record. Show its records")
+        // an opened component lists EVERY record (2 brake jobs = 2 rows), not only the gap between them (issue #37)
+        tapIcon("Brake pads, 2 records. Show its records")
+        scrollTo("Record Mar 1, 2024", substring = true)
+        scrollTo("Record Sep 20, 2024", substring = true)
+        scrollTo("later", substring = true)                 // the one gap between them
         scrollTo("Recurring repairs")
         scrollTo("repaired again once")
         // Timeline: 6 records in 3 systems (Engine, Brakes, Body & glass), one lane each
@@ -499,6 +504,12 @@ class ScreensTest {
         scrollTo("replaced", substring = true)             // the 2024 record has a listed part
         scrollTo("serviced by", substring = true)          // the 2023 one has none, so it is only serviced
         scrollTo("made by Toyota", substring = true)
+        // a shop opens ALL the work it did, in every system (issue #38)
+        scrollTo("Work done by", substring = true)
+        tapIcon("You (DIY), 3 records. Show all the work done here")
+        scrollTo("replaced Engine air filter", substring = true)
+        scrollTo("serviced by Cabin air filter", substring = true)
+        tapIcon("Collapse, off")
     }
 
     /** Metrics: every number opens the records behind it, and they add up. */

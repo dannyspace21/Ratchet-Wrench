@@ -160,4 +160,18 @@ class AlphaPhase4Test {
         val moved = top.maxOf { n -> val p = first.pos.getValue(n.id); val q = second.pos.getValue(n.id); hypot(p.x - q.x, p.y - q.y) }
         assertFalse("existing nodes may settle a little, not jump (moved $moved)", moved >= 220)
     }
+
+    @Test fun tidyASpreadOutLayoutStillNeverOverlaps() {
+        val g = full()
+        val nodes = g.nodes.map { LNode(it.id, it.kind) }; val edges = g.edges.map { LEdge(it.from, it.to, it.type) }
+        val a = AlphaGraphLayout.layout(nodes, edges); val b = AlphaGraphLayout.layout(nodes, edges, spacing = 1.6)
+        fun mean(r: com.ratchetwrench.app.domain.alpha.LayoutResult): Double { val ids = r.pos.keys.toList(); var s = 0.0; var n = 0
+            for (x in ids.indices) for (y in x + 1 until ids.size) { val p = r.pos.getValue(ids[x]); val q = r.pos.getValue(ids[y]); s += hypot(p.x - q.x, p.y - q.y); n++ }; return s / n }
+        assertTrue("a tidier layout should be more spread out", mean(b) > mean(a) * 1.15)
+        val kind = g.nodes.associate { it.id to it.kind }; val ids = b.pos.keys.toList()
+        for (x in ids.indices) for (y in x + 1 until ids.size) {
+            val p = b.pos.getValue(ids[x]); val q = b.pos.getValue(ids[y])
+            assertTrue("${ids[x]} overlaps ${ids[y]}", hypot(p.x - q.x, p.y - q.y) >= AlphaGraphLayout.NODE_R.getValue(kind.getValue(ids[x])) + AlphaGraphLayout.NODE_R.getValue(kind.getValue(ids[y])))
+        }
+    }
 }

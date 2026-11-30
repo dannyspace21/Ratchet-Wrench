@@ -155,8 +155,9 @@ fun IconOnlyButton(icon: String, description: String, modifier: Modifier = Modif
 /** Labelled text field with a large touch area. */
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, numeric: Boolean = false,
-          singleLine: Boolean = true, hint: String? = null, password: Boolean = false) {
+          singleLine: Boolean = true, hint: String? = null, password: Boolean = false, prefix: String? = null) {
     OutlinedTextField(value, onChange, modifier = modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine,
+        prefix = prefix?.let { { Text(it) } },
         minLines = if (singleLine) 1 else 3,
         supportingText = hint?.let { { Text(it) } },
         visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,

@@ -5,7 +5,7 @@ import { api, getCatalog } from "../api.js";
 import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
 import { breakdownLine, partLine, partsTotal, sumCents } from "../entry-details.js";
 import {
-  h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, field, segmented, confirmBox,
+  h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, field, moneyField, segmented, confirmBox,
   toast, showError, parseMoney, parseIntOrNull, filePicker,
 } from "../ui.js";
 
@@ -87,12 +87,12 @@ export async function entryFormView(main, { params, entryEdit }) {
   const mileage = field(`Mileage (${v.mileage_unit})`, { inputmode: "numeric", value: entry?.mileage ?? v.current_mileage ?? "" });
   const desc = field("Description", { value: entry?.description || "", maxlength: 500, placeholder: "What was done?" });
   const parts = field("Parts used", { tag: "textarea", value: entry?.parts_used || "", placeholder: "One per line, with part numbers if you have them" });
-  const cost = field("Total cost", { inputmode: "decimal", value: entry?.cost_cents != null ? (entry.cost_cents / 100).toFixed(2) : "", placeholder: "0.00" });
+  const cost = moneyField("Total cost", { inputmode: "decimal", value: entry?.cost_cents != null ? (entry.cost_cents / 100).toFixed(2) : "", placeholder: "0.00" });
   // Optional breakdown of the total (issue #18): parts / labor / other.  A total typed by hand with no breakdown is always fine.
   const cents = (c) => (c !== null && c !== undefined ? (c / 100).toFixed(2) : "");
-  const partsCost = field("Parts", { inputmode: "decimal", value: cents(entry?.parts_cost_cents), placeholder: "0.00" });
-  const laborCost = field("Labor", { inputmode: "decimal", value: cents(entry?.labor_cost_cents), placeholder: "0.00" });
-  const otherCost = field("Other", { inputmode: "decimal", value: cents(entry?.other_cost_cents), placeholder: "0.00" });
+  const partsCost = moneyField("Parts", { inputmode: "decimal", value: cents(entry?.parts_cost_cents), placeholder: "0.00" });
+  const laborCost = moneyField("Labor", { inputmode: "decimal", value: cents(entry?.labor_cost_cents), placeholder: "0.00" });
+  const otherCost = moneyField("Other", { inputmode: "decimal", value: cents(entry?.other_cost_cents), placeholder: "0.00" });
   const breakdown = h("details", { class: "breakdown" }, h("summary", {}, "Break down the cost (optional)"),
     h("div", { class: "form-grid" }, partsCost, laborCost, otherCost),
     h("p", { class: "hint muted small" }, "Leave these empty if you only know the total. When you fill them in and the total is empty, the total is filled in for you — you can still change it."));
@@ -117,7 +117,7 @@ export async function entryFormView(main, { params, entryEdit }) {
     drawSum();
     partsList.replaceChildren(...rows.map((r, i) => {
       const bind = (f, key, parse) => { f.input.addEventListener("input", () => { r[key] = parse ? parse(f.input.value) : f.input.value; drawSum(); }); return f; };
-      const unit = field("Unit cost", { inputmode: "decimal", value: cents(r.unit_cost_cents), placeholder: "0.00" });
+      const unit = moneyField("Unit cost", { inputmode: "decimal", value: cents(r.unit_cost_cents), placeholder: "0.00" });
       unit.input.addEventListener("input", () => { r.unit_cost_cents = parseMoney(unit.input.value); drawSum(); });
       const origin = field("Origin", { tag: "select", options: ORIGINS, value: r.origin || "unknown" });
       origin.input.addEventListener("change", () => { r.origin = origin.input.value; });

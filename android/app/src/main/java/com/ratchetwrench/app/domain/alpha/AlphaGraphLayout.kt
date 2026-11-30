@@ -3,6 +3,7 @@
 // of systems around the vehicle, every other node near its parent), runs a fixed number of steps, resolves overlaps, and stops: the same picture
 // every visit.  A node that already has a place (prev) keeps it as the starting point, so opening a component moves little.  Checked by
 // properties (repeatable, finite, no overlaps, connected things closer than unrelated things), not by exact positions.
+// [spacing] (default 1) spreads everything out (the "Tidy" button uses a bigger number on a cluttered picture).
 package com.ratchetwrench.app.domain.alpha
 
 import kotlin.math.PI
@@ -30,7 +31,8 @@ object AlphaGraphLayout {
         return ((t xor (t ushr 14)).toLong() and 0xFFFFFFFFL) / 4294967296.0
     }
 
-    fun layout(nodes: List<LNode>, edges: List<LEdge>, prev: Map<String, Pt> = emptyMap(), seed: Int = 20260101, steps: Int = 260): LayoutResult {
+    fun layout(nodes: List<LNode>, edges: List<LEdge>, prev: Map<String, Pt> = emptyMap(), seed: Int = 20260101, steps: Int = 260, spacing: Double = 1.0): LayoutResult {
+        val sp = spacing
         val list = nodes.sortedWith(compareBy<LNode>({ RANK.getValue(it.kind) }, { it.id }))
         val idx = list.withIndex().associate { it.value.id to it.index }
         val n = list.size
@@ -48,23 +50,23 @@ object AlphaGraphLayout {
             if (p != null) { x[i] = p.x; y[i] = p.y; return@forEachIndexed }
             when (node.kind) {
                 "vehicle" -> { x[i] = 0.0; y[i] = 0.0 }
-                "system" -> { val k = systems.indexOf(node); val a = 2 * PI * k / maxOf(1, systems.size) - PI / 2; x[i] = 170 * cos(a); y[i] = 170 * sin(a) }
+                "system" -> { val k = systems.indexOf(node); val a = 2 * PI * k / maxOf(1, systems.size) - PI / 2; x[i] = 170 * sp * cos(a); y[i] = 170 * sp * sin(a) }
                 else -> {
                     val par = parentOf[node.id]?.let { idx[it] }
                     val bx = if (par == null) 0.0 else x[par]; val by = if (par == null) 0.0 else y[par]
-                    val a = rand(hash(node.id) xor seed) * 2 * PI; val d = 40 + rand(hash(node.id) xor (seed + 1)) * 30
+                    val a = rand(hash(node.id) xor seed) * 2 * PI; val d = (40 + rand(hash(node.id) xor (seed + 1)) * 30) * sp
                     x[i] = bx + d * cos(a); y[i] = by + d * sin(a)
                 }
             }
         }
-        val e2 = edges.mapNotNull { e -> val a = idx[e.from]; val b = idx[e.to]; if (a == null || b == null) null else Triple(a, b, REST[e.type] ?: 60.0) }
+        val e2 = edges.mapNotNull { e -> val a = idx[e.from]; val b = idx[e.to]; if (a == null || b == null) null else Triple(a, b, (REST[e.type] ?: 60.0) * sp) }
         val r = DoubleArray(n) { NODE_R[list[it].kind] ?: 7.0 }
         for (step in 0 until steps) {
             val alpha = 1 - step.toDouble() / steps * 0.97
             for (i in 0 until n) for (j in i + 1 until n) {
                 var dx = x[i] - x[j]; var dy = y[i] - y[j]; var d2 = dx * dx + dy * dy
                 if (d2 < 0.01) { dx = rand(i * 7919 + j) - 0.5; dy = rand(j * 104729 + i) - 0.5; d2 = dx * dx + dy * dy + 0.01 }
-                val d = sqrt(d2); val f = min(6.0, (2600 * (r[i] + r[j]) / 20) / d2)
+                val d = sqrt(d2); val f = min(6.0 * sp, (2600 * sp * sp * (r[i] + r[j]) / 20) / d2)
                 vx[i] += dx / d * f * alpha; vy[i] += dy / d * f * alpha; vx[j] -= dx / d * f * alpha; vy[j] -= dy / d * f * alpha
             }
             for ((a, b, rest) in e2) {
@@ -80,7 +82,7 @@ object AlphaGraphLayout {
         for (pass in 0 until 60) {
             var moved = false
             for (i in 0 until n) for (j in i + 1 until n) {
-                val dx = x[i] - x[j]; val dy = y[i] - y[j]; val d = sqrt(dx * dx + dy * dy); val minD = r[i] + r[j] + 6
+                val dx = x[i] - x[j]; val dy = y[i] - y[j]; val d = sqrt(dx * dx + dy * dy); val minD = r[i] + r[j] + 6 * sp
                 if (d < minD) {
                     val ux = if (d > 0.001) dx / d else 1.0; val uy = if (d > 0.001) dy / d else 0.0; val push = (minD - d) / 2 + 0.01
                     x[i] += ux * push; y[i] += uy * push; x[j] -= ux * push; y[j] -= uy * push; moved = true

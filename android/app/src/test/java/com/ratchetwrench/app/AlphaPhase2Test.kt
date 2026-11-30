@@ -62,6 +62,7 @@ class AlphaPhase2Test {
         put("rows", JsonArray(c.rows.map { r ->
             buildJsonObject {
                 put("key", r.key); put("label", r.label); put("n", r.n); put("cents", r.cents); put("withCost", r.withCost)
+                put("ids", JsonArray(r.ids.map { JsonPrimitive(it) }))
                 put("gaps", JsonArray(r.gaps.map { g -> buildJsonObject { put("from", g.from); put("to", g.to); put("miles", n(g.miles)); put("months", g.months); put("typo", g.typo) } }))
                 put("miles", stat(r.miles)); put("months", stat(r.months)); put("wear", r.wear)
                 put("perYear", n(r.perYear)); put("per10k", n(r.per10k))

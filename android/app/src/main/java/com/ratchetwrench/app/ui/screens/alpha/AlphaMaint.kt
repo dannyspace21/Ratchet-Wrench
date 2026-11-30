@@ -5,7 +5,8 @@ package com.ratchetwrench.app.ui.screens.alpha
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.toSize
+import kotlin.math.hypot
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -76,9 +81,13 @@ private fun Pill(c: AlphaColors, text: String, warn: Boolean) {
     }
 }
 
-/** The gaps between records as dots on one scale, with the reminder's interval (dashed) and the median (solid); a tap opens a record. */
+/**
+ * The gaps between records as dots on one scale, with the reminder's interval (dashed) and the median (solid).
+ * Touching the chart shows WHERE your finger is (a ring and a thin line) and which dot it is closest to; lifting the finger on a dot selects it
+ * (its date and value appear below, with an "Open the record" button), and lifting it on empty space selects nothing (issue #36).
+ */
 @Composable
-private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHostController, dateOf: (String) -> String) {
+private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHostController, dateOf: (String) -> String, dateLong: (String) -> String) {
     val useMiles = row.gaps.any { it.miles != null && !it.typo }
     val pts = row.gaps.filter { if (useMiles) it.miles != null && !it.typo else true }.map { it to (if (useMiles) it.miles!! else it.months) }
     val rem: Int? = if (row.reminder.state == "set") (if (useMiles) row.reminder.intervalMiles else row.reminder.intervalMonths?.let { it * 10 }) else null
@@ -88,42 +97,83 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
     val y0 = maxOf(0.0, lo - pad); val y1 = hi + pad
     val desc = "${row.label}: gaps between records" + (med?.let { ", typical " + if (useMiles) "${commas(it)} $unit" else tenths(it) } ?: "")
     fun fmt(v: Double) = if (useMiles) commas(Math.round(v).toInt()) else tenth1(Math.round(v).toInt())
-    Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = desc }.pointerInput(pts) {
-        detectTapGestures { o ->
-            val padL = 52.dp.toPx(); val padR = 92.dp.toPx(); val w = size.width - padL - padR
-            val xs = pts.indices.map { padL + if (pts.size < 2) w / 2 else it * w / (pts.size - 1) }
-            val i = xs.indices.minByOrNull { Math.abs(xs[it] - o.x) }
-            if (i != null && Math.abs(xs[i] - o.x) < 28.dp.toPx()) nav.navigate("entry/${pts[i].first.to}")
-        }
-    }) {
+    var touch by remember { mutableStateOf<Offset?>(null) }
+    var picked by remember(row.key, pts.size) { mutableStateOf<Int?>(null) }
+    // where each dot is, in pixels, for a canvas of this size
+    fun dotAt(i: Int, size: androidx.compose.ui.geometry.Size, d: androidx.compose.ui.unit.Density): Offset = with(d) {
         val padL = 52.dp.toPx(); val padR = 92.dp.toPx(); val padT = 14.dp.toPx(); val padB = 24.dp.toPx()
         val w = size.width - padL - padR; val h = size.height - padT - padB
-        fun x(i: Int) = padL + if (pts.size < 2) w / 2 else i * w / (pts.size - 1)
-        fun y(v: Double) = (padT + h * (1 - (v - y0) / (y1 - y0))).toFloat()
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 11.sp.toPx(); typeface = android.graphics.Typeface.MONOSPACE }
-        fun label(t: String, px: Float, py: Float, color: Color, align: android.graphics.Paint.Align) = drawIntoCanvas { cv ->
-            paint.color = color.toArgb(); paint.textAlign = align; cv.nativeCanvas.drawText(t, px, py, paint) }
-        for (f in listOf(0.0, 0.5, 1.0)) {
-            val v = y0 + (y1 - y0) * f
-            drawLine(c.ink3.copy(alpha = 0.18f), Offset(padL, y(v)), Offset(size.width - padR, y(v)), strokeWidth = 1f)
-            label(fmt(v), padL - 6.dp.toPx(), y(v) + 4.dp.toPx(), c.ink3, android.graphics.Paint.Align.RIGHT)
+        Offset(padL + if (pts.size < 2) w / 2 else i * w / (pts.size - 1), (padT + h * (1 - (pts[i].second - y0) / (y1 - y0))).toFloat())
+    }
+    fun nearest(o: Offset, size: androidx.compose.ui.geometry.Size, d: androidx.compose.ui.unit.Density): Pair<Int, Float>? =
+        pts.indices.map { it to hypot(dotAt(it, size, d).x - o.x, dotAt(it, size, d).y - o.y) }.minByOrNull { it.second }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(150.dp).clipToBounds().semantics { contentDescription = desc }.pointerInput(pts) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                touch = down.position
+                while (true) {
+                    val ch = awaitPointerEvent().changes.first()
+                    if (!ch.pressed) break
+                    touch = ch.position
+                }
+                val t = touch
+                val hit = t?.let { nearest(it, size.toSize(), this) }
+                // lifting the finger on (or very close to) a dot selects it; on empty space it selects nothing
+                picked = if (hit != null && hit.second < 22.dp.toPx()) hit.first else null
+                touch = null
+            }
+        }) {
+            val padL = 52.dp.toPx(); val padR = 92.dp.toPx(); val padT = 14.dp.toPx(); val padB = 24.dp.toPx()
+            val w = size.width - padL - padR; val h = size.height - padT - padB
+            fun y(v: Double) = (padT + h * (1 - (v - y0) / (y1 - y0))).toFloat()
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 11.sp.toPx(); typeface = android.graphics.Typeface.MONOSPACE }
+            fun label(t: String, px: Float, py: Float, color: Color, align: android.graphics.Paint.Align) = drawIntoCanvas { cv ->
+                paint.color = color.toArgb(); paint.textAlign = align; cv.nativeCanvas.drawText(t, px, py, paint) }
+            for (f in listOf(0.0, 0.5, 1.0)) {
+                val v = y0 + (y1 - y0) * f
+                drawLine(c.ink3.copy(alpha = 0.18f), Offset(padL, y(v)), Offset(size.width - padR, y(v)), strokeWidth = 1f)
+                label(fmt(v), padL - 6.dp.toPx(), y(v) + 4.dp.toPx(), c.ink3, android.graphics.Paint.Align.RIGHT)
+            }
+            if (rem != null) {
+                drawLine(c.warn, Offset(padL, y(rem.toDouble())), Offset(size.width - padR, y(rem.toDouble())), strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
+                label("reminder ${fmt(rem.toDouble())}", size.width - padR + 4.dp.toPx(), y(rem.toDouble()) + 4.dp.toPx(), c.warn, android.graphics.Paint.Align.LEFT)
+            }
+            if (med != null) {
+                drawLine(c.acc, Offset(padL, y(med.toDouble())), Offset(size.width - padR, y(med.toDouble())), strokeWidth = 1.5.dp.toPx())
+                val near = rem != null && Math.abs(y(med.toDouble()) - y(rem.toDouble())) < 14.dp.toPx()
+                label("median ${fmt(med.toDouble())}", size.width - padR + 4.dp.toPx(), y(med.toDouble()) + (if (near) 18.dp.toPx() else 4.dp.toPx()), c.acc, android.graphics.Paint.Align.LEFT)
+            }
+            // where the finger is, and the dot it would pick
+            val t = touch
+            val cand = t?.let { nearest(it, size, this) }?.takeIf { it.second < 40.dp.toPx() }?.first
+            if (t != null) {
+                drawLine(c.ink3.copy(alpha = 0.5f), Offset(t.x, padT), Offset(t.x, padT + h), strokeWidth = 1.dp.toPx())
+                drawCircle(c.acc.copy(alpha = 0.25f), 26.dp.toPx(), t)
+                drawCircle(c.acc, 26.dp.toPx(), t, style = Stroke(1.5.dp.toPx()))
+            }
+            pts.forEachIndexed { i, p ->
+                val at = dotAt(i, size, this)
+                drawCircle(c.l1, 8.dp.toPx(), at)
+                drawCircle(c.acc, 6.dp.toPx(), at)
+                if (i == picked) drawCircle(c.ink, 11.dp.toPx(), at, style = Stroke(2.5.dp.toPx()))
+                else if (i == cand) drawCircle(c.acc, 11.dp.toPx(), at, style = Stroke(2.dp.toPx()))
+            }
+            // at most one date label per ~56dp, counted back from the newest so it always has one and the spacing is even
+            val dxPx = if (pts.size < 2) Float.MAX_VALUE else w / (pts.size - 1)
+            val step = maxOf(1, Math.ceil(56.dp.toPx() / dxPx.toDouble()).toInt())
+            pts.forEachIndexed { i, p -> if ((pts.size - 1 - i) % step == 0) label(dateOf(p.first.to), dotAt(i, size, this).x, size.height - 6.dp.toPx(), c.ink3, android.graphics.Paint.Align.CENTER) }
         }
-        if (rem != null) {
-            drawLine(c.warn, Offset(padL, y(rem.toDouble())), Offset(size.width - padR, y(rem.toDouble())), strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
-            label("reminder ${fmt(rem.toDouble())}", size.width - padR + 4.dp.toPx(), y(rem.toDouble()) + 4.dp.toPx(), c.warn, android.graphics.Paint.Align.LEFT)
-        }
-        if (med != null) {
-            drawLine(c.acc, Offset(padL, y(med.toDouble())), Offset(size.width - padR, y(med.toDouble())), strokeWidth = 1.5.dp.toPx())
-            val near = rem != null && Math.abs(y(med.toDouble()) - y(rem.toDouble())) < 14.dp.toPx()
-            label("median ${fmt(med.toDouble())}", size.width - padR + 4.dp.toPx(), y(med.toDouble()) + (if (near) 18.dp.toPx() else 4.dp.toPx()), c.acc, android.graphics.Paint.Align.LEFT)
-        }
-        // At most one date label per ~56dp, counted back from the newest so it always has one and the spacing is even (issue #32).
-        val dxPx = if (pts.size < 2) Float.MAX_VALUE else w / (pts.size - 1)
-        val step = maxOf(1, Math.ceil(56.dp.toPx() / dxPx.toDouble()).toInt())
-        pts.forEachIndexed { i, p ->
-            drawCircle(c.l1, 8.dp.toPx(), Offset(x(i), y(p.second.toDouble())))
-            drawCircle(c.acc, 6.dp.toPx(), Offset(x(i), y(p.second.toDouble())))
-            if ((pts.size - 1 - i) % step == 0) label(dateOf(p.first.to), x(i), size.height - 6.dp.toPx(), c.ink3, android.graphics.Paint.Align.CENTER)
+        val sel = picked
+        if (sel == null) AText("Touch a dot to see it. Your finger shows as a ring.", c.ink3, 11.sp)
+        else {
+            val g = pts[sel].first
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { nav.navigate("entry/${g.to}") }.semantics(mergeDescendants = true) {
+                contentDescription = "${dateLong(g.to)}: ${if (useMiles) "${commas(pts[sel].second)} $unit" else tenths(pts[sel].second)} since the previous record. Open the record" },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AText("${dateLong(g.to)} · " + (if (useMiles) "${commas(pts[sel].second)} $unit" else tenths(pts[sel].second)) + " since the previous record", c.ink, 12.5.sp, modifier = Modifier.weight(1f))
+                AText("Open the record", c.acc, 12.5.sp)
+            }
         }
     }
 }
@@ -135,6 +185,7 @@ fun LazyListScope.maintenanceItems(
     val comp = AlphaCalc2.components(list, reminders, catalog)
     val byId = all.associateBy { it.id }
     fun mi(n: Int) = "${commas(n)} $unit"
+    fun longDate(id: String) = prettyDate(byId[id]?.date)
     fun shortDate(id: String) = byId[id]?.date?.let { d -> java.time.LocalDate.parse(d).let { "${it.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())} ’${"%02d".format(it.year % 100)}" } } ?: ""
 
     // ---- Maintenance intelligence
@@ -160,7 +211,7 @@ fun LazyListScope.maintenanceItems(
                     }
                     AText("${r.n} record${if (r.n == 1) "" else "s"} · $remText", c.ink3, 12.sp)
                     if (r.n >= 2 && r.months.of > 0) {
-                        GapPlot(c, r, unit, nav, ::shortDate)
+                        GapPlot(c, r, unit, nav, ::shortDate, ::longDate)
                         AText(if (r.miles.median != null) "${mi(r.miles.median)} typical (${commas(r.miles.min!!)} – ${commas(r.miles.max!!)})" else "miles: needs two mileages", c.ink, 12.5.sp)
                         AText("${tenths(r.months.median!!)} typical (${tenth1(r.months.min!!)} – ${tenth1(r.months.max!!)})", c.ink, 12.5.sp)
                         rem.milesCompare?.let { AText("miles ${signed(it.pct)} · ${rem.milesLonger!!.longer} of ${rem.milesLonger.of} gaps longer than the reminder", c.ink2, 12.sp) }
@@ -186,7 +237,7 @@ fun LazyListScope.maintenanceItems(
                 val life = when { !r.wear -> "time between records"; r.n < 2 -> "not enough history"; r.lifetime?.miles != null -> "${mi(r.lifetime.miles)} · ${tenths(r.lifetime.months!!)}"; else -> "${tenths(r.lifetime!!.months!!)} · needs two mileages" }
                 val isOpen = open == r.key
                 Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = if (isOpen) "" else r.key }.semantics(mergeDescendants = true) {
-                    contentDescription = "${r.label}, ${r.n} record${if (r.n == 1) "" else "s"}. ${if (isOpen) "Hide" else "Show"} its gaps" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    contentDescription = "${r.label}, ${r.n} record${if (r.n == 1) "" else "s"}. ${if (isOpen) "Hide" else "Show"} its records" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         AText(r.label, c.ink, 13.5.sp, FontWeight.Medium, modifier = Modifier.weight(1f))
                         AText(if (r.withCost > 0) money(r.cents.toInt(), currency) else "no cost entered", c.ink2, 12.5.sp)
@@ -197,15 +248,19 @@ fun LazyListScope.maintenanceItems(
                     AText((if (r.wear) "Lifetime: " else "") + life, c.ink3, 12.sp)
                 }
                 if (isOpen) Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (r.gaps.isEmpty()) AText("Only one record, so there is no gap yet.", c.ink3, 12.sp)
-                    r.gaps.forEach { g ->
-                        val a = byId[g.from]; val b = byId[g.to]
-                        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { nav.navigate("entry/${g.to}") }.semantics(mergeDescendants = true) {
-                            contentDescription = "Gap ${prettyDate(a?.date)} to ${prettyDate(b?.date)}. Open the later record" }, verticalAlignment = Alignment.CenterVertically) {
-                            AText("${prettyDate(a?.date)} → ${prettyDate(b?.date)} · ${tenths(g.months)}" + (when { g.miles == null -> " · needs two mileages"; g.typo -> " · mileage went down (${commas(g.miles)}): left out"; else -> " · ${mi(g.miles)}" }),
-                                if (g.typo) c.warn else c.acc, 12.sp)
+                    // every record of the component, oldest first, with the time and miles between each pair (a component with 2 records has 1 gap)
+                    r.ids.forEachIndexed { i, id ->
+                        val e = byId[id]
+                        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { nav.navigate("entry/$id") }.semantics(mergeDescendants = true) {
+                            contentDescription = "Record ${prettyDate(e?.date)}. Open the record" }, verticalAlignment = Alignment.CenterVertically) {
+                            AText("${prettyDate(e?.date)} · " + (e?.mileage?.let { mi(it) } ?: "mileage not recorded") + " · " + (e?.cost_cents?.let { money(it, currency) } ?: "no cost entered"), c.acc, 12.sp)
+                        }
+                        r.gaps.getOrNull(i)?.let { g ->
+                            AText("   ↳ ${tenths(g.months)} later" + (when { g.miles == null -> " · needs two mileages"; g.typo -> " · mileage went down (${commas(g.miles)}): left out"; else -> " · ${mi(g.miles)}" }),
+                                if (g.typo) c.warn else c.ink3, 11.5.sp)
                         }
                     }
+                    if (r.ids.size < 2) AText("Only one record, so there is no gap yet.", c.ink3, 12.sp)
                 }
             }
         }

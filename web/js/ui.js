@@ -194,6 +194,18 @@ export function field(label, attrs = {}, hint = "") {
   return wrap;
 }
 
+/** The currency's symbol ("$"), shown in front of the cost fields as you type. */
+export function currencySymbol() {
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency }).formatToParts(1).find((p) => p.type === "currency").value; } catch (e) { return "$"; }
+}
+/** A text field for an amount of money, with the currency symbol in front of what you type. */
+export function moneyField(label, attrs = {}, hint = "") {
+  const f = field(label, attrs, hint);
+  const box = h("span", { class: "money-input", "data-symbol": currencySymbol() });   // the symbol is drawn by CSS, so it is not part of the label's text
+  f.input.replaceWith(box); box.append(f.input);
+  return f;
+}
+
 /**
  * Segmented control: options [{value, label, icon}] -> element with .value
  * and an onChange callback.

@@ -86,7 +86,7 @@ export function components(list, reminders, catalog) {
       key, label: componentLabel(recs[0], catalog), n: recs.length,
       cents: recs.reduce((s, e) => s + (e.cost_cents || 0), 0),
       withCost: recs.filter((e) => (e.cost_cents || 0) > 0).length,
-      gaps, miles: stat(valid), months: stat(mths), wear: wear.has(key),
+      ids: recs.map((e) => e.id), gaps, miles: stat(valid), months: stat(mths), wear: wear.has(key),
       perYear: spanDays ? halfUp(recs.length * 36525, 10 * spanDays) : null,
       per10k: spanMiles ? halfUp(recs.length * 100000, spanMiles) : null,
     };

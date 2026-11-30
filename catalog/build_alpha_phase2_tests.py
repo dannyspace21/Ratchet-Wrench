@@ -130,6 +130,7 @@ def components(lst, reminders):
             "key": key, "label": clabel(recs[0]), "n": len(recs),
             "cents": sum(e.get("cost_cents") or 0 for e in recs),
             "withCost": sum(1 for e in recs if (e.get("cost_cents") or 0) > 0),
+            "ids": [r["id"] for r in recs],
             "gaps": gaps,
             "miles": {"median": median(valid), "min": min(valid) if valid else None, "max": max(valid) if valid else None, "of": len(valid)},
             "months": {"median": median(mths), "min": min(mths) if mths else None, "max": max(mths) if mths else None, "of": len(mths)},

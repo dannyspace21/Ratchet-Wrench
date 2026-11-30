@@ -149,11 +149,9 @@ fun GarageScreen(nav: NavHostController) {
                     UiIcon("basket", Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
                     if (count > 0) { Spacer(Modifier.size(4.dp)); Text("$count") }
                 }
-                // Labelled (not just a gear) so Settings & About are easy to find.
-                androidx.compose.material3.TextButton({ nav.navigate("settings") }) {
-                    UiIcon("settings", Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.size(6.dp))
-                    Text("Settings")
+                // Just the gear (issue #35); the screen reader still says "Settings".
+                androidx.compose.material3.IconButton({ nav.navigate("settings") }) {
+                    UiIcon("settings", Modifier.size(24.dp), MaterialTheme.colorScheme.primary, description = "Settings")
                 }
             }
         },

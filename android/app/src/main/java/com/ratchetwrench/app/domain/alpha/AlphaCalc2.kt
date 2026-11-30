@@ -34,7 +34,7 @@ data class ReminderInfo(
 data class Lifetime(val miles: Int?, val months: Int?)
 data class ComponentRow(
     val key: String, val label: String, val n: Int, val cents: Long, val withCost: Int,
-    val gaps: List<Gap>, val miles: Stat, val months: Stat, val wear: Boolean,
+    val ids: List<String>, val gaps: List<Gap>, val miles: Stat, val months: Stat, val wear: Boolean,
     val perYear: Int?, val per10k: Int?,          // tenths
     val lifetime: Lifetime?, val reminder: ReminderInfo,
 )
@@ -112,7 +112,7 @@ object AlphaCalc2 {
                 }
             }
             ComponentRow(key, componentLabel(recs[0], c), recs.size, recs.sumOf { (it.cost_cents ?: 0).toLong() }, recs.count { (it.cost_cents ?: 0) > 0 },
-                gaps, milesStat, monthsStat, isWear,
+                recs.map { it.id }, gaps, milesStat, monthsStat, isWear,
                 perYear = if (spanDays != null && spanDays > 0) halfUp(recs.size * 36525L, 10L * spanDays) else null,
                 per10k = if (spanMiles != null && spanMiles > 0) halfUp(recs.size * 100000L, spanMiles.toLong()) else null,
                 lifetime = if (isWear) Lifetime(milesStat.median, monthsStat.median) else null, reminder = info)

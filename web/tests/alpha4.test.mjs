@@ -103,3 +103,12 @@ test("a large graph still lays out quickly", () => {
   for (let i = 0; i < 299; i++) { nodes.push({ id: "n" + i, kind: "record" }); edges.push({ from: i ? "n" + (i - 1) : "v", to: "n" + i, type: "record" }); }
   const t0 = Date.now(); layout(nodes, edges); assert.ok(Date.now() - t0 < 4000, "300 nodes should settle in a few seconds at most");
 });
+
+test("Tidy (a bigger spacing) spreads the picture out and still never overlaps", () => {
+  const g = fullGraph(), kind = new Map(g.nodes.map((n) => [n.id, n.kind]));
+  const a = layout(g.nodes, g.edges), b = layout(g.nodes, g.edges, { spacing: 1.6 });
+  const mean = (r) => { const ids = [...r.pos.keys()]; let s = 0, n = 0; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { s += dist(r.pos.get(ids[i]), r.pos.get(ids[j])); n++; } return s / n; };
+  assert.ok(mean(b) > mean(a) * 1.15, "a tidier layout should be more spread out");
+  const ids = [...b.pos.keys()];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(dist(b.pos.get(ids[i]), b.pos.get(ids[j])) >= NODE_R[kind.get(ids[i])] + NODE_R[kind.get(ids[j])]);
+});

@@ -160,6 +160,8 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         if (offered.none { it.key == type }) offered.firstOrNull()?.let { type = it.key }
     }
 
+    // the currency symbol shows in front of every cost field as you type (issue #35)
+    val moneySymbol = remember { runCatching { java.util.Currency.getInstance(repo.store.currency).symbol }.getOrDefault("$") }
     Scaffold(topBar = { TopBar(if (entryId == null) "Add Service" else "Edit Service", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(v.displayName(), color = LocalExtra.current.muted)
@@ -200,7 +202,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
             Field("Description", desc, { desc = it }, hint = when (kind) {
                 "repair" -> "What was wrong, and what was done?"; "inspection" -> "What was inspected, and the result?"
                 "expense" -> "What was it for?"; else -> "What was done?" })
-            Field("Total cost", cost, { cost = it }, numeric = false, hint = "e.g. 89.95")
+            Field("Total cost", cost, { cost = it }, numeric = false, hint = "e.g. 89.95", prefix = moneySymbol)
             // Break the total down (optional): when it is empty, the total fills itself from the breakdown.
             TextButton({ showBreakdown = !showBreakdown }) { Text(if (showBreakdown) "Hide the cost breakdown" else "Break down the cost (optional)") }
             if (showBreakdown) {
@@ -208,9 +210,9 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                     val sum = com.ratchetwrench.app.domain.EntryDetails.sum(parseMoney(partsCost), parseMoney(laborCost), parseMoney(otherCost))
                     if (sum != null && (cost.isBlank() || cost == autoTotal)) { autoTotal = "%.2f".format(sum / 100.0); cost = autoTotal }
                 }
-                Field("Parts", partsCost, { partsCost = it; refill() }, numeric = false, hint = "e.g. 45.00")
-                Field("Labor", laborCost, { laborCost = it; refill() }, numeric = false, hint = "e.g. 120.00")
-                Field("Other", otherCost, { otherCost = it; refill() }, numeric = false, hint = "e.g. 5.00")
+                Field("Parts", partsCost, { partsCost = it; refill() }, numeric = false, hint = "e.g. 45.00", prefix = moneySymbol)
+                Field("Labor", laborCost, { laborCost = it; refill() }, numeric = false, hint = "e.g. 120.00", prefix = moneySymbol)
+                Field("Other", otherCost, { otherCost = it; refill() }, numeric = false, hint = "e.g. 5.00", prefix = moneySymbol)
                 Text("Leave these empty if you only know the total. When the total is empty it is filled in for you — you can still change it.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
             }
@@ -226,7 +228,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                         Field("Part number", d.partNumber, { installed[i] = d.copy(partNumber = it) })
                         Segmented(listOf("unknown" to "Not sure", "oem" to "OEM", "aftermarket" to "Aftermarket"), d.origin) { installed[i] = d.copy(origin = it) }
                         Field("Quantity", d.qty, { installed[i] = d.copy(qty = it.filter { c -> c.isDigit() }) }, numeric = true, hint = "1")
-                        Field("Unit cost", d.unit, { installed[i] = d.copy(unit = it) }, numeric = false, hint = "e.g. 45.00")
+                        Field("Unit cost", d.unit, { installed[i] = d.copy(unit = it) }, numeric = false, hint = "e.g. 45.00", prefix = moneySymbol)
                         Field("Notes", d.notes, { installed[i] = d.copy(notes = it) })
                         SecondaryButton("Remove this part", "trash", Modifier.fillMaxWidth()) { installed.removeAt(i) }
                     }

@@ -6,6 +6,7 @@
 //   * component -> record: "serviced by" / "repaired by" / "inspected by" / "recorded as expense" from the record's kind, and "replaced" ONLY
 //     when that record has an installed part (a record alone can't prove a replacement).
 //   * record -> installed part: "installed".  part -> brand: "made by" (brands merged by spelling, as on the Parts section).
+//   * vehicle -> provider: "work done at" (so a shop is reachable from the first layer and opens ALL the work it did).
 //   * record -> provider: "done by": the shop name on the record (shops merged by spelling); DIY records go to "You (DIY)"; a shop record with
 //     no name goes to "Shop (name not entered)".
 //   * component -> saved part number / spec: dashed "compatible (not verified)" / "spec (not verified)" lines.  Never "installed".
@@ -86,7 +87,7 @@ object AlphaCalc4 {
             } else { k = "you"; name = "You (DIY)"; variants = emptyList() }
             val pid = "prov:$k"
             provCount[pid] = (provCount[pid] ?: 0) + 1
-            if (pid !in nodes) nodes[pid] = GNode(pid, "provider", name, variants = variants, records = 0)
+            if (pid !in nodes) { nodes[pid] = GNode(pid, "provider", name, variants = variants, records = 0); edge("veh", pid, "provider", "work done at") }
             val rid = "rec:${e.id}"
             val kind = Kinds.known(e.kind)
             nodes[rid] = GNode(rid, "record", AlphaCalc2.componentLabel(e, c), entryId = e.id, date = e.date, rkind = kind, mileage = e.mileage, cents = e.cost_cents, provider = pid)

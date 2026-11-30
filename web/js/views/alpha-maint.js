@@ -169,13 +169,17 @@ export function maintenanceSections({ root, live, reminders, catalog, v, openHre
         h("td", { class: "al-num" }, r.withCost ? money(r.cents) : "no cost entered"));
       body.append(tr);
       if (isOpen) {
+        // every record of the component, oldest first, with the time and miles between each pair (a component with 2 records has 1 gap)
         const list = h("ul", { class: "al-gaps" });
-        if (!r.gaps.length) list.append(h("li", { class: "al-dim" }, "Only one record, so there is no gap yet."));
-        for (const g of r.gaps) {
-          const a = recById.get(g.from), b = recById.get(g.to);
-          list.append(h("li", {}, h("a", { href: openHref(g.from) }, dateText(a.date)), " → ", h("a", { href: openHref(g.to) }, dateText(b.date)), ` · ${tenths(g.months)}`,
+        r.ids.forEach((id, i) => {
+          const e = recById.get(id);
+          list.append(h("li", {}, h("a", { href: openHref(id) }, dateText(e.date)),
+            h("span", { class: "al-dim" }, ` · ${e.mileage == null ? "mileage not recorded" : mi(e.mileage)} · ${e.cost_cents == null ? "no cost entered" : money(e.cost_cents)}`)));
+          const g = r.gaps[i];
+          if (g) list.append(h("li", { class: "al-gapline al-dim" }, `↳ ${tenths(g.months)} later`,
             g.miles == null ? " · needs two mileages" : g.typo ? h("span", { class: "al-warn" }, ` · mileage went down (${g.miles.toLocaleString()}): left out`) : ` · ${mi(g.miles)}`));
-        }
+        });
+        if (r.ids.length < 2) list.append(h("li", { class: "al-dim" }, "Only one record, so there is no gap yet."));
         body.append(h("tr", { class: "al-cdetail" }, h("td", { colspan: "7" }, list)));
       }
     }
