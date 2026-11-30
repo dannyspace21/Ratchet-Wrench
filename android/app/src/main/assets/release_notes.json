@@ -2,6 +2,13 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.77",
+      "date": "2026-11-30",
+      "fixed": [
+        "Same changes as 1.0.74: “Add Service”, the Garage basket icon, readable Maintenance chart labels, Back returns to where you were, Back can no longer leave a blank app, and the keyboard no longer covers the Recurring repairs fields. (1.0.74–1.0.76 did not publish: a test mistake, a compile error and a missing notes entry, all ours.)"
+      ]
+    },
+    {
       "version": "1.0.75",
       "date": "2026-11-30",
       "fixed": [
