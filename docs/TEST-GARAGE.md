@@ -40,7 +40,7 @@ If the NHTSA refresh is unavailable, omit \`--nhtsa-catalog\`. Dataset generatio
 
 ## GitHub automation
 
-The \`Vehicle test garage\` workflow runs on pull requests, pushes to main and development branches, manual dispatch, and a weekly schedule. It runs the full server pytest suite, optionally refreshes NHTSA's public model catalog, generates the dataset, validates expected totals, and uploads the generated dataset/report as a downloadable workflow artifact.
+The \`Vehicle test garage\` workflow runs on pull requests, pushes to main and development branches, manual dispatch, and a weekly schedule. It runs the full server pytest suite (including the 120-vehicle API round-trip), web unit tests, Android unit tests and lint, optionally refreshes NHTSA's public model catalog, generates the dataset, validates expected totals, and uploads the generated dataset/report as a downloadable workflow artifact.
 
 A failed regression test fails the workflow. An unavailable NHTSA endpoint is informational and does not make ordinary regression tests flaky.
 
