@@ -82,10 +82,25 @@ jobs:
         with:
           persist-credentials: false
 
+      # Keep the libraries the build needs between runs, so a release doesn't depend on Maven Central answering every download
+      # (it rate-limited a release with "429 Too Many Requests").  This workflow only runs on pushes to main and by hand, so only
+      # trusted builds write the cache.  A new cache is made whenever the Gradle files change.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      # Robolectric (the phone screen tests) downloads Android's runtime jars while the tests run, into ~/.m2: keep those too.
+      - name: Cache Robolectric's Android runtime
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-${{ runner.os }}-
 
       - name: Check the signing key is configured
         env:

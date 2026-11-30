@@ -711,3 +711,7 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - **Same fact twice:** the app saves a part for every part-number spec, so a saved part whose number equals a spec's number in the same component is dropped and the spec stays (it carries the source).
 - **Shared cases** `catalog/alpha_phase3_tests.json` (independent Python reference `catalog/build_alpha_phase3_tests.py`; deleted parts, records, specs; blank "parts used"; custom components; matching numbers that differ only in dashes or case). The system filter applies to level 3; the time, kind and who-did-it filters apply to records only.
 - **Local check for the phone's logic:** `tools/kotlin_logic_tests.sh` runs the Alpha calculation tests on the JVM (Robolectric can't download its native library here); the screen tests still run in CI.
+
+### D90. Build caching (CI)
+- Release run 78 failed before any test ran: Maven Central answered "429 Too Many Requests" while Gradle downloaded a Robolectric jar. Retrying a rate-limited server is not a plan, so the release workflow now keeps what it downloads: `actions/setup-java` with `cache: gradle` (Gradle caches and wrapper, keyed on the Gradle files) and `actions/cache` (pinned by commit, v6.1.0) for Robolectric's Android runtime jars in `~/.m2/repository/org/robolectric`. CodeQL's Android build uses the same Gradle cache.
+- The release workflow runs only on pushes to main and by hand, so only trusted builds write its cache. The first run after a Gradle-file change still downloads once.

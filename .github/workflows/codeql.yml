@@ -47,6 +47,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Reuse downloaded libraries between runs (Maven Central rate-limits busy builds).
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
 
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
