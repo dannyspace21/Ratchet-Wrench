@@ -1,0 +1,57 @@
+# Repeatable test garage + full server regression suite.
+name: Vehicle test garage
+on:
+  pull_request:
+  push:
+    branches: [main, "feature/**", "claude/**", "fix/**"]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 8 * * 1"
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Install locked application and test dependencies
+        working-directory: server
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements.txt
+          python -m pip install --require-hashes -r requirements-dev.txt
+      - name: Run complete server regression suite, including the 120-vehicle API round-trip
+        working-directory: server
+        run: python -m pytest -q -p no:cacheprovider
+      - name: Refresh public NHTSA make/model catalog (informational)
+        continue-on-error: true
+        working-directory: server
+        run: python tests/vehicle_garage.py refresh-nhtsa --output "$RUNNER_TEMP/nhtsa-model-catalog.json"
+      - name: Generate 120-vehicle test garage
+        working-directory: server
+        run: |
+          python tests/vehicle_garage.py generate --count 120 --seed 20261129 \
+            --nhtsa-catalog "$RUNNER_TEMP/nhtsa-model-catalog.json" \
+            --output "$RUNNER_TEMP/ratchet-wrench-test-garage.json"
+      - name: Validate dataset and independently reconcile costs
+        working-directory: server
+        run: |
+          python tests/vehicle_garage.py validate \
+            --input "$RUNNER_TEMP/ratchet-wrench-test-garage.json" \
+            --minimum 100 --report "$RUNNER_TEMP/test-garage-report.json"
+      - name: Upload generated garage and validation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ratchet-wrench-test-garage
+          path: |
+            \${{ runner.temp }}/ratchet-wrench-test-garage.json
+            \${{ runner.temp }}/test-garage-report.json
+            \${{ runner.temp }}/nhtsa-model-catalog.json
+          retention-days: 14
+          if-no-files-found: ignore
