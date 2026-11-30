@@ -4,7 +4,7 @@ The test garage is a **development-only fixture**. It does not create vehicles i
 
 ## What's included
 
-- 120 deterministic vehicle scenarios across 20+ manufacturers, cars, trucks/SUVs, motorcycles, gasoline, hybrid, diesel and electric profiles.
+- 120 deterministic vehicle scenarios covering 120 distinct make/model combinations across 20+ manufacturers, cars, trucks/SUVs, motorcycles, gasoline, hybrid, diesel and electric profiles.
 - Synthetic VINs, synthetic detailed specification profiles, synthetic maintenance/repair histories, synthetic part numbers, illustrative parts/labor/other costs, reminders and odometer readings.
 - Deliberate edge cases: missing VIN, no history, high mileage, zero-cost service, unitemized/unknown cost, same-day records and optional missing specs.
 - Independent expected vehicle totals and checks for itemized-cost consistency.
