@@ -282,6 +282,11 @@ class ScreensTest {
         click("Parts")
         // The part row has two compact icon-only buttons on ONE line, level with the part's name: a shopping cart (Find Products)
         // and a basket with a plus (add to the shopping list), with no text on them (#24, #28).
+        // Wait for the Parts tab to finish drawing (both buttons) before measuring them; reading them the instant the tab opens raced the draw.
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithContentDescription("Find Products for Engine air filter").fetchSemanticsNodes().isNotEmpty() &&
+                rule.onAllNodesWithContentDescription("Add Engine air filter to the shopping list").fetchSemanticsNodes().isNotEmpty()
+        }
         run {
             val find = rule.onNodeWithContentDescription("Find Products for Engine air filter").fetchSemanticsNode().boundsInRoot
             val add = rule.onNodeWithContentDescription("Add Engine air filter to the shopping list").fetchSemanticsNode().boundsInRoot
