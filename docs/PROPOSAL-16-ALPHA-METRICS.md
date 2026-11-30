@@ -1,7 +1,7 @@
 # Proposal for issue #16 — Alpha Metrics (with #17, purchase price and ownership cost)
 
 **Status: proposal — nothing is built yet.** The issue asks for an assessment and a plan first; code starts only after the owner
-approves the decisions in §7. Everything below was read from the current code (server, web, Android, catalog), not assumed.
+approves the decisions in §8. Everything below was read from the current code (server, web, Android, catalog), not assumed.
 
 ## 1. Architecture assessment
 
@@ -15,12 +15,72 @@ approves the decisions in §7. Everything below was read from the current code (
   `ui/screens/alpha/*`) and a new tab/route. It may *call* existing helpers read-only (e.g. `groupOf`), never edit them. A test
   pins the Metrics tab's numbers so any accidental change fails.
 * **No new libraries are needed.** Charts on the Metrics tab are hand-drawn SVG (web) and Compose `Canvas` (phone); Alpha Metrics can
-  do the same — curved lines (cubic Bézier through the points), area gradients, a dark professional theme. A graph library (e.g.
-  d3-force) would be the first dependency in the web app; a deterministic layout (§4) avoids it.
+  do the same — the curved lines, gradient areas and graph of §2 are drawn with plain SVG / Canvas. A graph library (d3-force) would be the
+  first dependency in the web app; §5 proposes a small built-in force layout instead (owner's choice, §8).
+* **Look:** a new visual language modelled on OpenCTI (§2), not the Metrics tab recoloured.
 * **Where it lives:** web/desktop first (a knowledge graph and wide dashboards need room); the phone gets Overview, Spending and
   Timeline in a later phase, and a simplified graph only if it proves useful.
 
-## 2. Data availability (what can be calculated reliably today)
+## 2. Visual direction — OpenCTI as the reference (issue §2)
+
+The goal is the feel of an **automotive intelligence platform**: a professional dark interface, smooth curved charts with subtle area
+gradients, connected entities in an interactive graph, a clear dashboard hierarchy, and filters and drill-downs everywhere. It must
+**not** be the Metrics tab with new colours: Alpha Metrics gets its own design tokens, its own chart and widget components and its own
+navigation.
+
+**What OpenCTI actually does** (read from its source: `opencti-front/src/components/ThemeDark.ts` and `package.json`):
+* **Surfaces:** layered dark navy, not flat black. Its token file wasn't readable, so the exact base colours are unknown, but the literal values in the theme are `#0C1524` (secondary background), `#0F1D34` (drawer and dialog), `#253348` (hover and selected), with borders `#252A35` / `#424751` and a faint
+  `linear-gradient(100deg, …)` across the page background. Elevation comes from lighter layers and 1px borders, **not drop shadows**.
+* **Text:** near-white `#F2F2F3`, secondary greys `#AFB0B6` / `#95969D` / `#848592`.
+* **Accent:** a bright green-teal (`#00F18D`) used as a gradient; cyan (`#00BCD4`, translucent `rgba(1,226,255,.1)` bands) for time
+  ranges; a pale focus ring (`#BDFFED`).
+* **Type:** **IBM Plex Sans** for text, **Geologica** for headings; compact sizes (body 0.9rem, small 0.8rem; h1 22px/400, h2 16px/500);
+  buttons 36px high, 14px/600.
+* **Shape:** a small radius (4px) everywhere; tooltips dark and translucent (`rgba(0,0,0,0.7)`); thin scrollbars.
+* **Charts:** ApexCharts (smooth curves with gradient area fills are its typical style) and Recharts; **knowledge graph: a
+  force-directed graph** (`react-force-graph-2d` / `-3d`) plus React Flow for diagrams.
+
+**How Ratchet Wrench takes it over (without their libraries or brand):** the app is plain JS + Compose with no build step, so the look is
+rebuilt with our own SVG / Canvas components — no React, MUI or ApexCharts. Nothing is copied from OpenCTI (code, assets or logo), and the
+palette is our own in the same family rather than their exact brand colours.
+
+| Element | Alpha Metrics design (proposed) |
+|---|---|
+| Surfaces | layer 0 `#070E1A` (page, with a faint 100° gradient), layer 1 `#0C1524` (widgets), layer 2 `#0F1D34` (panels, dialogs), highlight `#253348` |
+| Borders | `#252A35` default, `#424751` strong; 1px, no shadows |
+| Text | `#F2F2F3` / `#AFB0B6` / `#848592` |
+| Accent | teal-green `#00E5A0` → cyan `#00BCD4` gradient for the primary series, the selection and focus |
+| Series palette | 8 colours that stay distinct on navy and for colour-blind readers (checked by the same validator the project uses), one per vehicle system |
+| Meaning | good / watch / critical kept separate from the accent (never the same hue) |
+| Fonts | IBM Plex Sans (text, tabular numbers), Geologica (headings), IBM Plex Mono (part numbers, VINs) — all free (SIL OFL), **bundled with the app** (the web app's security policy loads fonts only from itself; the phone ships them in `res/font`, about 400 KB) |
+| Radius / density | 4px; compact like OpenCTI (0.9rem text, 36px controls) — on the phone controls stay at least 48dp for touch |
+| Light mode | the issue requires light and dark: dark is the primary design; a light variant uses the same tokens (pale grey surfaces, the same accent darkened for contrast) |
+
+**Components**
+* **Widgets** in a responsive grid: a title row with the widget's filter chips and an expand button, then the chart; every number in a widget
+  opens the records behind it (the "number and records always agree" rule).
+* **KPI tiles** in the top row (total spent, cost per mile, records, open recalls) with a small sparkline each.
+* **Curved line / area charts:** smooth curves through the data points (monotone, so a curve never invents a dip or a peak that isn't in the
+  data), gradient fill fading from about 45% to 5% opacity, a faint dotted grid, hover crosshair with a translucent tooltip.
+* **Stacked areas** for spending by system over time, **horizontal bars** for top components and service providers, a **ring chart** for OEM
+  vs aftermarket, **timeline lanes** for the maintenance timeline (one lane per system, dots coloured by kind).
+* **Filter bar** (time range, kind, system, DIY/shop) with removable chips and a reset, plus **cross-highlighting**: hovering a system in one
+  widget highlights it in every widget; clicking drills into it.
+* **Motion:** charts draw in once on first load, the graph settles and then stops moving; nothing animates for people who turn motion off.
+
+**Layout hierarchy:** a left section navigation (Overview, Spending, Maintenance, Components, Parts, Graph, Timeline, Records, Ownership
+cost), with the KPI row on top, then one full-width primary chart, then two-column widgets. On a phone: one column, sections as tabs.
+
+**Knowledge graph look:** nodes are circles carrying the app's own type icons and coloured by entity (vehicle, system, component, record by
+kind, part by certainty level, manufacturer, shop, specification); edges are thin and curved, labelled on hover, **dashed for "compatible"**
+(never drawn like "installed"); the selected node gets a glow ring and opens a details side panel; zoom and pan, double-click to expand or
+collapse a node.
+
+**Design approval before code:** phase A0 delivers a **clickable visual prototype** (a static page with realistic example data, clearly
+marked as an example) — Overview, one chart widget, the filter bar and the graph — for you to approve or change before anything is built
+into the app.
+
+## 3. Data availability (what can be calculated reliably today)
 
 | Data | Where | Reliable for |
 |---|---|---|
@@ -48,9 +108,9 @@ is based on ("based on 4 of 37 records"). Component lifetime needs at least two 
 
 **One observation (not changed here):** the existing Metrics tab's groups put the *Interior* system under "Engine", so the new seat /
 dashboard / headliner records count as engine spending on the Metrics tab. Alpha Metrics will use the catalog systems directly; fixing
-the Metrics tab's grouping is the owner's call (§7, question 6), since that tab must not change without approval.
+the Metrics tab's grouping is the owner's call (§8, question 7), since that tab must not change without approval.
 
-## 3. Proposed Alpha Metrics structure (sections)
+## 4. Proposed Alpha Metrics structure (sections)
 
 1. **Overview** — total spent (by kind), cost per mile, records per year, open recalls, what's due; each figure links to its records.
 2. **Spending** — by system and by kind over time (curved area chart), parts vs labor (itemized records only), DIY vs shop, top
@@ -60,13 +120,13 @@ the Metrics tab's grouping is the owner's call (§7, question 6), since that tab
    repairs (same component repaired again within N miles / months — N chosen by the owner).
 5. **Parts intelligence** — per component: confirmed installed parts (with record, date, mileage, cost), parts mentioned in records,
    compatible part numbers (with source), and an "unknown" state; OEM vs aftermarket counts and spend for confirmed parts.
-6. **Vehicle knowledge graph** — §4.
+6. **Vehicle knowledge graph** — §5.
 7. **Maintenance timeline** — every record on one zoomable time axis, coloured by kind, with mileage.
 8. **Detailed records** — the filtered list behind whatever is selected (the same "number and records always agree" rule as Metrics).
 9. **Ownership cost** (#17) — purchase price + recorded expenses, ratios, cost per mile since purchase; "can't calculate" when the
    purchase price is missing (never treated as 0).
 
-## 4. Knowledge graph feasibility
+## 5. Knowledge graph feasibility
 
 Feasible with existing data and no fabricated links. Every edge comes from a stored field:
 
@@ -81,18 +141,20 @@ Feasible with existing data and no fabricated links. Every edge comes from a sto
 | Component → specification / fluid | `spec_parts` (spec → type), with the spec's source |
 | Record → service provider | `entries.shop_name` (DIY records link to "You") |
 
-* **Layout:** a deterministic radial tree (vehicle in the centre, systems on the first ring, components on the second, records / parts
-  expanding outward on demand) — stable between visits, easy to test, no physics library. Select a node to see its details, expand /
-  collapse its children, jump to a record.
+* **Layout:** **force-directed, like OpenCTI**: connected nodes pull together and others push apart, so clusters such as
+  Brakes → pads → records form on their own. To keep it stable and testable it starts from a radial seed (vehicle in the centre, systems
+  on the first ring), uses a fixed random seed, settles and then stops — the same picture on every visit. It is a small built-in
+  simulation (about 150 lines, no library); the alternative is the well-known `d3-force` (owner's choice, §8). Select a node to see its
+  details, expand / collapse its children, jump to a record.
 * **Scale:** a typical vehicle has 10–15 systems with data, 20–60 components and up to a few hundred records; records are collapsed
   by default so the first view stays readable.
 * **Never shown as installed:** compatible part numbers and specs are drawn as dashed "compatible" edges, never "installed".
 
-## 5. Implementation plan (each phase independently testable and releasable)
+## 6. Implementation plan (each phase independently testable and releasable)
 
 | Phase | What | Tests |
 |---|---|---|
-| A0 | Separate route/tab, dark visual foundation (tokens, curved chart + area gradient primitives), empty states; a test that pins the existing Metrics numbers | the Metrics tab unchanged; layout at phone & desktop widths |
+| A0 | **Visual prototype for your approval** (§2), then the foundation: separate route/tab, Alpha design tokens + bundled fonts, widget grid, curved chart / gradient area / tooltip primitives, filter bar, empty states; a test that pins the existing Metrics numbers | prototype reviewed by you; the Metrics tab unchanged; layout at phone & desktop widths, dark and light |
 | A1 | Overview + Spending (web) on a shared `alpha` calculation module + shared cases file | hand-worked cases, same answers server-side check |
 | A2 | #17 purchase fields (vehicle form, history header) + Ownership cost section | migration on a real old database; "can't calculate" cases |
 | A3 | Maintenance intelligence + Component analytics + Timeline | interval / lifetime / recurrence cases from real-shaped histories |
@@ -100,18 +162,21 @@ Feasible with existing data and no fabricated links. Every edge comes from a sto
 | A5 | Knowledge graph (web) | every edge traceable to a stored field; layout determinism |
 | A6 | Phone: Overview, Spending, Timeline (then graph if wanted) | same shared cases on Kotlin; emulator check |
 
-## 6. Risks
+## 7. Risks
 
 * **Sparse new data** — parts and itemized-cost views will look thin at first; each view states its coverage.
 * **Two implementations** (JS + Kotlin) — kept equal by shared test cases, as with Metrics.
 * **Purchase data (#17) is a database change** — additive and optional (migration step on the server, Room 4 → 5 on the phone), synced
   like other vehicle fields, safe with older apps (the same "features" handshake used for itemized costs).
 
-## 7. Decisions needed from the owner
+## 8. Decisions needed from the owner
 
 1. Web/desktop first, phone later (recommended) — or both at once?
 2. Where it lives: a new **Alpha Metrics** tab on each vehicle (recommended), or one garage-wide page across all vehicles, or both?
 3. Build #17 (purchase price & ownership cost) as part of this (phase A2), or separately?
-4. Knowledge graph layout: the deterministic radial tree (recommended), or a free "force" layout that moves (needs a graph library)?
-5. "Recurring repair" means the same component repaired again within how many miles / months? (e.g. 12,000 mi or 12 months)
-6. Should the existing Metrics tab's grouping of *Interior* under *Engine* be fixed? (It changes that tab's numbers, so it needs your OK.)
+4. Knowledge graph: the force-directed look of OpenCTI with a small built-in simulation that settles and stays put (recommended), or the
+   `d3-force` library (a first dependency in the web app)?
+5. Visual direction (§2): approve the palette, fonts (IBM Plex Sans + Geologica, bundled) and component list as the brief for the
+   phase A0 prototype — or tell me what to change (e.g. keep OpenCTI's lowercase headings, a different accent).
+6. "Recurring repair" means the same component repaired again within how many miles / months? (e.g. 12,000 mi or 12 months)
+7. Should the existing Metrics tab's grouping of *Interior* under *Engine* be fixed? (It changes that tab's numbers, so it needs your OK.)
