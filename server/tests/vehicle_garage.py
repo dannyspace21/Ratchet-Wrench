@@ -76,8 +76,9 @@ def nhtsa_index(path):
         return {}, {"status":"not_checked"}
     try:
         p=json.loads(Path(path).read_text(encoding="utf-8"))
-        return {k.casefold():{m.casefold() for m in v.get("models",[])} for k,v in p.get("makes",{}).items()}, {
-            "status":p.get("status","loaded"),"retrieved_at":p.get("retrieved_at"),"source":p.get("source")}
+        index={k.casefold():({m.casefold() for m in v.get("models",[])} if v.get("status")=="ok" else None)
+               for k,v in p.get("makes",{}).items()}
+        return index, {"status":p.get("status","loaded"),"retrieved_at":p.get("retrieved_at"),"source":p.get("source")}
     except (OSError,ValueError,TypeError):
         return {}, {"status":"catalog_unavailable"}
 
@@ -103,7 +104,8 @@ def build_garage(count=120, seed=20261129, nhtsa_catalog=None):
         elif "diesel" in fuel: flags.append("diesel_capable")
         if i%13==0: flags.append("missing_optional_specs")
         if i%23==0: flags.append("no_history")
-        model_match=None if not nhtsa else model.casefold() in nhtsa.get(make.casefold(),set())
+        model_set=nhtsa.get(make.casefold()) if nhtsa else None
+        model_match=None if model_set is None else model.casefold() in model_set
         v={"id":f"garage-{i:04d}","kind":kind,"year":year,"make":make,"model":model,
            "trim":"Synthetic test trim","nickname":f"TEST {i:03d}","vin":vin,"vin_is_synthetic":True,
            "current_mileage":mileage,"mileage_unit":"mi",
