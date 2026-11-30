@@ -109,10 +109,10 @@ def build_garage(count=120, seed=20261129, nhtsa_catalog=None):
            "current_mileage":mileage,"mileage_unit":"mi",
            "purchase_date":(ANCHOR-timedelta(days=rng.randint(400,4000))).isoformat(),
            "purchase_price_cents":rng.randint(900000,6500000),
-           "specs":{"engine_profile":{"value":engine,"source":"synthetic_test_profile"},
+           "specs":{"engine":{"value":engine,"source":"synthetic_test_profile"},
                     "fuel_type":{"value":fuel,"source":"synthetic_test_profile"},
-                    "drivetrain":{"value":drive,"source":"synthetic_test_profile"},
-                    "body_type":{"value":body,"source":"synthetic_test_profile"}},
+                    "drive_type":{"value":drive,"source":"synthetic_test_profile"},
+                    "body_style":{"value":body,"source":"synthetic_test_profile"}},
            "specification_provenance":"Synthetic scenario profile; not manufacturer-verified.",
            "identity_provenance":"Curated model scenario; optional NHTSA model-name match is separate.",
            "nhtsa_model_match":model_match,"scenario_flags":flags}
