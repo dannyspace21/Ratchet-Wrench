@@ -1,4 +1,4 @@
-# Proposal for issue #16 — Alpha Metrics (with #17, purchase price and ownership cost)
+# Proposal for issue #16 — Alpha Metrics
 
 **Status: proposal — nothing is built yet.** The issue asks for an assessment and a plan first; code starts only after the owner
 approves the decisions in §8. Everything below was read from the current code (server, web, Android, catalog), not assumed.
@@ -23,8 +23,10 @@ approves the decisions in §8. Everything below was read from the current code (
   without touching anything else.
 * **Read-only:** Alpha Metrics only *reads* data the app already has. The one new piece of data is #17's purchase information
   (§4a). It never writes records, so it cannot damage history, and it needs no change to how syncing works.
-* **Where it lives:** web/desktop first (a knowledge graph and wide dashboards need room); the phone gets Overview, Spending and
-  Timeline in a later phase, and a simplified graph only if it proves useful.
+* **Where it lives (owner's decision):** **web/desktop and phone at the same time** — every phase ships on both. Each vehicle has its
+  own **Alpha** tab, next to its existing Metrics tab.
+* **Not in this work (owner's decision):** issue #17 (purchase price, ownership cost) is **its own, later release**. §4a keeps the notes
+  for it; nothing from #17 is built here.
 
 ## 2. Visual direction — OpenCTI as the reference (issue §2)
 
@@ -75,7 +77,7 @@ palette is our own in the same family rather than their exact brand colours.
 * **Motion:** charts draw in once on first load, the graph settles and then stops moving; nothing animates for people who turn motion off.
 
 **Layout hierarchy:** a left section navigation (Overview, Spending, Maintenance, Components, Parts, Graph, Timeline, Records, Ownership
-cost), with the KPI row on top, then one full-width primary chart, then two-column widgets. On a phone: one column, sections as tabs.
+cost — added with #17's own release), with the KPI row on top, then one full-width primary chart, then two-column widgets. On a phone: one column, sections as tabs.
 
 **Knowledge graph look:** nodes are circles carrying the app's own type icons and coloured by entity (vehicle, system, component, record by
 kind, part by certainty level, manufacturer, shop, specification); edges are thin and curved, labelled on hover, **dashed for "compatible"**
@@ -168,9 +170,7 @@ the Metrics tab's grouping is the owner's call (§8, question 7), since that tab
 6. **Vehicle knowledge graph** — §5.
 7. **Maintenance timeline** — every record on one zoomable time axis, coloured by kind, with mileage.
 8. **Detailed records** — the filtered list behind whatever is selected (the same "number and records always agree" rule as Metrics).
-9. **Ownership cost** (#17) — "can't calculate" whenever a figure needs the purchase price and it is missing (never treated as 0).
-
-### 4a. Issue #17 in full (purchase information and ownership cost)
+### 4a. Issue #17 — notes for its own, later release (not part of this work)
 
 * **New optional vehicle fields:** purchase price, purchase date, purchase mileage, purchase type (new, used, leased, gifted, other) — in
   Add Vehicle and editable later; none required. Room for a future *estimated market value* is reserved in the design (not built).
@@ -234,13 +234,11 @@ Feasible with existing data and no fabricated links. Every edge comes from a sto
 
 | Phase | What | Tests |
 |---|---|---|
-| A0 | **Visual prototype for your approval** (§2), then the foundation: separate route/tab, Alpha design tokens + bundled fonts, widget grid, curved chart / gradient area / tooltip primitives, filter bar, empty states; a test that pins the existing Metrics numbers | prototype reviewed by you; the Metrics tab unchanged; layout at phone & desktop widths, dark and light |
-| A1 | Overview + Spending (web) on a shared `alpha` calculation module + shared cases file | hand-worked cases, same answers server-side check |
-| A2 | #17 purchase fields (vehicle form, history header) + Ownership cost section | migration on a real old database; "can't calculate" cases |
-| A3 | Maintenance intelligence + Component analytics + Timeline | interval / lifetime / recurrence cases from real-shaped histories |
-| A4 | Parts intelligence (four certainty levels) | never-claims-installed cases; **validated against your actual vehicle records** |
-| A5 | Knowledge graph (web) | every edge traceable to a stored field; layout determinism; **validated against your actual vehicle records** (see below) |
-| A6 | Phone: Overview, Spending, Timeline (then graph if wanted) | same shared cases on Kotlin; emulator check |
+| A0 | **Visual prototype for your approval** (§2, desktop and phone layouts), then the foundation (web and phone): separate route/tab, Alpha design tokens + bundled fonts, widget grid, curved chart / gradient area / tooltip primitives, filter bar, empty states; a test that pins the existing Metrics numbers | prototype reviewed by you; the Metrics tab unchanged; layout at phone & desktop widths, dark and light |
+| A1 | Overview + Spending (web and phone) on a shared `alpha` calculation module (JS and Kotlin) + shared cases file | hand-worked cases, both languages |
+| A2 | Maintenance intelligence + Component analytics + Timeline (web and phone) | interval / lifetime / recurrence cases from real-shaped histories |
+| A3 | Parts intelligence (four certainty levels; web and phone) | never-claims-installed cases; **validated against your actual vehicle records** |
+| A4 | Knowledge graph (web and phone) | every edge traceable to a stored field; layout determinism; **validated against your actual vehicle records** (see below) |
 
 **Validation against actual vehicle records (issue §8):** the Knowledge Graph and Parts Intelligence ship marked *experimental* and are
 checked against real histories, not only made-up ones — a real-shaped test history (several years of records, Carfax-style imports,
@@ -252,15 +250,20 @@ this.
 
 * **Sparse new data** — parts and itemized-cost views will look thin at first; each view states its coverage.
 * **Two implementations** (JS + Kotlin) — kept equal by shared test cases, as with Metrics.
-* **Purchase data (#17) is a database change** — additive and optional (migration step on the server, Room 4 → 5 on the phone), synced
-  like other vehicle fields, safe with older apps (the same "features" handshake used for itemized costs).
+* **Two screens at once** — building web and phone together doubles each phase's UI work; the shared calculation cases keep the numbers
+  equal, and each phase is checked on both before release.
+* **#17 later** — when its release adds purchase data (a database change), cost per mile "since purchase" and the ownership section join
+  Alpha then.
 
 ## 8. Decisions needed from the owner
 
 **Answered (Nov 30):** Alpha and the current Metrics tab are **both on**, side by side, so you can switch between them while version 2.0
 is built (question 8; no Settings switch needed for now) · validating against your real vehicle data is **approved — that is the goal**
 (question 9) · cost per mile is **included**, from the first recorded mileage now and from purchase mileage once #17 exists (question 10).
-Still open: questions 1–7.
+**Answered (Nov 30, second round):** 1 — **web and phone at the same time** · 2 — **an Alpha tab on each vehicle, next to its Metrics
+tab** · 3 — **#17 is not included; it gets its own release** · 4 — **the built-in force-directed graph** (no library) · 5 — **visual brief
+approved** for the prototype. Still open: 6 (proposed: same component repaired again within 12 months or 12,000 mi, whichever comes
+first, adjustable in the tab) and 7 (move *Interior* out of the Metrics tab's *Engine* group).
 
 
 1. Web/desktop first, phone later (recommended) — or both at once?
