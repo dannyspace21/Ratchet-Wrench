@@ -58,7 +58,7 @@ private class Dot(val x: Float, val y: Float, val kind: String, val ids: List<St
 private fun layout(t: com.ratchetwrench.app.domain.alpha.Timeline, widthPx: Float, d: Density): List<Dot> {
     if (t.start == null || t.end == null) return emptyList()
     val padL = with(d) { 132.dp.toPx() }; val padR = with(d) { 16.dp.toPx() }; val padT = with(d) { 10.dp.toPx() }; val lane = with(d) { 40.dp.toPx() }
-    val d0 = LocalDate.parse(t.start).toEpochDay(); val d1 = maxOf(LocalDate.parse(t.end).toEpochDay(), d0 + 1)
+    val d0 = LocalDate.parse(t.start).toEpochDay(); val d1 = maxOf(LocalDate.parse(t.end!!).toEpochDay(), d0 + 1)
     val gap = with(d) { 10.dp.toPx() }
     val out = ArrayList<Dot>()
     t.lanes.forEachIndexed { li, l ->
@@ -113,8 +113,8 @@ fun LazyListScope.timelineItem(
                     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 12.sp.toPx() }
                     fun label(s: String, x: Float, y: Float, color: androidx.compose.ui.graphics.Color, align: android.graphics.Paint.Align) =
                         drawIntoCanvas { cv -> paint.color = color.toArgb(); paint.textAlign = align; cv.nativeCanvas.drawText(s, x, y, paint) }
-                    val d0 = LocalDate.parse(t.start!!).toEpochDay(); val d1 = maxOf(LocalDate.parse(t.end).toEpochDay(), d0 + 1)
-                    val y0 = t.start.take(4).toInt(); val y1 = t.end.take(4).toInt()
+                    val d0 = LocalDate.parse(t.start!!).toEpochDay(); val d1 = maxOf(LocalDate.parse(t.end!!).toEpochDay(), d0 + 1)
+                    val y0 = t.start.take(4).toInt(); val y1 = t.end!!.take(4).toInt()
                     val step = maxOf(1, Math.ceil((y1 - y0 + 1) / maxOf(2.0, Math.floor((size.width - padL - padR) / 70.dp.toPx().toDouble()))).toInt())
                     var y = y0
                     while (y <= y1) {
