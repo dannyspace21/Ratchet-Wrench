@@ -79,25 +79,23 @@ def test_full_garage_round_trips_through_isolated_application_database(client,ad
             "enabled":True})
         assert reminder.status_code==201,reminder.text
 
-        if not scenario["entries"]:
-            continue
-        source=scenario["entries"][0]
-        entry_payload={"vehicle_id":vehicle["id"],"kind":"maintenance",
-            "type_key":"chain_lube" if is_bike else "oil_change","date":source["date"],
-            "mileage":source["mileage"],"description":"Automated test-garage API round-trip",
-            "cost_cents":source["cost_cents"],"parts_cost_cents":source["parts_cost_cents"],
-            "labor_cost_cents":source["labor_cost_cents"],"other_cost_cents":source["other_cost_cents"],
-            "performed_by":"shop"}
-        saved=client.post("/api/entries",json=entry_payload,headers=admin)
-        assert saved.status_code==201,saved.text
-        entry=saved.json(); expected_entries+=1; expected_cost+=entry["cost_cents"] or 0
-        part=source["parts"][0]
-        part_response=client.post("/api/entry_parts",headers=admin,json={
-            "vehicle_id":vehicle["id"],"entry_id":entry["id"],"name":part["name"],
-            "brand":part["brand"],"part_number":part["part_number"],"origin":part["origin"],
-            "quantity":part["quantity"],"unit_cost_cents":part["unit_cost_cents"]})
-        assert part_response.status_code==201,part_response.text
-        expected_parts+=1
+        for source in scenario["entries"][:2]:
+            entry_payload={"vehicle_id":vehicle["id"],"kind":source["kind"],
+                "type_key":source["type_key"],"date":source["date"],
+                "mileage":source["mileage"],"description":"Automated test-garage API round-trip",
+                "cost_cents":source["cost_cents"],"parts_cost_cents":source["parts_cost_cents"],
+                "labor_cost_cents":source["labor_cost_cents"],"other_cost_cents":source["other_cost_cents"],
+                "performed_by":"shop"}
+            saved=client.post("/api/entries",json=entry_payload,headers=admin)
+            assert saved.status_code==201,saved.text
+            entry=saved.json(); expected_entries+=1; expected_cost+=entry["cost_cents"] or 0
+            part=source["parts"][0]
+            part_response=client.post("/api/entry_parts",headers=admin,json={
+                "vehicle_id":vehicle["id"],"entry_id":entry["id"],"name":part["name"],
+                "brand":part["brand"],"part_number":part["part_number"],"origin":part["origin"],
+                "quantity":part["quantity"],"unit_cost_cents":part["unit_cost_cents"]})
+            assert part_response.status_code==201,part_response.text
+            expected_parts+=1
 
     vehicles=client.get("/api/vehicles",headers=admin)
     entries=client.get("/api/entries",headers=admin)
