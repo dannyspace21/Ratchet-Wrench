@@ -13,6 +13,7 @@ import com.ratchetwrench.app.domain.alpha.Longer
 import com.ratchetwrench.app.domain.alpha.RecurringRepair
 import com.ratchetwrench.app.domain.alpha.RepairWindow
 import com.ratchetwrench.app.domain.alpha.Stat
+import com.ratchetwrench.app.domain.alpha.Timeline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -85,6 +86,16 @@ class AlphaPhase2Test {
         }
     })
 
+    private fun asJson(t: Timeline) = buildJsonObject {
+        put("start", if (t.start == null) JsonNull else JsonPrimitive(t.start)); put("end", if (t.end == null) JsonNull else JsonPrimitive(t.end))
+        put("lanes", JsonArray(t.lanes.map { l ->
+            buildJsonObject {
+                put("system", l.system); put("count", l.count)
+                put("points", JsonArray(l.points.map { p -> buildJsonObject { put("id", p.id); put("date", p.date); put("kind", p.kind); put("mileage", n(p.mileage)); put("cents", p.cents) } }))
+            }
+        }))
+    }
+
     @Test fun everyCaseMatchesTheSharedNumbers() {
         for (case in t["cases"]!!.jsonArray.map { it.jsonObject }) {
             val name = s(case["name"]); val fo = case["filter"]!!.jsonObject; val x = case["expect"]!!.jsonObject; val w = case["window"]!!.jsonObject
@@ -93,6 +104,7 @@ class AlphaPhase2Test {
             assertEquals(name, x["ids"]!!.jsonArray.map { s(it) }, list.map { it.id }.sorted())
             assertEquals(name, x["components"], asJson(AlphaCalc2.components(list, reminders, catalog)))
             assertEquals(name, x["recurring"], asJson(AlphaCalc2.recurring(list, catalog, RepairWindow(w["months"]!!.jsonPrimitive.int, w["miles"]!!.jsonPrimitive.int))))
+            assertEquals(name, x["timeline"], asJson(AlphaCalc2.timeline(list, catalog, f.range, today)))
         }
     }
 

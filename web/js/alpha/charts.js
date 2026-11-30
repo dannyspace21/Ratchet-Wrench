@@ -51,6 +51,7 @@ export function sparkline(root, values) {
  */
 export function stackedAreas(box, tip, buckets, series, fmt) {
   box.querySelectorAll("svg").forEach((n) => n.remove());
+  if (!buckets.length) return;   // nothing in view: draw nothing (an empty path is invalid)
   const W = Math.max(320, box.clientWidth || 800), H = 260, P = { l: 56, r: 12, t: 12, b: 26 };
   const sumAt = (b) => series.reduce((s, k) => s + b[k.key], 0);
   let max = Math.max(1, ...buckets.map(sumAt));

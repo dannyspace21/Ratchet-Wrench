@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { filterRecords } from "../js/alpha/calc.js";
-import { components, recurring, addMonths, monthsTenths, daysBetween } from "../js/alpha/calc2.js";
+import { components, recurring, timeline, addMonths, monthsTenths, daysBetween } from "../js/alpha/calc2.js";
 
 const here = new URL("../../catalog/", import.meta.url);
 const catalog = JSON.parse(readFileSync(new URL("catalog.json", here), "utf8"));
@@ -16,6 +16,7 @@ for (const c of doc.cases) {
     assert.deepEqual(list.map((e) => e.id).sort(), c.expect.ids);
     assert.deepEqual(components(list, doc.reminders, catalog), c.expect.components);
     assert.deepEqual(recurring(list, catalog, c.window), c.expect.recurring);
+    assert.deepEqual(timeline(list, catalog, f.range, doc.today), c.expect.timeline);
   });
 }
 

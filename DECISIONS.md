@@ -690,3 +690,10 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - **Wear-item list** lives in the shared catalog (`wear_items`) so web and phone read one list.
 - **Release split:** A2a now; the Timeline (lanes by system) is A2b.
 - **Limits:** the phone's screens and shared-case tests run in CI (Robolectric can't download its native library in the build sandbox); the web was run in a real browser (77 checks) and looked at on desktop and phone widths.
+
+### D87. Alpha phase 2b: Timeline (issue #16)
+- One lane per **system** (owner's choice), most records first, dots oldest first, colored by kind; the time axis follows the filter bar's range (All time / 5 years / 2 years / 12 months) and runs from the range start (or first record) to today (or the last record). Dots within 10px in a lane are grouped into one dot showing the count; picking a dot lists its records with links.
+- Mileage is shown exactly as recorded and is never estimated ("mileage not recorded").
+- Same shared cases as phase 2a (`catalog/alpha_phase2_tests.json`, now with a `timeline` result and a record on each side of the "last 12 months" boundary). Writing them caught a bug in the independent reference (it started the range one day early); the app already matched the Metrics tab's rule.
+- Web chart scrolls sideways at phone width and opens at the newest records; the phone's chart does the same. Dots work from the keyboard (web).
+- Fixed: the phase 1 spending chart drew an invalid empty path (console error) when a filter left no records.

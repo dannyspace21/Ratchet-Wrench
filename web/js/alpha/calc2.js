@@ -16,6 +16,8 @@
 // Nothing here touches the Metrics tab.
 
 import { knownKind } from "../kinds.js";
+import { cutoff } from "../metrics.js";
+import { systemOf } from "./calc.js";
 
 /** Half-up rounding of the fraction num/den for whole numbers (half away from zero for negatives). */
 function halfUp(num, den) {
@@ -143,4 +145,25 @@ export function recurring(list, catalog, window) {
   }
   out.sort((a, b) => b.pairs.length - a.pairs.length || compare(a.key, b.key));
   return out;
+}
+
+/**
+ * The Timeline: one lane per system that has records (most records first, then name, plain code-point order), dots oldest first.
+ * The axis runs from the start of the range (or the first record) to today (or the last record, if later).  Mileage is passed through
+ * exactly as recorded (null when none) and never estimated.
+ */
+export function timeline(list, catalog, range, today) {
+  if (!list.length) return { start: null, end: null, lanes: [] };
+  const dates = list.map((e) => e.date);
+  const start = cutoff(range || "all", today) || dates.reduce((a, b) => (a < b ? a : b));
+  const last = dates.reduce((a, b) => (a > b ? a : b));
+  const end = today > last ? today : last;
+  const lanes = new Map();
+  for (const e of list) { const k = systemOf(e.type_key, catalog); if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(e); }
+  const out = [...lanes].map(([system, recs]) => {
+    recs = recs.slice().sort((a, b) => compare(a.date, b.date) || compare(a.id, b.id));
+    return { system, count: recs.length, points: recs.map((r) => ({ id: r.id, date: r.date, kind: knownKind(r.kind), mileage: r.mileage ?? null, cents: r.cost_cents || 0 })) };
+  });
+  out.sort((a, b) => b.count - a.count || compare(a.system, b.system));
+  return { start, end, lanes: out };
 }

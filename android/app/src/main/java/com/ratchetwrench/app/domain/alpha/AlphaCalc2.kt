@@ -17,6 +17,7 @@ import com.ratchetwrench.app.data.Entry
 import com.ratchetwrench.app.data.Reminder
 import com.ratchetwrench.app.domain.CatalogData
 import com.ratchetwrench.app.domain.Kinds
+import com.ratchetwrench.app.domain.Metrics
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -41,6 +42,9 @@ data class Components(val spanDays: Int?, val spanMiles: Int?, val rows: List<Co
 data class RepairPair(val from: String, val to: String, val days: Int, val months: Int, val miles: Int?, val byMonths: Boolean, val byMiles: Boolean)
 data class RecurringRepair(val key: String, val label: String, val pairs: List<RepairPair>, val ids: List<String>)
 data class RepairWindow(val months: Int = 12, val miles: Int = 12000)
+data class TimelinePoint(val id: String, val date: String, val kind: String, val mileage: Int?, val cents: Long)
+data class TimelineLane(val system: String, val count: Int, val points: List<TimelinePoint>)
+data class Timeline(val start: String?, val end: String?, val lanes: List<TimelineLane>)
 
 object AlphaCalc2 {
     /** Half-up rounding of num/den for whole numbers (half away from zero for negatives). */
@@ -127,4 +131,20 @@ object AlphaCalc2 {
             }
             if (pairs.isEmpty()) null else RecurringRepair(key, componentLabel(recs[0], c), pairs, pairs.flatMap { listOf(it.from, it.to) }.distinct())
         }.sortedWith(compareByDescending<RecurringRepair> { it.pairs.size }.thenBy { it.key })
+
+    /**
+     * The Timeline: one lane per system that has records (most records first, then name), dots oldest first.  The axis runs from the start
+     * of the range (or the first record) to today (or the last record, if later).  Mileage is passed through as recorded, never estimated.
+     */
+    fun timeline(list: List<Entry>, c: CatalogData, range: String, today: LocalDate): Timeline {
+        if (list.isEmpty()) return Timeline(null, null, emptyList())
+        val first = list.minOf { it.date }; val last = list.maxOf { it.date }
+        val start = Metrics.cutoff(range, today)?.toString() ?: first
+        val end = if (today.toString() > last) today.toString() else last
+        val lanes = list.groupBy { AlphaCalc.systemOf(it.type_key, c) }.map { (system, recs) ->
+            val sorted = recs.sortedWith(compareBy<Entry>({ it.date }, { it.id }))
+            TimelineLane(system, sorted.size, sorted.map { TimelinePoint(it.id, it.date, Kinds.known(it.kind), it.mileage, (it.cost_cents ?: 0).toLong()) })
+        }.sortedWith(compareByDescending<TimelineLane> { it.count }.thenBy { it.system })
+        return Timeline(start, end, lanes)
+    }
 }

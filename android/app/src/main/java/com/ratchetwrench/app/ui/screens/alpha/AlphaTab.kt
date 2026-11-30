@@ -412,5 +412,6 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         }
         // ---- phase 2a: maintenance intelligence, components, recurring repairs
         maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it })
+        timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
     }
 }

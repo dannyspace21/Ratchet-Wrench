@@ -317,6 +317,26 @@
    "shop_name": ""
   },
   {
+   "id": "bd1",
+   "date": "2024-06-30",
+   "type_key": "lights_bulbs",
+   "kind": "maintenance",
+   "mileage": null,
+   "cost_cents": 500,
+   "performed_by": "diy",
+   "shop_name": ""
+  },
+  {
+   "id": "bd2",
+   "date": "2024-07-01",
+   "type_key": "lights_bulbs",
+   "kind": "maintenance",
+   "mileage": null,
+   "cost_cents": 500,
+   "performed_by": "diy",
+   "shop_name": ""
+  },
+  {
    "id": "i1",
    "date": "2024-01-05",
    "type_key": "insurance",
@@ -442,6 +462,8 @@
      "b1",
      "b2",
      "b3",
+     "bd1",
+     "bd2",
      "c1",
      "c2",
      "d1",
@@ -791,6 +813,41 @@
         "median": 60,
         "min": 60,
         "max": 60,
+        "of": 1
+       },
+       "wear": false,
+       "perYear": 3,
+       "per10k": 3,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "lights_bulbs",
+       "label": "Lights / bulbs",
+       "n": 2,
+       "cents": 1000,
+       "withCost": 2,
+       "gaps": [
+        {
+         "from": "bd1",
+         "to": "bd2",
+         "miles": null,
+         "months": 0,
+         "typo": false
+        }
+       ],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
         "of": 1
        },
        "wear": false,
@@ -1166,7 +1223,311 @@
        "d2"
       ]
      }
-    ]
+    ],
+    "timeline": {
+     "start": "2019-03-01",
+     "end": "2025-06-30",
+     "lanes": [
+      {
+       "system": "Engine",
+       "count": 10,
+       "points": [
+        {
+         "id": "sb1",
+         "date": "2022-02-01",
+         "kind": "maintenance",
+         "mileage": 25000,
+         "cents": 9000
+        },
+        {
+         "id": "o1",
+         "date": "2023-01-10",
+         "kind": "maintenance",
+         "mileage": 30000,
+         "cents": 6000
+        },
+        {
+         "id": "a1",
+         "date": "2023-03-01",
+         "kind": "maintenance",
+         "mileage": 31000,
+         "cents": 2000
+        },
+        {
+         "id": "o2",
+         "date": "2023-07-05",
+         "kind": "maintenance",
+         "mileage": 35200,
+         "cents": 6500
+        },
+        {
+         "id": "a2",
+         "date": "2023-09-01",
+         "kind": "maintenance",
+         "mileage": 30500,
+         "cents": 2100
+        },
+        {
+         "id": "o3",
+         "date": "2024-01-20",
+         "kind": "maintenance",
+         "mileage": 41100,
+         "cents": 7000
+        },
+        {
+         "id": "sb2",
+         "date": "2024-02-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 9500
+        },
+        {
+         "id": "a3",
+         "date": "2024-03-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 2200
+        },
+        {
+         "id": "o4",
+         "date": "2024-08-02",
+         "kind": "maintenance",
+         "mileage": 47300,
+         "cents": 0
+        },
+        {
+         "id": "o5",
+         "date": "2025-02-15",
+         "kind": "maintenance",
+         "mileage": 52600,
+         "cents": 8000
+        }
+       ]
+      },
+      {
+       "system": "Electrical",
+       "count": 9,
+       "points": [
+        {
+         "id": "b1",
+         "date": "2019-03-01",
+         "kind": "maintenance",
+         "mileage": 8000,
+         "cents": 12000
+        },
+        {
+         "id": "s1",
+         "date": "2022-01-01",
+         "kind": "repair",
+         "mileage": 20000,
+         "cents": 30000
+        },
+        {
+         "id": "b2",
+         "date": "2022-04-20",
+         "kind": "maintenance",
+         "mileage": 47000,
+         "cents": 14000
+        },
+        {
+         "id": "s2",
+         "date": "2023-01-02",
+         "kind": "repair",
+         "mileage": 32001,
+         "cents": 32000
+        },
+        {
+         "id": "al1",
+         "date": "2023-02-15",
+         "kind": "repair",
+         "mileage": 33000,
+         "cents": 40000
+        },
+        {
+         "id": "al2",
+         "date": "2024-02-15",
+         "kind": "repair",
+         "mileage": 45000,
+         "cents": 42000
+        },
+        {
+         "id": "bd1",
+         "date": "2024-06-30",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "bd2",
+         "date": "2024-07-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "b3",
+         "date": "2025-06-02",
+         "kind": "maintenance",
+         "mileage": 79500,
+         "cents": 15200
+        }
+       ]
+      },
+      {
+       "system": "Other",
+       "count": 3,
+       "points": [
+        {
+         "id": "d1",
+         "date": "2023-06-01",
+         "kind": "repair",
+         "mileage": 36000,
+         "cents": 20000
+        },
+        {
+         "id": "d2",
+         "date": "2023-12-01",
+         "kind": "repair",
+         "mileage": 38000,
+         "cents": 21000
+        },
+        {
+         "id": "d3",
+         "date": "2024-01-01",
+         "kind": "repair",
+         "mileage": 39000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Tires & wheels",
+       "count": 3,
+       "points": [
+        {
+         "id": "tr1",
+         "date": "2021-05-03",
+         "kind": "maintenance",
+         "mileage": 22000,
+         "cents": 60000
+        },
+        {
+         "id": "t1",
+         "date": "2024-05-01",
+         "kind": "maintenance",
+         "mileage": 44000,
+         "cents": 2500
+        },
+        {
+         "id": "tr2",
+         "date": "2024-09-12",
+         "kind": "maintenance",
+         "mileage": 58500,
+         "cents": 58000
+        }
+       ]
+      },
+      {
+       "system": "Brakes",
+       "count": 2,
+       "points": [
+        {
+         "id": "p1",
+         "date": "2024-03-01",
+         "kind": "repair",
+         "mileage": 42000,
+         "cents": 15000
+        },
+        {
+         "id": "p2",
+         "date": "2024-09-20",
+         "kind": "repair",
+         "mileage": 47000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Ignition",
+       "count": 2,
+       "points": [
+        {
+         "id": "sp1",
+         "date": "2022-03-01",
+         "kind": "maintenance",
+         "mileage": 26000,
+         "cents": 8000
+        },
+        {
+         "id": "sp2",
+         "date": "2024-03-15",
+         "kind": "maintenance",
+         "mileage": 43000,
+         "cents": 8200
+        }
+       ]
+      },
+      {
+       "system": "Interior",
+       "count": 2,
+       "points": [
+        {
+         "id": "c1",
+         "date": "2022-05-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 1800
+        },
+        {
+         "id": "c2",
+         "date": "2023-05-01",
+         "kind": "maintenance",
+         "mileage": 35000,
+         "cents": 1900
+        }
+       ]
+      },
+      {
+       "system": "Body & glass",
+       "count": 1,
+       "points": [
+        {
+         "id": "w1",
+         "date": "2025-04-10",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 0
+        }
+       ]
+      },
+      {
+       "system": "Cooling",
+       "count": 1,
+       "points": [
+        {
+         "id": "u1",
+         "date": "2025-05-20",
+         "kind": "maintenance",
+         "mileage": 78500,
+         "cents": 12000
+        }
+       ]
+      },
+      {
+       "system": "Paperwork",
+       "count": 1,
+       "points": [
+        {
+         "id": "n1",
+         "date": "2025-05-01",
+         "kind": "inspection",
+         "mileage": 77000,
+         "cents": 3000
+        }
+       ]
+      }
+     ]
+    }
    }
   },
   {
@@ -1194,6 +1555,8 @@
      "b1",
      "b2",
      "b3",
+     "bd1",
+     "bd2",
      "c1",
      "c2",
      "d1",
@@ -1554,6 +1917,41 @@
        }
       },
       {
+       "key": "lights_bulbs",
+       "label": "Lights / bulbs",
+       "n": 2,
+       "cents": 1000,
+       "withCost": 2,
+       "gaps": [
+        {
+         "from": "bd1",
+         "to": "bd2",
+         "miles": null,
+         "months": 0,
+         "typo": false
+        }
+       ],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "of": 1
+       },
+       "wear": false,
+       "perYear": 3,
+       "per10k": 3,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
        "key": "serpentine_belt",
        "label": "Serpentine / drive belt",
        "n": 2,
@@ -1899,7 +2297,311 @@
        "d2"
       ]
      }
-    ]
+    ],
+    "timeline": {
+     "start": "2019-03-01",
+     "end": "2025-06-30",
+     "lanes": [
+      {
+       "system": "Engine",
+       "count": 10,
+       "points": [
+        {
+         "id": "sb1",
+         "date": "2022-02-01",
+         "kind": "maintenance",
+         "mileage": 25000,
+         "cents": 9000
+        },
+        {
+         "id": "o1",
+         "date": "2023-01-10",
+         "kind": "maintenance",
+         "mileage": 30000,
+         "cents": 6000
+        },
+        {
+         "id": "a1",
+         "date": "2023-03-01",
+         "kind": "maintenance",
+         "mileage": 31000,
+         "cents": 2000
+        },
+        {
+         "id": "o2",
+         "date": "2023-07-05",
+         "kind": "maintenance",
+         "mileage": 35200,
+         "cents": 6500
+        },
+        {
+         "id": "a2",
+         "date": "2023-09-01",
+         "kind": "maintenance",
+         "mileage": 30500,
+         "cents": 2100
+        },
+        {
+         "id": "o3",
+         "date": "2024-01-20",
+         "kind": "maintenance",
+         "mileage": 41100,
+         "cents": 7000
+        },
+        {
+         "id": "sb2",
+         "date": "2024-02-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 9500
+        },
+        {
+         "id": "a3",
+         "date": "2024-03-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 2200
+        },
+        {
+         "id": "o4",
+         "date": "2024-08-02",
+         "kind": "maintenance",
+         "mileage": 47300,
+         "cents": 0
+        },
+        {
+         "id": "o5",
+         "date": "2025-02-15",
+         "kind": "maintenance",
+         "mileage": 52600,
+         "cents": 8000
+        }
+       ]
+      },
+      {
+       "system": "Electrical",
+       "count": 9,
+       "points": [
+        {
+         "id": "b1",
+         "date": "2019-03-01",
+         "kind": "maintenance",
+         "mileage": 8000,
+         "cents": 12000
+        },
+        {
+         "id": "s1",
+         "date": "2022-01-01",
+         "kind": "repair",
+         "mileage": 20000,
+         "cents": 30000
+        },
+        {
+         "id": "b2",
+         "date": "2022-04-20",
+         "kind": "maintenance",
+         "mileage": 47000,
+         "cents": 14000
+        },
+        {
+         "id": "s2",
+         "date": "2023-01-02",
+         "kind": "repair",
+         "mileage": 32001,
+         "cents": 32000
+        },
+        {
+         "id": "al1",
+         "date": "2023-02-15",
+         "kind": "repair",
+         "mileage": 33000,
+         "cents": 40000
+        },
+        {
+         "id": "al2",
+         "date": "2024-02-15",
+         "kind": "repair",
+         "mileage": 45000,
+         "cents": 42000
+        },
+        {
+         "id": "bd1",
+         "date": "2024-06-30",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "bd2",
+         "date": "2024-07-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "b3",
+         "date": "2025-06-02",
+         "kind": "maintenance",
+         "mileage": 79500,
+         "cents": 15200
+        }
+       ]
+      },
+      {
+       "system": "Other",
+       "count": 3,
+       "points": [
+        {
+         "id": "d1",
+         "date": "2023-06-01",
+         "kind": "repair",
+         "mileage": 36000,
+         "cents": 20000
+        },
+        {
+         "id": "d2",
+         "date": "2023-12-01",
+         "kind": "repair",
+         "mileage": 38000,
+         "cents": 21000
+        },
+        {
+         "id": "d3",
+         "date": "2024-01-01",
+         "kind": "repair",
+         "mileage": 39000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Tires & wheels",
+       "count": 3,
+       "points": [
+        {
+         "id": "tr1",
+         "date": "2021-05-03",
+         "kind": "maintenance",
+         "mileage": 22000,
+         "cents": 60000
+        },
+        {
+         "id": "t1",
+         "date": "2024-05-01",
+         "kind": "maintenance",
+         "mileage": 44000,
+         "cents": 2500
+        },
+        {
+         "id": "tr2",
+         "date": "2024-09-12",
+         "kind": "maintenance",
+         "mileage": 58500,
+         "cents": 58000
+        }
+       ]
+      },
+      {
+       "system": "Brakes",
+       "count": 2,
+       "points": [
+        {
+         "id": "p1",
+         "date": "2024-03-01",
+         "kind": "repair",
+         "mileage": 42000,
+         "cents": 15000
+        },
+        {
+         "id": "p2",
+         "date": "2024-09-20",
+         "kind": "repair",
+         "mileage": 47000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Ignition",
+       "count": 2,
+       "points": [
+        {
+         "id": "sp1",
+         "date": "2022-03-01",
+         "kind": "maintenance",
+         "mileage": 26000,
+         "cents": 8000
+        },
+        {
+         "id": "sp2",
+         "date": "2024-03-15",
+         "kind": "maintenance",
+         "mileage": 43000,
+         "cents": 8200
+        }
+       ]
+      },
+      {
+       "system": "Interior",
+       "count": 2,
+       "points": [
+        {
+         "id": "c1",
+         "date": "2022-05-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 1800
+        },
+        {
+         "id": "c2",
+         "date": "2023-05-01",
+         "kind": "maintenance",
+         "mileage": 35000,
+         "cents": 1900
+        }
+       ]
+      },
+      {
+       "system": "Body & glass",
+       "count": 1,
+       "points": [
+        {
+         "id": "w1",
+         "date": "2025-04-10",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 0
+        }
+       ]
+      },
+      {
+       "system": "Cooling",
+       "count": 1,
+       "points": [
+        {
+         "id": "u1",
+         "date": "2025-05-20",
+         "kind": "maintenance",
+         "mileage": 78500,
+         "cents": 12000
+        }
+       ]
+      },
+      {
+       "system": "Paperwork",
+       "count": 1,
+       "points": [
+        {
+         "id": "n1",
+         "date": "2025-05-01",
+         "kind": "inspection",
+         "mileage": 77000,
+         "cents": 3000
+        }
+       ]
+      }
+     ]
+    }
    }
   },
   {
@@ -1920,6 +2622,7 @@
    "expect": {
     "ids": [
      "b3",
+     "bd2",
      "n1",
      "o4",
      "o5",
@@ -1929,7 +2632,7 @@
      "w1"
     ],
     "components": {
-     "spanDays": 304,
+     "spanDays": 336,
      "spanMiles": 32500,
      "rows": [
       {
@@ -1960,7 +2663,7 @@
         "of": 1
        },
        "wear": false,
-       "perYear": 24,
+       "perYear": 22,
        "per10k": 6,
        "lifetime": null,
        "reminder": {
@@ -2005,7 +2708,7 @@
         "of": 0
        },
        "wear": true,
-       "perYear": 12,
+       "perYear": 11,
        "per10k": 3,
        "lifetime": {
         "miles": null,
@@ -2035,7 +2738,7 @@
         "of": 0
        },
        "wear": true,
-       "perYear": 12,
+       "perYear": 11,
        "per10k": 3,
        "lifetime": {
         "miles": null,
@@ -2065,7 +2768,7 @@
         "of": 0
        },
        "wear": false,
-       "perYear": 12,
+       "perYear": 11,
        "per10k": 3,
        "lifetime": null,
        "reminder": {
@@ -2092,7 +2795,34 @@
         "of": 0
        },
        "wear": false,
-       "perYear": 12,
+       "perYear": 11,
+       "per10k": 3,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "lights_bulbs",
+       "label": "Lights / bulbs",
+       "n": 1,
+       "cents": 500,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": false,
+       "perYear": 11,
        "per10k": 3,
        "lifetime": null,
        "reminder": {
@@ -2119,7 +2849,7 @@
         "of": 0
        },
        "wear": true,
-       "perYear": 12,
+       "perYear": 11,
        "per10k": 3,
        "lifetime": {
         "miles": null,
@@ -2151,7 +2881,7 @@
         "of": 0
        },
        "wear": true,
-       "perYear": 12,
+       "perYear": 11,
        "per10k": 3,
        "lifetime": {
         "miles": null,
@@ -2163,7 +2893,118 @@
       }
      ]
     },
-    "recurring": []
+    "recurring": [],
+    "timeline": {
+     "start": "2024-07-01",
+     "end": "2025-06-30",
+     "lanes": [
+      {
+       "system": "Electrical",
+       "count": 2,
+       "points": [
+        {
+         "id": "bd2",
+         "date": "2024-07-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "b3",
+         "date": "2025-06-02",
+         "kind": "maintenance",
+         "mileage": 79500,
+         "cents": 15200
+        }
+       ]
+      },
+      {
+       "system": "Engine",
+       "count": 2,
+       "points": [
+        {
+         "id": "o4",
+         "date": "2024-08-02",
+         "kind": "maintenance",
+         "mileage": 47300,
+         "cents": 0
+        },
+        {
+         "id": "o5",
+         "date": "2025-02-15",
+         "kind": "maintenance",
+         "mileage": 52600,
+         "cents": 8000
+        }
+       ]
+      },
+      {
+       "system": "Body & glass",
+       "count": 1,
+       "points": [
+        {
+         "id": "w1",
+         "date": "2025-04-10",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 0
+        }
+       ]
+      },
+      {
+       "system": "Brakes",
+       "count": 1,
+       "points": [
+        {
+         "id": "p2",
+         "date": "2024-09-20",
+         "kind": "repair",
+         "mileage": 47000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Cooling",
+       "count": 1,
+       "points": [
+        {
+         "id": "u1",
+         "date": "2025-05-20",
+         "kind": "maintenance",
+         "mileage": 78500,
+         "cents": 12000
+        }
+       ]
+      },
+      {
+       "system": "Paperwork",
+       "count": 1,
+       "points": [
+        {
+         "id": "n1",
+         "date": "2025-05-01",
+         "kind": "inspection",
+         "mileage": 77000,
+         "cents": 3000
+        }
+       ]
+      },
+      {
+       "system": "Tires & wheels",
+       "count": 1,
+       "points": [
+        {
+         "id": "tr2",
+         "date": "2024-09-12",
+         "kind": "maintenance",
+         "mileage": 58500,
+         "cents": 58000
+        }
+       ]
+      }
+     ]
+    }
    }
   },
   {
@@ -2191,6 +3032,8 @@
      "b1",
      "b2",
      "b3",
+     "bd1",
+     "bd2",
      "c1",
      "c2",
      "d1",
@@ -2588,6 +3431,41 @@
        }
       },
       {
+       "key": "lights_bulbs",
+       "label": "Lights / bulbs",
+       "n": 2,
+       "cents": 1000,
+       "withCost": 2,
+       "gaps": [
+        {
+         "from": "bd1",
+         "to": "bd2",
+         "miles": null,
+         "months": 0,
+         "typo": false
+        }
+       ],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "of": 1
+       },
+       "wear": false,
+       "perYear": 3,
+       "per10k": 3,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
        "key": "serpentine_belt",
        "label": "Serpentine / drive belt",
        "n": 2,
@@ -2952,7 +3830,325 @@
        "d2"
       ]
      }
-    ]
+    ],
+    "timeline": {
+     "start": "2019-03-01",
+     "end": "2025-06-30",
+     "lanes": [
+      {
+       "system": "Engine",
+       "count": 10,
+       "points": [
+        {
+         "id": "sb1",
+         "date": "2022-02-01",
+         "kind": "maintenance",
+         "mileage": 25000,
+         "cents": 9000
+        },
+        {
+         "id": "o1",
+         "date": "2023-01-10",
+         "kind": "maintenance",
+         "mileage": 30000,
+         "cents": 6000
+        },
+        {
+         "id": "a1",
+         "date": "2023-03-01",
+         "kind": "maintenance",
+         "mileage": 31000,
+         "cents": 2000
+        },
+        {
+         "id": "o2",
+         "date": "2023-07-05",
+         "kind": "maintenance",
+         "mileage": 35200,
+         "cents": 6500
+        },
+        {
+         "id": "a2",
+         "date": "2023-09-01",
+         "kind": "maintenance",
+         "mileage": 30500,
+         "cents": 2100
+        },
+        {
+         "id": "o3",
+         "date": "2024-01-20",
+         "kind": "maintenance",
+         "mileage": 41100,
+         "cents": 7000
+        },
+        {
+         "id": "sb2",
+         "date": "2024-02-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 9500
+        },
+        {
+         "id": "a3",
+         "date": "2024-03-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 2200
+        },
+        {
+         "id": "o4",
+         "date": "2024-08-02",
+         "kind": "maintenance",
+         "mileage": 47300,
+         "cents": 0
+        },
+        {
+         "id": "o5",
+         "date": "2025-02-15",
+         "kind": "maintenance",
+         "mileage": 52600,
+         "cents": 8000
+        }
+       ]
+      },
+      {
+       "system": "Electrical",
+       "count": 9,
+       "points": [
+        {
+         "id": "b1",
+         "date": "2019-03-01",
+         "kind": "maintenance",
+         "mileage": 8000,
+         "cents": 12000
+        },
+        {
+         "id": "s1",
+         "date": "2022-01-01",
+         "kind": "repair",
+         "mileage": 20000,
+         "cents": 30000
+        },
+        {
+         "id": "b2",
+         "date": "2022-04-20",
+         "kind": "maintenance",
+         "mileage": 47000,
+         "cents": 14000
+        },
+        {
+         "id": "s2",
+         "date": "2023-01-02",
+         "kind": "repair",
+         "mileage": 32001,
+         "cents": 32000
+        },
+        {
+         "id": "al1",
+         "date": "2023-02-15",
+         "kind": "repair",
+         "mileage": 33000,
+         "cents": 40000
+        },
+        {
+         "id": "al2",
+         "date": "2024-02-15",
+         "kind": "repair",
+         "mileage": 45000,
+         "cents": 42000
+        },
+        {
+         "id": "bd1",
+         "date": "2024-06-30",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "bd2",
+         "date": "2024-07-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "b3",
+         "date": "2025-06-02",
+         "kind": "maintenance",
+         "mileage": 79500,
+         "cents": 15200
+        }
+       ]
+      },
+      {
+       "system": "Other",
+       "count": 3,
+       "points": [
+        {
+         "id": "d1",
+         "date": "2023-06-01",
+         "kind": "repair",
+         "mileage": 36000,
+         "cents": 20000
+        },
+        {
+         "id": "d2",
+         "date": "2023-12-01",
+         "kind": "repair",
+         "mileage": 38000,
+         "cents": 21000
+        },
+        {
+         "id": "d3",
+         "date": "2024-01-01",
+         "kind": "repair",
+         "mileage": 39000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Paperwork",
+       "count": 3,
+       "points": [
+        {
+         "id": "i1",
+         "date": "2024-01-05",
+         "kind": "expense",
+         "mileage": null,
+         "cents": 120000
+        },
+        {
+         "id": "i2",
+         "date": "2025-01-05",
+         "kind": "expense",
+         "mileage": null,
+         "cents": 130000
+        },
+        {
+         "id": "n1",
+         "date": "2025-05-01",
+         "kind": "inspection",
+         "mileage": 77000,
+         "cents": 3000
+        }
+       ]
+      },
+      {
+       "system": "Tires & wheels",
+       "count": 3,
+       "points": [
+        {
+         "id": "tr1",
+         "date": "2021-05-03",
+         "kind": "maintenance",
+         "mileage": 22000,
+         "cents": 60000
+        },
+        {
+         "id": "t1",
+         "date": "2024-05-01",
+         "kind": "maintenance",
+         "mileage": 44000,
+         "cents": 2500
+        },
+        {
+         "id": "tr2",
+         "date": "2024-09-12",
+         "kind": "maintenance",
+         "mileage": 58500,
+         "cents": 58000
+        }
+       ]
+      },
+      {
+       "system": "Brakes",
+       "count": 2,
+       "points": [
+        {
+         "id": "p1",
+         "date": "2024-03-01",
+         "kind": "repair",
+         "mileage": 42000,
+         "cents": 15000
+        },
+        {
+         "id": "p2",
+         "date": "2024-09-20",
+         "kind": "repair",
+         "mileage": 47000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Ignition",
+       "count": 2,
+       "points": [
+        {
+         "id": "sp1",
+         "date": "2022-03-01",
+         "kind": "maintenance",
+         "mileage": 26000,
+         "cents": 8000
+        },
+        {
+         "id": "sp2",
+         "date": "2024-03-15",
+         "kind": "maintenance",
+         "mileage": 43000,
+         "cents": 8200
+        }
+       ]
+      },
+      {
+       "system": "Interior",
+       "count": 2,
+       "points": [
+        {
+         "id": "c1",
+         "date": "2022-05-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 1800
+        },
+        {
+         "id": "c2",
+         "date": "2023-05-01",
+         "kind": "maintenance",
+         "mileage": 35000,
+         "cents": 1900
+        }
+       ]
+      },
+      {
+       "system": "Body & glass",
+       "count": 1,
+       "points": [
+        {
+         "id": "w1",
+         "date": "2025-04-10",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 0
+        }
+       ]
+      },
+      {
+       "system": "Cooling",
+       "count": 1,
+       "points": [
+        {
+         "id": "u1",
+         "date": "2025-05-20",
+         "kind": "maintenance",
+         "mileage": 78500,
+         "cents": 12000
+        }
+       ]
+      }
+     ]
+    }
    }
   },
   {
@@ -3216,7 +4412,871 @@
        "d2"
       ]
      }
-    ]
+    ],
+    "timeline": {
+     "start": "2022-01-01",
+     "end": "2025-06-30",
+     "lanes": [
+      {
+       "system": "Electrical",
+       "count": 4,
+       "points": [
+        {
+         "id": "s1",
+         "date": "2022-01-01",
+         "kind": "repair",
+         "mileage": 20000,
+         "cents": 30000
+        },
+        {
+         "id": "s2",
+         "date": "2023-01-02",
+         "kind": "repair",
+         "mileage": 32001,
+         "cents": 32000
+        },
+        {
+         "id": "al1",
+         "date": "2023-02-15",
+         "kind": "repair",
+         "mileage": 33000,
+         "cents": 40000
+        },
+        {
+         "id": "al2",
+         "date": "2024-02-15",
+         "kind": "repair",
+         "mileage": 45000,
+         "cents": 42000
+        }
+       ]
+      },
+      {
+       "system": "Other",
+       "count": 3,
+       "points": [
+        {
+         "id": "d1",
+         "date": "2023-06-01",
+         "kind": "repair",
+         "mileage": 36000,
+         "cents": 20000
+        },
+        {
+         "id": "d2",
+         "date": "2023-12-01",
+         "kind": "repair",
+         "mileage": 38000,
+         "cents": 21000
+        },
+        {
+         "id": "d3",
+         "date": "2024-01-01",
+         "kind": "repair",
+         "mileage": 39000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Brakes",
+       "count": 2,
+       "points": [
+        {
+         "id": "p1",
+         "date": "2024-03-01",
+         "kind": "repair",
+         "mileage": 42000,
+         "cents": 15000
+        },
+        {
+         "id": "p2",
+         "date": "2024-09-20",
+         "kind": "repair",
+         "mileage": 47000,
+         "cents": 15000
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "last 2 years only",
+   "filter": {
+    "range": "2y",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": false
+    }
+   },
+   "window": {
+    "months": 12,
+    "miles": 12000
+   },
+   "expect": {
+    "ids": [
+     "a2",
+     "a3",
+     "al2",
+     "b3",
+     "bd1",
+     "bd2",
+     "d2",
+     "d3",
+     "n1",
+     "o2",
+     "o3",
+     "o4",
+     "o5",
+     "p1",
+     "p2",
+     "sb2",
+     "sp2",
+     "t1",
+     "tr2",
+     "u1",
+     "w1"
+    ],
+    "components": {
+     "spanDays": 698,
+     "spanMiles": 49000,
+     "rows": [
+      {
+       "key": "oil_change",
+       "label": "Oil change",
+       "n": 4,
+       "cents": 21500,
+       "withCost": 3,
+       "gaps": [
+        {
+         "from": "o2",
+         "to": "o3",
+         "miles": 5900,
+         "months": 65,
+         "typo": false
+        },
+        {
+         "from": "o3",
+         "to": "o4",
+         "miles": 6200,
+         "months": 64,
+         "typo": false
+        },
+        {
+         "from": "o4",
+         "to": "o5",
+         "miles": 5300,
+         "months": 65,
+         "typo": false
+        }
+       ],
+       "miles": {
+        "median": 5900,
+        "min": 5300,
+        "max": 6200,
+        "of": 3
+       },
+       "months": {
+        "median": 65,
+        "min": 64,
+        "max": 65,
+        "of": 3
+       },
+       "wear": false,
+       "perYear": 21,
+       "per10k": 8,
+       "lifetime": null,
+       "reminder": {
+        "state": "set",
+        "intervalMiles": 5000,
+        "intervalMonths": 6,
+        "milesCompare": {
+         "status": "long",
+         "pct": 18
+        },
+        "milesLonger": {
+         "longer": 3,
+         "of": 3
+        },
+        "monthsCompare": {
+         "status": "on",
+         "pct": 8
+        },
+        "monthsLonger": {
+         "longer": 3,
+         "of": 3
+        }
+       }
+      },
+      {
+       "key": "air_filter",
+       "label": "Engine air filter",
+       "n": 2,
+       "cents": 4300,
+       "withCost": 2,
+       "gaps": [
+        {
+         "from": "a2",
+         "to": "a3",
+         "miles": 10500,
+         "months": 60,
+         "typo": false
+        }
+       ],
+       "miles": {
+        "median": 10500,
+        "min": 10500,
+        "max": 10500,
+        "of": 1
+       },
+       "months": {
+        "median": 60,
+        "min": 60,
+        "max": 60,
+        "of": 1
+       },
+       "wear": true,
+       "perYear": 10,
+       "per10k": 4,
+       "lifetime": {
+        "miles": 10500,
+        "months": 60
+       },
+       "reminder": {
+        "state": "set",
+        "intervalMiles": 15000,
+        "intervalMonths": null,
+        "milesCompare": {
+         "status": "early",
+         "pct": -30
+        },
+        "milesLonger": {
+         "longer": 0,
+         "of": 1
+        }
+       }
+      },
+      {
+       "key": "brake_pads",
+       "label": "Brake pads",
+       "n": 2,
+       "cents": 30000,
+       "withCost": 2,
+       "gaps": [
+        {
+         "from": "p1",
+         "to": "p2",
+         "miles": 5000,
+         "months": 67,
+         "typo": false
+        }
+       ],
+       "miles": {
+        "median": 5000,
+        "min": 5000,
+        "max": 5000,
+        "of": 1
+       },
+       "months": {
+        "median": 67,
+        "min": 67,
+        "max": 67,
+        "of": 1
+       },
+       "wear": true,
+       "perYear": 10,
+       "per10k": 4,
+       "lifetime": {
+        "miles": 5000,
+        "months": 67
+       },
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "lights_bulbs",
+       "label": "Lights / bulbs",
+       "n": 2,
+       "cents": 1000,
+       "withCost": 2,
+       "gaps": [
+        {
+         "from": "bd1",
+         "to": "bd2",
+         "miles": null,
+         "months": 0,
+         "typo": false
+        }
+       ],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "of": 1
+       },
+       "wear": false,
+       "perYear": 10,
+       "per10k": 4,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "alternator",
+       "label": "Alternator / charging",
+       "n": 1,
+       "cents": 42000,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": false,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "battery",
+       "label": "Battery",
+       "n": 1,
+       "cents": 15200,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": true,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": {
+        "miles": null,
+        "months": null
+       },
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "coolant",
+       "label": "Coolant flush / top-up",
+       "n": 1,
+       "cents": 12000,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": false,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "custom:Dent repair",
+       "label": "Dent repair",
+       "n": 1,
+       "cents": 21000,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": false,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "custom:dent repair",
+       "label": "dent repair",
+       "n": 1,
+       "cents": 15000,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": false,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "inspection",
+       "label": "Inspection",
+       "n": 1,
+       "cents": 3000,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": false,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "serpentine_belt",
+       "label": "Serpentine / drive belt",
+       "n": 1,
+       "cents": 9500,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": true,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": {
+        "miles": null,
+        "months": null
+       },
+       "reminder": {
+        "state": "several"
+       }
+      },
+      {
+       "key": "spark_plugs",
+       "label": "Spark plugs",
+       "n": 1,
+       "cents": 8200,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": true,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": {
+        "miles": null,
+        "months": null
+       },
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "tire_replacement",
+       "label": "Tire replacement",
+       "n": 1,
+       "cents": 58000,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": true,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": {
+        "miles": null,
+        "months": null
+       },
+       "reminder": {
+        "state": "set",
+        "intervalMiles": 40000,
+        "intervalMonths": 48
+       }
+      },
+      {
+       "key": "tire_rotation",
+       "label": "Tire rotation",
+       "n": 1,
+       "cents": 2500,
+       "withCost": 1,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": false,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": null,
+       "reminder": {
+        "state": "none"
+       }
+      },
+      {
+       "key": "wipers",
+       "label": "Wiper blades",
+       "n": 1,
+       "cents": 0,
+       "withCost": 0,
+       "gaps": [],
+       "miles": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "months": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "of": 0
+       },
+       "wear": true,
+       "perYear": 5,
+       "per10k": 2,
+       "lifetime": {
+        "miles": null,
+        "months": null
+       },
+       "reminder": {
+        "state": "none"
+       }
+      }
+     ]
+    },
+    "recurring": [
+     {
+      "key": "brake_pads",
+      "label": "Brake pads",
+      "pairs": [
+       {
+        "from": "p1",
+        "to": "p2",
+        "days": 203,
+        "months": 67,
+        "miles": 5000,
+        "byMonths": true,
+        "byMiles": true
+       }
+      ],
+      "ids": [
+       "p1",
+       "p2"
+      ]
+     }
+    ],
+    "timeline": {
+     "start": "2023-07-01",
+     "end": "2025-06-30",
+     "lanes": [
+      {
+       "system": "Engine",
+       "count": 7,
+       "points": [
+        {
+         "id": "o2",
+         "date": "2023-07-05",
+         "kind": "maintenance",
+         "mileage": 35200,
+         "cents": 6500
+        },
+        {
+         "id": "a2",
+         "date": "2023-09-01",
+         "kind": "maintenance",
+         "mileage": 30500,
+         "cents": 2100
+        },
+        {
+         "id": "o3",
+         "date": "2024-01-20",
+         "kind": "maintenance",
+         "mileage": 41100,
+         "cents": 7000
+        },
+        {
+         "id": "sb2",
+         "date": "2024-02-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 9500
+        },
+        {
+         "id": "a3",
+         "date": "2024-03-01",
+         "kind": "maintenance",
+         "mileage": 41000,
+         "cents": 2200
+        },
+        {
+         "id": "o4",
+         "date": "2024-08-02",
+         "kind": "maintenance",
+         "mileage": 47300,
+         "cents": 0
+        },
+        {
+         "id": "o5",
+         "date": "2025-02-15",
+         "kind": "maintenance",
+         "mileage": 52600,
+         "cents": 8000
+        }
+       ]
+      },
+      {
+       "system": "Electrical",
+       "count": 4,
+       "points": [
+        {
+         "id": "al2",
+         "date": "2024-02-15",
+         "kind": "repair",
+         "mileage": 45000,
+         "cents": 42000
+        },
+        {
+         "id": "bd1",
+         "date": "2024-06-30",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "bd2",
+         "date": "2024-07-01",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 500
+        },
+        {
+         "id": "b3",
+         "date": "2025-06-02",
+         "kind": "maintenance",
+         "mileage": 79500,
+         "cents": 15200
+        }
+       ]
+      },
+      {
+       "system": "Brakes",
+       "count": 2,
+       "points": [
+        {
+         "id": "p1",
+         "date": "2024-03-01",
+         "kind": "repair",
+         "mileage": 42000,
+         "cents": 15000
+        },
+        {
+         "id": "p2",
+         "date": "2024-09-20",
+         "kind": "repair",
+         "mileage": 47000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Other",
+       "count": 2,
+       "points": [
+        {
+         "id": "d2",
+         "date": "2023-12-01",
+         "kind": "repair",
+         "mileage": 38000,
+         "cents": 21000
+        },
+        {
+         "id": "d3",
+         "date": "2024-01-01",
+         "kind": "repair",
+         "mileage": 39000,
+         "cents": 15000
+        }
+       ]
+      },
+      {
+       "system": "Tires & wheels",
+       "count": 2,
+       "points": [
+        {
+         "id": "t1",
+         "date": "2024-05-01",
+         "kind": "maintenance",
+         "mileage": 44000,
+         "cents": 2500
+        },
+        {
+         "id": "tr2",
+         "date": "2024-09-12",
+         "kind": "maintenance",
+         "mileage": 58500,
+         "cents": 58000
+        }
+       ]
+      },
+      {
+       "system": "Body & glass",
+       "count": 1,
+       "points": [
+        {
+         "id": "w1",
+         "date": "2025-04-10",
+         "kind": "maintenance",
+         "mileage": null,
+         "cents": 0
+        }
+       ]
+      },
+      {
+       "system": "Cooling",
+       "count": 1,
+       "points": [
+        {
+         "id": "u1",
+         "date": "2025-05-20",
+         "kind": "maintenance",
+         "mileage": 78500,
+         "cents": 12000
+        }
+       ]
+      },
+      {
+       "system": "Ignition",
+       "count": 1,
+       "points": [
+        {
+         "id": "sp2",
+         "date": "2024-03-15",
+         "kind": "maintenance",
+         "mileage": 43000,
+         "cents": 8200
+        }
+       ]
+      },
+      {
+       "system": "Paperwork",
+       "count": 1,
+       "points": [
+        {
+         "id": "n1",
+         "date": "2025-05-01",
+         "kind": "inspection",
+         "mileage": 77000,
+         "cents": 3000
+        }
+       ]
+      }
+     ]
+    }
    }
   },
   {
@@ -3241,7 +5301,12 @@
      "spanMiles": null,
      "rows": []
     },
-    "recurring": []
+    "recurring": [],
+    "timeline": {
+     "start": null,
+     "end": null,
+     "lanes": []
+    }
    }
   }
  ]

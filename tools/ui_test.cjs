@@ -254,6 +254,24 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a tighter window recalculates the list", true);
     await page.locator("#al-win-months").fill("12"); await page.locator("#al-win-miles").fill("12000"); await page.locator("#al-win-miles").dispatchEvent("change");
     check("the sections rail jumps to Maintenance", (await page.locator(".al-rail button", { hasText: "Maintenance" }).isEnabled()));
+    // Timeline (phase 2b): one lane per system, a dot per record, a card with the records behind a dot.
+    await page.waitForSelector("#al-timeline svg .al-tldot", { timeout: 10000 });
+    check("the timeline has a dot for each of the 6 records", (await page.locator("#al-timeline svg .al-tldot").count()) === 6, String(await page.locator("#al-timeline svg .al-tldot").count()));
+    check("lanes are by system (Engine, Brakes, Body & glass)", await page.evaluate(() => { const t = document.querySelector("#al-timeline svg").textContent; return t.includes("Engine") && t.includes("Brakes") && t.includes("Body & glass"); }));
+    await page.locator("#al-timeline svg .al-tldot").first().click();
+    await page.waitForSelector("#al-timeline .al-tlrow", { timeout: 5000 });
+    check("picking a dot shows its record, with a link to open it", /^#\/e\//.test((await page.locator("#al-timeline .al-tlrow a").first().getAttribute("href")) || ""));
+    const row0 = await page.locator("#al-timeline .al-tlrow").first().innerText();
+    check("the card shows mileage as recorded", /\d[\d,]* mi/.test(row0), row0);
+    const wiperDot = page.locator("#al-timeline svg .al-tldot[aria-label*='Wiper blades']");
+    await wiperDot.focus(); await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelector("#al-timeline .al-tlcard")?.innerText.includes("mileage not recorded"), null, { timeout: 5000 });
+    check("a dot works from the keyboard, and a record with no mileage says so", true);
+    await page.locator(".alpha .al-chip", { hasText: "12 months" }).click();
+    await page.waitForFunction(() => document.querySelectorAll("#al-timeline svg .al-tldot").length < 6, null, { timeout: 5000 });
+    check("the filter bar's time range narrows the timeline", true);
+    await page.getByRole("button", { name: "Reset filters" }).click();
+    check("the Timeline rail button is on", (await page.locator(".al-rail button", { hasText: "Timeline" }).isEnabled()));
     check("no JavaScript errors from the new sections", true);
   });
 

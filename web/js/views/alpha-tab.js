@@ -10,6 +10,7 @@ import { sortRecalls } from "../recalls.js";
 import { DEFAULT_FILTER, filterRecords, totals, bySystem, byKind, quarters, byYear, costPerMile, diyShop, providers, partsLabor, systemOf } from "../alpha/calc.js";
 import { sparkline, stackedAreas, cssVar } from "../alpha/charts.js";
 import { maintenanceSections } from "./alpha-maint.js";
+import { timelineSection } from "./alpha-timeline.js";
 
 const KIND_COLOR = { maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" };
 const RANGES = [["all", "All time"], ["5y", "5 years"], ["2y", "2 years"], ["1y", "12 months"]];
@@ -69,6 +70,8 @@ export async function alphaTab(body, v, { catalog, label }) {
 
   const maint = maintenanceSections({ root, live, reminders, catalog, v, openHref: (id) => `#/e/${id}` });
 
+  const tl = timelineSection({ root, live, catalog, label, v, openHref: (id) => `#/e/${id}` });
+
   const goto = (el) => () => el.scrollIntoView({ behavior: "smooth", block: "start" });
   const rail = h("nav", { class: "al-rail", "aria-label": "Alpha sections" },
     h("button", { type: "button", onclick: goto(overview) }, "Overview"),
@@ -76,12 +79,13 @@ export async function alphaTab(body, v, { catalog, label }) {
     h("button", { type: "button", onclick: () => recsBox.scrollIntoView({ behavior: "smooth", block: "center" }) }, "Records"),
     h("button", { type: "button", onclick: goto(maint.maintenance) }, "Maintenance"),
     h("button", { type: "button", onclick: goto(maint.comps) }, "Components"),
-    ...["Parts", "Knowledge graph", "Timeline"].map((n) => h("button", { type: "button", disabled: "", title: "Coming in a later phase" }, n, h("small", {}, "soon"))));
+    h("button", { type: "button", onclick: goto(tl.el) }, "Timeline"),
+    ...["Parts", "Knowledge graph"].map((n) => h("button", { type: "button", disabled: "", title: "Coming in a later phase" }, n, h("small", {}, "soon"))));
 
   mount(body, mount(root,
     h("div", { class: "al-note" }, h("span", { class: "al-badge" }, "ALPHA"),
       h("span", {}, "Experimental view of your own records, beside the Metrics tab. It only reads what you have saved.")),
-    h("div", { class: "al-layout" }, rail, h("div", { class: "al-main" }, filterBar, active, overview, spending, maint.maintenance, maint.comps))));
+    h("div", { class: "al-layout" }, rail, h("div", { class: "al-main" }, filterBar, active, overview, spending, maint.maintenance, maint.comps, tl.el))));
 
   const set = (patch) => { F = { ...F, ...patch }; filters.set(v.id, F); render(); };
   const reset = () => { F = DEFAULT_FILTER(); filters.set(v.id, F); render(); };
@@ -185,10 +189,10 @@ export async function alphaTab(body, v, { catalog, label }) {
 
   function render() {
     const list = filterRecords(live, F, catalog, T);
-    drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list);
+    drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list); tl.draw(list, F.range, T);
   }
   render();
-  let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => drawChart(filterRecords(live, F, catalog, T)), 120); };
+  let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { const l = filterRecords(live, F, catalog, T); drawChart(l); tl.draw(l, F.range, T); }, 120); };
   window.addEventListener("resize", onResize);
   window.addEventListener("hashchange", () => window.removeEventListener("resize", onResize), { once: true });
 }

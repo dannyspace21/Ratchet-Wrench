@@ -439,6 +439,9 @@ class ScreensTest {
         scrollTo("Wiper blades, 1 record. Show its gaps")
         scrollTo("Recurring repairs")
         scrollTo("repaired again once")
+        // Timeline: 6 records in 3 systems (Engine, Brakes, Body & glass), one lane each
+        scrollTo("Timeline: 6 records in 3 systems", substring = true)
+        scrollTo("Touch a dot to see the record behind it.")
     }
 
     /** Metrics: every number opens the records behind it, and they add up. */
