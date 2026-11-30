@@ -44,6 +44,19 @@ def test_motorcycles_and_evs_have_distinct_scenario_profiles():
     assert all(v["specs"]["engine"]["source"]=="synthetic_test_profile" for v in electric)
 
 
+def test_partial_nhtsa_failure_is_not_reported_as_a_missing_model(tmp_path):
+    catalog=tmp_path/"nhtsa.json"
+    catalog.write_text(json.dumps({"status":"partial","makes":{
+        "BMW":{"status":"error","models":[]},"Toyota":{"status":"ok","models":["Camry"]}}}))
+    data=build_garage(nhtsa_catalog=str(catalog))
+    bmw=next(v for v in data["vehicles"] if v["make"]=="BMW")
+    camry=next(v for v in data["vehicles"] if v["make"]=="Toyota" and v["model"]=="Camry")
+    corolla=next(v for v in data["vehicles"] if v["make"]=="Toyota" and v["model"]=="Corolla")
+    assert bmw["nhtsa_model_match"] is None
+    assert camry["nhtsa_model_match"] is True
+    assert corolla["nhtsa_model_match"] is False
+
+
 def test_bad_dataset_size_is_rejected():
     import pytest
     with pytest.raises(ValueError): build_garage(count=0)
