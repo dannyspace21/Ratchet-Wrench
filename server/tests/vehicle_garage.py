@@ -42,14 +42,14 @@ MODELS = [
 ("Lexus","RX 350","car",2008,2025,"gasoline/hybrid","FWD/AWD","SUV","2.4T/3.5L V6 / hybrid"),
 ("Lexus","RC 350","car",2015,2025,"gasoline","RWD/AWD","coupe","3.5L V6"),
 ("BMW","3 Series","car",2008,2025,"gasoline/diesel","RWD/AWD","sedan/wagon","2.0T/3.0T"),
-("BMW","X5","car",2008,2025,"gasoline/diesel/hybrid","RWD/AWD","SUV","2.0T/3.0T/4.4T"),
+("BMW","X5","car",2008,2025,"diesel","RWD/AWD","SUV","2.0T/3.0T/4.4T"),
 ("BMW","R 1250 GS","motorcycle",2019,2024,"gasoline","shaft","adventure motorcycle","1.25L boxer twin"),
-("Mercedes-Benz","C-Class","car",2008,2025,"gasoline/diesel/hybrid","RWD/AWD","sedan/coupe","2.0T/3.0T"),
-("Volkswagen","Golf","car",2008,2025,"gasoline/diesel","FWD/AWD","hatchback","1.4T/1.8T/2.0T"),
+("Mercedes-Benz","C-Class","car",2008,2025,"diesel","RWD/AWD","sedan/coupe","2.0T/3.0T"),
+("Volkswagen","Golf","car",2008,2025,"diesel","FWD/AWD","hatchback","1.4T/1.8T/2.0T"),
 ("Volkswagen","Tiguan","car",2009,2025,"gasoline","FWD/AWD","SUV","2.0T I4"),
 ("Jeep","Wrangler","car",2008,2025,"gasoline/diesel/hybrid","4WD","SUV","2.0T/3.6L/4xe"),
 ("Jeep","Grand Cherokee","car",2008,2025,"gasoline/diesel/hybrid","RWD/4WD","SUV","3.6L/5.7L/4xe"),
-("Ram","1500","car",2009,2025,"gasoline/diesel","RWD/4WD","pickup","3.6L/5.7L/3.0L diesel"),
+("Ram","1500","car",2009,2025,"diesel","RWD/4WD","pickup","3.6L/5.7L/3.0L diesel"),
 ("GMC","Sierra 1500","car",2008,2025,"gasoline/diesel","RWD/4WD","pickup","2.7T/5.3L/6.2L"),
 ("Tesla","Model 3","car",2017,2025,"electric","RWD/AWD","sedan","battery-electric"),
 ("Tesla","Model Y","car",2020,2025,"electric","RWD/AWD","SUV","battery-electric"),
@@ -191,7 +191,7 @@ def validate(data, minimum=100):
     fuels={v["specs"]["fuel_type"]["value"] for v in vs}
     if len(makes)<15: raise ValueError(f"Expected 15 manufacturers, found {len(makes)}")
     if not {"car","motorcycle"}<=kinds: raise ValueError("Car and motorcycle scenarios are required")
-    if not {"gasoline","hybrid","electric"}<=fuels: raise ValueError(f"Missing powertrain scenarios: {fuels}")
+    if not {"gasoline","hybrid","electric","diesel"}<=fuels: raise ValueError(f"Missing powertrain scenarios: {fuels}")
     if len({v["id"] for v in vs})!=len(vs): raise ValueError("Duplicate vehicle IDs")
     flags=set(); records=0; total_all=0
     for v in vs:
