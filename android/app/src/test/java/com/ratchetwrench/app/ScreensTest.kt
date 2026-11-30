@@ -130,7 +130,8 @@ class ScreensTest {
             rule.mainClock.advanceTimeBy(2_000)
         } finally { rule.mainClock.autoAdvance = true }
         rule.waitForIdle()
-        waitForText("Add vehicle")    // the Garage is still there
+        // The Garage is still there: its "Add vehicle" button is labelled by its description (not by text).
+        rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Add vehicle").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

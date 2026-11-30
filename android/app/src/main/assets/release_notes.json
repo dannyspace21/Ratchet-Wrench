@@ -2,6 +2,13 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.75",
+      "date": "2026-11-30",
+      "fixed": [
+        "Same changes as 1.0.74 (Add Service, the basket icon, chart labels, Back and keyboard fixes). 1.0.74 did not publish because one of the app's own tests looked for a label in the wrong place."
+      ]
+    },
+    {
       "version": "1.0.74",
       "date": "2026-11-30",
       "improved": [
