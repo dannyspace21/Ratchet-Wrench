@@ -81,7 +81,7 @@
 .alpha .al-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
 
 .alpha .al-bars { display: grid; gap: 6px; }
-.alpha .al-bar { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) 76px; gap: 10px; align-items: center; font-size: 12.5px; border: 0; background: none; color: inherit; padding: 2px 0; text-align: left; cursor: default; }
+.alpha .al-bar { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) minmax(76px, max-content); gap: 10px; align-items: center; font-size: 12.5px; border: 0; background: none; color: inherit; padding: 2px 0; text-align: left; cursor: default; }
 .alpha button.al-bar { cursor: pointer; }
 .alpha .al-bar .al-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .alpha .al-bar .al-track { height: 10px; border-radius: 2px; background: var(--l2); overflow: hidden; }
@@ -145,3 +145,9 @@
 .alpha .al-prow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: start; }
 @media (max-width: 700px) { .alpha .al-prow { grid-template-columns: 1fr; } }
 .alpha .al-pcards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }
+
+/* ---- phase 3b: OEM vs aftermarket and brands ---- */
+.alpha .al-otiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.alpha .al-otile { background: var(--l2); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; display: grid; gap: 2px; align-content: start; }
+.alpha .al-otile b { font-family: var(--f-head); font-weight: 500; font-size: 15px; }
+.alpha .al-brand { display: grid; gap: 1px; padding-bottom: 6px; }

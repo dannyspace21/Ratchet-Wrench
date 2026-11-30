@@ -26,11 +26,44 @@ data class PartsComponent(
     val installed: List<InstalledPart>, val mentioned: List<MentionedPart>, val reference: List<ReferencePart>,
 )
 data class PartsCoverage(val records: Int, val withParts: Int)
-data class PartsView(val coverage: PartsCoverage, val rows: List<PartsComponent>)
+data class PartsBucket(val parts: Int, val units: Int, val cents: Long, val uncosted: Int)
+data class OriginCounts(val oem: Int, val aftermarket: Int, val unknown: Int)
+data class BrandRow(val key: String, val name: String, val variants: List<String>, val parts: Int, val units: Int, val cents: Long, val uncosted: Int, val origins: OriginCounts)
+data class NoBrand(val parts: Int, val units: Int, val cents: Long, val uncosted: Int, val origins: OriginCounts)
+data class PartsSummary(val total: PartsBucket, val oem: PartsBucket, val aftermarket: PartsBucket, val unknown: PartsBucket, val brands: List<BrandRow>, val noBrand: NoBrand?)
+data class PartsView(val coverage: PartsCoverage, val rows: List<PartsComponent>, val summary: PartsSummary)
 
 object AlphaCalc3 {
     /** Letters and digits only, upper case: so "h6 agm" and "H6-AGM" are the same number. */
     fun normPart(s: String?): String = (s ?: "").uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
+
+    private fun originOf(p: InstalledPart) = if (p.origin == "oem" || p.origin == "aftermarket") p.origin else "unknown"
+    private fun bucket(ps: List<InstalledPart>) = PartsBucket(ps.size, ps.sumOf { it.quantity }, ps.sumOf { (it.unitCents ?: 0).toLong() * it.quantity }, ps.count { it.unitCents == null })
+    private fun origins(ps: List<InstalledPart>) = OriginCounts(ps.count { originOf(it) == "oem" }, ps.count { originOf(it) == "aftermarket" }, ps.count { originOf(it) == "unknown" })
+
+    /**
+     * Phase 3b, the SUMMARY of the confirmed installed parts (level 1 only): OEM vs aftermarket vs not sure, and brands.  Spend is unit cost x
+     * quantity for parts that have a unit cost; a part with none is counted ("uncosted"), never as $0.  Brands are merged by spelling: the key is
+     * the brand with everything that is not a letter or digit removed, lower case ("Wix", "WIX" and "W.I.X." are one brand); the name shown is
+     * the spelling used most often, on a tie the one on the newest record (then the larger part id); the other spellings are listed.  A part
+     * with no brand is counted apart.  Brands order: spend, then parts, then key.
+     */
+    fun partsSummary(rows: List<PartsComponent>): PartsSummary {
+        val parts = rows.flatMap { it.installed }
+        val keyOf = { p: InstalledPart -> p.brand.lowercase().filter { it in 'a'..'z' || it in '0'..'9' } }
+        val blank = parts.filter { keyOf(it).isEmpty() }
+        val brands = parts.filter { keyOf(it).isNotEmpty() }.groupBy(keyOf).map { (key, ps) ->
+            // per spelling: how many parts, and the newest (record date, part id) it was written on
+            val spell = ps.groupBy { it.brand.trim() }
+            val best = spell.entries.maxWithOrNull(compareBy<Map.Entry<String, List<InstalledPart>>>({ it.value.size }, { e -> e.value.maxOf { it.date } },
+                { e -> e.value.filter { it.date == e.value.maxOf { x -> x.date } }.maxOf { it.id } }))!!.key
+            val b = bucket(ps)
+            BrandRow(key, best, spell.keys.filter { it != best }.sorted(), b.parts, b.units, b.cents, b.uncosted, origins(ps))
+        }.sortedWith(compareByDescending<BrandRow> { it.cents }.thenByDescending { it.parts }.thenBy { it.key })
+        return PartsSummary(bucket(parts), bucket(parts.filter { originOf(it) == "oem" }), bucket(parts.filter { originOf(it) == "aftermarket" }),
+            bucket(parts.filter { originOf(it) == "unknown" }), brands,
+            if (blank.isEmpty()) null else bucket(blank).let { NoBrand(it.parts, it.units, it.cents, it.uncosted, origins(blank)) })
+    }
 
     private class Acc(val key: String, val label: String, val system: String) {
         var n = 0
@@ -85,6 +118,6 @@ object AlphaCalc3 {
             rows.add(PartsComponent(a.key, a.label, a.system, a.n, level, installed, mentioned, reference))
         }
         rows.sortWith(compareBy<PartsComponent>({ it.level }, { -it.n }, { it.key }))
-        return PartsView(PartsCoverage(list.size, withParts.size), rows)
+        return PartsView(PartsCoverage(list.size, withParts.size), rows, partsSummary(rows))
     }
 }

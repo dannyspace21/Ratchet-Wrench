@@ -10,6 +10,11 @@
 //     A saved part whose number equals a spec's number in the same component is dropped (the app saves a part for every part-number spec);
 //     the spec stays, because it carries the source.  Flagged "matches installed" only when the number equals an installed part's number after removing everything that is not a letter or digit and ignoring case (4+ characters).
 //   * Level 4, unknown: the component has records in view and no level 1, 2 or 3 information.
+//   * Phase 3b, the SUMMARY of the confirmed installed parts (level 1 only): OEM vs aftermarket vs not sure, and brands.  Spend is unit cost
+//     x quantity for parts that have a unit cost; a part with none is counted ("uncosted"), never as $0.  Brands are merged by spelling: the
+//     key is the brand with everything that is not a letter or digit removed, lower case ("Wix", "WIX" and "W.I.X." are one brand); the name
+//     shown is the spelling used most often, on a tie the one on the newest record (then the larger part id); the other spellings are listed.
+//     A part with no brand is counted apart.  Brands order: spend, then parts, then key.
 // Nothing here touches the Metrics tab.
 
 import { componentKey, componentLabel } from "./calc2.js";
@@ -18,6 +23,41 @@ import { systemOf } from "./calc.js";
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const normPart = (s) => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const systemOfKey = (key, catalog) => (key.startsWith("custom:") ? "Other" : systemOf(key, catalog));
+
+const ORIGINS = ["oem", "aftermarket", "unknown"];
+const originOf = (p) => (p.origin === "oem" || p.origin === "aftermarket" ? p.origin : "unknown");
+const bucket = (ps) => ({ parts: ps.length, units: ps.reduce((s, p) => s + p.quantity, 0),
+  cents: ps.reduce((s, p) => s + (p.unitCents == null ? 0 : p.unitCents * p.quantity), 0), uncosted: ps.filter((p) => p.unitCents == null).length });
+const originCounts = (ps) => Object.fromEntries(ORIGINS.map((o) => [o, ps.filter((p) => originOf(p) === o).length]));
+
+/** OEM vs aftermarket and brands, from the rows partsView made (their confirmed installed parts). */
+export function partsSummary(rows) {
+  const parts = rows.flatMap((r) => r.installed);
+  const origin = Object.fromEntries(ORIGINS.map((o) => [o, bucket(parts.filter((p) => originOf(p) === o))]));
+  const groups = new Map(), blank = [];
+  for (const p of parts) {
+    const k = (p.brand || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!k) blank.push(p); else { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+  }
+  const brands = [];
+  for (const [key, ps] of groups) {
+    const spell = new Map();
+    for (const p of ps) {
+      const sp = p.brand.trim();
+      const e = spell.get(sp) || { count: 0, newest: ["", ""] };
+      e.count++;
+      if (p.date > e.newest[0] || (p.date === e.newest[0] && p.id > e.newest[1])) e.newest = [p.date, p.id];   // the newest record, then the larger part id
+      spell.set(sp, e);
+    }
+    let best = null;
+    for (const [sp, e] of spell) {
+      if (!best || e.count > best.e.count || (e.count === best.e.count && (e.newest[0] > best.e.newest[0] || (e.newest[0] === best.e.newest[0] && e.newest[1] > best.e.newest[1])))) best = { sp, e };
+    }
+    brands.push({ ...bucket(ps), key, name: best.sp, variants: [...spell.keys()].filter((x) => x !== best.sp).sort(compare), origins: originCounts(ps) });
+  }
+  brands.sort((a, b) => b.cents - a.cents || b.parts - a.parts || compare(a.key, b.key));
+  return { total: bucket(parts), origin, brands, noBrand: blank.length ? { ...bucket(blank), origins: originCounts(blank) } : null };
+}
 
 export function partsView(list, entryParts, savedParts, specs, catalog, system) {
   const label = (k) => catalog.types.find((t) => t.key === k)?.label || k;
@@ -75,5 +115,5 @@ export function partsView(list, entryParts, savedParts, specs, catalog, system) 
     rows.push(c);
   }
   rows.sort((a, b) => a.level - b.level || b.n - a.n || compare(a.key, b.key));
-  return { coverage: { records: list.length, withParts: withParts.size }, rows };
+  return { coverage: { records: list.length, withParts: withParts.size }, rows, summary: partsSummary(rows) };
 }

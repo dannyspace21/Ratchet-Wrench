@@ -127,6 +127,26 @@
    "performed_by": "diy",
    "shop_name": "",
    "parts_used": "Policy renewal"
+  },
+  {
+   "id": "e13",
+   "date": "2024-07-10",
+   "type_key": "spark_plugs",
+   "kind": "maintenance",
+   "mileage": 45000,
+   "cost_cents": 5000,
+   "performed_by": "diy",
+   "shop_name": ""
+  },
+  {
+   "id": "e14",
+   "date": "2024-08-01",
+   "type_key": "wipers",
+   "kind": "maintenance",
+   "mileage": null,
+   "cost_cents": null,
+   "performed_by": "diy",
+   "shop_name": ""
   }
  ],
  "entry_parts": [
@@ -210,6 +230,56 @@
    "origin": "unknown",
    "quantity": 1,
    "unit_cost_cents": null
+  },
+  {
+   "id": "ep9",
+   "entry_id": "e13",
+   "name": "Spark plug",
+   "brand": "WIX",
+   "part_number": "SP-100",
+   "origin": "aftermarket",
+   "quantity": 1,
+   "unit_cost_cents": 900
+  },
+  {
+   "id": "ep10",
+   "entry_id": "e13",
+   "name": "Spark plug",
+   "brand": "toyota ",
+   "part_number": "SP-200",
+   "origin": "oem",
+   "quantity": 4,
+   "unit_cost_cents": 1200
+  },
+  {
+   "id": "ep11",
+   "entry_id": "e14",
+   "name": "Wipers",
+   "brand": "W.I.X.",
+   "part_number": "",
+   "origin": "aftermarket",
+   "quantity": 2,
+   "unit_cost_cents": null
+  },
+  {
+   "id": "ep12",
+   "entry_id": "e14",
+   "name": "Rear wiper",
+   "brand": "Bosch",
+   "part_number": "",
+   "origin": "bogus",
+   "quantity": 1,
+   "unit_cost_cents": 700
+  },
+  {
+   "id": "ep13",
+   "entry_id": "e13",
+   "name": "Spark plug gasket",
+   "brand": "TOYOTA",
+   "part_number": "",
+   "origin": "oem",
+   "quantity": 1,
+   "unit_cost_cents": 500
   }
  ],
  "saved_parts": [
@@ -320,6 +390,8 @@
      "e1",
      "e10",
      "e11",
+     "e13",
+     "e14",
      "e2",
      "e3",
      "e4",
@@ -330,8 +402,8 @@
     ],
     "parts": {
      "coverage": {
-      "records": 10,
-      "withParts": 5
+      "records": 12,
+      "withParts": 7
      },
      "rows": [
       {
@@ -447,6 +519,53 @@
        "level": 1
       },
       {
+       "key": "spark_plugs",
+       "label": "Spark plugs",
+       "system": "Ignition",
+       "n": 1,
+       "installed": [
+        {
+         "id": "ep9",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug",
+         "brand": "WIX",
+         "partNumber": "SP-100",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 900
+        },
+        {
+         "id": "ep13",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug gasket",
+         "brand": "TOYOTA",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 500
+        },
+        {
+         "id": "ep10",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug",
+         "brand": "toyota ",
+         "partNumber": "SP-200",
+         "origin": "oem",
+         "quantity": 4,
+         "unitCents": 1200
+        }
+       ],
+       "mentioned": [],
+       "reference": [],
+       "level": 1
+      },
+      {
        "key": "tire_replacement",
        "label": "Tire replacement",
        "system": "Tires & wheels",
@@ -477,6 +596,41 @@
          "matchesInstalled": null
         }
        ],
+       "level": 1
+      },
+      {
+       "key": "wipers",
+       "label": "Wiper blades",
+       "system": "Body & glass",
+       "n": 1,
+       "installed": [
+        {
+         "id": "ep12",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Rear wiper",
+         "brand": "Bosch",
+         "partNumber": "",
+         "origin": "bogus",
+         "quantity": 1,
+         "unitCents": 700
+        },
+        {
+         "id": "ep11",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Wipers",
+         "brand": "W.I.X.",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 2,
+         "unitCents": null
+        }
+       ],
+       "mentioned": [],
+       "reference": [],
        "level": 1
       },
       {
@@ -568,7 +722,124 @@
        "reference": [],
        "level": 4
       }
-     ]
+     ],
+     "summary": {
+      "total": {
+       "parts": 10,
+       "units": 18,
+       "cents": 85450,
+       "uncosted": 2
+      },
+      "origin": {
+       "oem": {
+        "parts": 4,
+        "units": 7,
+        "cents": 22000,
+        "uncosted": 0
+       },
+       "aftermarket": {
+        "parts": 4,
+        "units": 8,
+        "cents": 62750,
+        "uncosted": 1
+       },
+       "unknown": {
+        "parts": 2,
+        "units": 3,
+        "cents": 700,
+        "uncosted": 1
+       }
+      },
+      "brands": [
+       {
+        "parts": 1,
+        "units": 4,
+        "cents": 60000,
+        "uncosted": 0,
+        "key": "michelin",
+        "name": "Michelin",
+        "variants": [],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 1,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 1,
+        "units": 1,
+        "cents": 14000,
+        "uncosted": 0,
+        "key": "interstate",
+        "name": "Interstate",
+        "variants": [],
+        "origins": {
+         "oem": 1,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 6,
+        "cents": 8000,
+        "uncosted": 0,
+        "key": "toyota",
+        "name": "TOYOTA",
+        "variants": [
+         "Toyota",
+         "toyota"
+        ],
+        "origins": {
+         "oem": 3,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 4,
+        "cents": 2750,
+        "uncosted": 1,
+        "key": "wix",
+        "name": "Wix",
+        "variants": [
+         "W.I.X.",
+         "WIX"
+        ],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 3,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 1,
+        "units": 1,
+        "cents": 700,
+        "uncosted": 0,
+        "key": "bosch",
+        "name": "Bosch",
+        "variants": [],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 0,
+         "unknown": 1
+        }
+       }
+      ],
+      "noBrand": {
+       "parts": 1,
+       "units": 2,
+       "cents": 0,
+       "uncosted": 1,
+       "origins": {
+        "oem": 0,
+        "aftermarket": 0,
+        "unknown": 1
+       }
+      }
+     }
     }
    }
   },
@@ -617,7 +888,47 @@
        "reference": [],
        "level": 1
       }
-     ]
+     ],
+     "summary": {
+      "total": {
+       "parts": 1,
+       "units": 2,
+       "cents": 0,
+       "uncosted": 1
+      },
+      "origin": {
+       "oem": {
+        "parts": 0,
+        "units": 0,
+        "cents": 0,
+        "uncosted": 0
+       },
+       "aftermarket": {
+        "parts": 0,
+        "units": 0,
+        "cents": 0,
+        "uncosted": 0
+       },
+       "unknown": {
+        "parts": 1,
+        "units": 2,
+        "cents": 0,
+        "uncosted": 1
+       }
+      },
+      "brands": [],
+      "noBrand": {
+       "parts": 1,
+       "units": 2,
+       "cents": 0,
+       "uncosted": 1,
+       "origins": {
+        "oem": 0,
+        "aftermarket": 0,
+        "unknown": 1
+       }
+      }
+     }
     }
    }
   },
@@ -636,14 +947,16 @@
    "expect": {
     "ids": [
      "e10",
+     "e13",
+     "e14",
      "e3",
      "e5",
      "e9"
     ],
     "parts": {
      "coverage": {
-      "records": 4,
-      "withParts": 2
+      "records": 6,
+      "withParts": 4
      },
      "rows": [
       {
@@ -686,6 +999,53 @@
        "level": 1
       },
       {
+       "key": "spark_plugs",
+       "label": "Spark plugs",
+       "system": "Ignition",
+       "n": 1,
+       "installed": [
+        {
+         "id": "ep9",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug",
+         "brand": "WIX",
+         "partNumber": "SP-100",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 900
+        },
+        {
+         "id": "ep13",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug gasket",
+         "brand": "TOYOTA",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 500
+        },
+        {
+         "id": "ep10",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug",
+         "brand": "toyota ",
+         "partNumber": "SP-200",
+         "origin": "oem",
+         "quantity": 4,
+         "unitCents": 1200
+        }
+       ],
+       "mentioned": [],
+       "reference": [],
+       "level": 1
+      },
+      {
        "key": "tire_replacement",
        "label": "Tire replacement",
        "system": "Tires & wheels",
@@ -716,6 +1076,41 @@
          "matchesInstalled": null
         }
        ],
+       "level": 1
+      },
+      {
+       "key": "wipers",
+       "label": "Wiper blades",
+       "system": "Body & glass",
+       "n": 1,
+       "installed": [
+        {
+         "id": "ep12",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Rear wiper",
+         "brand": "Bosch",
+         "partNumber": "",
+         "origin": "bogus",
+         "quantity": 1,
+         "unitCents": 700
+        },
+        {
+         "id": "ep11",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Wipers",
+         "brand": "W.I.X.",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 2,
+         "unitCents": null
+        }
+       ],
+       "mentioned": [],
+       "reference": [],
        "level": 1
       },
       {
@@ -817,7 +1212,99 @@
        "reference": [],
        "level": 4
       }
-     ]
+     ],
+     "summary": {
+      "total": {
+       "parts": 7,
+       "units": 14,
+       "cents": 68750,
+       "uncosted": 1
+      },
+      "origin": {
+       "oem": {
+        "parts": 2,
+        "units": 5,
+        "cents": 5300,
+        "uncosted": 0
+       },
+       "aftermarket": {
+        "parts": 4,
+        "units": 8,
+        "cents": 62750,
+        "uncosted": 1
+       },
+       "unknown": {
+        "parts": 1,
+        "units": 1,
+        "cents": 700,
+        "uncosted": 0
+       }
+      },
+      "brands": [
+       {
+        "parts": 1,
+        "units": 4,
+        "cents": 60000,
+        "uncosted": 0,
+        "key": "michelin",
+        "name": "Michelin",
+        "variants": [],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 1,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 2,
+        "units": 5,
+        "cents": 5300,
+        "uncosted": 0,
+        "key": "toyota",
+        "name": "TOYOTA",
+        "variants": [
+         "toyota"
+        ],
+        "origins": {
+         "oem": 2,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 4,
+        "cents": 2750,
+        "uncosted": 1,
+        "key": "wix",
+        "name": "Wix",
+        "variants": [
+         "W.I.X.",
+         "WIX"
+        ],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 3,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 1,
+        "units": 1,
+        "cents": 700,
+        "uncosted": 0,
+        "key": "bosch",
+        "name": "Bosch",
+        "variants": [],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 0,
+         "unknown": 1
+        }
+       }
+      ],
+      "noBrand": null
+     }
     }
    }
   },
@@ -1006,7 +1493,47 @@
        "reference": [],
        "level": 4
       }
-     ]
+     ],
+     "summary": {
+      "total": {
+       "parts": 1,
+       "units": 2,
+       "cents": 0,
+       "uncosted": 1
+      },
+      "origin": {
+       "oem": {
+        "parts": 0,
+        "units": 0,
+        "cents": 0,
+        "uncosted": 0
+       },
+       "aftermarket": {
+        "parts": 0,
+        "units": 0,
+        "cents": 0,
+        "uncosted": 0
+       },
+       "unknown": {
+        "parts": 1,
+        "units": 2,
+        "cents": 0,
+        "uncosted": 1
+       }
+      },
+      "brands": [],
+      "noBrand": {
+       "parts": 1,
+       "units": 2,
+       "cents": 0,
+       "uncosted": 1,
+       "origins": {
+        "oem": 0,
+        "aftermarket": 0,
+        "unknown": 1
+       }
+      }
+     }
     }
    }
   },
@@ -1028,6 +1555,8 @@
      "e10",
      "e11",
      "e12",
+     "e13",
+     "e14",
      "e2",
      "e3",
      "e4",
@@ -1038,8 +1567,8 @@
     ],
     "parts": {
      "coverage": {
-      "records": 11,
-      "withParts": 6
+      "records": 13,
+      "withParts": 8
      },
      "rows": [
       {
@@ -1184,6 +1713,53 @@
        "level": 1
       },
       {
+       "key": "spark_plugs",
+       "label": "Spark plugs",
+       "system": "Ignition",
+       "n": 1,
+       "installed": [
+        {
+         "id": "ep9",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug",
+         "brand": "WIX",
+         "partNumber": "SP-100",
+         "origin": "aftermarket",
+         "quantity": 1,
+         "unitCents": 900
+        },
+        {
+         "id": "ep13",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug gasket",
+         "brand": "TOYOTA",
+         "partNumber": "",
+         "origin": "oem",
+         "quantity": 1,
+         "unitCents": 500
+        },
+        {
+         "id": "ep10",
+         "entryId": "e13",
+         "date": "2024-07-10",
+         "mileage": 45000,
+         "name": "Spark plug",
+         "brand": "toyota ",
+         "partNumber": "SP-200",
+         "origin": "oem",
+         "quantity": 4,
+         "unitCents": 1200
+        }
+       ],
+       "mentioned": [],
+       "reference": [],
+       "level": 1
+      },
+      {
        "key": "tire_replacement",
        "label": "Tire replacement",
        "system": "Tires & wheels",
@@ -1214,6 +1790,41 @@
          "matchesInstalled": null
         }
        ],
+       "level": 1
+      },
+      {
+       "key": "wipers",
+       "label": "Wiper blades",
+       "system": "Body & glass",
+       "n": 1,
+       "installed": [
+        {
+         "id": "ep12",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Rear wiper",
+         "brand": "Bosch",
+         "partNumber": "",
+         "origin": "bogus",
+         "quantity": 1,
+         "unitCents": 700
+        },
+        {
+         "id": "ep11",
+         "entryId": "e14",
+         "date": "2024-08-01",
+         "mileage": null,
+         "name": "Wipers",
+         "brand": "W.I.X.",
+         "partNumber": "",
+         "origin": "aftermarket",
+         "quantity": 2,
+         "unitCents": null
+        }
+       ],
+       "mentioned": [],
+       "reference": [],
        "level": 1
       },
       {
@@ -1305,7 +1916,124 @@
        "reference": [],
        "level": 4
       }
-     ]
+     ],
+     "summary": {
+      "total": {
+       "parts": 11,
+       "units": 19,
+       "cents": 85450,
+       "uncosted": 3
+      },
+      "origin": {
+       "oem": {
+        "parts": 4,
+        "units": 7,
+        "cents": 22000,
+        "uncosted": 0
+       },
+       "aftermarket": {
+        "parts": 4,
+        "units": 8,
+        "cents": 62750,
+        "uncosted": 1
+       },
+       "unknown": {
+        "parts": 3,
+        "units": 4,
+        "cents": 700,
+        "uncosted": 2
+       }
+      },
+      "brands": [
+       {
+        "parts": 1,
+        "units": 4,
+        "cents": 60000,
+        "uncosted": 0,
+        "key": "michelin",
+        "name": "Michelin",
+        "variants": [],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 1,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 1,
+        "units": 1,
+        "cents": 14000,
+        "uncosted": 0,
+        "key": "interstate",
+        "name": "Interstate",
+        "variants": [],
+        "origins": {
+         "oem": 1,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 6,
+        "cents": 8000,
+        "uncosted": 0,
+        "key": "toyota",
+        "name": "TOYOTA",
+        "variants": [
+         "Toyota",
+         "toyota"
+        ],
+        "origins": {
+         "oem": 3,
+         "aftermarket": 0,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 3,
+        "units": 4,
+        "cents": 2750,
+        "uncosted": 1,
+        "key": "wix",
+        "name": "Wix",
+        "variants": [
+         "W.I.X.",
+         "WIX"
+        ],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 3,
+         "unknown": 0
+        }
+       },
+       {
+        "parts": 1,
+        "units": 1,
+        "cents": 700,
+        "uncosted": 0,
+        "key": "bosch",
+        "name": "Bosch",
+        "variants": [],
+        "origins": {
+         "oem": 0,
+         "aftermarket": 0,
+         "unknown": 1
+        }
+       }
+      ],
+      "noBrand": {
+       "parts": 2,
+       "units": 3,
+       "cents": 0,
+       "uncosted": 2,
+       "origins": {
+        "oem": 0,
+        "aftermarket": 0,
+        "unknown": 2
+       }
+      }
+     }
     }
    }
   },
@@ -1458,7 +2186,37 @@
        ],
        "level": 3
       }
-     ]
+     ],
+     "summary": {
+      "total": {
+       "parts": 0,
+       "units": 0,
+       "cents": 0,
+       "uncosted": 0
+      },
+      "origin": {
+       "oem": {
+        "parts": 0,
+        "units": 0,
+        "cents": 0,
+        "uncosted": 0
+       },
+       "aftermarket": {
+        "parts": 0,
+        "units": 0,
+        "cents": 0,
+        "uncosted": 0
+       },
+       "unknown": {
+        "parts": 0,
+        "units": 0,
+        "cents": 0,
+        "uncosted": 0
+       }
+      },
+      "brands": [],
+      "noBrand": null
+     }
     }
    }
   }

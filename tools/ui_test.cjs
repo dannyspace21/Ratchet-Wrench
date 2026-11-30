@@ -318,6 +318,10 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       await e({ type_key: "cabin_filter", kind: "maintenance", date: "2024-05-01", mileage: 44000, cost_cents: 1800 });
       await post("/api/entry_parts", { vehicle_id: v, entry_id: a2.id, name: "Engine air filter", brand: "Toyota", part_number: "17801-31120", origin: "oem", quantity: 1, unit_cost_cents: 2700 });
       await post("/api/entry_parts", { vehicle_id: v, entry_id: a1.id, name: "Filter with no price", brand: "", part_number: "", origin: "unknown", quantity: 2 });
+      // brands written three ways (Toyota / TOYOTA, Wix / WIX), one part with no price
+      await post("/api/entry_parts", { vehicle_id: v, entry_id: a2.id, name: "Gasket", brand: "TOYOTA", part_number: "", origin: "oem", quantity: 2, unit_cost_cents: 500 });
+      await post("/api/entry_parts", { vehicle_id: v, entry_id: a2.id, name: "Wix filter", brand: "Wix", part_number: "", origin: "aftermarket", quantity: 1, unit_cost_cents: 1850 });
+      await post("/api/entry_parts", { vehicle_id: v, entry_id: a2.id, name: "Wix filter, no price", brand: "WIX", part_number: "", origin: "aftermarket", quantity: 1 });
       await post("/api/parts", { vehicle_id: v, type_key: "air_filter", name: "Engine air filter", part_number: "17801 31120", brand: "Toyota" });
       await post("/api/specs", { vehicle_id: v, key: "oil_filter_part", value: "04152-YZZA1", source: "manual" });
       return v;
@@ -334,6 +338,13 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a component with records but no part information is unknown", /Cabin air filter[\s\S]*unknown/.test(t));
     check("a part number that is only saved never appears as installed", await page.evaluate(() => { const rows = [...document.querySelectorAll("#al-parts .al-prow")].map((c) => c.textContent); return !rows.some((x) => x.includes("04152-YZZA1")); }));
     check("a component with only a spec still shows (compatible, no records needed)", /Oil filter[\s\S]*04152-YZZA1/.test(t));
+    const oem = await page.locator("#al-oem").innerText();
+    check("OEM vs aftermarket: OEM is 2 parts and $37.00 (2,700 + 2 x 500)", /OEM\s*\n?\s*2 parts · \$37\.00/.test(oem), oem.slice(0, 260));
+    check("aftermarket counts the part with no price but adds nothing for it", /Aftermarket\s*\n?\s*2 parts · \$18\.50/.test(oem) && oem.includes("cost not entered on 1"), oem.slice(0, 300));
+    check("a part with no unit cost anywhere says cost not entered, not $0.00", /Not sure\s*\n?\s*1 part · cost not entered/.test(oem));
+    check("brand spellings are merged: Toyota/TOYOTA and Wix/WIX are one row each (plus 'brand not entered')", (await page.locator("#al-oem .al-brand").count()) === 3, String(await page.locator("#al-oem .al-brand").count()));
+    check("a merged brand lists the other spellings", oem.includes("also written"));
+    check("parts spend says it is kept apart from the itemized Parts cost", oem.includes("never added together"));
     check("the Parts rail button is on", await page.locator(".al-rail button", { hasText: "Parts" }).isEnabled());
   });
 

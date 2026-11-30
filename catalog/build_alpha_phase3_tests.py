@@ -6,6 +6,12 @@ Parts intelligence, in four levels of certainty.
 This is the INDEPENDENT REFERENCE, written from the rules in docs/PROPOSAL-16-ALPHA-METRICS.md (phase 3); it shares no code with
 web/js/alpha/calc3.js or AlphaCalc3.kt, which must give exactly these answers.
 
+Phase 3b adds a SUMMARY of the confirmed installed parts (level 1 only): OEM vs aftermarket vs not sure, and brands.
+  * Spend = unit cost x quantity, only for parts that have a unit cost; a part with no unit cost is counted ("uncosted"), never as $0.
+  * Brands are merged by spelling: the key is the brand with everything that is not a letter or digit removed, lower case ("Wix", "WIX" and
+    "W.I.X." are one brand).  The name shown is the spelling used most often; on a tie, the one on the newest record (then the larger part id).
+    The other spellings are listed.  A part with no brand is counted apart ("brand not entered").  Brands order: spend, then parts, then key.
+
 Rules:
   * Component = the same as phase 2: a record's type, or its exact custom name ("custom:" + trimmed name, case kept, never merged).
     A saved part belongs to its own type (a "custom" saved part is its own exact name); a spec belongs to the type the catalog links it to.
@@ -164,6 +170,53 @@ def parts_view(lst, entry_parts, saved, specs, system):
     return {"coverage": {"records": len(lst), "withParts": len(with_parts)}, "rows": rows}
 
 
+def parts_doc(lst, entry_parts, saved, specs, system):
+    v = parts_view(lst, entry_parts, saved, specs, system)
+    v["summary"] = summary(v["rows"])
+    return v
+
+
+def summary(rows):
+    parts = [p for r in rows for p in r["installed"]]
+
+    def bucket(ps):
+        return {"parts": len(ps), "units": sum(p["quantity"] for p in ps),
+                "cents": sum(p["unitCents"] * p["quantity"] for p in ps if p["unitCents"] is not None),
+                "uncosted": sum(1 for p in ps if p["unitCents"] is None)}
+
+    def origins(ps):
+        return {o: sum(1 for p in ps if (p["origin"] if p["origin"] in ("oem", "aftermarket") else "unknown") == o) for o in ("oem", "aftermarket", "unknown")}
+
+    def okey(p):
+        return p["origin"] if p["origin"] in ("oem", "aftermarket") else "unknown"
+    by_origin = {o: bucket([p for p in parts if okey(p) == o]) for o in ("oem", "aftermarket", "unknown")}
+    groups, blank = {}, []
+    for p in parts:
+        k = "".join(ch for ch in p["brand"].lower() if ch.isascii() and ch.isalnum())
+        if not k:
+            blank.append(p)
+        else:
+            groups.setdefault(k, []).append(p)
+    brands = []
+    for k, ps in groups.items():
+        spell = {}
+        for p in ps:
+            sp = p["brand"].strip()
+            e_ = spell.setdefault(sp, {"count": 0, "newest": ("", "")})
+            e_["count"] += 1
+            e_["newest"] = max(e_["newest"], (p["date"], p["id"]))
+        best = max(spell.items(), key=lambda kv: (kv[1]["count"], kv[1]["newest"]))[0]
+        b = bucket(ps)
+        b.update({"key": k, "name": best, "variants": sorted(x for x in spell if x != best), "origins": origins(ps)})
+        brands.append(b)
+    brands.sort(key=lambda b: (-b["cents"], -b["parts"], b["key"]))
+    nb = None
+    if blank:
+        nb = bucket(blank)
+        nb["origins"] = origins(blank)
+    return {"total": bucket(parts), "origin": by_origin, "brands": brands, "noBrand": nb}
+
+
 def e(i, date, t, kind, mileage, cost, **kw):
     d = {"id": i, "date": date, "type_key": t, "kind": kind, "mileage": mileage, "cost_cents": cost, "performed_by": "diy", "shop_name": ""}
     d.update(kw)
@@ -183,6 +236,8 @@ ENTRIES = [
     e("e10", "2025-05-01", "oil_change", "maintenance", 77000, 6000, parts_used="   "),
     e("e11", "2022-06-01", "battery", "maintenance", 25000, 14000),
     e("e12", "2025-05-20", "insurance", "expense", None, 130000, parts_used="Policy renewal"),
+    e("e13", "2024-07-10", "spark_plugs", "maintenance", 45000, 5000),
+    e("e14", "2024-08-01", "wipers", "maintenance", None, None),
 ]
 ENTRY_PARTS = [
     {"id": "ep1", "entry_id": "e2", "name": "Engine air filter", "brand": "Toyota", "part_number": "17801-31120", "origin": "oem", "quantity": 1, "unit_cost_cents": 2700},
@@ -193,6 +248,11 @@ ENTRY_PARTS = [
     {"id": "ep6", "entry_id": "e9", "name": "Tires", "brand": "Michelin", "part_number": "MX4-205", "origin": "aftermarket", "quantity": 4, "unit_cost_cents": 15000},
     {"id": "ep7", "entry_id": "e11", "name": "Battery", "brand": "Interstate", "part_number": "H6-AGM", "origin": "oem", "quantity": 1, "unit_cost_cents": 14000},
     {"id": "ep8", "entry_id": "e12", "name": "A part on an expense record", "brand": "", "part_number": "", "origin": "unknown", "quantity": 1, "unit_cost_cents": None},
+    {"id": "ep9", "entry_id": "e13", "name": "Spark plug", "brand": "WIX", "part_number": "SP-100", "origin": "aftermarket", "quantity": 1, "unit_cost_cents": 900},
+    {"id": "ep10", "entry_id": "e13", "name": "Spark plug", "brand": "toyota ", "part_number": "SP-200", "origin": "oem", "quantity": 4, "unit_cost_cents": 1200},
+    {"id": "ep11", "entry_id": "e14", "name": "Wipers", "brand": "W.I.X.", "part_number": "", "origin": "aftermarket", "quantity": 2, "unit_cost_cents": None},
+    {"id": "ep12", "entry_id": "e14", "name": "Rear wiper", "brand": "Bosch", "part_number": "", "origin": "bogus", "quantity": 1, "unit_cost_cents": 700},
+    {"id": "ep13", "entry_id": "e13", "name": "Spark plug gasket", "brand": "TOYOTA", "part_number": "", "origin": "oem", "quantity": 1, "unit_cost_cents": 500},
 ]
 SAVED = [
     {"id": "p1", "type_key": "air_filter", "name": "Engine air filter", "part_number": "17801-31120", "brand": "Toyota"},
@@ -227,7 +287,7 @@ def main():
     cases = []
     for name, f in CASES:
         lst = filter_records(ENTRIES, f)
-        cases.append({"name": name, "filter": f, "expect": {"ids": sorted(x["id"] for x in lst), "parts": parts_view(lst, ENTRY_PARTS, SAVED, SPECS, f["system"])}})
+        cases.append({"name": name, "filter": f, "expect": {"ids": sorted(x["id"] for x in lst), "parts": parts_doc(lst, ENTRY_PARTS, SAVED, SPECS, f["system"])}})
     doc = {
         "_comment": "Generated by catalog/build_alpha_phase3_tests.py (an independent reference). Do not edit by hand.",
         "today": TODAY, "entries": ENTRIES, "entry_parts": ENTRY_PARTS, "saved_parts": SAVED, "specs": SPECS, "cases": cases,

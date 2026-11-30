@@ -57,8 +57,21 @@ class AlphaPhase3Test {
 
     private fun n(v: Int?): JsonElement = if (v == null) JsonNull else JsonPrimitive(v)
     private fun nstr(v: String?): JsonElement = if (v == null) JsonNull else JsonPrimitive(v)
+    private fun counts(o: com.ratchetwrench.app.domain.alpha.OriginCounts) = buildJsonObject { put("oem", o.oem); put("aftermarket", o.aftermarket); put("unknown", o.unknown) }
+    private fun bucketJson(b: com.ratchetwrench.app.domain.alpha.PartsBucket) = buildJsonObject { put("parts", b.parts); put("units", b.units); put("cents", b.cents); put("uncosted", b.uncosted) }
+    private fun summaryJson(m: com.ratchetwrench.app.domain.alpha.PartsSummary) = buildJsonObject {
+        put("total", bucketJson(m.total))
+        put("origin", buildJsonObject { put("oem", bucketJson(m.oem)); put("aftermarket", bucketJson(m.aftermarket)); put("unknown", bucketJson(m.unknown)) })
+        put("brands", JsonArray(m.brands.map { b -> buildJsonObject {
+            put("parts", b.parts); put("units", b.units); put("cents", b.cents); put("uncosted", b.uncosted); put("key", b.key); put("name", b.name)
+            put("variants", JsonArray(b.variants.map { JsonPrimitive(it) })); put("origins", counts(b.origins)) } }))
+        put("noBrand", if (m.noBrand == null) JsonNull else buildJsonObject {
+            put("parts", m.noBrand.parts); put("units", m.noBrand.units); put("cents", m.noBrand.cents); put("uncosted", m.noBrand.uncosted); put("origins", counts(m.noBrand.origins)) })
+    }
+
     private fun asJson(v: PartsView) = buildJsonObject {
         put("coverage", buildJsonObject { put("records", v.coverage.records); put("withParts", v.coverage.withParts) })
+        put("summary", summaryJson(v.summary))
         put("rows", JsonArray(v.rows.map { r ->
             buildJsonObject {
                 put("key", r.key); put("label", r.label); put("system", r.system); put("n", r.n)
