@@ -11,6 +11,7 @@ import { DEFAULT_FILTER, filterRecords, totals, bySystem, byKind, quarters, byYe
 import { sparkline, stackedAreas, cssVar } from "../alpha/charts.js";
 import { maintenanceSections } from "./alpha-maint.js";
 import { timelineSection } from "./alpha-timeline.js";
+import { partsSection } from "./alpha-parts.js";
 
 const KIND_COLOR = { maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" };
 const RANGES = [["all", "All time"], ["5y", "5 years"], ["2y", "2 years"], ["1y", "12 months"]];
@@ -22,7 +23,8 @@ const plain = (c) => money(c).replace(/[.,]00(?=\D*$)/, "");
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 export async function alphaTab(body, v, { catalog, label }) {
-  const [entries, recalls, reminders] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/recalls?vehicle_id=${v.id}`).catch(() => []), api(`/api/reminders?vehicle_id=${v.id}`).catch(() => [])]);
+  const [entries, recalls, reminders, entryParts, savedParts, specs] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/recalls?vehicle_id=${v.id}`).catch(() => []), api(`/api/reminders?vehicle_id=${v.id}`).catch(() => []),
+    api(`/api/entry_parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/specs?vehicle_id=${v.id}`).catch(() => [])]);
   const live = entries.filter((e) => !e.deleted_at);
   const root = h("div", { class: "alpha" });
   if (!live.length) {
@@ -76,6 +78,7 @@ export async function alphaTab(body, v, { catalog, label }) {
 
   const maint = maintenanceSections({ root, live, reminders, catalog, v, openHref: (id) => `#/e/${id}` });
 
+  const pt = partsSection({ catalog, v, openHref: (id) => `#/e/${id}` });
   const tl = timelineSection({ root, live, catalog, label, v, openHref: (id) => `#/e/${id}` });
 
   const goto = (el) => () => el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -86,12 +89,13 @@ export async function alphaTab(body, v, { catalog, label }) {
     h("button", { type: "button", onclick: goto(maint.maintenance) }, "Maintenance"),
     h("button", { type: "button", onclick: goto(maint.comps) }, "Components"),
     h("button", { type: "button", onclick: goto(tl.el) }, "Timeline"),
-    ...["Parts", "Knowledge graph"].map((n) => h("button", { type: "button", disabled: "", title: "Coming in a later phase" }, n, h("small", {}, "soon"))));
+    h("button", { type: "button", onclick: goto(pt.el) }, "Parts"),
+    ...["Knowledge graph"].map((n) => h("button", { type: "button", disabled: "", title: "Coming in a later phase" }, n, h("small", {}, "soon"))));
 
   mount(body, mount(root,
     h("div", { class: "al-note" }, h("span", { class: "al-badge" }, "ALPHA"),
       h("span", {}, "Experimental view of your own records, beside the Metrics tab. It only reads what you have saved.")),
-    h("div", { class: "al-layout" }, rail, h("div", { class: "al-main" }, filterBar, active, overview, spending, maint.maintenance, maint.comps, tl.el))));
+    h("div", { class: "al-layout" }, rail, h("div", { class: "al-main" }, filterBar, active, overview, spending, maint.maintenance, maint.comps, tl.el, pt.el))));
 
   const set = (patch) => { F = { ...F, ...patch }; filters.set(v.id, F); render(); };
   const reset = () => { F = DEFAULT_FILTER(); filters.set(v.id, F); render(); };
@@ -195,7 +199,7 @@ export async function alphaTab(body, v, { catalog, label }) {
 
   function render() {
     const list = filterRecords(live, F, catalog, T);
-    drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list); tl.draw(list, F.range, T);
+    drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list); tl.draw(list, F.range, T); pt.draw(list, entryParts, savedParts, specs, F.system);
   }
   render();
   try {

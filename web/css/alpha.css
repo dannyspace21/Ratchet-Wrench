@@ -135,3 +135,13 @@
 .alpha .al-tlcard { display: grid; gap: 4px; }
 .alpha .al-tlrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px 84px; gap: 10px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 @media (max-width: 860px) { .alpha .al-tlrow { grid-template-columns: 90px minmax(0, 1fr) 96px; } .alpha .al-tlrow span:nth-child(4) { display: none; } }
+
+/* ---- phase 3a: Parts intelligence ---- */
+.alpha .al-sub { display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.alpha .al-sub b { font-family: var(--f-head); font-weight: 500; font-size: 12.5px; }
+.alpha .al-quote { color: var(--ink); }
+.alpha .al-ok { color: var(--acc); }
+.alpha .al-prows { display: grid; }
+.alpha .al-prow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: start; }
+@media (max-width: 700px) { .alpha .al-prow { grid-template-columns: 1fr; } }
+.alpha .al-pcards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }

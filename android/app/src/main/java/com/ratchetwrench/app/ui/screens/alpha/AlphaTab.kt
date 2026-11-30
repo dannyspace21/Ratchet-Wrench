@@ -204,6 +204,9 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     val entries = loaded ?: emptyList()
     val recalls by repo.db.recalls().observeFor(v.id).collectAsState(initial = emptyList())
     val reminders by repo.db.reminders().observeFor(v.id).collectAsState(initial = emptyList())
+    val entryParts by repo.db.entryParts().observeForVehicle(v.id).collectAsState(initial = emptyList())
+    val savedParts by repo.db.parts().observeFor(v.id).collectAsState(initial = emptyList())
+    val specs by repo.db.specs().observeFor(v.id).collectAsState(initial = emptyList())
     val cur = repo.store.currency
     val today = LocalDate.now()
     var range by rememberSaveable { mutableStateOf("all") }
@@ -418,5 +421,6 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         // ---- phase 2a: maintenance intelligence, components, recurring repairs
         maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it })
         timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
+        partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
     }
 }

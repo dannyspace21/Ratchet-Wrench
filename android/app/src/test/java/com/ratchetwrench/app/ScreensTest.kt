@@ -459,6 +459,31 @@ class ScreensTest {
         scrollTo("Touch a dot to see the record behind it.")
     }
 
+    /** Alpha parts intelligence: installed parts, a record's own words, and a saved number that is only ever "compatible or reference". */
+    @Test
+    fun alphaPartsShowsFourLevelsAndNeverCallsAReferenceInstalled() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            fun e(d: String, t: String, m: Int?, c: Int?, used: String = "") =
+                com.ratchetwrench.app.data.Entry(vehicle_id = v.id, date = d, type_key = t, kind = "maintenance", mileage = m, cost_cents = c, parts_used = used)
+            repo.saveEntry(e("2023-03-01", "air_filter", 31000, 2000, "Air filter, Fram CA10467"), isNew = true)
+            val second = e("2024-01-20", "air_filter", 41100, 5000)
+            repo.saveEntry(second, isNew = true, parts = listOf(com.ratchetwrench.app.data.EntryPart(vehicle_id = v.id, entry_id = second.id, name = "Engine air filter",
+                brand = "Toyota", part_number = "17801-31120", origin = "oem", quantity = 1, unit_cost_cents = 2700)))
+            repo.saveEntry(e("2024-05-01", "cabin_filter", 44000, 1800), isNew = true)
+            repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "air_filter", name = "Engine air filter", part_number = "17801 31120", brand = "Toyota"))
+        }
+        click("Alpha")
+        scrollTo("Parts intelligence")
+        scrollTo("Engine air filter: confirmed installed")
+        scrollTo("not proof anything was installed", substring = true)
+        scrollTo("matches the part installed", substring = true)
+        scrollTo("Cabin air filter: unknown")
+    }
+
     /** Metrics: every number opens the records behind it, and they add up. */
     @Test
     fun metricsDrillDownAddsUp() {

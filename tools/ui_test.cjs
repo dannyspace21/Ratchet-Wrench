@@ -306,6 +306,37 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("coming back from a record returns to where you were, not the top", y0 > 300 && y1 > y0 * 0.6, `${y0} -> ${y1}`);
   });
 
+  // Alpha phase 3a (issue #16): Parts intelligence in four levels of certainty, from a small history made through the API.
+  await step("alpha parts intelligence", async () => {
+    const pid = await page.evaluate(async () => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
+      const v = (await post("/api/vehicles", { kind: "car", make: "Parts", model: "Test", current_mileage: 60000 })).id;
+      const e = (b) => post("/api/entries", { vehicle_id: v, ...b });
+      const a1 = await e({ type_key: "air_filter", kind: "maintenance", date: "2023-03-01", mileage: 31000, cost_cents: 2000, parts_used: "Air filter, Fram CA10467" });
+      const a2 = await e({ type_key: "air_filter", kind: "maintenance", date: "2024-01-20", mileage: 41100, cost_cents: 5000 });
+      await e({ type_key: "cabin_filter", kind: "maintenance", date: "2024-05-01", mileage: 44000, cost_cents: 1800 });
+      await post("/api/entry_parts", { vehicle_id: v, entry_id: a2.id, name: "Engine air filter", brand: "Toyota", part_number: "17801-31120", origin: "oem", quantity: 1, unit_cost_cents: 2700 });
+      await post("/api/entry_parts", { vehicle_id: v, entry_id: a1.id, name: "Filter with no price", brand: "", part_number: "", origin: "unknown", quantity: 2 });
+      await post("/api/parts", { vehicle_id: v, type_key: "air_filter", name: "Engine air filter", part_number: "17801 31120", brand: "Toyota" });
+      await post("/api/specs", { vehicle_id: v, key: "oil_filter_part", value: "04152-YZZA1", source: "manual" });
+      return v;
+    });
+    await go(page, `${BASE}/#/v/${pid}/alpha`); await page.reload();
+    await page.waitForSelector("#al-parts .al-card", { timeout: 15000 });
+    const t = await page.locator("#al-parts").innerText();
+    check("Parts shows confirmed installed parts", t.includes("Confirmed installed") && t.includes("17801-31120"), t.slice(0, 200));
+    check("a part with no unit cost says so", t.includes("cost not entered"));
+    check("a record's free-text parts show as written", t.includes("Air filter, Fram CA10467") && t.includes("(as written)"));
+    check("saved numbers and specs are labelled as not proof of installation", t.includes("not proof anything was installed"));
+    check("a saved number equal to an installed one is flagged", t.includes("matches the part installed"));
+    check("the manual's spec shows its source", t.includes("From owner's manual"));
+    check("a component with records but no part information is unknown", /Cabin air filter[\s\S]*unknown/.test(t));
+    check("a part number that is only saved never appears as installed", await page.evaluate(() => { const rows = [...document.querySelectorAll("#al-parts .al-prow")].map((c) => c.textContent); return !rows.some((x) => x.includes("04152-YZZA1")); }));
+    check("a component with only a spec still shows (compatible, no records needed)", /Oil filter[\s\S]*04152-YZZA1/.test(t));
+    check("the Parts rail button is on", await page.locator(".al-rail button", { hasText: "Parts" }).isEnabled());
+  });
+
   await step("settings", async () => {
     await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });
