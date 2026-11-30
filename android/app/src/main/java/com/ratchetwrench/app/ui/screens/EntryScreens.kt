@@ -3,6 +3,7 @@
 // private storage and uploaded by the background sync later.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -159,7 +160,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         if (offered.none { it.key == type }) offered.firstOrNull()?.let { type = it.key }
     }
 
-    Scaffold(topBar = { TopBar(if (entryId == null) "Add entry" else "Edit entry", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar(if (entryId == null) "Add Service" else "Edit Service", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(v.displayName(), color = LocalExtra.current.muted)
             Text("Kind of record", fontWeight = FontWeight.Bold)
@@ -266,7 +267,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                         performed_by = by, shop_name = if (by == "shop") shop.trim() else "", notes = notes)
                     repo.saveEntry(e, isNew = existing == null, parts = listed?.map { it.toPart(v.id, e.id) })
                     for (p in photos) repo.addPhoto(v.id, e.id, if (mimeFor(p) == "application/pdf") "receipt" else "photo", p, mimeFor(p), File(p).nameWithoutExtension.take(40))
-                    com.ratchetwrench.app.ui.onMain { nav.popBackStack() }
+                    com.ratchetwrench.app.ui.onMain { nav.safeBack() }
                 }
             }
         }
@@ -287,8 +288,8 @@ fun EntryDetailScreen(nav: NavHostController, id: String) {
     val unit = vehicle?.mileage_unit ?: "mi"
 
     Scaffold(topBar = {
-        TopBar(e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }, onBack = { nav.popBackStack() }) {
-            IconButton({ nav.navigate("entry-edit/${e.vehicle_id}/${e.id}") }) { UiIcon("edit", description = "Edit entry") }
+        TopBar(e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }, onBack = { nav.safeBack() }) {
+            IconButton({ nav.navigate("entry-edit/${e.vehicle_id}/${e.id}") }) { UiIcon("edit", description = "Edit service") }
             IconButton({ confirm = true }) { UiIcon("trash", description = "Delete entry") }
         }
     }) { pad ->
@@ -331,7 +332,7 @@ fun EntryDetailScreen(nav: NavHostController, id: String) {
             // Delete FIRST, then leave: leaving the screen cancels its scope,
             // which could otherwise cancel the delete before it runs.
             confirm = false
-            scope.launch { repo.deleteEntry(e.id); com.ratchetwrench.app.ui.onMain { nav.popBackStack() } }
+            scope.launch { repo.deleteEntry(e.id); com.ratchetwrench.app.ui.onMain { nav.safeBack() } }
         }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } })
 }

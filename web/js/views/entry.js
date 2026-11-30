@@ -193,7 +193,7 @@ export async function entryFormView(main, { params, entryEdit }) {
   h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, "Cancel")));
 
   mount(main, h("a", { class: "back", href: `#/v/${v.id}` }, icon("u-chevron_left"), vehicleName(v)),
-    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, entry ? "Edit entry" : "Add entry"), h("p", { class: "sub muted" }, vehicleName(v)))),
+    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, entry ? "Edit Service" : "Add Service"), h("p", { class: "sub muted" }, vehicleName(v)))),
     h("div", { class: "card" }, form));
 }
 

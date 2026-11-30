@@ -12,6 +12,7 @@
 // must be accepted first because that is a third party.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -143,7 +144,7 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
     }
 
     val v = vehicle ?: return
-    Scaffold(topBar = { TopBar("Scan door sticker", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Scan door sticker", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Photograph the tire & loading placard and the certification label inside the driver's door jamb.", color = LocalExtra.current.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,7 +183,7 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
                         }
                         // Keep the sticker photos with the vehicle (unless AI mode already uploaded them).
                         if (!aiUsed) photos.forEach { repo.addPhoto(v.id, null, "sticker", it, "image/jpeg", "Door sticker") }
-                        com.ratchetwrench.app.ui.onMain { nav.popBackStack() }
+                        com.ratchetwrench.app.ui.onMain { nav.safeBack() }
                     }
                 }
                 SecondaryButton("Reject all", modifier = Modifier.fillMaxWidth()) { proposals.clear() }

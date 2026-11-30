@@ -8,6 +8,7 @@
 // Nothing is sent anywhere except the owner's own server.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -110,7 +111,7 @@ val MANUAL_SECTIONS = listOf(
 fun ShareManualScreen(nav: NavHostController) {
     val repo = LocalRepo.current
     val vehicles by repo.db.vehicles().observeAll().collectAsState(initial = null)
-    Scaffold(topBar = { TopBar("Read manual text", onBack = { com.ratchetwrench.app.SharedManualText.take(); nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Read manual text", onBack = { com.ratchetwrench.app.SharedManualText.take(); nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Which vehicle is this owner's manual text for? Next you'll review every value before anything is saved.", color = LocalExtra.current.muted)
             val list = vehicles
@@ -286,7 +287,7 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
         }
     }
 
-    Scaffold(topBar = { TopBar("Fill from owner's manual", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Fill from owner's manual", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Finds the specs in your owner's manual — fluids, capacities, tires, bulbs, wipers and more. You pick and confirm each one.",
@@ -387,10 +388,10 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
                     if (chosen.isEmpty()) { status = "Nothing selected to save."; return@PrimaryButton }
                     scope.launch {
                         chosen.forEach { repo.saveSpec(vehicleId, it.key, it.value.trim(), "manual") }
-                        nav.popBackStack()
+                        nav.safeBack()
                     }
                 }
-                SecondaryButton("Cancel", modifier = Modifier.fillMaxWidth()) { nav.popBackStack() }
+                SecondaryButton("Cancel", modifier = Modifier.fillMaxWidth()) { nav.safeBack() }
             }
         }
     }

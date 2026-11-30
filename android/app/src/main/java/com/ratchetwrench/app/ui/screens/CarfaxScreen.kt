@@ -10,6 +10,7 @@
 // import can be done later.  (The phone can't read Carfax's two-column layout by itself.)
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -119,7 +120,7 @@ fun CarfaxScreen(nav: NavHostController, vehicleId: String) {
         }
     }
 
-    Scaffold(topBar = { TopBar("Import Carfax", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Import Carfax", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Pick your Carfax report (PDF). Your computer reads it and proposes the service records; you check each one before anything is saved.",
                 color = LocalExtra.current.muted)
@@ -166,11 +167,11 @@ fun CarfaxScreen(nav: NavHostController, vehicleId: String) {
                             withContext(Dispatchers.IO) { Api(repo.store).send("POST", "/api/vehicles/$vehicleId/carfax/apply", body) }
                             // Bring the new records to this phone right away (if that fails, the next sync will).
                             runCatching { withContext(Dispatchers.IO) { SyncEngine(ctx).run() } }
-                            nav.popBackStack()
+                            nav.safeBack()
                         } catch (e: Exception) { status = "Couldn't save: ${e.message}"; busy = false }
                     }
                 }
-                SecondaryButton("Cancel", modifier = Modifier.fillMaxWidth()) { nav.popBackStack() }
+                SecondaryButton("Cancel", modifier = Modifier.fillMaxWidth()) { nav.safeBack() }
             }
         }
     }

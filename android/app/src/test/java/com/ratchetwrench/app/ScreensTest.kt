@@ -116,13 +116,27 @@ class ScreensTest {
         type("Current mileage", "42000")
         click("Save vehicle")
         waitGone("Save vehicle")
-        waitForText("Add entry")
+        waitForText("Add Service")
+    }
+
+    /** Issue #33: a second quick tap on Back, while the page is still sliding away, used to pop the Garage itself and leave a blank app. */
+    @Test
+    fun tappingBackTwiceInstantlyNeverLeavesABlankApp() {
+        startPhoneOnlyWithVehicle()   // now on the vehicle's screen
+        rule.mainClock.autoAdvance = false
+        try {
+            rule.onAllNodesWithContentDescription("Back")[0].performClick()
+            runCatching { rule.onAllNodesWithContentDescription("Back")[0].performClick() }   // the second tap, mid-slide
+            rule.mainClock.advanceTimeBy(2_000)
+        } finally { rule.mainClock.autoAdvance = true }
+        rule.waitForIdle()
+        waitForText("Add vehicle")    // the Garage is still there
     }
 
     @Test
     fun addViewEditDeleteEntry() {
         startPhoneOnlyWithVehicle()
-        click("Add entry")
+        click("Add Service")
         waitForText("Save entry")
         type("Description", "Oil and filter")
         type("Total cost", "89.95")
@@ -136,7 +150,7 @@ class ScreensTest {
         // View it, then edit it.
         click("Oil and filter")
         waitForText("Corner Garage")
-        tapIcon("Edit entry")
+        tapIcon("Edit service")
         waitForText("Save entry")
         type("Notes", "Used 0W-20")
         click("Save entry")
@@ -676,7 +690,7 @@ class ScreensTest {
     @Test
     fun recordClassesInAddEntry() {
         startPhoneOnlyWithVehicle()
-        click("Add entry")
+        click("Add Service")
         // The form loads its types from the database in the background; a slow CI machine can take longer than a short wait.
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
         for (k in listOf("Maintenance", "Repair", "Inspection", "Ownership expense")) waitForText(k)
@@ -700,7 +714,7 @@ class ScreensTest {
     @Test
     fun itemizedCostAndInstalledParts() {
         startPhoneOnlyWithVehicle()
-        click("Add entry")
+        click("Add Service")
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
         type("Description", "Front brake job")
         org.junit.Assert.assertTrue("the breakdown starts closed", rule.onAllNodesWithText("Labor").fetchSemanticsNodes().isEmpty())
@@ -754,7 +768,7 @@ class ScreensTest {
     @Test
     fun aPartNeedsAName() {
         startPhoneOnlyWithVehicle()
-        click("Add entry")
+        click("Add Service")
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
         click("Add a part")
         type("Brand", "NoName")
@@ -770,7 +784,7 @@ class ScreensTest {
         val before = store.mode
         store.mode = "server"; store.serverEntryKinds = "maintenance,repair"
         try {
-            click("Add entry")
+            click("Add Service")
             waitForText("Kind of record")
             waitForText("Maintenance"); waitForText("Repair")
             org.junit.Assert.assertTrue(rule.onAllNodesWithText("Ownership expense").fetchSemanticsNodes().isEmpty())
@@ -784,7 +798,7 @@ class ScreensTest {
     @Test
     fun reopenWithSavedData() {
         startPhoneOnlyWithVehicle()
-        click("Add entry")
+        click("Add Service")
         type("Description", "Brake pads")
         click("Save entry")
         openHistoryTab()

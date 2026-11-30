@@ -143,10 +143,10 @@ fun GarageScreen(nav: NavHostController) {
                 // The shopping list (with how many things are still to buy).
                 val toBuy by repo.db.shopping().observeAll().collectAsState(initial = emptyList())
                 val count = toBuy.count { !it.purchased }
+                // Just the basket (the same one as on Parts, issue #31) and how many things are still to buy; no text.
                 androidx.compose.material3.TextButton({ nav.navigate("shopping") },
-                    modifier = Modifier.semantics { contentDescription = "Shopping Cart" + if (count > 0) ", $count to buy" else "" }) {
-                    UiIcon("checklist", Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.size(4.dp)); Text("Shopping Cart")
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Shopping Cart" + if (count > 0) ", $count to buy" else "" }) {
+                    UiIcon("basket", Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
                     if (count > 0) { Spacer(Modifier.size(4.dp)); Text("$count") }
                 }
                 // Labelled (not just a gear) so Settings & About are easy to find.

@@ -11,6 +11,7 @@
 // "Edit schedule" changes the frequency; "Find Products" is Smart Shopping.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,7 +91,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
     val shopItems = if (shoppingOn()) Shopping.itemsFor(r.type_key, shopCtx, Catalog.get(ctx)) else emptyList()
 
     Scaffold(topBar = {
-        TopBar(name, onBack = { nav.popBackStack() }) {
+        TopBar(name, onBack = { nav.safeBack() }) {
             IconButton({ editing = true }) { UiIcon("edit", description = "Edit schedule") }
         }
     }) { pad ->
@@ -161,7 +162,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
         title = { Text("Delete reminder?") }, text = { Text("Your history isn't affected.") },
         confirmButton = { TextButton({
             confirmDelete = false
-            scope.launch { repo.deleteReminder(r.id); com.ratchetwrench.app.ui.onMain { nav.popBackStack() } }
+            scope.launch { repo.deleteReminder(r.id); com.ratchetwrench.app.ui.onMain { nav.safeBack() } }
         }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
 }

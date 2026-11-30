@@ -275,6 +275,37 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("no JavaScript errors from the new sections", true);
   });
 
+  // Issues 30-34: "Add Service", the Garage's basket, crowded graph labels, keeping your place when you come back from a record.
+  await step("alpha: issues 30-34", async () => {
+    check("the shopping link is just the basket (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && a.textContent.trim() === "" && a.getAttribute("aria-label") === "Shopping Cart" && a.querySelector("use").getAttribute("href").endsWith("#u-basket"); }));
+    const bid = await page.evaluate(async () => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
+      const v = (await post("/api/vehicles", { kind: "car", make: "Many", model: "Gaps", current_mileage: 90000 })).id;
+      for (let i = 0; i < 24; i++) {
+        const y = 2023 + Math.floor(i / 12), m = (i % 12) + 1;
+        await post("/api/entries", { vehicle_id: v, type_key: "oil_change", kind: "maintenance", date: `${y}-${String(m).padStart(2, "0")}-10`, mileage: 30000 + i * 1000, cost_cents: 5000 });
+      }
+      return v;
+    });
+    await go(page, `${BASE}/#/v/${bid}/entry/new`); await page.waitForSelector("h1");
+    check("the form is called Add Service", (await page.locator("h1").first().innerText()) === "Add Service");
+    await go(page, `${BASE}/#/v/${bid}/alpha`); await page.reload();
+    await page.waitForSelector("#al-maintenance svg.al-gap", { timeout: 15000 });
+    const dates = await page.locator("#al-maintenance svg.al-gap text").evaluateAll((ts) => ts.map((t) => t.textContent).filter((t) => /^[A-Za-z]{3,5}\.? ?[’']?\d{2}$/.test(t)));
+    check("23 gaps do not pile up 23 date labels (at most 8)", dates.length >= 3 && dates.length <= 8, `${dates.length}: ${dates.join(", ")}`);
+    check("all 23 dots are still drawn", (await page.locator("#al-maintenance svg.al-gap circle").count()) === 23);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const y0 = await page.evaluate(() => window.scrollY);
+    await page.evaluate(() => document.querySelector(".alpha a.al-rec").click());
+    await page.waitForSelector(".page-head, h1", { timeout: 10000 });
+    await page.goBack();
+    await page.waitForSelector(".alpha .al-kpi", { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const y1 = await page.evaluate(() => window.scrollY);
+    check("coming back from a record returns to where you were, not the top", y0 > 300 && y1 > y0 * 0.6, `${y0} -> ${y1}`);
+  });
+
   await step("settings", async () => {
     await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });

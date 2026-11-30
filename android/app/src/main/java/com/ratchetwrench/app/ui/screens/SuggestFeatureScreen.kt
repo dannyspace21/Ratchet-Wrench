@@ -6,6 +6,7 @@
 // be opened on GitHub instead.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,12 +74,12 @@ fun SuggestFeatureScreen(nav: NavHostController) {
             android.net.Uri.parse(featureRequestUrl(title, description, problem)))) }
     }
 
-    Scaffold(topBar = { TopBar("Suggest a Feature", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Suggest a Feature", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             sentAs?.let { n ->
                 Text("Thanks! Your suggestion was sent (#$n).", fontWeight = FontWeight.Bold, color = LocalExtra.current.ok)
-                PrimaryButton("Done", "check", Modifier.fillMaxWidth()) { nav.popBackStack() }
+                PrimaryButton("Done", "check", Modifier.fillMaxWidth()) { nav.safeBack() }
                 return@Column
             }
             Field("Title", title, { title = it.take(200); error = null })

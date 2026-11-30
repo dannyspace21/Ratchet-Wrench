@@ -28,10 +28,16 @@ export async function alphaTab(body, v, { catalog, label }) {
   if (!live.length) {
     mount(body, h("div", { class: "alpha" }, h("div", { class: "al-empty" }, h("h2", {}, "No history yet"),
       h("p", {}, "Alpha builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here."),
-      h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add entry"))));
+      h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add Service"))));
     return;
   }
   const T = today();
+  // Opening a record and coming back lands where you were, not at the top (issue #32): remember the scroll just before leaving.
+  const scrollKey = `rw-alpha-scroll:${v.id}`;
+  root.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest("a");
+    if (a && /^#\/e\//.test(a.getAttribute("href") || "")) { try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (e) { /* private window: no memory, no harm */ } }
+  });
   let F = filters.get(v.id) || DEFAULT_FILTER();
   const hiddenKinds = new Set();
   const nameOf = (e) => (e.type_key === "custom" && e.custom_type) || label[e.type_key] || "Custom / other";
@@ -192,6 +198,10 @@ export async function alphaTab(body, v, { catalog, label }) {
     drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list); tl.draw(list, F.range, T);
   }
   render();
+  try {
+    const y = Number(sessionStorage.getItem(scrollKey)); sessionStorage.removeItem(scrollKey);
+    if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
+  } catch (e) { /* no memory, no harm */ }
   let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { const l = filterRecords(live, F, catalog, T); drawChart(l); tl.draw(l, F.range, T); }, 120); };
   window.addEventListener("resize", onResize);
   window.addEventListener("hashchange", () => window.removeEventListener("resize", onResize), { once: true });

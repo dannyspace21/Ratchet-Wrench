@@ -21,6 +21,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusEvent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -111,10 +117,13 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
             val near = rem != null && Math.abs(y(med.toDouble()) - y(rem.toDouble())) < 14.dp.toPx()
             label("median ${fmt(med.toDouble())}", size.width - padR + 4.dp.toPx(), y(med.toDouble()) + (if (near) 18.dp.toPx() else 4.dp.toPx()), c.acc, android.graphics.Paint.Align.LEFT)
         }
+        // At most one date label per ~56dp, counted back from the newest so it always has one and the spacing is even (issue #32).
+        val dxPx = if (pts.size < 2) Float.MAX_VALUE else w / (pts.size - 1)
+        val step = maxOf(1, Math.ceil(56.dp.toPx() / dxPx.toDouble()).toInt())
         pts.forEachIndexed { i, p ->
             drawCircle(c.l1, 8.dp.toPx(), Offset(x(i), y(p.second.toDouble())))
             drawCircle(c.acc, 6.dp.toPx(), Offset(x(i), y(p.second.toDouble())))
-            label(dateOf(p.first.to), x(i), size.height - 6.dp.toPx(), c.ink3, android.graphics.Paint.Align.CENTER)
+            if ((pts.size - 1 - i) % step == 0) label(dateOf(p.first.to), x(i), size.height - 6.dp.toPx(), c.ink3, android.graphics.Paint.Align.CENTER)
         }
     }
 }
@@ -209,11 +218,17 @@ fun LazyListScope.maintenanceItems(
         AlphaCard(c) {
             AText("Recurring repairs", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
             AText("Repair records only · the same component repaired again within ${w.months} month${if (w.months == 1) "" else "s"} or ${commas(w.miles)} $unit, whichever comes first", c.ink3, 11.sp)
+            // The keyboard must never cover what is being typed (issue #34): the list leaves room for it (imePadding on the list) and each
+            // field scrolls itself into view when it gets focus.
+            val scope = rememberCoroutineScope()
+            val monthsReq = remember { BringIntoViewRequester() }; val milesReq = remember { BringIntoViewRequester() }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(winMonths, { setMonths(it.filter(Char::isDigit).take(3)) }, Modifier.width(110.dp), singleLine = true, label = { Text("Months") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(winMiles, { setMiles(it.filter(Char::isDigit).take(6)) }, Modifier.width(140.dp), singleLine = true, label = { Text(unit.replaceFirstChar { it.uppercase() }) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(winMonths, { setMonths(it.filter(Char::isDigit).take(3)) },
+                    Modifier.width(110.dp).bringIntoViewRequester(monthsReq).onFocusEvent { if (it.isFocused) scope.launch { delay(300); monthsReq.bringIntoView() } },
+                    singleLine = true, label = { Text("Months") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(winMiles, { setMiles(it.filter(Char::isDigit).take(6)) },
+                    Modifier.width(140.dp).bringIntoViewRequester(milesReq).onFocusEvent { if (it.isFocused) scope.launch { delay(300); milesReq.bringIntoView() } },
+                    singleLine = true, label = { Text(unit.replaceFirstChar { it.uppercase() }) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
             if (rows.isEmpty()) AText("No component was repaired again inside this window.", c.ink2, 13.sp)
             rows.forEach { r ->

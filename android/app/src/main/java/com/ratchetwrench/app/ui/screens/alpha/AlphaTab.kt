@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -197,7 +198,10 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     val ctx = LocalContext.current
     val catalog = Catalog.get(ctx)
     val c = alphaColors()
-    val entries by repo.db.entries().observeFor(v.id).collectAsState(initial = emptyList())
+    // null until the records have loaded: drawing the "No history yet" page in the meantime made the list forget where you were
+    // when you came back from a record (issue #32).
+    val loaded by repo.db.entries().observeFor(v.id).collectAsState(initial = null)
+    val entries = loaded ?: emptyList()
     val recalls by repo.db.recalls().observeFor(v.id).collectAsState(initial = emptyList())
     val reminders by repo.db.reminders().observeFor(v.id).collectAsState(initial = emptyList())
     val cur = repo.store.currency
@@ -225,7 +229,8 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     fun nameOf(e: Entry) = e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }
     fun resetAll() { range = "all"; system = ""; by = "all"; kMaint = true; kRepair = true; kInspect = true; kExpense = false }
 
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(c.l0), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (loaded == null) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(c.l0)); return }
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(c.l0).imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.clip(RoundedCornerShape(3.dp)).background(Brush.horizontalGradient(listOf(c.acc, c.acc2))).padding(horizontal = 7.dp, vertical = 2.dp)) {
@@ -240,7 +245,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                     AText("No history yet", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
                     AText("Alpha builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here.", c.ink2, 13.sp)
                     Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(4.dp)).background(c.acc).clickable { nav.navigate("entry-edit/${v.id}/new") }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                        AText("Add entry", c.accInk, 14.sp, FontWeight.SemiBold)
+                        AText("Add Service", c.accInk, 14.sp, FontWeight.SemiBold)
                     }
                 }
             }

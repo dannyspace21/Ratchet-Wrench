@@ -57,7 +57,7 @@ export async function metricsTab(body, v, { catalog, label }) {
 
   if (!entries.filter((e) => !e.deleted_at).length) {
     mount(body, emptyState("u-list", "No history yet", "Metrics appear once you log maintenance or repairs.",
-      h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add entry")));
+      h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add Service")));
     return;
   }
 

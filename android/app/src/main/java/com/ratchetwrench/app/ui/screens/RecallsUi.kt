@@ -5,6 +5,7 @@
 // app (domain/Recalls.kt).
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -123,7 +124,7 @@ fun RecallDoneScreen(nav: NavHostController, id: String) {
     var mileage by rememberSaveable { mutableStateOf(v.current_mileage?.toString() ?: "") }
     var shop by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    Scaffold(topBar = { TopBar("Mark recall as done", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Mark recall as done", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(titleCase(r.component), fontWeight = FontWeight.Bold)
@@ -134,7 +135,7 @@ fun RecallDoneScreen(nav: NavHostController, id: String) {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             PrimaryButton("Mark as done", "check", Modifier.fillMaxWidth()) {
                 if (runCatching { LocalDate.parse(date) }.isFailure) { error = "Enter the date as YYYY-MM-DD."; return@PrimaryButton }
-                scope.launch { repo.markRecallDone(r, date, mileage.toIntOrNull(), shop); onMain { nav.popBackStack() } }
+                scope.launch { repo.markRecallDone(r, date, mileage.toIntOrNull(), shop); onMain { nav.safeBack() } }
             }
         }
     }

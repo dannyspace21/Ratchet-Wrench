@@ -89,13 +89,13 @@ fun AppRoot() {
                 composable("login") {
                     LoginScreen(
                         onSignedIn = { theme = repo.store.theme; nav.navigate("garage") { popUpTo(0) } },
-                        onBack = if (nav.previousBackStackEntry != null) ({ nav.popBackStack() }) else null,
+                        onBack = if (nav.previousBackStackEntry != null) ({ nav.safeBack() }) else null,
                         onScanQr = { nav.navigate("scan-pair") },
                         pairPayload = nav.takeResult<String>("pair"),
                     )
                 }
                 composable("scan-pair") {
-                    com.ratchetwrench.app.camera.PairScanScreen(onResult = { nav.returnResult("pair", it) }, onCancel = { nav.popBackStack() })
+                    com.ratchetwrench.app.camera.PairScanScreen(onResult = { nav.returnResult("pair", it) }, onCancel = { nav.safeBack() })
                 }
                 composable("garage") { GarageScreen(nav) }
                 composable("vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }
@@ -117,12 +117,20 @@ fun AppRoot() {
                 composable("share-manual") { com.ratchetwrench.app.ui.screens.ShareManualScreen(nav) }
                 composable("carfax/{vehicleId}") { com.ratchetwrench.app.ui.screens.CarfaxScreen(nav, it.arguments!!.getString("vehicleId")!!) }
                 composable("manual/{vehicleId}") { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) }
-                composable("scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.popBackStack() }) }
-                composable("capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.popBackStack() }) }
+                composable("scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
+                composable("capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
                 composable("settings") {
                     SettingsScreen(nav, onSignedOut = { nav.navigate("welcome") { popUpTo(0) } })
                 }
             }
         }
     }
+}
+
+/**
+ * Go back one screen — but never pop the LAST screen (the Garage), which would leave an empty, blank app.  A second quick tap on a Back
+ * button that is still on screen while its page slides away used to do exactly that (issue #33).
+ */
+fun androidx.navigation.NavHostController.safeBack() {
+    if (previousBackStackEntry != null) popBackStack()
 }

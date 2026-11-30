@@ -697,3 +697,10 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Same shared cases as phase 2a (`catalog/alpha_phase2_tests.json`, now with a `timeline` result and a record on each side of the "last 12 months" boundary). Writing them caught a bug in the independent reference (it started the range one day early); the app already matched the Metrics tab's rule.
 - Web chart scrolls sideways at phone width and opens at the newest records; the phone's chart does the same. Dots work from the keyboard (web).
 - Fixed: the phase 1 spending chart drew an invalid empty path (console error) when a filter left no records.
+
+### D88. Issues 30-34 (owner's reports from the phone)
+- **#30** The form and its button are **Add Service** / **Edit Service** (phone and web); the records can still be a repair, inspection or expense.
+- **#31** The Garage's shopping button is the plain basket (new `basket` icon; `basket_plus` stays on "add to list") with only the count; the web menu link matches (its accessible name is still "Shopping Cart").
+- **#32** Maintenance chart: at most one date label per ~56 units, counted back from the newest. Back from a record keeps your place: the phone no longer draws the "No history yet" page while records load (that made the list forget its position); the web remembers the scroll position when you open a record.
+- **#33** The blank screen was a second Back tap landing on the exiting page's Back button, which popped the Garage (the last screen). `NavHostController.safeBack()` never pops the last screen; every screen uses it. Phone test: two instant Back taps leave the Garage.
+- **#34** The Alpha list leaves room for the keyboard (`imePadding`) and the two window fields scroll themselves into view when focused.

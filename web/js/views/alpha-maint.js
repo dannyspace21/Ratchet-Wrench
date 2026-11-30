@@ -50,15 +50,21 @@ function gapPlot(root, row, unit, recById, openHref) {
     svg.append(svgEl("line", { x1: P.l, x2: W - P.r, y1: y(med), y2: y(med), stroke: acc }));
     const t = svgEl("text", { x: W - P.r + 4, y: y(med) + (rem && Math.abs(y(med) - y(rem)) < 12 ? 14 : 3.5), fill: acc, "font-size": 12 }); t.textContent = `median ${fmt(med)}`; svg.append(t);
   }
+  // At most one date label per ~56 units of width, so many gaps never pile their labels up.
+  const dx = pts.length < 2 ? Infinity : (W - P.l - P.r) / (pts.length - 1);
+  const step = Math.max(1, Math.ceil(56 / dx));
   pts.forEach((p, i) => {
     const to = recById.get(p.g.to);
     const a = svgEl("a", { href: openHref(p.g.to), class: "al-dotlink" });
     const c = svgEl("circle", { cx: x(i), cy: y(p.v), r: 6, fill: acc, stroke: bg, "stroke-width": 2 });
     const tt = svgEl("title"); tt.textContent = `${dateText(to.date)}: ${useMiles ? `${p.v.toLocaleString()} ${unit}` : tenths(p.v)} since the previous record. Open the record.`;
     c.append(tt); a.append(c); svg.append(a);
-    const lab = svgEl("text", { x: x(i), y: H - 7, "text-anchor": "middle", fill: ink3, "font-size": 12 });
-    lab.textContent = new Date(+to.date.slice(0, 4), +to.date.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "short", year: "2-digit" });
-    svg.append(lab);
+    const showLabel = (pts.length - 1 - i) % step === 0;   // counted from the newest, so it always has a label and the spacing is even
+    if (showLabel) {
+      const lab = svgEl("text", { x: x(i), y: H - 7, "text-anchor": "middle", fill: ink3, "font-size": 12 });
+      lab.textContent = new Date(+to.date.slice(0, 4), +to.date.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: "short", year: "2-digit" });
+      svg.append(lab);
+    }
   });
   return svg;
 }

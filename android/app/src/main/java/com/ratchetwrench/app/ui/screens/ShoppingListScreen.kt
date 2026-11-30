@@ -10,6 +10,7 @@
 // and never creates an expense — the job is recorded in the history as usual.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,7 +103,7 @@ fun ShoppingListScreen(nav: NavHostController) {
 
     Scaffold(
         topBar = {
-            TopBar("Shopping Cart", onBack = { nav.popBackStack() }) {
+            TopBar("Shopping Cart", onBack = { nav.safeBack() }) {
                 if (bought > 0) TextButton({ confirmClear = true }) { Text("Remove bought") }
             }
         },
@@ -238,7 +239,7 @@ fun ShoppingItemScreen(nav: NavHostController, id: String?, vehicleId: String?) 
     if (!loaded) return
     val vehicleReminders = reminders.filter { it.vehicle_id == vehicle }
     Scaffold(topBar = {
-        TopBar(if (id == null) "Add to shopping list" else "Edit item", onBack = { nav.popBackStack() }) {
+        TopBar(if (id == null) "Add to shopping list" else "Edit item", onBack = { nav.safeBack() }) {
             if (id != null) IconButton({ confirmDelete = true }) { UiIcon("trash", description = "Remove item") }
         }
     }) { pad ->
@@ -263,7 +264,7 @@ fun ShoppingItemScreen(nav: NavHostController, id: String?, vehicleId: String?) 
                     repo.saveShoppingItem(base.copy(description = desc, part_number = pn, spec = spec,
                         quantity = qty.toIntOrNull() ?: 1, notes = notes, vehicle_id = vehicle.ifBlank { null },
                         reminder_id = reminder.ifBlank { null }))
-                    onMain { nav.popBackStack() }
+                    onMain { nav.safeBack() }
                 }
             }
         }
@@ -272,7 +273,7 @@ fun ShoppingItemScreen(nav: NavHostController, id: String?, vehicleId: String?) 
         title = { Text("Remove from the list?") },
         confirmButton = { TextButton({
             confirmDelete = false
-            scope.launch { id?.let { repo.deleteShoppingItem(it) }; onMain { nav.popBackStack() } }
+            scope.launch { id?.let { repo.deleteShoppingItem(it) }; onMain { nav.safeBack() } }
         }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
 }

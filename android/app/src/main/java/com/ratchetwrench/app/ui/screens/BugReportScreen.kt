@@ -6,6 +6,7 @@
 // report on GitHub instead.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,7 +66,7 @@ fun BugReportScreen(nav: NavHostController) {
         runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(bugReportUrl(ctx, text)))) }
     }
 
-    Scaffold(topBar = { TopBar("Report a Bug", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Report a Bug", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The owner's reminder (asked for): this is the temporary set-up.
@@ -75,7 +76,7 @@ fun BugReportScreen(nav: NavHostController) {
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)).padding(10.dp))
             sentAs?.let { n ->
                 Text("Thanks! Your report was sent (#$n).", fontWeight = FontWeight.Bold, color = LocalExtra.current.ok)
-                PrimaryButton("Done", "check", Modifier.fillMaxWidth()) { nav.popBackStack() }
+                PrimaryButton("Done", "check", Modifier.fillMaxWidth()) { nav.safeBack() }
                 return@Column
             }
             Field("What's the problem? (one line)", summary, { summary = it.take(200); error = null })

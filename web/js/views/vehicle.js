@@ -44,7 +44,7 @@ export async function vehicleView(main, { params }) {
           h("p", { class: "muted" }, [vehicleFull(v), v.vin ? `VIN ${v.vin}` : null].filter(Boolean).join(" · ") || "Add details with Edit"),
           h("p", { class: "kpi" }, h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)))),
       h("div", { class: "btn-row" },
-        h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add entry"),
+        h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"),
         h("button", { class: "btn", type: "button", onclick: () => logMileage(v) }, icon("u-gauge"), "Update mileage"),
         h("a", { class: "btn", href: `#/v/${id}/edit` }, icon("u-edit"), "Edit"))),
     h("div", { class: "btn-row", style: null },
@@ -103,7 +103,7 @@ async function historyTab(body, v, { label, catalog }) {
     const parts = KIND_ORDER.filter((k) => k === "maintenance" || k === "repair" || entries.some((e) => e.kind === k)).map((k) => `${KIND_PLURAL[k]} ${money(sum(k))}`);
     totals.textContent = `${parts.join(" · ")} · Total ${money(KIND_ORDER.reduce((s, k) => s + sum(k), 0))}`;
     mount(list, shown.length ? shown.map((e) => entryItem(e, label, photos[e.id] || [], v)) :
-      emptyState("u-list", "No records yet", "Log your first maintenance, repair, inspection or expense.", h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add entry")));
+      emptyState("u-list", "No records yet", "Log your first maintenance, repair, inspection or expense.", h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add Service")));
   };
   const openCount = sortRecalls(recalls, entries, today()).filter((x) => x.s.status === "open").length;
   // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.

@@ -1,6 +1,7 @@
 // VehicleScreens.kt — one vehicle (tabs) and the add/edit vehicle form.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -135,7 +136,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     val ownersUrl = v.owners_url.ifBlank { links.owners ?: "" }
 
     Scaffold(
-        topBar = { TopBar(v.displayName(), onBack = { nav.popBackStack() }) { IconButton({ nav.navigate("vehicle-edit/$id") }) { UiIcon("edit", description = "Edit vehicle") } } },
+        topBar = { TopBar(v.displayName(), onBack = { nav.safeBack() }) { IconButton({ nav.navigate("vehicle-edit/$id") }) { UiIcon("edit", description = "Edit vehicle") } } },
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
@@ -156,7 +157,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
                         UiIcon("plus", androidx.compose.ui.Modifier.size(18.dp), MaterialTheme.colorScheme.onPrimary)
                         androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
-                        Text("Add entry", style = MaterialTheme.typography.labelLarge)
+                        Text("Add Service", style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -291,7 +292,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
             Text((parts + "Total ${money(total, repo.store.currency)}").joinToString(" · "),
                 color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
         }
-        if (shown.isEmpty()) item { Text("No records yet. Tap “Add entry”.", color = LocalExtra.current.muted) }
+        if (shown.isEmpty()) item { Text("No records yet. Tap “Add Service”.", color = LocalExtra.current.muted) }
         items(shown, key = { it.id }) { e ->
             ListRow(onClick = { nav.navigate("entry/${e.id}") }) {
                 TypeBadge(e.type_key, e.kind)
@@ -646,7 +647,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
         }
     }
 
-    Scaffold(topBar = { TopBar(if (id == null) "Add vehicle" else "Edit vehicle", onBack = { nav.popBackStack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
+    Scaffold(topBar = { TopBar(if (id == null) "Add vehicle" else "Edit vehicle", onBack = { nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Segmented(listOf("car" to "Car", "motorcycle" to "Motorcycle"), kind) { kind = it }
             Field("VIN", vin, { vin = it.uppercase().take(17) }, hint = if (vin.length == 17 && !Vin.isValid(Vin.normalize(vin))) "Check digit doesn't match — double-check (normal for some non-US vehicles)" else "17 characters")
@@ -717,7 +718,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     for ((k, value) in decodedSpecs) repo.saveSpec(v.id, k, value, "vin")
                     photoPath?.let { repo.addPhoto(v.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo") }
                     com.ratchetwrench.app.ui.onMain {
-                        nav.popBackStack()
+                        nav.safeBack()
                         if (id == null) nav.navigate("vehicle/${v.id}")
                     }
                 }

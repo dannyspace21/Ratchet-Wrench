@@ -1,6 +1,7 @@
 // AccountScreens.kt — sign-in and Settings.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.safeBack
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -264,7 +265,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
         }
     }
 
-    Scaffold(topBar = { TopBar("Settings", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Settings", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionCard {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
