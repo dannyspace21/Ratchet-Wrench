@@ -98,6 +98,8 @@ object Reminders {
     val paint_codes: Map<String, Map<String, String>> = emptyMap(),
     /** Specs the owner's-manual reader can find (empty ones say so on the Specs tab). */
     val manual_specs: List<String> = emptyList(),
+    /** Alpha Metrics: components that wear out (only these show a "lifetime"). */
+    val wear_items: List<String> = emptyList(),
 )
 
 @Serializable data class MetricGroup(val key: String, val label: String, val categories: List<String> = emptyList(), val types: List<String> = emptyList())

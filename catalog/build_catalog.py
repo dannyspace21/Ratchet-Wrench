@@ -579,6 +579,13 @@ SPEC_PARTS = [
 # Metrics: the catalog's categories folded into 8 groups for the charts (a
 # chart can't show more than 8 colours clearly).  Order = colour order.
 # ---------------------------------------------------------------------------
+# Alpha Metrics (issue #16, phase 2): components that wear out and get replaced.  Only these show a "lifetime"; every other component
+# says "time between records".  The owner approved this starting list (Nov 30) and can edit it.
+WEAR_ITEMS = [
+    "battery", "brake_pads", "brake_rotors", "tire_replacement", "wipers", "serpentine_belt", "timing_belt",
+    "spark_plugs", "air_filter", "cabin_filter", "fuel_filter",
+]
+
 METRIC_GROUPS = [
     # "types" (a list of service keys) wins over "categories": oil changes are
     # their own group so they're never mixed with air filters, belts, etc.
@@ -665,6 +672,7 @@ def main() -> None:
         assert any(kk in type_kinds(k) for k in keys), f"no type is offered under {kk}"
     pinned = [k for g in METRIC_GROUPS for k in g.get("types", [])]
     assert len(pinned) == len(set(pinned)) and set(pinned) <= set(keys), "metric group types"
+    assert len(WEAR_ITEMS) == len(set(WEAR_ITEMS)) and set(WEAR_ITEMS) <= set(keys), "wear items"
     assert len(METRIC_GROUPS) <= 9, "a chart can't show more than 9 colours clearly (the 9th was validated for the Interior group)"
     for sp in SPEC_PARTS:
         assert sp["spec"] in spec_keys and sp["type_key"] in keys and "{v}" in sp["format"], sp
@@ -692,6 +700,7 @@ def main() -> None:
         "shopping": SHOPPING,
         "spec_parts": SPEC_PARTS,
         "metric_groups": METRIC_GROUPS,
+        "wear_items": WEAR_ITEMS,
         "paint_codes": PAINT_CODES,
     }
     out = HERE / "catalog.json"

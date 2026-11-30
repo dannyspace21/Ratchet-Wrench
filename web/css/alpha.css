@@ -102,3 +102,25 @@
 @media (max-width: 860px) { .alpha .al-layout { grid-template-columns: 1fr; } .alpha .al-rail { position: static; display: flex; overflow-x: auto; gap: 4px; } .alpha .al-rail button { flex: none; white-space: nowrap; } .alpha .al-rail small { display: none; }
   .alpha .al-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .alpha .al-row2 { grid-template-columns: 1fr; }
   .alpha .al-rec { grid-template-columns: 70px minmax(0, 1fr) 64px; } .alpha .al-rec .al-k { display: none; } }
+
+/* ---- phase 2a: Maintenance intelligence, Components, recurring repairs ---- */
+.alpha .al-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.alpha .al-card { background: var(--l2); border: 1px solid var(--line); border-radius: 4px; padding: 12px; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.alpha .al-ct { font-size: 14px; color: var(--ink); }
+.alpha .al-sm { font-size: 12.5px; }
+.alpha .al-pill { font-family: var(--f-mono); font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line2); white-space: nowrap; }
+.alpha .al-pill.al-late { color: var(--warn); border-color: var(--warn); } .alpha .al-pill.al-ok { color: var(--acc); border-color: var(--acc); } .alpha .al-pill.al-na { color: var(--ink3); }
+.alpha .al-gap { width: 100%; height: auto; display: block; } .alpha .al-gap text { font-family: var(--f-mono); }
+.alpha .al-dotlink { cursor: pointer; } .alpha .al-dotlink:focus-visible circle { stroke: var(--focus); }
+.alpha .al-facts { display: grid; gap: 3px; font-size: 12.5px; color: var(--ink2); }
+.alpha .al-warn { color: var(--warn); }
+.alpha .al-scroll { overflow-x: auto; min-width: 0; }
+.alpha .al-table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 12.5px; }
+.alpha .al-table th { text-align: left; font-family: var(--f-mono); font-weight: 400; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.alpha .al-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.alpha .al-rowbtn { border: 0; background: none; cursor: pointer; padding: 0; text-align: left; color: var(--ink); text-decoration: underline dotted var(--line2); text-underline-offset: 3px; }
+.alpha .al-cdetail td { background: var(--l2); }
+.alpha .al-gaps { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.alpha .al-recur { display: grid; gap: 10px; }
+.alpha .al-window { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 12.5px; color: var(--ink2); }
+.alpha .al-window input { width: 84px; background: var(--l2); border: 1px solid var(--line2); border-radius: 4px; padding: 4px 8px; color: var(--ink); font: inherit; }

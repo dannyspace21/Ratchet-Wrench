@@ -2367,6 +2367,19 @@
       ]
     }
   ],
+  "wear_items": [
+    "battery",
+    "brake_pads",
+    "brake_rotors",
+    "tire_replacement",
+    "wipers",
+    "serpentine_belt",
+    "timing_belt",
+    "spark_plugs",
+    "air_filter",
+    "cabin_filter",
+    "fuel_filter"
+  ],
   "paint_codes": {
     "lexus": {
       "083": "Ultra White",

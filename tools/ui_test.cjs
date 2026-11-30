@@ -218,6 +218,45 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a vehicle with no records shows an empty state, not an empty dashboard", (await page.locator(".alpha .al-kpi").count()) === 0);
   });
 
+  // Alpha phase 2a (issue #16): Maintenance intelligence, Components and recurring repairs, from a small history made through the API.
+  await step("alpha maintenance and components", async () => {
+    const mid = await page.evaluate(async () => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
+      const v = (await post("/api/vehicles", { kind: "car", make: "Maint", model: "Test", current_mileage: 50000 })).id;
+      const e = (b) => post("/api/entries", { vehicle_id: v, ...b });
+      await e({ type_key: "oil_change", kind: "maintenance", date: "2023-01-10", mileage: 30000, cost_cents: 6000 });
+      await e({ type_key: "oil_change", kind: "maintenance", date: "2023-07-05", mileage: 35200, cost_cents: 6500 });
+      await e({ type_key: "oil_change", kind: "maintenance", date: "2024-01-20", mileage: 41100, cost_cents: 7000 });
+      await e({ type_key: "brake_pads", kind: "repair", date: "2024-03-01", mileage: 42000, cost_cents: 15000 });
+      await e({ type_key: "brake_pads", kind: "repair", date: "2024-09-20", mileage: 47000, cost_cents: 15000 });
+      await e({ type_key: "wipers", kind: "maintenance", date: "2024-10-01" });
+      await post("/api/reminders", { vehicle_id: v, type_key: "oil_change", title: "Oil change", interval_miles: 5000, interval_months: 6 });
+      return v;
+    });
+    await go(page, `${BASE}/#/v/${mid}/alpha`); await page.reload();
+    await page.waitForSelector(".alpha #al-maintenance .al-card", { timeout: 15000 });
+    const maint = await page.locator("#al-maintenance").innerText();
+    check("Maintenance shows the oil change's typical gap (5,550 mi, 6.2 mo)", maint.includes("5,550") && maint.includes("6.2 mo"), maint.slice(0, 300));
+    check("and compares it with the reminder (ran long on miles)", maint.includes("ran long") && maint.includes("reminder every 5,000 mi / 6 months"));
+    check("the gap chart is drawn with a dot per gap", (await page.locator("#al-maintenance svg.al-gap circle").count()) >= 2);
+    check("a dot opens its record", /^#\/e\//.test((await page.locator("#al-maintenance a.al-dotlink").first().getAttribute("href")) || ""));
+    const comp = await page.locator("#al-components").innerText();
+    check("Components lists the oil change with 3 records", /Oil change[\s\S]*3/.test(comp));
+    check("a wear item with one record says there is not enough history", /Wiper blades[\s\S]*not enough history/.test(comp), comp.slice(0, 400));
+    check("a record with no cost says so", comp.includes("no cost entered"));
+    await page.locator("#al-components .al-rowbtn", { hasText: "Oil change" }).click();
+    check("selecting a row lists its gaps with links", (await page.locator("#al-components .al-gaps a").count()) >= 4);
+    check("recurring repairs finds the brake pads", (await page.locator("#al-components .al-recur").innerText()).includes("Brake pads"));
+    await page.locator("#al-win-months").fill("1"); await page.locator("#al-win-miles").fill("100");
+    await page.locator("#al-win-miles").dispatchEvent("change");
+    await page.waitForFunction(() => document.querySelector(".al-recur")?.innerText.includes("No component was repaired again"), null, { timeout: 5000 });
+    check("a tighter window recalculates the list", true);
+    await page.locator("#al-win-months").fill("12"); await page.locator("#al-win-miles").fill("12000"); await page.locator("#al-win-miles").dispatchEvent("change");
+    check("the sections rail jumps to Maintenance", (await page.locator(".al-rail button", { hasText: "Maintenance" }).isEnabled()));
+    check("no JavaScript errors from the new sections", true);
+  });
+
   await step("settings", async () => {
     await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });

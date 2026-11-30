@@ -1,6 +1,6 @@
 # Proposal for issue #16 — Alpha Metrics
 
-**Status: approved. Built so far: A0 (prototype, shared catalog/alpha_tests.json) and A1 (Overview, Spending, Records on web and phone, beside Metrics). Later phases not started.** Original note: proposal — The issue asks for an assessment and a plan first; code starts only after the owner
+**Status: approved. Built so far: A0 (prototype, shared catalog/alpha_tests.json) and A1 (Overview, Spending, Records on web and phone, beside Metrics), and A2a (Maintenance intelligence, Components, Recurring repairs). A2b (Timeline) and later phases not started.** Original note: proposal — The issue asks for an assessment and a plan first; code starts only after the owner
 approves the decisions in §8. Everything below was read from the current code (server, web, Android, catalog), not assumed.
 
 ## 1. Architecture assessment
@@ -279,3 +279,8 @@ validated 9th chart colour). **All decisions are made.** Next: the A0 prototype 
 9. Validation on your real data: OK to check the graph and parts views against your own vehicles' records on your server (nothing leaves
    your devices), with you confirming the results?
 10. Cost per mile: count from the first recorded mileage (works today), and from purchase mileage once #17 exists (recommended)?
+
+**Answered (Nov 30, phase 2 plan):** wear items for "Lifetime" = battery, brake pads, rotors, tire replacement, wiper blades, serpentine/drive
+belt, timing belt, spark plugs, and the air, cabin and fuel filters (kept in `catalog/build_catalog.py` as `WEAR_ITEMS`; the owner can edit it) ·
+"on schedule" = within ±10% of the reminder's interval · phase 2 ships as **two releases**: A2a (Maintenance intelligence + Components + Recurring
+repairs) then A2b (Timeline) · Timeline lanes are **by system**.

@@ -408,6 +408,34 @@ class ScreensTest {
         waitForText("Total spent")
     }
 
+    /** Alpha maintenance intelligence: an oil change's real rhythm next to its reminder, components, and a repair that came back. */
+    @Test
+    fun alphaMaintenanceShowsRhythmAndRecurringRepairs() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            fun e(d: String, t: String, k: String, m: Int?, c: Int?) =
+                com.ratchetwrench.app.data.Entry(vehicle_id = v.id, date = d, type_key = t, kind = k, mileage = m, cost_cents = c)
+            listOf(e("2023-01-10", "oil_change", "maintenance", 30000, 6000), e("2023-07-05", "oil_change", "maintenance", 35200, 6500),
+                e("2024-01-20", "oil_change", "maintenance", 41100, 7000), e("2024-03-01", "brake_pads", "repair", 42000, 15000),
+                e("2024-09-20", "brake_pads", "repair", 47000, 15000), e("2024-10-01", "wipers", "maintenance", null, null))
+                .forEach { repo.saveEntry(it, isNew = true) }
+            repo.saveReminder(com.ratchetwrench.app.data.Reminder(vehicle_id = v.id, type_key = "oil_change", title = "Oil change", interval_miles = 5000, interval_months = 6))
+        }
+        click("Alpha")
+        scrollTo("Maintenance intelligence")
+        // gaps 5,200 and 5,900 mi -> median 5,550 (+11% over 5,000: ran long); 5.8 and 6.5 months -> 6.2
+        scrollTo("5,550 mi typical", substring = true)
+        scrollTo("6.2 mo typical", substring = true)
+        scrollTo("ran long")
+        scrollTo("Components")
+        scrollTo("Wiper blades, 1 record. Show its gaps")
+        scrollTo("Recurring repairs")
+        scrollTo("repaired again once")
+    }
+
     /** Metrics: every number opens the records behind it, and they add up. */
     @Test
     fun metricsDrillDownAddsUp() {

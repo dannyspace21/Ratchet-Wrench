@@ -79,18 +79,18 @@ import java.time.LocalDate
 private val RANGES = listOf("all" to "All time", "5y" to "5 years", "2y" to "2 years", "1y" to "12 months")
 
 @Composable
-private fun AText(text: String, color: Color, size: TextUnit = 13.sp, weight: FontWeight = FontWeight.Normal, family: FontFamily = AlphaFonts.text,
+internal fun AText(text: String, color: Color, size: TextUnit = 13.sp, weight: FontWeight = FontWeight.Normal, family: FontFamily = AlphaFonts.text,
                   modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) =
     Text(text, color = color, fontSize = size, fontWeight = weight, fontFamily = family, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun AlphaCard(c: AlphaColors, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun AlphaCard(c: AlphaColors, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(c.l1).border(1.dp, c.line, RoundedCornerShape(4.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
 }
 
 @Composable
-private fun Chip(c: AlphaColors, text: String, on: Boolean, dot: Color? = null, onClick: () -> Unit) {
+internal fun Chip(c: AlphaColors, text: String, on: Boolean, dot: Color? = null, onClick: () -> Unit) {
     // A 44dp touch target around a smaller visible chip.
     Box(Modifier.heightIn(min = 44.dp).clickable(onClick = onClick).semantics { contentDescription = "$text, ${if (on) "on" else "off"}" }, contentAlignment = Alignment.Center) {
         Row(Modifier.clip(RoundedCornerShape(50)).background(if (on) c.hi else Color.Transparent).border(1.dp, if (on) Color.Transparent else c.line2, RoundedCornerShape(50))
@@ -178,7 +178,7 @@ private fun StackedChart(c: AlphaColors, buckets: List<com.ratchetwrench.app.dom
 }
 
 @Composable
-private fun Bar(c: AlphaColors, name: String, cents: Long, max: Long, amount: String, selected: Boolean = false, dimmed: Boolean = false, onClick: (() -> Unit)? = null) {
+internal fun Bar(c: AlphaColors, name: String, cents: Long, max: Long, amount: String, selected: Boolean = false, dimmed: Boolean = false, onClick: (() -> Unit)? = null) {
     val m = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     Row(Modifier.fillMaxWidth().heightIn(min = if (onClick != null) 44.dp else 28.dp).then(m).semantics(mergeDescendants = true) { contentDescription = "$name: $amount" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -199,6 +199,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     val c = alphaColors()
     val entries by repo.db.entries().observeFor(v.id).collectAsState(initial = emptyList())
     val recalls by repo.db.recalls().observeFor(v.id).collectAsState(initial = emptyList())
+    val reminders by repo.db.reminders().observeFor(v.id).collectAsState(initial = emptyList())
     val cur = repo.store.currency
     val today = LocalDate.now()
     var range by rememberSaveable { mutableStateOf("all") }
@@ -209,6 +210,8 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     var kInspect by rememberSaveable { mutableStateOf(true) }
     var kExpense by rememberSaveable { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
+    var winMonths by rememberSaveable { mutableStateOf("12") }
+    var winMiles by rememberSaveable { mutableStateOf("12000") }
     val hidden = remember { mutableStateListOf<String>() }
     var picked by remember { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
@@ -407,5 +410,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                 else { Bar(c, "Parts", pl.parts, pm, fmt(pl.parts)); Bar(c, "Labor", pl.labor, pm, fmt(pl.labor)); Bar(c, "Other", pl.other, pm, fmt(pl.other)) }
             }
         }
+        // ---- phase 2a: maintenance intelligence, components, recurring repairs
+        maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it })
     }
 }
