@@ -18,6 +18,11 @@ approves the decisions in §8. Everything below was read from the current code (
   do the same — the curved lines, gradient areas and graph of §2 are drawn with plain SVG / Canvas. A graph library (d3-force) would be the
   first dependency in the web app; §5 proposes a small built-in force layout instead (owner's choice, §8).
 * **Look:** a new visual language modelled on OpenCTI (§2), not the Metrics tab recoloured.
+* **Experimental and independent (issue: core requirement):** the tab is labelled **Alpha** and can be switched off in Settings
+  (on by default once you approve it). It has its own code, tests and release notes entries, so it can be changed or rolled back
+  without touching anything else.
+* **Read-only:** Alpha Metrics only *reads* data the app already has. The one new piece of data is #17's purchase information
+  (§4a). It never writes records, so it cannot damage history, and it needs no change to how syncing works.
 * **Where it lives:** web/desktop first (a knowledge graph and wide dashboards need room); the phone gets Overview, Spending and
   Timeline in a later phase, and a simplified graph only if it proves useful.
 
@@ -54,6 +59,7 @@ palette is our own in the same family rather than their exact brand colours.
 | Meaning | good / watch / critical kept separate from the accent (never the same hue) |
 | Fonts | IBM Plex Sans (text, tabular numbers), Geologica (headings), IBM Plex Mono (part numbers, VINs) — all free (SIL OFL), **bundled with the app** (the web app's security policy loads fonts only from itself; the phone ships them in `res/font`, about 400 KB) |
 | Radius / density | 4px; compact like OpenCTI (0.9rem text, 36px controls) — on the phone controls stay at least 48dp for touch |
+| Spacing | a 4px grid (4 · 8 · 12 · 16 · 24 · 32); 16px gutters between widgets, 24px between dashboard rows |
 | Light mode | the issue requires light and dark: dark is the primary design; a light variant uses the same tokens (pale grey surfaces, the same accent darkened for contrast) |
 
 **Components**
@@ -96,6 +102,19 @@ into the app.
 | Systems and components | catalog `types` (99, each with a system) + `metric_groups` | the graph's hierarchy, spending by system |
 | Purchase price / date / mileage / type | **not stored yet** (issue #17) | ownership cost — needs a small, optional data addition |
 
+**Answers to the issue's investigation questions (§1):**
+* *Are actual part numbers stored?* **Yes, in three places with different certainty**: parts installed on a record (`entry_parts`, since
+  1.0.63), saved part numbers per vehicle (`parts`), and part-number specs from the VIN, the door sticker, the owner's manual or typed
+  in (`vehicle_specs`, e.g. `oil_filter_part`). Older records may also mention part numbers in their free-text "Parts used".
+* *Is manufacturer information stored?* **Partly.** A part's brand is stored as typed (`entry_parts.brand`, `parts.brand`); there is no
+  separate "manufacturer" list, so brand = manufacturer as the owner wrote it (spelling variants are shown as written, never merged
+  silently). The vehicle's own maker comes from the VIN decode.
+* *OEM vs aftermarket?* Only parts installed on a record carry it (`entry_parts.origin`: OEM / aftermarket / not sure). Saved part
+  numbers and specs have no origin, so they are shown as "origin not recorded" — never guessed from the number's shape.
+* *External catalog integrations?* **Not needed and not proposed.** Everything in this plan comes from the owner's own records and the
+  sources the app already uses (NHTSA VIN data). No parts catalog is queried, so nothing is suggested as "installed" or "fits" that the
+  owner didn't record.
+
 **The four levels of part certainty the issue asks for map onto existing data with no guessing:**
 1. *Confirmed installed* — `entry_parts` rows (the owner entered them on a record).
 2. *Identified in historical records* — `parts_used` text of a record (shown verbatim, linked to that record).
@@ -105,6 +124,21 @@ into the app.
 **Honest limits:** most existing history has no itemized costs and no installed-part rows (both are new), so "OEM vs aftermarket
 spending" and "parts intelligence" start nearly empty and grow as the owner records parts; every view says how much of the history it
 is based on ("based on 4 of 37 records"). Component lifetime needs at least two replacements of the same component with mileage.
+
+**Each analytic the issue lists (§5), and whether today's data supports it:**
+
+| Analytic | Reliable today? | How it is worked out (every figure opens the records behind it) |
+|---|---|---|
+| Total maintenance expenditure | **Yes** | sum of record totals, by kind; records with no cost are counted as "no cost entered", never $0 spent |
+| Cost per mile | **Yes**, when at least two mileages exist | spend ÷ miles between the first and latest known mileage (odometer readings and record mileages); with #17, also "since purchase" |
+| Spending by vehicle system | **Yes** | catalog system of each record's type (Brakes, Interior, …) — the catalog systems directly, not the Metrics tab's groups |
+| Component replacement frequency | **Yes** | records of the same component per year / per 10,000 mi |
+| Component lifetime | **Partly** | median miles and months between two records of the same component; needs at least two with mileage, otherwise "not enough history" |
+| Repair frequency | **Yes** | Repair-kind records per year / per 10,000 mi, by system |
+| Recurring repairs | **Yes**, once you set the window | the same component repaired again within the window you choose (§8 question 6) |
+| Maintenance timeline | **Yes** | every record by date and mileage |
+| OEM vs aftermarket spending | **Partly (new data)** | installed parts with a unit cost and an origin; "not sure" and uncosted parts shown separately; coverage stated ("based on 4 of 37 records") |
+| Service intervals | **Yes** where a reminder exists | interval actually achieved between records vs the reminder's interval |
 
 **One observation (not changed here):** the existing Metrics tab's groups put the *Interior* system under "Engine", so the new seat /
 dashboard / headliner records count as engine spending on the Metrics tab. Alpha Metrics will use the catalog systems directly; fixing
@@ -120,11 +154,34 @@ the Metrics tab's grouping is the owner's call (§8, question 7), since that tab
    repairs (same component repaired again within N miles / months — N chosen by the owner).
 5. **Parts intelligence** — per component: confirmed installed parts (with record, date, mileage, cost), parts mentioned in records,
    compatible part numbers (with source), and an "unknown" state; OEM vs aftermarket counts and spend for confirmed parts.
+   Where each field the issue asks for comes from:
+
+   | Field | Source | When it's missing |
+   |---|---|---|
+   | Part name, brand / manufacturer, quantity | `entry_parts` (or `parts` for compatible numbers) | blank, not filled from elsewhere |
+   | OEM part number / aftermarket part number | `entry_parts.part_number` + `origin`; `parts` / specs as "compatible", origin not recorded | "origin not recorded" |
+   | Installation date and mileage | the record the part was installed on | "mileage not recorded" |
+   | Associated service record | `entry_parts.entry_id` (opens it) | — |
+   | Purchase cost | `entry_parts.unit_cost_cents` × quantity | "cost not entered" |
+   | Installation cost | the record's itemized labor (when itemized); otherwise "not itemized" | never estimated |
+   | Related components | the record's component, plus other components on the same record | — |
 6. **Vehicle knowledge graph** — §5.
 7. **Maintenance timeline** — every record on one zoomable time axis, coloured by kind, with mileage.
 8. **Detailed records** — the filtered list behind whatever is selected (the same "number and records always agree" rule as Metrics).
-9. **Ownership cost** (#17) — purchase price + recorded expenses, ratios, cost per mile since purchase; "can't calculate" when the
-   purchase price is missing (never treated as 0).
+9. **Ownership cost** (#17) — "can't calculate" whenever a figure needs the purchase price and it is missing (never treated as 0).
+
+### 4a. Issue #17 in full (purchase information and ownership cost)
+
+* **New optional vehicle fields:** purchase price, purchase date, purchase mileage, purchase type (new, used, leased, gifted, other) — in
+  Add Vehicle and editable later; none required. Room for a future *estimated market value* is reserved in the design (not built).
+* **History tab** (an existing screen, so this is the one place #17 touches existing UI): the purchase price shown above the
+  maintenance totals, styled differently so purchase and maintenance spending are never mixed up. The Metrics tab is not changed.
+* **Calculations** (all labelled "recorded"; estimates, if ever added, are labelled "estimate"):
+  acquisition cost · lifetime maintenance expenditure · total recorded ownership expenditure = purchase price + recorded ownership
+  expenses (every kind of record) · maintenance-to-purchase-price ratio · average annual ownership expenditure (over the years owned) ·
+  maintenance cost per mile since purchase (from purchase mileage) · spending trend over the ownership period.
+* **Data integrity:** a missing price is "unknown", not 0; each vehicle is calculated on its own; editing records never changes the
+  purchase information; old vehicles without purchase data keep working everywhere.
 
 ## 5. Knowledge graph feasibility
 
@@ -149,6 +206,29 @@ Feasible with existing data and no fabricated links. Every edge comes from a sto
 * **Scale:** a typical vehicle has 10–15 systems with data, 20–60 components and up to a few hundred records; records are collapsed
   by default so the first view stays readable.
 * **Never shown as installed:** compatible part numbers and specs are drawn as dashed "compatible" edges, never "installed".
+* **Entities the issue lists, all present:** vehicle, systems, components, installed parts, **OEM part numbers and aftermarket part
+  numbers as two node kinds** (from the installed part's origin; numbers with no recorded origin are a third, neutral kind), maintenance
+  records, repairs, service providers, fluids and specifications.
+* **Relationships the issue lists:** vehicle contains system · system contains component · component *has installed part* (a part
+  installed on a record of that component) · component serviced by record · **record replaced component — only when that record has an
+  installed part for the component**; otherwise the edge says "serviced" or "repaired", because a record alone can't prove a replacement ·
+  part made by manufacturer · **part compatible with vehicle = "saved for this vehicle", and fitment is never claimed as verified** ·
+  component associated with specification.
+* **Accessible:** the same graph is available as a list (keyboard and screen-reader friendly), and every node's details are text.
+
+## 5a. Technical requirements from the issue (§7), and how each is met
+
+| Requirement | How |
+|---|---|
+| Isolated from the existing Metrics | own files, own tab, a test that pins the Metrics numbers (§1) |
+| Preserve all existing functionality | read-only; the full existing test suites (server, web, phone, browser, emulator) run on every release |
+| Reuse existing data models | no new tables; #17 adds optional vehicle fields only |
+| Avoid unnecessary dependencies | none added (§1, §5) |
+| Dark and light themes | dark first, light variant from the same tokens (§2) |
+| Responsive | desktop grid, one column on a phone (§2) |
+| Data accuracy and consistency | one rule set, two languages, shared hand-worked cases; numbers always open their records |
+| **No mock data in production views** | the app only ever shows your records; empty sections say what is missing and how to add it. Example data exists only in the A0 prototype, which is a separate page clearly marked "example" |
+| Clearly identify unavailable or unverified information | one vocabulary everywhere: *from your records* · *not itemized* · *origin not recorded* · *compatible (not verified)* · *not enough history* · *can't calculate (needs purchase price)* · *based on N of M records* |
 
 ## 6. Implementation plan (each phase independently testable and releasable)
 
@@ -158,9 +238,15 @@ Feasible with existing data and no fabricated links. Every edge comes from a sto
 | A1 | Overview + Spending (web) on a shared `alpha` calculation module + shared cases file | hand-worked cases, same answers server-side check |
 | A2 | #17 purchase fields (vehicle form, history header) + Ownership cost section | migration on a real old database; "can't calculate" cases |
 | A3 | Maintenance intelligence + Component analytics + Timeline | interval / lifetime / recurrence cases from real-shaped histories |
-| A4 | Parts intelligence (four certainty levels) | never-claims-installed cases |
-| A5 | Knowledge graph (web) | every edge traceable to a stored field; layout determinism |
+| A4 | Parts intelligence (four certainty levels) | never-claims-installed cases; **validated against your actual vehicle records** |
+| A5 | Knowledge graph (web) | every edge traceable to a stored field; layout determinism; **validated against your actual vehicle records** (see below) |
 | A6 | Phone: Overview, Spending, Timeline (then graph if wanted) | same shared cases on Kotlin; emulator check |
+
+**Validation against actual vehicle records (issue §8):** the Knowledge Graph and Parts Intelligence ship marked *experimental* and are
+checked against real histories, not only made-up ones — a real-shaped test history (several years of records, Carfax-style imports,
+itemized and non-itemized costs, installed parts) in the automated tests, and then **your own vehicles' records**, viewed on your own
+server or a copy you export, with you confirming that every connection and every part shown is right. Nothing leaves your devices for
+this.
 
 ## 7. Risks
 
@@ -180,3 +266,7 @@ Feasible with existing data and no fabricated links. Every edge comes from a sto
    phase A0 prototype — or tell me what to change (e.g. keep OpenCTI's lowercase headings, a different accent).
 6. "Recurring repair" means the same component repaired again within how many miles / months? (e.g. 12,000 mi or 12 months)
 7. Should the existing Metrics tab's grouping of *Interior* under *Engine* be fixed? (It changes that tab's numbers, so it needs your OK.)
+8. The Alpha tab: on by default with a Settings switch to hide it (recommended), or hidden until you turn it on?
+9. Validation on your real data: OK to check the graph and parts views against your own vehicles' records on your server (nothing leaves
+   your devices), with you confirming the results?
+10. Cost per mile: count from the first recorded mileage (works today), and from purchase mileage once #17 exists (recommended)?
