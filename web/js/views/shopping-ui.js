@@ -75,7 +75,7 @@ export function reminderShopButton(r, ctx, catalog, labelText = "Find Products")
   const name = r.title || (catalog.types.find((t) => t.key === r.type_key) || {}).label || "this reminder";
   return h("button", { class: "btn small ghost shop-btn", type: "button", "aria-label": `Find Products for ${name}`, title: "Find Products",
     onclick: (e) => { e.stopPropagation(); openShopping(`Find Products — ${name}`, items, catalog); },
-    onkeydown: (e) => e.stopPropagation() }, icon("u-search"), labelText);
+    onkeydown: (e) => e.stopPropagation() }, icon("u-cart"), labelText);
 }
 
 /** "Find Products" for one saved part (the exact part number when there is one). */
@@ -86,5 +86,5 @@ export function partShopButton(p, v, catalog) {
   return h("button", { class: "btn small", type: "button", "aria-label": `Shop for ${p.name || typeLabel}`,
     onclick: () => openShopping(`Shop — ${p.name || typeLabel}`, [{ label: p.name || typeLabel, query, exact, hint: null,
       partNumber: String(p.part_number || "").trim() || null, vehicle: vehicleOf(v) }], catalog) },
-  icon("u-search"), "Find Products");
+  icon("u-cart"), "Find Products");
 }

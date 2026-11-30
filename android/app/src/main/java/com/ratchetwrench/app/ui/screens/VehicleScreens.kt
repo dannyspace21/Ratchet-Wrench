@@ -444,7 +444,7 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
                     // (under the text, so the reminder's name keeps its room).
                     val items = shopItems(r)
                     val name = r.title.ifBlank { Catalog.typeLabel(ctx, r.type_key) }
-                    if (items.isNotEmpty()) SecondaryButton("Find Products", "search", Modifier.padding(top = 4.dp).semantics { contentDescription = "Find Products for $name" }) { shopping = "Find Products — $name" to items }
+                    if (items.isNotEmpty()) SecondaryButton("Find Products", "cart", Modifier.padding(top = 4.dp).semantics { contentDescription = "Find Products for $name" }) { shopping = "Find Products — $name" to items }
                 }
                 StatusPill(st.status)
             }
@@ -539,27 +539,18 @@ private fun PartsTab(v: Vehicle) {
                     Text(p.part_number.ifBlank { "No part number yet" }, fontWeight = FontWeight.SemiBold)
                     if (p.notes.isNotBlank()) Text(p.notes, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                 }
-                // The two actions sit at the right of the part, centred with its text (not on a line of their own below it, issue #28).
-                // They are small icon-only buttons, so the part's name keeps its room.
+                // The action sits at the right of the part, centred with its text (not on a line of its own below it, issue #28).
+                // It is a small icon-only button (a shopping cart), so the part's name keeps its room.
                 val partName = p.name.ifBlank { Catalog.typeLabel(ctx, p.type_key) }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Smart Shopping: search this part (its exact part number when saved).
-                    if (shopOn) com.ratchetwrench.app.ui.IconOnlyButton("search", "Find Products for $partName", size = 44.dp) {
+                    if (shopOn) com.ratchetwrench.app.ui.IconOnlyButton("cart", "Find Products for $partName", size = 44.dp) {
                         val (q, exact) = com.ratchetwrench.app.domain.Shopping.partQuery(p.part_number, p.name, Catalog.typeLabel(ctx, p.type_key), shopCtx)
                         shopping = "Find Products — $partName" to listOf(com.ratchetwrench.app.domain.ShopItem(partName, q, exact, null,
                             p.part_number.trim().ifEmpty { null }, com.ratchetwrench.app.domain.Shopping.vehicleOf(shopCtx)))
                     }
-                    // Put it on the shopping list (once): a checklist icon, no text.
-                    com.ratchetwrench.app.ui.IconOnlyButton("checklist", "Add $partName to the shopping list", size = 44.dp) {
-                        scope.launch {
-                            val added = repo.addToShoppingList(listOf(com.ratchetwrench.app.data.ShoppingItem(vehicle_id = v.id, part_id = p.id,
-                                type_key = p.type_key, description = partName, part_number = p.part_number)))
-                            com.ratchetwrench.app.ui.onMain {
-                                android.widget.Toast.makeText(ctx, if (added == 0) "Already on your shopping list" else "Added to the shopping list",
-                                    android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
+                    // (No "add to shopping list" button here for now: the owner is choosing its icon. The list is still filled from a
+                    // reminder's "Add to List" and by hand.)
                 }
             }
         }

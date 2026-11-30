@@ -137,7 +137,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton("Edit schedule", "edit") { editing = true }
-                if (shopItems.isNotEmpty()) SecondaryButton("Find Products", "search") { shopping = shopItems }
+                if (shopItems.isNotEmpty()) SecondaryButton("Find Products", "cart") { shopping = shopItems }
             }
             // Collect what this job needs on the shopping list (doesn't mark it done).
             SecondaryButton("Add to List", "checklist", Modifier.fillMaxWidth()) {
