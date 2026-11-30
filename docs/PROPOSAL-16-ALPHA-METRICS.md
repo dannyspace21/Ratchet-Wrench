@@ -142,9 +142,8 @@ is based on ("based on 4 of 37 records"). Component lifetime needs at least two 
 | OEM vs aftermarket spending | **Partly (new data)** | installed parts with a unit cost and an origin; "not sure" and uncosted parts shown separately; coverage stated ("based on 4 of 37 records") |
 | Service intervals | **Yes** where a reminder exists | interval actually achieved between records vs the reminder's interval |
 
-**One observation (not changed here):** the existing Metrics tab's groups put the *Interior* system under "Engine", so the new seat /
-dashboard / headliner records count as engine spending on the Metrics tab. Alpha Metrics will use the catalog systems directly; fixing
-the Metrics tab's grouping is the owner's call (§8, question 7), since that tab must not change without approval.
+**Interior on the Metrics tab (fixed, owner-approved):** the Metrics tab used to put the *Interior* system under "Engine". It is now its
+own group, separate from Engine and from Body (§8, question 7). Alpha Metrics uses the catalog systems directly.
 
 ## 4. Proposed Alpha Metrics structure (sections)
 
@@ -262,8 +261,9 @@ is built (question 8; no Settings switch needed for now) · validating against y
 (question 9) · cost per mile is **included**, from the first recorded mileage now and from purchase mileage once #17 exists (question 10).
 **Answered (Nov 30, second round):** 1 — **web and phone at the same time** · 2 — **an Alpha tab on each vehicle, next to its Metrics
 tab** · 3 — **#17 is not included; it gets its own release** · 4 — **the built-in force-directed graph** (no library) · 5 — **visual brief
-approved** for the prototype. Still open: 6 (proposed: same component repaired again within 12 months or 12,000 mi, whichever comes
-first, adjustable in the tab) and 7 (move *Interior* out of the Metrics tab's *Engine* group).
+approved** for the prototype. 6 — **recurring repair = the same component repaired again within 12 months or 12,000 mi, whichever comes first**
+(adjustable in the tab) · 7 — **Interior is its own group on the Metrics tab** (not Engine, not Body; done in release 1.0.68 with a
+validated 9th chart colour). **All decisions are made.** Next: the A0 prototype for approval.
 
 
 1. Web/desktop first, phone later (recommended) — or both at once?

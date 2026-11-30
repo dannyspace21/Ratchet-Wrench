@@ -2306,8 +2306,7 @@
       "categories": [
         "Engine",
         "Fuel system",
-        "Ignition",
-        "Interior"
+        "Ignition"
       ]
     },
     {
@@ -2358,6 +2357,13 @@
         "Paperwork",
         "Repairs",
         "Other"
+      ]
+    },
+    {
+      "key": "interior",
+      "label": "Interior",
+      "categories": [
+        "Interior"
       ]
     }
   ],

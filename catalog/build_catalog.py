@@ -583,13 +583,16 @@ METRIC_GROUPS = [
     # "types" (a list of service keys) wins over "categories": oil changes are
     # their own group so they're never mixed with air filters, belts, etc.
     {"key": "oil", "label": "Oil changes", "types": ["oil_change", "oil_filter"], "categories": []},
-    {"key": "engine", "label": "Engine & filters", "categories": ["Engine", "Fuel system", "Ignition", "Interior"]},
+    {"key": "engine", "label": "Engine & filters", "categories": ["Engine", "Fuel system", "Ignition"]},
     {"key": "tires", "label": "Tires & wheels", "categories": ["Tires & wheels"]},
     {"key": "brakes", "label": "Brakes", "categories": ["Brakes"]},
     {"key": "fluids", "label": "Fluids & cooling", "categories": ["Fluids", "Cooling"]},
     {"key": "chassis", "label": "Suspension & drivetrain", "categories": ["Suspension & steering", "Drivetrain", "Exhaust", "Motorcycle"]},
     {"key": "electrical", "label": "Electrical & climate", "categories": ["Electrical", "Climate"]},
     {"key": "other", "label": "Body, inspections & other", "categories": ["Body & glass", "Paperwork", "Repairs", "Other"]},
+    # Interior is its own group (the owner's decision: not engine, not body).  Added last so every other group keeps its colour;
+    # its colour (slot 9, cyan) was checked with the palette validator in light and dark.  "other" stays the fallback by key.
+    {"key": "interior", "label": "Interior", "categories": ["Interior"]},
 ]
 
 
@@ -662,7 +665,7 @@ def main() -> None:
         assert any(kk in type_kinds(k) for k in keys), f"no type is offered under {kk}"
     pinned = [k for g in METRIC_GROUPS for k in g.get("types", [])]
     assert len(pinned) == len(set(pinned)) and set(pinned) <= set(keys), "metric group types"
-    assert len(METRIC_GROUPS) <= 8, "a chart can't show more than 8 colours clearly"
+    assert len(METRIC_GROUPS) <= 9, "a chart can't show more than 9 colours clearly (the 9th was validated for the Interior group)"
     for sp in SPEC_PARTS:
         assert sp["spec"] in spec_keys and sp["type_key"] in keys and "{v}" in sp["format"], sp
 

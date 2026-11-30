@@ -20,7 +20,7 @@ export function groupOf(typeKey, catalog) {
   if (pinned) return pinned.key;
   const t = catalog.types.find((x) => x.key === typeKey);
   const g = t && catalog.metric_groups.find((x) => x.categories.includes(t.category));
-  return g ? g.key : catalog.metric_groups[catalog.metric_groups.length - 1].key;
+  return g ? g.key : (catalog.metric_groups.find((x) => x.key === "other") || catalog.metric_groups[catalog.metric_groups.length - 1]).key;
 }
 
 /** First day included by a time range ("YYYY-MM-DD"), or null for all time. */

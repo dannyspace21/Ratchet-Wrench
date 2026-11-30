@@ -55,8 +55,8 @@ test("a mileage typo (negative gap) is shown but not averaged", () => {
 
 test("bug #2: oil changes are their own category, never mixed with air filters", () => {
   for (const [type, group] of c.separate_groups) assert.equal(groupOf(type, catalog), group, type);
-  // Every service type lands in exactly one of at most 8 groups.
-  assert.ok(catalog.metric_groups.length <= 8);
+  // Every service type lands in exactly one of at most 9 groups (Interior is its own group).
+  assert.ok(catalog.metric_groups.length <= 9);
   for (const t of catalog.types) assert.ok(catalog.metric_groups.some((g) => g.key === groupOf(t.key, catalog)), t.key);
 });
 

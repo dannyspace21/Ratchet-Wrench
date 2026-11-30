@@ -459,7 +459,7 @@
   ],
   [
    "cabin_filter",
-   "engine"
+   "interior"
   ],
   [
    "fuel_filter",
@@ -475,6 +475,18 @@
   ],
   [
    "wipers",
+   "other"
+  ],
+  [
+   "seat_upholstery",
+   "interior"
+  ],
+  [
+   "dash_crack",
+   "interior"
+  ],
+  [
+   "a_type_from_the_future",
    "other"
   ]
  ],

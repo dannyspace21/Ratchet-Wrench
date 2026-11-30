@@ -37,7 +37,8 @@ object Metrics {
         // A group that names the service outright wins (e.g. oil changes).
         c.metric_groups.firstOrNull { typeKey in it.types }?.let { return it.key }
         val t = c.types.firstOrNull { it.key == typeKey }
-        return c.metric_groups.firstOrNull { t != null && t.category in it.categories }?.key ?: c.metric_groups.last().key
+        return c.metric_groups.firstOrNull { t != null && t.category in it.categories }?.key
+            ?: (c.metric_groups.firstOrNull { it.key == "other" } ?: c.metric_groups.last()).key
     }
 
     fun slotOf(typeKey: String, c: CatalogData): Int = c.metric_groups.indexOfFirst { it.key == groupOf(typeKey, c) }

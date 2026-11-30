@@ -110,6 +110,6 @@ class MetricsTest {
             val (type, group) = pair.jsonArray.map { it.jsonPrimitive.content }
             assertEquals(type, group, Metrics.groupOf(type, catalog))
         }
-        org.junit.Assert.assertTrue(catalog.metric_groups.size <= 8)
+        org.junit.Assert.assertTrue(catalog.metric_groups.size <= 9)   // Interior is its own group
     }
 }

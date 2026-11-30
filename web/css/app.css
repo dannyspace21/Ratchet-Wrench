@@ -421,13 +421,13 @@ a.item:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border))
 }
 
 /* ---------- Metrics tab ----------
-   Chart colours: 8 category slots, validated for colour-blind separation
+   Chart colours: 9 category slots (the 9th, cyan, is Interior), validated for colour-blind separation
    and contrast in light and dark (each slot's colour follows its category). */
-:root { --m1: #257de0; --m2: #f47230; --m3: #00b894; --m4: #f2a600; --m5: #ee7fac; --m6: #008a17; --m7: #6a4ce2; --m8: #ec4647; --m-maint: #2370cd; --m-grid: #e6eaf0; }
+:root { --m1: #257de0; --m2: #f47230; --m3: #00b894; --m4: #f2a600; --m5: #ee7fac; --m6: #008a17; --m7: #6a4ce2; --m8: #ec4647; --m9: #0e9fbd; --m-maint: #2370cd; --m-grid: #e6eaf0; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --m1: #338ced; --m2: #e76624; --m3: #00a888; --m4: #d28e05; --m5: #e24d8b; --m6: #0aac23; --m7: #9887ef; --m8: #eb6263; --m-maint: #338ced; --m-grid: #243049; }
+  :root:not([data-theme="light"]) { --m1: #338ced; --m2: #e76624; --m3: #00a888; --m4: #d28e05; --m5: #e24d8b; --m6: #0aac23; --m7: #9887ef; --m8: #eb6263; --m9: #22a9c4; --m-maint: #338ced; --m-grid: #243049; }
 }
-:root[data-theme="dark"] { --m1: #338ced; --m2: #e76624; --m3: #00a888; --m4: #d28e05; --m5: #e24d8b; --m6: #0aac23; --m7: #9887ef; --m8: #eb6263; --m-maint: #338ced; --m-grid: #243049; }
+:root[data-theme="dark"] { --m1: #338ced; --m2: #e76624; --m3: #00a888; --m4: #d28e05; --m5: #e24d8b; --m6: #0aac23; --m7: #9887ef; --m8: #eb6263; --m9: #22a9c4; --m-maint: #338ced; --m-grid: #243049; }
 .mx { display: grid; gap: 14px; }
 .mx-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .mx-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 32px; }
