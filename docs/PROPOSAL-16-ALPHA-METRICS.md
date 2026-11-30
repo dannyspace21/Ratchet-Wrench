@@ -18,8 +18,8 @@ approves the decisions in §8. Everything below was read from the current code (
   do the same — the curved lines, gradient areas and graph of §2 are drawn with plain SVG / Canvas. A graph library (d3-force) would be the
   first dependency in the web app; §5 proposes a small built-in force layout instead (owner's choice, §8).
 * **Look:** a new visual language modelled on OpenCTI (§2), not the Metrics tab recoloured.
-* **Experimental and independent (issue: core requirement):** the tab is labelled **Alpha** and can be switched off in Settings
-  (on by default once you approve it). It has its own code, tests and release notes entries, so it can be changed or rolled back
+* **Experimental and independent (issue: core requirement):** the tab is labelled **Alpha** and sits **next to the existing Metrics
+  tab — both always on**, so you can switch between them while version 2.0 is built (owner's decision). It has its own code, tests and release notes entries, so it can be changed or rolled back
   without touching anything else.
 * **Read-only:** Alpha Metrics only *reads* data the app already has. The one new piece of data is #17's purchase information
   (§4a). It never writes records, so it cannot damage history, and it needs no change to how syncing works.
@@ -256,6 +256,12 @@ this.
   like other vehicle fields, safe with older apps (the same "features" handshake used for itemized costs).
 
 ## 8. Decisions needed from the owner
+
+**Answered (Nov 30):** Alpha and the current Metrics tab are **both on**, side by side, so you can switch between them while version 2.0
+is built (question 8; no Settings switch needed for now) · validating against your real vehicle data is **approved — that is the goal**
+(question 9) · cost per mile is **included**, from the first recorded mileage now and from purchase mileage once #17 exists (question 10).
+Still open: questions 1–7.
+
 
 1. Web/desktop first, phone later (recommended) — or both at once?
 2. Where it lives: a new **Alpha Metrics** tab on each vehicle (recommended), or one garage-wide page across all vehicles, or both?
