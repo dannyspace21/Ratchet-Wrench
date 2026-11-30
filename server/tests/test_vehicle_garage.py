@@ -41,7 +41,7 @@ def test_motorcycles_and_evs_have_distinct_scenario_profiles():
     electric=[v for v in data["vehicles"] if v["specs"]["fuel_type"]["value"]=="electric"]
     assert motorcycles and electric
     assert all("door_count" not in v["specs"] for v in motorcycles)
-    assert all(v["specs"]["engine_profile"]["source"]=="synthetic_test_profile" for v in electric)
+    assert all(v["specs"]["engine"]["source"]=="synthetic_test_profile" for v in electric)
 
 
 def test_bad_dataset_size_is_rejected():
@@ -65,6 +65,12 @@ def test_full_garage_round_trips_through_isolated_application_database(client,ad
         response=client.post("/api/vehicles",json=payload,headers=admin)
         assert response.status_code==201,response.text
         vehicle=response.json(); created.append(vehicle["id"])
+        if len(created)<=10:
+            for spec_key in ("engine","fuel_type","drive_type","body_style"):
+                spec_response=client.post("/api/specs",headers=admin,json={
+                    "vehicle_id":vehicle["id"],"key":spec_key,
+                    "value":scenario["specs"][spec_key]["value"],"source":"unverified"})
+                assert spec_response.status_code==201,spec_response.text
         is_bike=scenario["kind"]=="motorcycle"
         reminder=client.post("/api/reminders",headers=admin,json={
             "vehicle_id":vehicle["id"],"type_key":"chain_lube" if is_bike else "oil_change",
