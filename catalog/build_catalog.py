@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 #   expense      ownership expenses that aren't work on the vehicle (registration, insurance, detailing)
 # A type's "kinds" lists the classes it is offered under in the Add Entry form.  It only filters the pick list:
 # old records keep whatever class they were saved with (nothing is reclassified on its own), and every type key
-# keeps its meaning.  Most mechanical types are valid as both maintenance and repair (a brake job can be either).
+# keeps its meaning.  Each type belongs to exactly one class, chosen by the owner (see the lists below).
 # ---------------------------------------------------------------------------
 ENTRY_KINDS = [
     {"key": "maintenance", "label": "Maintenance"},
@@ -44,25 +44,45 @@ ENTRY_KINDS = [
     {"key": "inspection", "label": "Inspection"},
     {"key": "expense", "label": "Ownership expense"},
 ]
-MAINTENANCE_ONLY = {"oil_change", "tire_rotation", "scheduled_service", "fuel_system_cleaning", "chain_lube", "chain_adjustment", "washer_fluid"}
-REPAIR_ONLY = {"accident_damage", "general_repair", "recall", "tire_repair", "wheel_repair"}
-KINDS_BY_TYPE = {
-    "inspection": ["inspection"], "emissions": ["inspection"],
-    "diagnostics": ["repair", "inspection"],
-    "tire_tread_depth": ["maintenance", "inspection"], "tire_pressure": ["maintenance", "inspection"],
-    "registration": ["expense"], "insurance": ["expense"], "detailing": ["expense"],
-    "custom": ["maintenance", "repair", "inspection", "expense"],
+# WHICH KIND EACH TYPE BELONGS TO — decided by the owner, type by type (issue #18, the "Maintenance or Repair Sorter" list):
+#   maintenance  a part that wears out and is replaced on schedule or when worn; normal upkeep
+#   repair       something that broke, failed or was damaged and has to be fixed or replaced
+#   inspection   a check or test; ownership expense = costs of owning the car that aren't work on it
+# Each type sits in exactly ONE kind (the Add Entry list for a kind shows only its types).  "custom" is open to every kind.
+# It only decides what Add Entry offers: a record already saved keeps its kind, and an edited record keeps its saved type.
+MAINTENANCE_TYPES = {
+    "air_filter", "battery", "brake_fluid", "brake_pads", "brake_rotors", "cabin_cleaning", "cabin_filter", "cables",
+    "carpet_mats", "chain_adjustment", "chain_lube", "clutch_fluid", "coolant", "differential_fluid", "engine_mounts",
+    "final_drive_oil", "fork_oil", "fuel_system_cleaning", "interior_light", "lights_bulbs", "locks_keys",
+    "oil_change", "oil_filter", "pcv_valve", "power_steering_fluid", "scheduled_service", "serpentine_belt",
+    "shock_maintenance", "shocks_struts", "spark_plugs", "steering_head_bearings", "throttle_body", "timing_belt",
+    "tire_replacement", "tire_rotation", "transfer_case_fluid", "transmission_fluid", "valve_adjustment",
+    "washer_fluid", "wheel_alignment", "wheel_balance", "wipers",
+}
+REPAIR_TYPES = {
+    "abs", "ac_service", "accident_damage", "alternator", "body_paint", "brake_calipers", "brake_lever",
+    "brake_lines", "bumper", "catalytic_converter", "chain_replacement", "clutch", "cv_axles", "dash_crack",
+    "door_handle", "exhaust", "fork_seals", "fuel_filter", "fuses", "general_repair", "glass", "headlight_lens",
+    "headliner", "hoses", "ignition_coils", "mirror", "radiator", "recall", "rewiring", "rust", "seat_belt",
+    "seat_mechanism", "seat_upholstery", "sprockets", "starter", "steering", "sun_visor", "suspension", "thermostat",
+    "timing_chain", "tire_repair", "tpms_sensor", "trim_loose", "water_pump", "wheel_bearings", "wheel_repair",
+    "window_regulator", "wiper_motor",
+}
+INSPECTION_TYPES = {
+    "diagnostics", "emissions", "inspection", "tire_pressure", "tire_tread_depth",
+}
+EXPENSE_TYPES = {
+    "detailing", "insurance", "registration",
 }
 
 
 def type_kinds(key: str) -> list[str]:
-    if key in KINDS_BY_TYPE:
-        return KINDS_BY_TYPE[key]
-    if key in MAINTENANCE_ONLY:
-        return ["maintenance"]
-    if key in REPAIR_ONLY:
-        return ["repair"]
-    return ["maintenance", "repair"]
+    if key == "custom":
+        return [k["key"] for k in ENTRY_KINDS]
+    for kind, keys in (("maintenance", MAINTENANCE_TYPES), ("repair", REPAIR_TYPES), ("inspection", INSPECTION_TYPES), ("expense", EXPENSE_TYPES)):
+        if key in keys:
+            return [kind]
+    raise KeyError(f"{key}: the owner has not placed this type under a kind (add it to one of the lists above)")
 
 
 TYPES = [
@@ -157,6 +177,26 @@ TYPES = [
     ("recall", "Recall / service campaign", "Paperwork", "both"),
     ("accident_damage", "Accident / damage repair", "Repairs", "both"),
     ("general_repair", "General repair", "Repairs", "both"),
+    # --- Added from the owner's Maintenance-or-Repair list (interior, body, wiring, ABS) ---------------
+    ("interior_light", "Dome, map or interior light", "Interior", "car"),
+    ("seat_upholstery", "Seat tear, rip or split seam", "Interior", "both"),
+    ("seat_mechanism", "Power seat motor or switch", "Interior", "car"),
+    ("seat_belt", "Seat belt repair or replacement", "Interior", "car"),
+    ("dash_crack", "Dashboard crack or split", "Interior", "car"),
+    ("headliner", "Headliner sagging or stained", "Interior", "car"),
+    ("carpet_mats", "Carpet or floor mats", "Interior", "car"),
+    ("cabin_cleaning", "Cabin cleaning, odor or mold", "Interior", "car"),
+    ("window_regulator", "Power window or regulator", "Interior", "car"),
+    ("trim_loose", "Loose or rattling interior trim", "Interior", "car"),
+    ("sun_visor", "Sun visor or grab handle", "Interior", "car"),
+    ("mirror", "Side mirror (glass or motor)", "Body & glass", "both"),
+    ("door_handle", "Door handle or latch", "Body & glass", "car"),
+    ("bumper", "Bumper scrape or crack", "Body & glass", "car"),
+    ("headlight_lens", "Headlight lens, cloudy or cracked", "Body & glass", "both"),
+    ("rust", "Rust treatment", "Body & glass", "both"),
+    ("wiper_motor", "Wiper arm or motor", "Body & glass", "car"),
+    ("rewiring", "Rewiring", "Electrical", "both"),
+    ("abs", "ABS", "Brakes", "both"),
     ("custom", "Custom / other", "Other", "both"),
 ]
 
@@ -612,7 +652,10 @@ def main() -> None:
     cats = [c for g in METRIC_GROUPS for c in g["categories"]]
     assert sorted(cats) == sorted({t[2] for t in TYPES}), "every category in exactly one metric group"
     kind_keys = [k["key"] for k in ENTRY_KINDS]
-    assert set(KINDS_BY_TYPE) | MAINTENANCE_ONLY | REPAIR_ONLY <= set(keys), "type_kinds names an unknown type"
+    placed = MAINTENANCE_TYPES | REPAIR_TYPES | INSPECTION_TYPES | EXPENSE_TYPES
+    assert placed <= set(keys), "a kind list names an unknown type"
+    assert set(keys) - {"custom"} == placed, "every type must be placed under exactly one kind"
+    assert sum(map(len, (MAINTENANCE_TYPES, REPAIR_TYPES, INSPECTION_TYPES, EXPENSE_TYPES))) == len(placed), "a type is in two kind lists"
     for k in keys:
         assert type_kinds(k) and set(type_kinds(k)) <= set(kind_keys), f"{k}: bad kinds"
     for kk in kind_keys:

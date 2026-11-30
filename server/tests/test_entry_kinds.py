@@ -19,7 +19,11 @@ def test_catalog_lists_the_classes_and_which_types_belong_to_which():
     assert kinds("registration") == kinds("insurance") == kinds("detailing") == ["expense"]
     assert kinds("scheduled_service") == ["maintenance"] and kinds("recall") == ["repair"]
     assert kinds("inspection") == ["inspection"] and kinds("emissions") == ["inspection"]
-    assert set(kinds("brake_pads")) == {"maintenance", "repair"}       # a brake job can be either
+    # The owner's own placement (issue #18 sorter list): wear items are maintenance, things that fail are repair — one kind each.
+    assert kinds("oil_filter") == kinds("cabin_filter") == kinds("brake_pads") == ["maintenance"]
+    assert kinds("water_pump") == kinds("dash_crack") == kinds("seat_upholstery") == kinds("rewiring") == kinds("abs") == ["repair"]
+    assert kinds("tire_pressure") == ["inspection"] and kinds("fuel_filter") == ["repair"] and kinds("engine_mounts") == ["maintenance"]
+    assert all(len(t["kinds"]) == 1 for k, t in TYPES.items() if k != "custom")
     assert set(kinds("custom")) == {"maintenance", "repair", "inspection", "expense"}
     assert all(t["kinds"] for t in TYPES.values()), "every type is offered under at least one class"
     assert "parking" not in TYPES and "tolls" not in TYPES             # out of scope (owner's decision)

@@ -18,8 +18,7 @@
       "applies_to": "both",
       "icon": "oil_filter.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -29,8 +28,7 @@
       "applies_to": "both",
       "icon": "air_filter.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -40,8 +38,7 @@
       "applies_to": "car",
       "icon": "cabin_filter.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -51,7 +48,6 @@
       "applies_to": "both",
       "icon": "fuel_filter.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -62,8 +58,7 @@
       "applies_to": "both",
       "icon": "spark_plugs.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -73,7 +68,6 @@
       "applies_to": "both",
       "icon": "ignition_coils.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -84,8 +78,7 @@
       "applies_to": "car",
       "icon": "serpentine_belt.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -95,8 +88,7 @@
       "applies_to": "both",
       "icon": "timing_belt.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -106,7 +98,6 @@
       "applies_to": "both",
       "icon": "timing_chain.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -117,8 +108,7 @@
       "applies_to": "both",
       "icon": "valve_adjustment.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -128,8 +118,7 @@
       "applies_to": "car",
       "icon": "pcv_valve.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -139,8 +128,7 @@
       "applies_to": "both",
       "icon": "throttle_body.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -160,8 +148,7 @@
       "applies_to": "car",
       "icon": "engine_mounts.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -171,8 +158,7 @@
       "applies_to": "both",
       "icon": "coolant.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -182,7 +168,6 @@
       "applies_to": "both",
       "icon": "radiator.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -193,7 +178,6 @@
       "applies_to": "both",
       "icon": "water_pump.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -204,7 +188,6 @@
       "applies_to": "both",
       "icon": "thermostat.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -215,7 +198,6 @@
       "applies_to": "both",
       "icon": "hoses.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -226,8 +208,7 @@
       "applies_to": "both",
       "icon": "transmission_fluid.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -237,8 +218,7 @@
       "applies_to": "both",
       "icon": "brake_fluid.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -248,8 +228,7 @@
       "applies_to": "both",
       "icon": "clutch_fluid.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -259,8 +238,7 @@
       "applies_to": "car",
       "icon": "power_steering_fluid.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -270,8 +248,7 @@
       "applies_to": "car",
       "icon": "differential_fluid.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -281,8 +258,7 @@
       "applies_to": "car",
       "icon": "transfer_case_fluid.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -292,8 +268,7 @@
       "applies_to": "motorcycle",
       "icon": "final_drive_oil.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -323,7 +298,6 @@
       "applies_to": "both",
       "icon": "tire_tread_depth.svg",
       "kinds": [
-        "maintenance",
         "inspection"
       ]
     },
@@ -334,7 +308,6 @@
       "applies_to": "both",
       "icon": "tire_pressure.svg",
       "kinds": [
-        "maintenance",
         "inspection"
       ]
     },
@@ -345,8 +318,7 @@
       "applies_to": "both",
       "icon": "tire_replacement.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -366,8 +338,7 @@
       "applies_to": "car",
       "icon": "wheel_alignment.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -377,8 +348,7 @@
       "applies_to": "both",
       "icon": "wheel_balance.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -388,7 +358,6 @@
       "applies_to": "both",
       "icon": "tpms_sensor.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -399,7 +368,6 @@
       "applies_to": "both",
       "icon": "wheel_bearings.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -420,8 +388,7 @@
       "applies_to": "both",
       "icon": "brake_pads.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -431,8 +398,7 @@
       "applies_to": "both",
       "icon": "brake_rotors.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -442,7 +408,6 @@
       "applies_to": "both",
       "icon": "brake_calipers.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -453,7 +418,6 @@
       "applies_to": "both",
       "icon": "brake_lines.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -464,8 +428,7 @@
       "applies_to": "both",
       "icon": "battery.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -475,7 +438,6 @@
       "applies_to": "both",
       "icon": "alternator.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -486,7 +448,6 @@
       "applies_to": "both",
       "icon": "starter.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -497,8 +458,7 @@
       "applies_to": "both",
       "icon": "lights_bulbs.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -508,7 +468,6 @@
       "applies_to": "both",
       "icon": "fuses.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -519,7 +478,6 @@
       "applies_to": "both",
       "icon": "diagnostics.svg",
       "kinds": [
-        "repair",
         "inspection"
       ]
     },
@@ -530,7 +488,6 @@
       "applies_to": "both",
       "icon": "suspension.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -541,8 +498,7 @@
       "applies_to": "car",
       "icon": "shocks_struts.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -552,7 +508,6 @@
       "applies_to": "car",
       "icon": "steering.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -563,7 +518,6 @@
       "applies_to": "car",
       "icon": "cv_axles.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -574,7 +528,6 @@
       "applies_to": "both",
       "icon": "clutch.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -585,7 +538,6 @@
       "applies_to": "both",
       "icon": "exhaust.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -596,7 +548,6 @@
       "applies_to": "both",
       "icon": "catalytic_converter.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -607,7 +558,6 @@
       "applies_to": "car",
       "icon": "ac_service.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -618,8 +568,7 @@
       "applies_to": "car",
       "icon": "wipers.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -629,7 +578,6 @@
       "applies_to": "car",
       "icon": "glass.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -640,7 +588,6 @@
       "applies_to": "both",
       "icon": "body_paint.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -661,8 +608,7 @@
       "applies_to": "both",
       "icon": "locks_keys.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -692,7 +638,6 @@
       "applies_to": "motorcycle",
       "icon": "chain_replacement.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -703,7 +648,6 @@
       "applies_to": "motorcycle",
       "icon": "sprockets.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -714,8 +658,7 @@
       "applies_to": "motorcycle",
       "icon": "shock_maintenance.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -725,8 +668,7 @@
       "applies_to": "motorcycle",
       "icon": "fork_oil.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -736,7 +678,6 @@
       "applies_to": "motorcycle",
       "icon": "fork_seals.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -747,8 +688,7 @@
       "applies_to": "motorcycle",
       "icon": "steering_head_bearings.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -758,8 +698,7 @@
       "applies_to": "motorcycle",
       "icon": "cables.svg",
       "kinds": [
-        "maintenance",
-        "repair"
+        "maintenance"
       ]
     },
     {
@@ -769,7 +708,6 @@
       "applies_to": "motorcycle",
       "icon": "brake_lever.svg",
       "kinds": [
-        "maintenance",
         "repair"
       ]
     },
@@ -849,6 +787,196 @@
       "category": "Repairs",
       "applies_to": "both",
       "icon": "general_repair.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "interior_light",
+      "label": "Dome, map or interior light",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "interior_light.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
+      "key": "seat_upholstery",
+      "label": "Seat tear, rip or split seam",
+      "category": "Interior",
+      "applies_to": "both",
+      "icon": "seat_upholstery.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "seat_mechanism",
+      "label": "Power seat motor or switch",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "seat_mechanism.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "seat_belt",
+      "label": "Seat belt repair or replacement",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "seat_belt.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "dash_crack",
+      "label": "Dashboard crack or split",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "dash_crack.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "headliner",
+      "label": "Headliner sagging or stained",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "headliner.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "carpet_mats",
+      "label": "Carpet or floor mats",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "carpet_mats.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
+      "key": "cabin_cleaning",
+      "label": "Cabin cleaning, odor or mold",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "cabin_cleaning.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
+      "key": "window_regulator",
+      "label": "Power window or regulator",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "window_regulator.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "trim_loose",
+      "label": "Loose or rattling interior trim",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "trim_loose.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "sun_visor",
+      "label": "Sun visor or grab handle",
+      "category": "Interior",
+      "applies_to": "car",
+      "icon": "sun_visor.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "mirror",
+      "label": "Side mirror (glass or motor)",
+      "category": "Body & glass",
+      "applies_to": "both",
+      "icon": "mirror.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "door_handle",
+      "label": "Door handle or latch",
+      "category": "Body & glass",
+      "applies_to": "car",
+      "icon": "door_handle.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "bumper",
+      "label": "Bumper scrape or crack",
+      "category": "Body & glass",
+      "applies_to": "car",
+      "icon": "bumper.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "headlight_lens",
+      "label": "Headlight lens, cloudy or cracked",
+      "category": "Body & glass",
+      "applies_to": "both",
+      "icon": "headlight_lens.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "rust",
+      "label": "Rust treatment",
+      "category": "Body & glass",
+      "applies_to": "both",
+      "icon": "rust.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "wiper_motor",
+      "label": "Wiper arm or motor",
+      "category": "Body & glass",
+      "applies_to": "car",
+      "icon": "wiper_motor.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "rewiring",
+      "label": "Rewiring",
+      "category": "Electrical",
+      "applies_to": "both",
+      "icon": "rewiring.svg",
+      "kinds": [
+        "repair"
+      ]
+    },
+    {
+      "key": "abs",
+      "label": "ABS",
+      "category": "Brakes",
+      "applies_to": "both",
+      "icon": "abs.svg",
       "kinds": [
         "repair"
       ]

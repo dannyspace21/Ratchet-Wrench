@@ -1,7 +1,7 @@
 // review-panel.js — "Review my old entries" (issue #18, phase 7), shown on a vehicle's History tab.
 //
-// Before the record classes existed, insurance, registration, detailing, inspections and recalls were saved as maintenance or
-// repair.  This only PROPOSES a better class for such records: nothing changes until the owner confirms (one by one, or the ones
+// Records saved under a different kind than the one the owner has chosen for their type (e.g. an oil filter saved as a repair).
+// This only PROPOSES the type's kind for such records: nothing changes until the owner confirms (one by one, or the ones
 // they tick).  "Keep as is" hides a suggestion for good on this device.  Totals change when a record moves — Ownership expenses are
 // counted separately from maintenance cost — and the panel says so.
 
@@ -57,7 +57,7 @@ export function reviewPanel(entries, catalog, label, onChanged) {
   open.addEventListener("click", () => { list.hidden = !list.hidden; open.setAttribute("aria-expanded", String(!list.hidden)); });
   return h("section", { class: "card review stack" },
     h("h3", {}, `${proposals.length} older record${proposals.length === 1 ? "" : "s"} may belong in a different kind`),
-    h("p", { class: "muted small" }, "Insurance, registration, detailing, inspections and recalls used to be saved as maintenance or repair. " +
+    h("p", { class: "muted small" }, "These were saved under a different kind than the one you've chosen for that type (for example an oil filter saved as a repair). " +
       "Nothing changes unless you confirm it here — one record at a time, or the ones you tick."),
     open, list);
 }

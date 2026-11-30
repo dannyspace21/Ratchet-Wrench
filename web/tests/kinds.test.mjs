@@ -20,7 +20,11 @@ test("the owner's decisions about where types belong", () => {
   assert.ok(keys("maintenance").includes("scheduled_service") && !keys("repair").includes("scheduled_service"));
   assert.ok(keys("repair").includes("recall") && !keys("maintenance").includes("recall"));
   assert.ok(keys("inspection").includes("inspection") && keys("inspection").includes("emissions"));
-  assert.ok(keys("maintenance").includes("brake_pads") && keys("repair").includes("brake_pads"));   // either
+  // Placed one by one by the owner (issue #18): wear items are maintenance, things that fail or break are repair — each in ONE kind.
+  assert.ok(["oil_filter", "cabin_filter", "air_filter", "brake_pads"].every((t) => keys("maintenance").includes(t) && !keys("repair").includes(t)));
+  assert.ok(["water_pump", "dash_crack", "seat_upholstery", "window_regulator", "rewiring", "abs"].every((t) => keys("repair").includes(t) && !keys("maintenance").includes(t)));
+  assert.ok(keys("maintenance").includes("interior_light") && keys("inspection").includes("tire_pressure"));
+  for (const t of catalog.types.filter((x) => x.key !== "custom")) assert.equal(t.kinds.length, 1, `${t.key} sits in exactly one kind`);
   assert.ok(!keys("expense").includes("parking") && !keys("expense").includes("tolls"));            // out of scope
 });
 

@@ -241,7 +241,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
         if (filter != "recalls" && proposals.isNotEmpty()) item {
             SectionCard {
                 Text("${proposals.size} older record${if (proposals.size == 1) "" else "s"} may belong in a different kind", fontWeight = FontWeight.Bold)
-                Text("Insurance, registration, detailing, inspections and recalls used to be saved as maintenance or repair. " +
+                Text("These were saved under a different kind than the one you've chosen for that type (for example an oil filter saved as a repair). " +
                     "Nothing changes unless you confirm it here — one record at a time, or the ones you tick.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                 SecondaryButton(if (reviewOpen) "Hide the list" else "Review ${proposals.size} record${if (proposals.size == 1) "" else "s"}", null, Modifier.fillMaxWidth()) { reviewOpen = !reviewOpen }

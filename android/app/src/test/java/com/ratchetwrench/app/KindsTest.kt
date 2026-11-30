@@ -30,7 +30,11 @@ class KindsTest {
         assertTrue("scheduled_service" in keys("maintenance") && "scheduled_service" !in keys("repair"))
         assertTrue("recall" in keys("repair") && "recall" !in keys("maintenance"))
         assertTrue("inspection" in keys("inspection") && "emissions" in keys("inspection"))
-        assertTrue("brake_pads" in keys("maintenance") && "brake_pads" in keys("repair"))     // a brake job can be either
+        // Placed one by one by the owner (issue #18): wear items are maintenance, things that fail or break are repair — each in ONE kind.
+        for (t in listOf("oil_filter", "cabin_filter", "air_filter", "brake_pads")) assertTrue(t, t in keys("maintenance") && t !in keys("repair"))
+        for (t in listOf("water_pump", "dash_crack", "seat_upholstery", "window_regulator", "rewiring", "abs")) assertTrue(t, t in keys("repair") && t !in keys("maintenance"))
+        assertTrue("interior_light" in keys("maintenance") && "tire_pressure" in keys("inspection"))
+        for (t in catalog.types.filter { it.key != "custom" }) assertEquals(t.key, 1, t.kinds.size)
         assertFalse("parking" in keys("expense") || "tolls" in keys("expense"))              // out of scope
     }
 

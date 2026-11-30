@@ -27,14 +27,13 @@ export function typesFor(catalog, kind, vehicleKind, keep = null) {
 export const defaultKindFor = (catalog, typeKey) => (catalog.types.find((t) => t.key === typeKey)?.kinds || ["maintenance"])[0];
 
 /**
- * "Review my old entries" (issue #18, phase 7): the class an OLD record might belong in, or null.  Only a PROPOSAL — the owner
- * confirms each change; nothing is reclassified on its own.  Only the owner's decisions are proposed: Inspection and Ownership
- * expense types (insurance, registration, detailing, inspections, emissions) and recalls as repairs.  Shared cases: catalog/review_tests.json.
+ * "Review my old entries" (issue #18): the class an OLD record might belong in, or null.  Only a PROPOSAL — the owner confirms each
+ * change; nothing is reclassified on its own.  The owner placed every type under a kind (see the lists in catalog/build_catalog.py), so
+ * a record saved under another kind is proposed for its type's kind.  "Custom / other" is open to every kind and never proposed.
+ * Shared cases with the phone: catalog/review_tests.json.
  */
 export function proposeKind(catalog, typeKey, currentKind) {
   const t = catalog.types.find((x) => x.key === typeKey);
   if (!t || !t.kinds || !t.kinds.length) return null;
-  if (t.kinds.includes(knownKind(currentKind))) return null;       // already valid for its type
-  const target = t.kinds[0];
-  return target === "inspection" || target === "expense" || typeKey === "recall" ? target : null;
+  return t.kinds.includes(knownKind(currentKind)) ? null : t.kinds[0];
 }
