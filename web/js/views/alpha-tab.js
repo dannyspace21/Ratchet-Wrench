@@ -1,0 +1,189 @@
+// alpha-tab.js — the "Alpha" tab on a vehicle (issue #16): an experimental analytics view beside the Metrics tab.
+// Phase 1: Overview, Spending and Records.  It only READS the vehicle's own records; example data exists nowhere in the app.
+// Every number comes from one filtered list (alpha/calc.js), so a figure and the records behind it can never disagree.
+// Wording for gaps is the same everywhere: "no cost entered" · "not itemized" · "needs two mileages" · "based on N of M records".
+
+import { api } from "../api.js";
+import { h, mount, money, dateText, emptyState } from "../ui.js";
+import { KIND_ORDER, KIND_LABELS, knownKind } from "../kinds.js";
+import { sortRecalls } from "../recalls.js";
+import { DEFAULT_FILTER, filterRecords, totals, bySystem, byKind, quarters, byYear, costPerMile, diyShop, providers, partsLabor, systemOf } from "../alpha/calc.js";
+import { sparkline, stackedAreas, cssVar } from "../alpha/charts.js";
+
+const KIND_COLOR = { maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" };
+const RANGES = [["all", "All time"], ["5y", "5 years"], ["2y", "2 years"], ["1y", "12 months"]];
+const filters = new Map();   // remembered per vehicle while the page re-draws
+
+// The app's content-security rules refuse style="…" attributes, so colours and widths are set from code (allowed), like the Metrics tab does.
+const st = (el, props) => { for (const k in props) el.style.setProperty(k, props[k]); return el; };
+const plain = (c) => money(c).replace(/[.,]00(?=\D*$)/, "");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+export async function alphaTab(body, v, { catalog, label }) {
+  const [entries, recalls] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/recalls?vehicle_id=${v.id}`).catch(() => [])]);
+  const live = entries.filter((e) => !e.deleted_at);
+  const root = h("div", { class: "alpha" });
+  if (!live.length) {
+    mount(body, h("div", { class: "alpha" }, h("div", { class: "al-empty" }, h("h2", {}, "No history yet"),
+      h("p", {}, "Alpha builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here."),
+      h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add entry"))));
+    return;
+  }
+  const T = today();
+  let F = filters.get(v.id) || DEFAULT_FILTER();
+  const hiddenKinds = new Set();
+  const nameOf = (e) => (e.type_key === "custom" && e.custom_type) || label[e.type_key] || "Custom / other";
+  const openRecalls = sortRecalls(recalls, entries, T).filter((x) => x.s.status === "open").length;
+
+  const filterBar = h("section", { class: "al-filters", "aria-label": "Filters" });
+  const active = h("div", { class: "al-active", "aria-live": "polite" });
+  const kpis = h("div", { class: "al-kpis" });
+  const tip = h("div", { class: "al-tip" });
+  const chartBox = h("div", { class: "al-chartbox" }, tip);
+  const legend = h("div", { class: "al-legend" });
+  const cov1 = h("p", { class: "al-cov" });
+  const barsBox = h("div", { class: "al-bars" });
+  const recsBox = h("div", { class: "al-recs" });
+  const recCount = h("span", { class: "al-cov" });
+  const moreBtn = h("button", { type: "button", class: "al-link al-more" });
+  const kindBars = h("div", { class: "al-bars" }), whoBox = h("div", { class: "al-split" }), shopBars = h("div", { class: "al-bars" }), plBox = h("div", { class: "al-bars" });
+  const plCov = h("span", { class: "al-cov" });
+  let showAll = false;
+
+  const section = (id, title, ...kids) => h("section", { id: `al-${id}`, "aria-label": title }, ...kids);
+  const widget = (title, right, ...kids) => h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("h2", {}, title), right), ...kids);
+
+  const overview = section("overview", "Overview", kpis,
+    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "Spending over time"), cov1), legend), chartBox),
+    h("div", { class: "al-row2" },
+      widget("Spending by system", h("span", { class: "al-cov" }, "Click a system to filter everything"), barsBox),
+      h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("h2", {}, "Records behind these numbers"), recCount), recsBox, moreBtn)));
+  const spending = section("spending", "Spending",
+    h("div", { class: "al-row2" },
+      widget("By kind of record", h("span", { class: "al-cov" }, "What is in view"), kindBars),
+      widget("DIY and shop", h("span", { class: "al-cov" }, "Records in view"), whoBox)),
+    h("div", { class: "al-row2" },
+      widget("Top service providers", h("span", { class: "al-cov" }, "Shop records in view"), shopBars),
+      widget("Parts and labor", plCov, plBox)));
+
+  const goto = (el) => () => el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const rail = h("nav", { class: "al-rail", "aria-label": "Alpha sections" },
+    h("button", { type: "button", onclick: goto(overview) }, "Overview"),
+    h("button", { type: "button", onclick: goto(spending) }, "Spending"),
+    h("button", { type: "button", onclick: () => recsBox.scrollIntoView({ behavior: "smooth", block: "center" }) }, "Records"),
+    ...["Maintenance", "Components", "Parts", "Knowledge graph", "Timeline"].map((n) => h("button", { type: "button", disabled: "", title: "Coming in a later phase" }, n, h("small", {}, "soon"))));
+
+  mount(body, mount(root,
+    h("div", { class: "al-note" }, h("span", { class: "al-badge" }, "ALPHA"),
+      h("span", {}, "Experimental view of your own records, beside the Metrics tab. It only reads what you have saved.")),
+    h("div", { class: "al-layout" }, rail, h("div", { class: "al-main" }, filterBar, active, overview, spending))));
+
+  const set = (patch) => { F = { ...F, ...patch }; filters.set(v.id, F); render(); };
+  const reset = () => { F = DEFAULT_FILTER(); filters.set(v.id, F); render(); };
+
+  function drawFilters() {
+    filterBar.replaceChildren();
+    for (const [key, text] of RANGES) filterBar.append(h("button", { type: "button", class: "al-chip", "aria-pressed": String(F.range === key), onclick: () => set({ range: key }) }, text));
+    filterBar.append(h("span", { class: "al-sep", "aria-hidden": "true" }));
+    for (const k of KIND_ORDER) {
+      filterBar.append(h("button", { type: "button", class: "al-chip", "aria-pressed": String(!!F.kinds[k]), title: k === "expense" ? "Counted only when you turn it on, like on the Metrics tab" : null,
+        onclick: () => set({ kinds: { ...F.kinds, [k]: !F.kinds[k] } }) }, st(h("i"), { background: `var(${KIND_COLOR[k]})` }), KIND_LABELS[k]));
+    }
+    filterBar.append(h("span", { class: "al-sep", "aria-hidden": "true" }));
+    const systems = [...new Set(live.map((e) => systemOf(e.type_key, catalog)))].sort();
+    const sys = h("select", { "aria-label": "System" }, h("option", { value: "" }, "All systems"), ...systems.map((s) => h("option", { value: s }, s)));
+    sys.value = F.system; sys.addEventListener("change", () => set({ system: sys.value }));
+    const by = h("select", { "aria-label": "Who did the work" }, h("option", { value: "all" }, "DIY and shop"), h("option", { value: "diy" }, "DIY only"), h("option", { value: "shop" }, "Shop only"));
+    by.value = F.by; by.addEventListener("change", () => set({ by: by.value }));
+    filterBar.append(sys, by);
+    active.replaceChildren();
+    const chips = [];
+    if (F.range !== "all") chips.push([`Time: ${RANGES.find((r) => r[0] === F.range)[1]}`, () => set({ range: "all" })]);
+    if (F.system) chips.push([`System: ${F.system}`, () => set({ system: "" })]);
+    if (F.by !== "all") chips.push([F.by === "diy" ? "DIY only" : "Shop only", () => set({ by: "all" })]);
+    if (F.kinds.expense) chips.push(["Including ownership expenses", () => set({ kinds: { ...F.kinds, expense: false } })]);
+    for (const [text, undo] of chips) active.append(h("span", { class: "al-x" }, text, h("button", { type: "button", "aria-label": `Remove ${text}`, onclick: undo }, "×")));
+    if (chips.length) active.append(h("button", { type: "button", class: "al-link", onclick: reset }, "Reset filters"));
+  }
+
+  function drawKpis(list) {
+    kpis.replaceChildren();
+    const t = totals(list), cpm = costPerMile(list), up = list.filter((e) => knownKind(e.kind) !== "expense");
+    const years = byYear(list), upYears = byYear(up);
+    const tiles = [
+      ["Total spent", money(t.cents), `${t.count} record${t.count === 1 ? "" : "s"} in view`, years.map((y) => y.cents), "al-overview"],
+      ["Cost per mile", cpm.perMile === null ? "—" : money(cpm.perMile), cpm.perMile === null ? "needs two mileages" : `upkeep over ${cpm.miles.toLocaleString()} ${v.mileage_unit || "mi"} (expenses not included)`, upYears.map((y) => y.cents), null],
+      ["Records", String(t.count), `${t.withCost} with a cost · ${t.count - t.withCost} no cost entered`, years.map((y) => y.count), null],
+      ["Open recalls", String(openRecalls), openRecalls ? "check with the dealer" : "none open", [], null],
+    ];
+    for (const [title, value, sub, spark] of tiles) {
+      kpis.append(h("button", { type: "button", class: "al-kpi", "aria-label": `${title}: ${value}. Show the records`, onclick: () => recsBox.scrollIntoView({ behavior: "smooth", block: "center" }) },
+        h("h3", {}, title), h("span", { class: "al-v al-num" }, value), h("span", { class: "al-s" }, sub), sparkline(root, spark)));
+    }
+  }
+
+  function drawChart(list) {
+    const series = KIND_ORDER.filter((k) => F.kinds[k] && !hiddenKinds.has(k)).map((k) => ({ key: k, label: KIND_LABELS[k], color: cssVar(root, KIND_COLOR[k]) }));
+    stackedAreas(chartBox, tip, quarters(list, F.range, T), series, plain);
+    legend.replaceChildren(...KIND_ORDER.filter((k) => F.kinds[k]).map((k) =>
+      h("button", { type: "button", "aria-pressed": String(!hiddenKinds.has(k)), onclick: () => { hiddenKinds.has(k) ? hiddenKinds.delete(k) : hiddenKinds.add(k); drawChart(list); } },
+        st(h("i"), { background: `var(${KIND_COLOR[k]})` }), KIND_LABELS[k])));
+    cov1.textContent = `Per quarter · ${list.length} of ${live.length} records match the filters · a record with no cost is counted, and adds $0`;
+  }
+
+  const bar = (name, cents, max, extra = {}) => {
+    const kids = [h("span", { class: "al-name", title: name }, name), h("span", { class: "al-track" }, st(h("span", { class: "al-fill" }), { width: `${(cents / max * 100).toFixed(1)}%` })), h("span", { class: "al-amt al-num" }, money(cents))];
+    return extra.onclick ? h("button", { type: "button", class: `al-bar${extra.cls || ""}`, "aria-pressed": extra.pressed, "aria-label": extra.aria, onclick: extra.onclick }, ...kids) : h("div", { class: "al-bar" }, ...kids);
+  };
+  const emptyLine = (box, text) => box.append(h("p", { class: "al-dim" }, text));
+
+  function drawSystems() {
+    const rows = bySystem(filterRecords(live, F, catalog, T, ["system"]), catalog), max = Math.max(1, ...rows.map((r) => r.cents));
+    barsBox.replaceChildren();
+    if (!rows.length) return emptyLine(barsBox, "Nothing matches these filters.");
+    for (const r of rows) {
+      barsBox.append(bar(r.system, r.cents, max, { pressed: String(F.system === r.system), aria: `${r.system}: ${money(r.cents)}. Filter by this system`,
+        cls: (F.system === r.system ? " al-sel" : "") + (F.system && F.system !== r.system ? " al-dimmed" : ""), onclick: () => set({ system: F.system === r.system ? "" : r.system }) }));
+    }
+  }
+
+  function drawRecords(list) {
+    recsBox.replaceChildren();
+    const rows = list.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.mileage ?? -1) - (a.mileage ?? -1));
+    recCount.textContent = `${rows.length} record${rows.length === 1 ? "" : "s"}`;
+    if (!rows.length) { emptyLine(recsBox, "Nothing matches these filters."); moreBtn.hidden = true; return; }
+    for (const e of (showAll ? rows : rows.slice(0, 8))) {
+      const k = knownKind(e.kind), col = `var(${KIND_COLOR[k]})`;
+      recsBox.append(h("a", { class: "al-rec", href: `#/e/${e.id}` }, h("span", { class: "al-dim al-num" }, dateText(e.date)),
+        h("span", { class: "al-t" }, `${nameOf(e)} · ${e.performed_by === "shop" ? (e.shop_name || "Shop") : "DIY"}`),
+        st(h("span", { class: "al-k" }, KIND_LABELS[k]), { color: col, "border-color": col }), h("span", { class: "al-amt al-num" }, e.cost_cents == null ? "no cost" : money(e.cost_cents))));
+    }
+    moreBtn.hidden = rows.length <= 8; moreBtn.textContent = showAll ? "Show fewer" : `Show all ${rows.length}`;
+    moreBtn.onclick = () => { showAll = !showAll; drawRecords(list); };
+  }
+
+  function drawSpending(list) {
+    const kinds = byKind(list), kmax = Math.max(1, ...kinds.map((k) => k.cents));
+    kindBars.replaceChildren(); if (!kinds.length) emptyLine(kindBars, "Nothing matches these filters.");
+    for (const k of kinds) kindBars.append(bar(`${KIND_LABELS[k.kind]} (${k.count})`, k.cents, kmax));
+    const d = diyShop(list); whoBox.replaceChildren(
+      h("div", {}, h("span", {}, `DIY · ${d.diy.count} record${d.diy.count === 1 ? "" : "s"}`), h("b", { class: "al-num" }, money(d.diy.cents))),
+      h("div", {}, h("span", {}, `Shop · ${d.shop.count} record${d.shop.count === 1 ? "" : "s"}`), h("b", { class: "al-num" }, money(d.shop.cents))));
+    const pv = providers(list).slice(0, 5), pmax = Math.max(1, ...pv.map((p) => p.cents));
+    shopBars.replaceChildren(); if (!pv.length) emptyLine(shopBars, "No shop records in view.");
+    for (const p of pv) shopBars.append(bar(`${p.name} (${p.count})`, p.cents, pmax));
+    const pl = partsLabor(list); plBox.replaceChildren();
+    plCov.textContent = pl.itemized ? `based on ${pl.itemized} of ${pl.of} records (only itemized ones)` : "";
+    if (!pl.itemized) emptyLine(plBox, "None of these records has its cost broken down. Fill in Parts, Labor and Other when you add or edit a record and they appear here.");
+    else { const pm = Math.max(1, pl.parts, pl.labor, pl.other); for (const [n, c] of [["Parts", pl.parts], ["Labor", pl.labor], ["Other", pl.other]]) plBox.append(bar(n, c, pm)); }
+  }
+
+  function render() {
+    const list = filterRecords(live, F, catalog, T);
+    drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list);
+  }
+  render();
+  let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(() => drawChart(filterRecords(live, F, catalog, T)), 120); };
+  window.addEventListener("resize", onResize);
+  window.addEventListener("hashchange", () => window.removeEventListener("resize", onResize), { once: true });
+}

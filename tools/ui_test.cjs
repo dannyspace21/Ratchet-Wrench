@@ -177,6 +177,47 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("the panel is gone once nothing is left to review", (await page.locator(".review").count()) === 0);
   });
 
+  // Alpha tab (issue #16, phase 1): beside Metrics, both always there; reads the vehicle's own records only.
+  await step("alpha tab", async () => {
+    await go(page, `${BASE}/#/v/${vid}/history`); await page.reload(); await page.waitForSelector("nav.tabs");
+    const tabNames = (await page.locator("nav.tabs a").allInnerTexts()).map((t) => t.trim());
+    check("Alpha sits beside Metrics (both tabs are there)", tabNames.includes("Alpha") && tabNames.includes("Metrics"), tabNames.join("|"));
+    await page.locator("nav.tabs a", { hasText: "Alpha" }).click();
+    await page.waitForSelector(".alpha .al-kpi", { timeout: 15000 });
+    check("four KPI tiles", (await page.locator(".alpha .al-kpi").count()) === 4);
+    check("the spending chart is drawn", (await page.locator(".alpha .al-chartbox svg path").count()) > 3);
+    check("fonts are bundled (served by the app itself)", (await page.evaluate(async () => (await fetch("/fonts/ibm-plex-sans-latin-400-normal.woff2")).status)) === 200);
+    const fontOk = await page.evaluate(async () => { await document.fonts.load('600 16px "Geologica"'); return document.fonts.check('600 16px "Geologica"'); });
+    check("the heading font loads from the app", fontOk);
+    check("ownership expenses are off until asked for", (await page.locator(".alpha .al-chip[aria-pressed=true]", { hasText: "Ownership expense" }).count()) === 0);
+    const total = await page.locator(".alpha .al-kpi .al-v").first().innerText();
+    // filter by a system: everything narrows and a removable chip appears; reset brings it back
+    const firstSystem = page.locator(".alpha .al-bars button.al-bar").first();
+    await firstSystem.click();
+    await page.waitForSelector(".alpha .al-active .al-x", { timeout: 5000 });
+    check("clicking a system filters and shows a chip", (await page.locator(".alpha .al-active .al-x").count()) === 1);
+    const narrowed = await page.locator(".alpha .al-kpi .al-v").first().innerText();
+    await page.getByRole("button", { name: "Reset filters" }).click();
+    check("Reset filters restores the totals", (await page.locator(".alpha .al-kpi .al-v").first().innerText()) === total && narrowed !== "", `${total} vs ${narrowed}`);
+    await page.locator(".alpha .al-chip", { hasText: "Ownership expense" }).click();
+    check("turning ownership expenses on shows the chip", (await page.locator(".alpha .al-active .al-x", { hasText: "Including ownership expenses" }).count()) === 1);
+    const rec = page.locator(".alpha a.al-rec").first(); const href = await rec.getAttribute("href");
+    check("a record in the list opens that record", /^#\/e\//.test(href || ""), href);
+    check("Spending shows parts and labor with its coverage", (await page.locator(".alpha").innerText()).includes("Parts and labor"));
+    // the Metrics tab is untouched
+    await page.locator("nav.tabs a", { hasText: "Metrics" }).click();
+    await page.waitForSelector(".mx", { timeout: 15000 });
+    check("the Metrics tab still works", (await page.locator(".mx").count()) >= 1);
+    // a vehicle with no history gets a clear empty state
+    const emptyId = await page.evaluate(async () => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      return (await (await fetch("/api/vehicles", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ kind: "car", make: "Empty", model: "Car" }) })).json()).id;
+    });
+    await go(page, `${BASE}/#/v/${emptyId}/alpha`); await page.reload();
+    await page.waitForSelector(".alpha .al-empty", { timeout: 15000 });
+    check("a vehicle with no records shows an empty state, not an empty dashboard", (await page.locator(".alpha .al-kpi").count()) === 0);
+  });
+
   await step("settings", async () => {
     await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });

@@ -53,6 +53,8 @@ You can start with the phone alone and connect it to a computer or server later:
 - **Feedback & Support** (Settings): **Report a Bug** or **Suggest a Feature** from inside the app — see exactly what will be sent, press Send, and it goes straight to the project's GitHub issues (bugs: `bug` + `user-report`; suggestions: `user-report`) ([docs/BUG-REPORTS.md](docs/BUG-REPORTS.md)).
 - **"What's new"** after every update (including versions you skipped), and **Light, Dark or System** theme.
 
+**Alpha tab (experimental):** each vehicle has an Alpha tab beside Metrics — spending by quarter and system, cost per mile, DIY vs shop, parts vs labor, and the records behind every number. It only reads your records; Metrics is unchanged.
+
 ## Screenshots
 
 **Android app** — rendered from the real app screens with sample data (`PhoneScreenshots` test).

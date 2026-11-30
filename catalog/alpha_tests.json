@@ -1,0 +1,1423 @@
+{
+ "_comment": "Hand-checked cases for the Alpha Metrics calculations (issue #16). Shared by the web app (web/tests/alpha.test.mjs) and the phone (AlphaTest.kt): both must give exactly these numbers. today = 2026-06-30; e9 is deleted and never counts; e10 has an unknown kind and counts as maintenance; e6 has no cost (counts as a record, adds $0, and is not 'with a cost'). Cost per mile = upkeep spending (every kind except ownership expense) / (highest - lowest mileage among those records). System = the catalog system of the record's type (Other for an unknown type). Date ranges use the same rule as the Metrics tab (the last N years = after this day N years ago).",
+ "today": "2026-06-30",
+ "entries": [
+  {
+   "id": "e1",
+   "date": "2024-01-15",
+   "type_key": "oil_change",
+   "kind": "maintenance",
+   "mileage": 30000,
+   "cost_cents": 5000,
+   "performed_by": "diy",
+   "shop_name": ""
+  },
+  {
+   "id": "e2",
+   "date": "2024-04-10",
+   "type_key": "brake_pads",
+   "kind": "maintenance",
+   "mileage": 31000,
+   "cost_cents": 30000,
+   "performed_by": "shop",
+   "shop_name": "Corner Garage",
+   "parts_cost_cents": 18000,
+   "labor_cost_cents": 12000
+  },
+  {
+   "id": "e3",
+   "date": "2024-07-02",
+   "type_key": "insurance",
+   "kind": "expense",
+   "mileage": null,
+   "cost_cents": 90000,
+   "performed_by": "diy",
+   "shop_name": ""
+  },
+  {
+   "id": "e4",
+   "date": "2025-02-20",
+   "type_key": "alternator",
+   "kind": "repair",
+   "mileage": 36000,
+   "cost_cents": 60000,
+   "performed_by": "shop",
+   "shop_name": "Westside Mazda",
+   "parts_cost_cents": 40000,
+   "labor_cost_cents": 20000
+  },
+  {
+   "id": "e5",
+   "date": "2025-05-05",
+   "type_key": "emissions",
+   "kind": "inspection",
+   "mileage": 37000,
+   "cost_cents": 3000,
+   "performed_by": "shop",
+   "shop_name": "Corner Garage"
+  },
+  {
+   "id": "e6",
+   "date": "2025-11-01",
+   "type_key": "oil_change",
+   "kind": "maintenance",
+   "mileage": 41000,
+   "cost_cents": null,
+   "performed_by": "diy",
+   "shop_name": ""
+  },
+  {
+   "id": "e7",
+   "date": "2026-01-12",
+   "type_key": "seat_upholstery",
+   "kind": "repair",
+   "mileage": 43000,
+   "cost_cents": 27500,
+   "performed_by": "shop",
+   "shop_name": ""
+  },
+  {
+   "id": "e8",
+   "date": "2026-05-30",
+   "type_key": "detailing",
+   "kind": "expense",
+   "mileage": null,
+   "cost_cents": 12000,
+   "performed_by": "shop",
+   "shop_name": "Shine Studio"
+  },
+  {
+   "id": "e9",
+   "date": "2025-08-08",
+   "type_key": "oil_change",
+   "kind": "maintenance",
+   "mileage": 39000,
+   "cost_cents": 99900,
+   "performed_by": "shop",
+   "shop_name": "X",
+   "deleted_at": "2025-09-01T00:00:00Z"
+  },
+  {
+   "id": "e10",
+   "date": "2026-02-02",
+   "type_key": "insurance",
+   "kind": "weird-future-kind",
+   "mileage": null,
+   "cost_cents": 1000,
+   "performed_by": "diy",
+   "shop_name": ""
+  }
+ ],
+ "cases": [
+  {
+   "name": "default filters, all time",
+   "filter": {
+    "range": "all",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": false
+    },
+    "system": "",
+    "by": "all"
+   },
+   "expect": {
+    "ids": [
+     "e1",
+     "e2",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e10"
+    ],
+    "totals": {
+     "count": 7,
+     "cents": 126500,
+     "withCost": 6
+    },
+    "bySystem": [
+     {
+      "system": "Electrical",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "system": "Brakes",
+      "count": 1,
+      "cents": 30000
+     },
+     {
+      "system": "Interior",
+      "count": 1,
+      "cents": 27500
+     },
+     {
+      "system": "Engine",
+      "count": 2,
+      "cents": 5000
+     },
+     {
+      "system": "Paperwork",
+      "count": 2,
+      "cents": 4000
+     }
+    ],
+    "byKind": [
+     {
+      "kind": "maintenance",
+      "count": 4,
+      "cents": 36000
+     },
+     {
+      "kind": "repair",
+      "count": 2,
+      "cents": 87500
+     },
+     {
+      "kind": "inspection",
+      "count": 1,
+      "cents": 3000
+     }
+    ],
+    "quarters": [
+     {
+      "key": "2024-Q1",
+      "maintenance": 5000,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2024-Q2",
+      "maintenance": 30000,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2024-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2024-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q1",
+      "maintenance": 0,
+      "repair": 60000,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 3000,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2026-Q1",
+      "maintenance": 1000,
+      "repair": 27500,
+      "inspection": 0,
+      "expense": 0,
+      "n": 2
+     },
+     {
+      "key": "2026-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     }
+    ],
+    "byYear": [
+     {
+      "year": 2024,
+      "count": 2,
+      "cents": 35000
+     },
+     {
+      "year": 2025,
+      "count": 3,
+      "cents": 63000
+     },
+     {
+      "year": 2026,
+      "count": 2,
+      "cents": 28500
+     }
+    ],
+    "costPerMile": {
+     "cents": 126500,
+     "miles": 13000,
+     "perMile": 9.7308
+    },
+    "diyShop": {
+     "diy": {
+      "count": 3,
+      "cents": 6000
+     },
+     "shop": {
+      "count": 4,
+      "cents": 120500
+     }
+    },
+    "providers": [
+     {
+      "name": "Westside Mazda",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "name": "Corner Garage",
+      "count": 2,
+      "cents": 33000
+     },
+     {
+      "name": "Shop (name not entered)",
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "partsLabor": {
+     "itemized": 2,
+     "of": 7,
+     "parts": 58000,
+     "labor": 32000,
+     "other": 0
+    }
+   }
+  },
+  {
+   "name": "ownership expenses turned on",
+   "filter": {
+    "range": "all",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": true
+    },
+    "system": "",
+    "by": "all"
+   },
+   "expect": {
+    "ids": [
+     "e1",
+     "e2",
+     "e3",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e10"
+    ],
+    "totals": {
+     "count": 9,
+     "cents": 228500,
+     "withCost": 8
+    },
+    "bySystem": [
+     {
+      "system": "Paperwork",
+      "count": 3,
+      "cents": 94000
+     },
+     {
+      "system": "Electrical",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "system": "Brakes",
+      "count": 1,
+      "cents": 30000
+     },
+     {
+      "system": "Interior",
+      "count": 1,
+      "cents": 27500
+     },
+     {
+      "system": "Body & glass",
+      "count": 1,
+      "cents": 12000
+     },
+     {
+      "system": "Engine",
+      "count": 2,
+      "cents": 5000
+     }
+    ],
+    "byKind": [
+     {
+      "kind": "maintenance",
+      "count": 4,
+      "cents": 36000
+     },
+     {
+      "kind": "repair",
+      "count": 2,
+      "cents": 87500
+     },
+     {
+      "kind": "inspection",
+      "count": 1,
+      "cents": 3000
+     },
+     {
+      "kind": "expense",
+      "count": 2,
+      "cents": 102000
+     }
+    ],
+    "quarters": [
+     {
+      "key": "2024-Q1",
+      "maintenance": 5000,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2024-Q2",
+      "maintenance": 30000,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2024-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 90000,
+      "n": 1
+     },
+     {
+      "key": "2024-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q1",
+      "maintenance": 0,
+      "repair": 60000,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 3000,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2026-Q1",
+      "maintenance": 1000,
+      "repair": 27500,
+      "inspection": 0,
+      "expense": 0,
+      "n": 2
+     },
+     {
+      "key": "2026-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 12000,
+      "n": 1
+     }
+    ],
+    "byYear": [
+     {
+      "year": 2024,
+      "count": 3,
+      "cents": 125000
+     },
+     {
+      "year": 2025,
+      "count": 3,
+      "cents": 63000
+     },
+     {
+      "year": 2026,
+      "count": 3,
+      "cents": 40500
+     }
+    ],
+    "costPerMile": {
+     "cents": 126500,
+     "miles": 13000,
+     "perMile": 9.7308
+    },
+    "diyShop": {
+     "diy": {
+      "count": 4,
+      "cents": 96000
+     },
+     "shop": {
+      "count": 5,
+      "cents": 132500
+     }
+    },
+    "providers": [
+     {
+      "name": "Westside Mazda",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "name": "Corner Garage",
+      "count": 2,
+      "cents": 33000
+     },
+     {
+      "name": "Shop (name not entered)",
+      "count": 1,
+      "cents": 27500
+     },
+     {
+      "name": "Shine Studio",
+      "count": 1,
+      "cents": 12000
+     }
+    ],
+    "partsLabor": {
+     "itemized": 2,
+     "of": 9,
+     "parts": 58000,
+     "labor": 32000,
+     "other": 0
+    }
+   }
+  },
+  {
+   "name": "last 12 months",
+   "filter": {
+    "range": "1y",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": false
+    },
+    "system": "",
+    "by": "all"
+   },
+   "expect": {
+    "ids": [
+     "e6",
+     "e7",
+     "e10"
+    ],
+    "totals": {
+     "count": 3,
+     "cents": 28500,
+     "withCost": 2
+    },
+    "bySystem": [
+     {
+      "system": "Interior",
+      "count": 1,
+      "cents": 27500
+     },
+     {
+      "system": "Paperwork",
+      "count": 1,
+      "cents": 1000
+     },
+     {
+      "system": "Engine",
+      "count": 1,
+      "cents": 0
+     }
+    ],
+    "byKind": [
+     {
+      "kind": "maintenance",
+      "count": 2,
+      "cents": 1000
+     },
+     {
+      "kind": "repair",
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "quarters": [
+     {
+      "key": "2025-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2026-Q1",
+      "maintenance": 1000,
+      "repair": 27500,
+      "inspection": 0,
+      "expense": 0,
+      "n": 2
+     },
+     {
+      "key": "2026-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     }
+    ],
+    "byYear": [
+     {
+      "year": 2025,
+      "count": 1,
+      "cents": 0
+     },
+     {
+      "year": 2026,
+      "count": 2,
+      "cents": 28500
+     }
+    ],
+    "costPerMile": {
+     "cents": 28500,
+     "miles": 2000,
+     "perMile": 14.25
+    },
+    "diyShop": {
+     "diy": {
+      "count": 2,
+      "cents": 1000
+     },
+     "shop": {
+      "count": 1,
+      "cents": 27500
+     }
+    },
+    "providers": [
+     {
+      "name": "Shop (name not entered)",
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "partsLabor": {
+     "itemized": 0,
+     "of": 3,
+     "parts": 0,
+     "labor": 0,
+     "other": 0
+    }
+   }
+  },
+  {
+   "name": "last 2 years, expenses on",
+   "filter": {
+    "range": "2y",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": true
+    },
+    "system": "",
+    "by": "all"
+   },
+   "expect": {
+    "ids": [
+     "e3",
+     "e4",
+     "e5",
+     "e6",
+     "e7",
+     "e8",
+     "e10"
+    ],
+    "totals": {
+     "count": 7,
+     "cents": 193500,
+     "withCost": 6
+    },
+    "bySystem": [
+     {
+      "system": "Paperwork",
+      "count": 3,
+      "cents": 94000
+     },
+     {
+      "system": "Electrical",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "system": "Interior",
+      "count": 1,
+      "cents": 27500
+     },
+     {
+      "system": "Body & glass",
+      "count": 1,
+      "cents": 12000
+     },
+     {
+      "system": "Engine",
+      "count": 1,
+      "cents": 0
+     }
+    ],
+    "byKind": [
+     {
+      "kind": "maintenance",
+      "count": 2,
+      "cents": 1000
+     },
+     {
+      "kind": "repair",
+      "count": 2,
+      "cents": 87500
+     },
+     {
+      "kind": "inspection",
+      "count": 1,
+      "cents": 3000
+     },
+     {
+      "kind": "expense",
+      "count": 2,
+      "cents": 102000
+     }
+    ],
+    "quarters": [
+     {
+      "key": "2024-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 90000,
+      "n": 1
+     },
+     {
+      "key": "2024-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q1",
+      "maintenance": 0,
+      "repair": 60000,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 3000,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2026-Q1",
+      "maintenance": 1000,
+      "repair": 27500,
+      "inspection": 0,
+      "expense": 0,
+      "n": 2
+     },
+     {
+      "key": "2026-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 12000,
+      "n": 1
+     }
+    ],
+    "byYear": [
+     {
+      "year": 2024,
+      "count": 1,
+      "cents": 90000
+     },
+     {
+      "year": 2025,
+      "count": 3,
+      "cents": 63000
+     },
+     {
+      "year": 2026,
+      "count": 3,
+      "cents": 40500
+     }
+    ],
+    "costPerMile": {
+     "cents": 91500,
+     "miles": 7000,
+     "perMile": 13.0714
+    },
+    "diyShop": {
+     "diy": {
+      "count": 3,
+      "cents": 91000
+     },
+     "shop": {
+      "count": 4,
+      "cents": 102500
+     }
+    },
+    "providers": [
+     {
+      "name": "Westside Mazda",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "name": "Shop (name not entered)",
+      "count": 1,
+      "cents": 27500
+     },
+     {
+      "name": "Shine Studio",
+      "count": 1,
+      "cents": 12000
+     },
+     {
+      "name": "Corner Garage",
+      "count": 1,
+      "cents": 3000
+     }
+    ],
+    "partsLabor": {
+     "itemized": 1,
+     "of": 7,
+     "parts": 40000,
+     "labor": 20000,
+     "other": 0
+    }
+   }
+  },
+  {
+   "name": "one system: Brakes",
+   "filter": {
+    "range": "all",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": false
+    },
+    "system": "Brakes",
+    "by": "all"
+   },
+   "expect": {
+    "ids": [
+     "e2"
+    ],
+    "totals": {
+     "count": 1,
+     "cents": 30000,
+     "withCost": 1
+    },
+    "bySystem": [
+     {
+      "system": "Brakes",
+      "count": 1,
+      "cents": 30000
+     }
+    ],
+    "byKind": [
+     {
+      "kind": "maintenance",
+      "count": 1,
+      "cents": 30000
+     }
+    ],
+    "quarters": [
+     {
+      "key": "2024-Q2",
+      "maintenance": 30000,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2024-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2024-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q1",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2026-Q1",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2026-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     }
+    ],
+    "byYear": [
+     {
+      "year": 2024,
+      "count": 1,
+      "cents": 30000
+     }
+    ],
+    "costPerMile": {
+     "cents": 30000,
+     "miles": 0,
+     "perMile": null
+    },
+    "diyShop": {
+     "diy": {
+      "count": 0,
+      "cents": 0
+     },
+     "shop": {
+      "count": 1,
+      "cents": 30000
+     }
+    },
+    "providers": [
+     {
+      "name": "Corner Garage",
+      "count": 1,
+      "cents": 30000
+     }
+    ],
+    "partsLabor": {
+     "itemized": 1,
+     "of": 1,
+     "parts": 18000,
+     "labor": 12000,
+     "other": 0
+    }
+   }
+  },
+  {
+   "name": "shop only",
+   "filter": {
+    "range": "all",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": false
+    },
+    "system": "",
+    "by": "shop"
+   },
+   "expect": {
+    "ids": [
+     "e2",
+     "e4",
+     "e5",
+     "e7"
+    ],
+    "totals": {
+     "count": 4,
+     "cents": 120500,
+     "withCost": 4
+    },
+    "bySystem": [
+     {
+      "system": "Electrical",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "system": "Brakes",
+      "count": 1,
+      "cents": 30000
+     },
+     {
+      "system": "Interior",
+      "count": 1,
+      "cents": 27500
+     },
+     {
+      "system": "Paperwork",
+      "count": 1,
+      "cents": 3000
+     }
+    ],
+    "byKind": [
+     {
+      "kind": "maintenance",
+      "count": 1,
+      "cents": 30000
+     },
+     {
+      "kind": "repair",
+      "count": 2,
+      "cents": 87500
+     },
+     {
+      "kind": "inspection",
+      "count": 1,
+      "cents": 3000
+     }
+    ],
+    "quarters": [
+     {
+      "key": "2024-Q2",
+      "maintenance": 30000,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2024-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2024-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q1",
+      "maintenance": 0,
+      "repair": 60000,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 3000,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2026-Q1",
+      "maintenance": 0,
+      "repair": 27500,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2026-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     }
+    ],
+    "byYear": [
+     {
+      "year": 2024,
+      "count": 1,
+      "cents": 30000
+     },
+     {
+      "year": 2025,
+      "count": 2,
+      "cents": 63000
+     },
+     {
+      "year": 2026,
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "costPerMile": {
+     "cents": 120500,
+     "miles": 12000,
+     "perMile": 10.0417
+    },
+    "diyShop": {
+     "diy": {
+      "count": 0,
+      "cents": 0
+     },
+     "shop": {
+      "count": 4,
+      "cents": 120500
+     }
+    },
+    "providers": [
+     {
+      "name": "Westside Mazda",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "name": "Corner Garage",
+      "count": 2,
+      "cents": 33000
+     },
+     {
+      "name": "Shop (name not entered)",
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "partsLabor": {
+     "itemized": 2,
+     "of": 4,
+     "parts": 58000,
+     "labor": 32000,
+     "other": 0
+    }
+   }
+  },
+  {
+   "name": "only repairs",
+   "filter": {
+    "range": "all",
+    "kinds": {
+     "maintenance": false,
+     "repair": true,
+     "inspection": false,
+     "expense": false
+    },
+    "system": "",
+    "by": "all"
+   },
+   "expect": {
+    "ids": [
+     "e4",
+     "e7"
+    ],
+    "totals": {
+     "count": 2,
+     "cents": 87500,
+     "withCost": 2
+    },
+    "bySystem": [
+     {
+      "system": "Electrical",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "system": "Interior",
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "byKind": [
+     {
+      "kind": "repair",
+      "count": 2,
+      "cents": 87500
+     }
+    ],
+    "quarters": [
+     {
+      "key": "2025-Q1",
+      "maintenance": 0,
+      "repair": 60000,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2025-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q3",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2025-Q4",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     },
+     {
+      "key": "2026-Q1",
+      "maintenance": 0,
+      "repair": 27500,
+      "inspection": 0,
+      "expense": 0,
+      "n": 1
+     },
+     {
+      "key": "2026-Q2",
+      "maintenance": 0,
+      "repair": 0,
+      "inspection": 0,
+      "expense": 0,
+      "n": 0
+     }
+    ],
+    "byYear": [
+     {
+      "year": 2025,
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "year": 2026,
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "costPerMile": {
+     "cents": 87500,
+     "miles": 7000,
+     "perMile": 12.5
+    },
+    "diyShop": {
+     "diy": {
+      "count": 0,
+      "cents": 0
+     },
+     "shop": {
+      "count": 2,
+      "cents": 87500
+     }
+    },
+    "providers": [
+     {
+      "name": "Westside Mazda",
+      "count": 1,
+      "cents": 60000
+     },
+     {
+      "name": "Shop (name not entered)",
+      "count": 1,
+      "cents": 27500
+     }
+    ],
+    "partsLabor": {
+     "itemized": 1,
+     "of": 2,
+     "parts": 40000,
+     "labor": 20000,
+     "other": 0
+    }
+   }
+  },
+  {
+   "name": "nothing matches",
+   "filter": {
+    "range": "all",
+    "kinds": {
+     "maintenance": true,
+     "repair": true,
+     "inspection": true,
+     "expense": false
+    },
+    "system": "Cooling",
+    "by": "all"
+   },
+   "expect": {
+    "ids": [],
+    "totals": {
+     "count": 0,
+     "cents": 0,
+     "withCost": 0
+    },
+    "bySystem": [],
+    "byKind": [],
+    "quarters": [],
+    "byYear": [],
+    "costPerMile": {
+     "cents": 0,
+     "miles": 0,
+     "perMile": null
+    },
+    "diyShop": {
+     "diy": {
+      "count": 0,
+      "cents": 0
+     },
+     "shop": {
+      "count": 0,
+      "cents": 0
+     }
+    },
+    "providers": [],
+    "partsLabor": {
+     "itemized": 0,
+     "of": 0,
+     "parts": 0,
+     "labor": 0,
+     "other": 0
+    }
+   }
+  }
+ ]
+}

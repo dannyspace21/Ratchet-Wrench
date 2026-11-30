@@ -388,6 +388,26 @@ class ScreensTest {
         java.io.FileOutputStream(java.io.File(dir, "$name.png")).use { img.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** Alpha (experimental): sits beside Metrics; expenses are off until asked for; filters can be reset. */
+    @Test
+    fun alphaTabShowsAndFilters() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            listOf(com.ratchetwrench.app.data.Entry(vehicle_id = v.id, date = "2025-03-01", type_key = "oil_change", kind = "maintenance", mileage = 30000, cost_cents = 5000),
+                com.ratchetwrench.app.data.Entry(vehicle_id = v.id, date = "2025-06-01", type_key = "brake_pads", kind = "repair", mileage = 31000, cost_cents = 30000))
+                .forEach { repo.saveEntry(it, isNew = true) }
+        }
+        click("Alpha")
+        waitForText("Total spent")
+        tapIcon("Ownership expense, off")
+        scrollTo("Reset filters")
+        click("Reset filters")
+        waitForText("Total spent")
+    }
+
     /** Metrics: every number opens the records behind it, and they add up. */
     @Test
     fun metricsDrillDownAddsUp() {
