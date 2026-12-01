@@ -283,7 +283,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                 val systems = entries.map { AlphaCalc.systemOf(it.type_key, catalog) }.distinct().sorted()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Picker(c, "System", listOf("" to "All systems") + systems.map { it to it }, system) { system = it }
-                    Picker(c, "Who did the work", listOf("all" to "DIY and shop", "diy" to "DIY only", "shop" to "Shop only"), by) { by = it }
+                    Picker(c, "Who did the work", listOf("all" to "DIY & Shop", "diy" to "DIY only", "shop" to "Shop only"), by) { by = it }
                 }
             }
         }
@@ -412,7 +412,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         item {
             val d = AlphaCalc.diyShop(list)
             AlphaCard(c) {
-                AText("DIY and shop", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                AText("DIY & Shop", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { AText("DIY · ${d.diy.count} record${if (d.diy.count == 1) "" else "s"}", c.ink2, 13.sp); AText(fmt(d.diy.cents), c.ink, 13.sp, FontWeight.SemiBold) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { AText("Shop · ${d.shop.count} record${if (d.shop.count == 1) "" else "s"}", c.ink2, 13.sp); AText(fmt(d.shop.cents), c.ink, 13.sp, FontWeight.SemiBold) }
             }
@@ -440,6 +440,6 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it }, section)
         if (section == "timeline") timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
         if (section == "parts") partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
-        if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, v.displayName(), v.mileage_unit, cur)
+        if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, by, v.displayName(), v.mileage_unit, cur)
     }
 }

@@ -432,10 +432,12 @@ export function graphSection({ catalog, v, openHref }) {
   tidyBtn.onclick = () => { boost = Math.min(boost * 1.3, 2.4); userCam = false; reheat = true; render(); };
   collapseBtn.onclick = () => { expSys = new Set(); expComp = new Set(); expProv = new Set(); selected = null; boost = 1; userCam = false; refocus = null; render(); };
 
-  function draw(list, entryParts, savedParts, specs, system, vehicleLabel) {
-    last = [list, entryParts, savedParts, specs, system, vehicleLabel];
+  function draw(list, entryParts, savedParts, specs, system, vehicleLabel, by = "all") {
+    last = [list, entryParts, savedParts, specs, system, vehicleLabel, by];
     const view = partsView(list, entryParts, savedParts, specs, catalog, system);
     graph = buildGraph(list, view, vehicleLabel, catalog);
+    // With "DIY only" every record is yours, so a "You (DIY)" node would say what the filter already says: leave it out.
+    if (by === "diy") graph = { ...graph, nodes: graph.nodes.filter((n) => n.id !== "prov:you"), edges: graph.edges.filter((e) => e.from !== "prov:you" && e.to !== "prov:you") };
     byId = new Map(graph.nodes.map((n) => [n.id, n]));
     out = new Map(); inn = new Map();
     for (const e of graph.edges) { (out.get(e.from) || out.set(e.from, []).get(e.from)).push(e); (inn.get(e.to) || inn.set(e.to, []).get(e.to)).push(e); }

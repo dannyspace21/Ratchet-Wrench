@@ -98,11 +98,13 @@ private class Lbl(val text: String, val sp: Float, val x: Float, val y: Float, v
 
 fun LazyListScope.graphItem(
     nav: NavHostController, c: AlphaColors, list: List<Entry>, entryParts: List<EntryPart>, saved: List<Part>, specs: List<Spec>, catalog: CatalogData,
-    system: String, vehicleLabel: String, unit: String, currency: String,
+    system: String, by: String, vehicleLabel: String, unit: String, currency: String,
 ) {
     item {
         val view = AlphaCalc3.partsView(list, entryParts, saved, specs, catalog, system)
-        val graph = AlphaCalc4.buildGraph(list, view, vehicleLabel, catalog)
+        val built = AlphaCalc4.buildGraph(list, view, vehicleLabel, catalog)
+        // With "DIY only" every record is yours, so a "You (DIY)" node would say what the filter already says: leave it out.
+        val graph = if (by == "diy") built.copy(nodes = built.nodes.filter { it.id != "prov:you" }, edges = built.edges.filter { it.from != "prov:you" && it.to != "prov:you" }) else built
         val byId = graph.nodes.associateBy { it.id }
         val out = graph.edges.groupBy { it.from }; val inn = graph.edges.groupBy { it.to }
         var mode by rememberSaveable { mutableStateOf("picture") }

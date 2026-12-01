@@ -73,7 +73,7 @@ export async function alphaTab(body, v, { catalog, label }) {
   const spending = section("spending", "Spending",
     h("div", { class: "al-row2" },
       widget("By kind of record", h("span", { class: "al-cov" }, "What is in view"), kindBars),
-      widget("DIY and shop", h("span", { class: "al-cov" }, "Records in view"), whoBox)),
+      widget("DIY & Shop", h("span", { class: "al-cov" }, "Records in view"), whoBox)),
     h("div", { class: "al-row2" },
       widget("Top service providers", h("span", { class: "al-cov" }, "Shop records in view"), shopBars),
       widget("Parts and labor", plCov, plBox)));
@@ -125,7 +125,7 @@ export async function alphaTab(body, v, { catalog, label }) {
     const systems = [...new Set(live.map((e) => systemOf(e.type_key, catalog)))].sort();
     const sys = h("select", { "aria-label": "System" }, h("option", { value: "" }, "All systems"), ...systems.map((s) => h("option", { value: s }, s)));
     sys.value = F.system; sys.addEventListener("change", () => set({ system: sys.value }));
-    const by = h("select", { "aria-label": "Who did the work" }, h("option", { value: "all" }, "DIY and shop"), h("option", { value: "diy" }, "DIY only"), h("option", { value: "shop" }, "Shop only"));
+    const by = h("select", { "aria-label": "Who did the work" }, h("option", { value: "all" }, "DIY & Shop"), h("option", { value: "diy" }, "DIY only"), h("option", { value: "shop" }, "Shop only"));
     by.value = F.by; by.addEventListener("change", () => set({ by: by.value }));
     filterBar.append(sys, by);
     active.replaceChildren();
@@ -212,7 +212,7 @@ export async function alphaTab(body, v, { catalog, label }) {
 
   function render() {
     const list = filterRecords(live, F, catalog, T);
-    drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list); tl.draw(list, F.range, T); pt.draw(list, entryParts, savedParts, specs, F.system); gr.draw(list, entryParts, savedParts, specs, F.system, vehicleName(v));
+    drawFilters(); drawKpis(list); drawChart(list); drawSystems(); drawRecords(list); drawSpending(list); maint.draw(list); tl.draw(list, F.range, T); pt.draw(list, entryParts, savedParts, specs, F.system); gr.draw(list, entryParts, savedParts, specs, F.system, vehicleName(v), F.by);
   }
   for (const [key, , sec] of TABS) { sec.hidden = key !== tab; sec.setAttribute("role", "tabpanel"); sec.setAttribute("aria-labelledby", `al-tab-${key}`); }
   for (const b of tabBar.children) { const on = b.dataset.key === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }

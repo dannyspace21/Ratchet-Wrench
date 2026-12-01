@@ -435,6 +435,14 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const nBefore = await page.locator("#al-graph svg .al-gnode").count();
     await page.locator("#al-graph .al-chip", { hasText: "Tidy" }).click();
     check("Tidy keeps every node", (await page.locator("#al-graph svg .al-gnode").count()) === nBefore);
+    // "DIY only": every record is yours, so a "You (DIY)" node would only repeat the filter; "DIY & Shop" keeps it
+    const diyNode = () => page.locator('#al-graph .al-gnode[aria-label^="Shop: You (DIY)"]').count();
+    const diyBefore = await diyNode();
+    await page.selectOption('select[aria-label="Who did the work"]', "diy"); await page.waitForTimeout(600);
+    check("with DIY only there is no You (DIY) node in the graph", (await diyNode()) === 0);
+    await page.selectOption('select[aria-label="Who did the work"]', "all"); await page.waitForTimeout(600);
+    check("with DIY & Shop the You (DIY) node is kept as before", (await diyNode()) === diyBefore, `${diyBefore} -> ${await diyNode()}`);
+    check("the who-did-it filter reads DIY & Shop", (await page.locator('select[aria-label="Who did the work"] option').first().innerText()) === "DIY & Shop");
     // the picture can't be dragged out of its frame
     const box = await page.locator("#al-graph .al-gstage svg").boundingBox();
     await page.mouse.move(box.x + 10, box.y + 10); await page.mouse.down(); await page.mouse.move(box.x + 3000, box.y + 3000, { steps: 8 }); await page.mouse.up();
