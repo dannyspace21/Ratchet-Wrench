@@ -308,8 +308,9 @@ fun LazyListScope.graphItem(
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            val hit = vNodes.mapNotNull { n -> sim.byId[n.id]?.let { p -> n to hypot(p.x.toFloat() * scale + off.x - down.position.x, p.y.toFloat() * scale + off.y - down.position.y) } }
-                                .minByOrNull { it.second }?.takeIf { it.second < 26.dp.toPx() }?.first?.id
+                            // hit-test the simulation's own nodes: this block never restarts, so it must not capture the node list of the first composition
+                            val hit = sim.nodes.map { p -> p.id to hypot(p.x.toFloat() * scale + off.x - down.position.x, p.y.toFloat() * scale + off.y - down.position.y) }
+                                .minByOrNull { it.second }?.takeIf { it.second < 26.dp.toPx() }?.first
                             if (hit != null) {
                                 // a drag moves the node and pins it where it is let go; a tap (almost no movement) opens or selects it
                                 var moved = false

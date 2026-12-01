@@ -755,3 +755,6 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ### D97. Alpha sub-menu (owner chose sample A)
 - The Alpha sections are an underline sub-menu directly under the Alpha tab (like History / Metrics but smaller and blue-grey, `--sub` / `--sub-on`), in this order: Overview, Spending, Maintenance Intelligence, Knowledge Graph, Timeline, Components, Parts. The filter bar and active filters sit under it. The "Experimental view" banner and the section names repeated as headings inside cards (Maintenance intelligence, Components, Timeline, Parts intelligence, Knowledge graph) are removed on web and phone. Descriptive widget titles (for example "Spending by system") stay.
+
+### D98. Phone graph taps only found the first layer
+- Cause: the touch handler (`pointerInput(Unit)`, which never restarts) hit-tested the node list captured when the screen first drew, which held only the vehicle and systems. Components, records and the rest were drawn but could not be tapped or dragged. It now tests the simulation's own live node list. The web graph was not affected (its click handlers belong to each node).
