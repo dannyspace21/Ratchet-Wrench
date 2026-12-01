@@ -47,6 +47,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import com.ratchetwrench.app.ui.parseMoney
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavHostController
@@ -90,7 +94,7 @@ import java.time.LocalDate
 
 // In the order you use them: what's due, what fits, what was done, the specs.
 // (Mileage is updated with the "Mileage" button; no separate tab.)
-private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Alpha", "Specs")
+private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Specs")
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
@@ -283,6 +287,16 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
             }
         }
         if (filter == "recalls") { recallItems(nav, v, recallRows, repo, recallStatus) { refreshRecalls() }; return@LazyColumn }
+        // What it cost to get the vehicle is shown on its own line before the running costs, never added into them (issue #17).
+        if (v.purchase_price_cents != null || v.purchase_date != null) item {
+            val how = mapOf("new" to "bought new", "used" to "bought used", "leased" to "leased", "gifted" to "gifted", "other" to "acquired")[v.purchase_type]
+            val detail = listOfNotNull(v.purchase_date?.let { "${how ?: "acquired"} ${prettyDate(it)}" } ?: how, v.purchase_mileage?.let { "at ${miles(it, v.mileage_unit)}" }).joinToString(" ")
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp).semantics(mergeDescendants = true) {
+                contentDescription = "Purchase price ${v.purchase_price_cents?.let { money(it, repo.store.currency) } ?: "not entered"}. $detail" }) {
+                Text(v.purchase_price_cents?.let { "Purchase price ${money(it, repo.store.currency)}" } ?: "Purchase price not entered", fontWeight = FontWeight.Bold)
+                if (detail.isNotBlank()) Text(detail, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         item {
             val sum = { k: String -> entries.filter { it.kind == k }.sumOf { it.cost_cents ?: 0 } }
             // One figure per class that has records (Maintenance and Repairs always), then the total of everything.
@@ -618,6 +632,12 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
     var decodedRaw by rememberSaveable { mutableStateOf(ArrayList<String>()) }  // "key\u0001value"
     val decodedSpecs: List<Pair<String, String>> = decodedRaw.map { it.substringBefore('\u0001') to it.substringAfter('\u0001') }
     fun setDecoded(list: List<Pair<String, String>>) { decodedRaw = ArrayList(list.map { "${it.first}\u0001${it.second}" }) }
+    // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
+    val moneySymbol = remember { runCatching { java.util.Currency.getInstance(repo.store.currency).symbol }.getOrDefault("$") }
+    var buyPrice by rememberSaveable { mutableStateOf("") }
+    var buyDate by rememberSaveable { mutableStateOf("") }
+    var buyMiles by rememberSaveable { mutableStateOf("") }
+    var buyType by rememberSaveable { mutableStateOf("") }
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -636,6 +656,8 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             repo.db.vehicles().get(id)?.let { v ->
                 base = v; kind = v.kind; vin = v.vin; year = v.year?.toString() ?: ""; make = v.make; model = v.model; trim = v.trim
                 nick = v.nickname; mileage = v.current_mileage?.toString() ?: ""; unit = v.mileage_unit
+                buyPrice = v.purchase_price_cents?.let { "%d.%02d".format(it / 100, it % 100) } ?: ""; buyDate = v.purchase_date ?: ""
+                buyMiles = v.purchase_mileage?.toString() ?: ""; buyType = v.purchase_type
             }
             loaded = true
         }
@@ -706,6 +728,11 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             Field("Nickname (optional)", nick, { nick = it })
             Field("Current mileage", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true)
             Segmented(listOf("mi" to "Miles", "km" to "Kilometers"), unit) { unit = it }
+            Text("How you got it (optional)", fontWeight = FontWeight.Bold)
+            Field("Purchase price", buyPrice, { buyPrice = it }, numeric = false, hint = "Optional, e.g. 21500.00", prefix = moneySymbol)
+            Field("Purchase date (YYYY-MM-DD)", buyDate, { buyDate = it }, hint = if (buyDate.isNotBlank() && !validDate(buyDate)) "Use the form 2021-03-05, or leave it empty" else "Optional")
+            Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, hint = "Optional")
+            Segmented(listOf("" to "Not entered", "new" to "New", "used" to "Used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Other"), buyType) { buyType = it }
             // Vehicle photo: taking or choosing one never clears anything you typed.
             Text("Vehicle photo", fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -723,7 +750,9 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     val newPhoto = photoPath?.let { repo.addPhoto(start.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo") }
                     val v = start.copy(kind = kind, vin = Vin.normalize(vin).take(17), year = year.toIntOrNull(), make = make.trim(), model = model.trim(),
                         trim = trim.trim(), nickname = nick.trim(), current_mileage = mileage.toIntOrNull(), mileage_unit = unit,
-                        photo_attachment_id = newPhoto ?: start.photo_attachment_id)
+                        photo_attachment_id = newPhoto ?: start.photo_attachment_id,
+                        purchase_price_cents = parseMoney(buyPrice), purchase_date = buyDate.trim().takeIf { validDate(it) }, purchase_mileage = buyMiles.toIntOrNull(),
+                        purchase_type = buyType)
                     repo.saveVehicle(v)
                     for ((k, value) in decodedSpecs) repo.saveSpec(v.id, k, value, "vin")
                     newPhoto?.let { repo.store.tracePhoto("saved new vehicle photo ${it.take(8)} as the vehicle's photo") }
@@ -741,3 +770,6 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
         confirmButton = { TextButton({ scope.launch { repo.deleteVehicle(id!!); com.ratchetwrench.app.ui.onMain { nav.popBackStack("garage", false) } } }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
 }
+
+/** A purchase date typed as yyyy-mm-dd (or left empty, which is fine). */
+private fun validDate(text: String): Boolean = text.isNotBlank() && runCatching { java.time.LocalDate.parse(text.trim()) }.isSuccess

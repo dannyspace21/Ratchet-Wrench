@@ -243,7 +243,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
             val dark = c.l0.luminance() < 0.4f
             val sub = if (dark) Color(0xFF7FB2F0) else Color(0xFF2563A8); val subOn = if (dark) Color(0xFFD6E6FB) else Color(0xFF123E73)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                listOf("overview" to "Overview", "spending" to "Spending", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts").forEach { (k, name) ->
+                listOf("overview" to "Overview", "spending" to "Spending", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts").forEach { (k, name) ->
                     val on = section == k
                     Box(Modifier.heightIn(min = 48.dp).clickable { section = k }.padding(horizontal = 12.dp)
                         .semantics { contentDescription = "Section $name, ${if (on) "selected" else "not selected"}" }, contentAlignment = Alignment.Center) {
@@ -260,7 +260,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
             item {
                 AlphaCard(c) {
                     AText("No history yet", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
-                    AText("Alpha builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here.", c.ink2, 13.sp)
+                    AText("Sauron builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here.", c.ink2, 13.sp)
                     Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(4.dp)).background(c.acc).clickable { nav.navigate("entry-edit/${v.id}/new") }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                         AText("Add Service", c.accInk, 14.sp, FontWeight.SemiBold)
                     }
@@ -438,6 +438,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         }
         // ---- the other sections
         maintenanceItems(nav, c, list, entries, reminders, catalog, v.mileage_unit, cur, winMonths, winMiles, { winMonths = it }, { winMiles = it }, section)
+        if (section == "ownership") ownershipItems(nav, c, v, entries, today, cur)
         if (section == "timeline") timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
         if (section == "parts") partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
         if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, by, v.displayName(), v.mileage_unit, cur)

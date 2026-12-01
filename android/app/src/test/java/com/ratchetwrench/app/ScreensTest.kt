@@ -427,7 +427,7 @@ class ScreensTest {
                 com.ratchetwrench.app.data.Entry(vehicle_id = v.id, date = "2025-06-01", type_key = "brake_pads", kind = "repair", mileage = 31000, cost_cents = 30000))
                 .forEach { repo.saveEntry(it, isNew = true) }
         }
-        click("Alpha")
+        click("Sauron")
         waitForText("Total spent")
         tapIcon("Ownership expense, off")
         scrollTo("Reset filters")
@@ -451,7 +451,7 @@ class ScreensTest {
                 .forEach { repo.saveEntry(it, isNew = true) }
             repo.saveReminder(com.ratchetwrench.app.data.Reminder(vehicle_id = v.id, type_key = "oil_change", title = "Oil change", interval_miles = 5000, interval_months = 6))
         }
-        click("Alpha")
+        click("Sauron")
         openSection("Maintenance Intelligence")
         // gaps 5,200 and 5,900 mi -> median 5,550 (+11% over 5,000: ran long); 5.8 and 6.5 months -> 6.2
         scrollTo("5,550 mi typical", substring = true)
@@ -495,7 +495,7 @@ class ScreensTest {
             repo.saveEntry(e("2024-05-01", "cabin_filter", 44000, 1800), isNew = true)
             repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "air_filter", name = "Engine air filter", part_number = "17801 31120", brand = "Toyota"))
         }
-        click("Alpha")
+        click("Sauron")
         openSection("Parts")
         scrollTo("OEM vs aftermarket and brands")
         scrollTo("OEM: 2 parts, \$37.00")                 // 2,700 + 2 x 500
@@ -530,6 +530,38 @@ class ScreensTest {
         scrollTo("serviced by Cabin air filter", substring = true)
         scrollTo("Collapse, off")
         tapIcon("Collapse, off")
+    }
+
+    /** Issue #17: purchase information shows in History and drives the Ownership Cost section; without it nothing is zero and nothing breaks. */
+    @Test
+    fun ownershipCostUsesRecordedPurchaseInformation() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            fun e(d: String, k: String, c: Int?) = com.ratchetwrench.app.data.Entry(vehicle_id = v.id, date = d, type_key = "oil_change", kind = k, cost_cents = c)
+            listOf(e("2021-09-15", "repair", 45000), e("2022-06-20", "expense", 120000), e("2023-01-05", "maintenance", null), e("2020-01-01", "maintenance", 99900))
+                .forEach { repo.saveEntry(it, isNew = true) }
+            // no purchase information yet
+        }
+        click("Sauron")
+        openSection("Ownership Cost")
+        scrollTo("Add what you paid to see all of this.")
+        scrollTo("needs the purchase price", substring = true)            // the total, the ratio and the annual figure say what is missing
+        scrollTo("Estimated market value: not tracked yet", substring = true)
+        // now the vehicle gets its purchase information (as the edit form saves it)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            repo.saveVehicle(v.copy(purchase_price_cents = 2150000, purchase_date = "2021-03-05", purchase_mileage = 41000, purchase_type = "used", current_mileage = 91000))
+        }
+        rule.waitForIdle()
+        scrollTo("Original acquisition cost", substring = true)
+        scrollTo("Used, bought", substring = true)
+        scrollTo("purchase price + maintenance + expenses", substring = true)
+        scrollTo("1 of 2 records have a cost", substring = true)            // a record with no cost is counted, adds nothing
+        scrollTo("1 record dated before the purchase date is not counted", substring = true)
+        snap("ownership-cost")
     }
 
     /** Metrics: every number opens the records behind it, and they add up. */

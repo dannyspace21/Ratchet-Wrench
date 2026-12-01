@@ -5,7 +5,7 @@ no Mac or Linux desktop app any more — Docker does the same job and updates wi
 one command. Windows still has the desktop app, see [DESKTOP.md](DESKTOP.md).)
 
 Every release publishes the server as a ready-made image, so you never build
-anything: `ghcr.io/dannyspace21/ratchet-wrench` (tags `1.0.N` and `latest`).
+anything: `ghcr.io/dannyspace21/ratchet-wrench` (tags `2.0.N` — `1.0.N` before 2.0 — and `latest`).
 It is built from the same commit as the Android app and the Windows download,
 and the release only publishes if the image starts and answers `/api/health`.
 

@@ -29,18 +29,29 @@ object ReleaseNotes {
             context.assets.open("release_notes.json").bufferedReader().use { it.readText() }).releases
     }.getOrDefault(emptyList()).also { cached = it }
 
-    /** The build number part of "1.0.N" (version codes are N × 1000). */
+    /** The last number of a version ("1.0.N" or "2.0.N"). */
     fun patch(version: String): Int = version.substringAfterLast('.').toIntOrNull() ?: -1
+
+    /**
+     * The build number (version code / 1000) of a notes entry.  Versions were 1.0.N where N is the build number; from 2.0.0 they restart
+     * (2.0.0, 2.0.1, ...) while the build number keeps going up, so an entry of the same family as the running version is counted back
+     * from the running build, and an old 1.0.N entry is its own N.
+     */
+    fun build(entry: String, running: String, runningBuild: Int): Int = when {
+        entry.substringBeforeLast('.') == running.substringBeforeLast('.') -> runningBuild - (patch(running) - patch(entry))
+        entry.startsWith("1.0.") -> patch(entry)
+        else -> -1
+    }
 
     /**
      * Everything new since the version this phone last showed notes for:
      * this version plus any in between (skipped updates, or a version that
      * was never published), newest first.  seenCode 0 = only this version.
+     * [runningBuild] is this app's build number (default: the last number of [version], right for 1.0.N).
      */
-    fun since(context: Context, version: String, seenCode: Int): List<Release> {
-        val cur = patch(version)
-        val seen = if (seenCode <= 0) cur - 1 else seenCode / 1000
-        return all(context).filter { patch(it.version) in (seen + 1)..cur }
+    fun since(context: Context, version: String, seenCode: Int, runningBuild: Int = patch(version)): List<Release> {
+        val seen = if (seenCode <= 0) runningBuild - 1 else seenCode / 1000
+        return all(context).filter { build(it.version, version, runningBuild) in (seen + 1)..runningBuild }
     }
 
     /** Notes for one version, or null. */

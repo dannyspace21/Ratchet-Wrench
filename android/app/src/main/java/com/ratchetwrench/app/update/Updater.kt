@@ -3,8 +3,9 @@
 // What happens (automatically when the app opens, at most every 6 hours, or
 // when you tap "Check for updates" in Settings):
 //   1. Ask GitHub for the latest release (api.github.com).  The release tag
-//      "v1.0.N" means version code N x 1000; if that's not newer than this
-//      app, stop.
+//      "v1.0.N" means version code N x 1000 (N is the build number; the version
+//      people see, 2.0.N from 2.0.0, is in the release title); if that's not
+//      newer than this app, stop.
 //   2. Download the APK and the release's SHA256SUMS.txt (github.com, which
 //      redirects to GitHub's download servers).  On mobile data this waits
 //      for your tap; on Wi-Fi it downloads straight away.
@@ -170,8 +171,11 @@ object Updater {
         fun asset(match: (String) -> Boolean) = assets.firstOrNull { match(it["name"]!!.jsonPrimitive.content) }
         val apk = asset { it.startsWith("ratchet-wrench-") && it.endsWith(".apk") } ?: return null
         val sums = asset { it == "SHA256SUMS.txt" } ?: return null
+        // The tag stays "v1.0.N" (N = build number) so every installed phone can find updates; the version people see is in the release title
+        // ("Ratchet Wrench 2.0.3"), falling back to the tag for releases from before 2.0.
+        val shown = Regex("""(\d+\.\d+\.\d+)\s*$""").find(json["name"]?.jsonPrimitive?.content.orEmpty())?.groupValues?.get(1) ?: tag.removePrefix("v")
         return Release(
-            version = tag.removePrefix("v"), code = n * 1000,
+            version = shown, code = n * 1000,
             apkUrl = apk["browser_download_url"]!!.jsonPrimitive.content, apkName = apk["name"]!!.jsonPrimitive.content,
             sumsUrl = sums["browser_download_url"]!!.jsonPrimitive.content,
         )

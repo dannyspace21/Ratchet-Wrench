@@ -169,6 +169,11 @@ class Vehicle(SyncMixin, Base):
     parts_url: Mapped[str] = mapped_column(String(500), default="")  # optional override
     owners_url: Mapped[str] = mapped_column(String(500), default="")  # optional override
     notes: Mapped[str] = mapped_column(Text, default="")
+    # How the vehicle was acquired (issue #17).  All optional; NULL / "" means "not entered", never zero.
+    purchase_price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    purchase_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    purchase_mileage: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    purchase_type: Mapped[str] = mapped_column(String(8), default="")  # "" | new | used | leased | gifted | other
 
 
 class VehicleSpec(SyncMixin, Base):

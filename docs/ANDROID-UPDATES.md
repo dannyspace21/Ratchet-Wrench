@@ -3,7 +3,7 @@
 ## Install (one time)
 
 1. On your phone, open **<https://github.com/dannyspace21/Ratchet-Wrench/releases/latest>**.
-2. Under **Assets**, tap **`ratchet-wrench-1.0.N.apk`** to download it.
+2. Under **Assets**, tap **`ratchet-wrench-2.0.N.apk`** (before 2.0: `1.0.N`) to download it.
 3. Open the download. Android asks whether to allow installing apps from your browser; allow it, then tap **Install**.
 4. Open **Ratchet Wrench**.
 
@@ -14,7 +14,7 @@ If you installed an earlier test copy, **uninstall it first** (one time only). I
 Every time you open the app (at most every 6 hours), it checks this project's GitHub Releases for a newer version:
 
 - **On Wi-Fi** it downloads the update right away and installs it.
-- **On mobile data** it shows a banner, "Update 1.0.N is available", with an **Update now** button, so it doesn't use 70 MB of data without asking.
+- **On mobile data** it shows a banner, "Update 2.0.N is available", with an **Update now** button, so it doesn't use 70 MB of data without asking.
 - **The very first update** asks you to allow Ratchet Wrench to install updates (*Install unknown apps* → on), just once. After that, Android shows its **"Update this app?"** prompt; tap **Update**. On Android 12 and newer, once the app has updated itself once, later updates can install without the prompt.
 
 You can switch automatic updates off, or check right away, in **Settings → App updates**.
@@ -23,7 +23,7 @@ You can switch automatic updates off, or check right away, in **Settings → App
 
 ## How releases are made (owner)
 
-Every push to `main` that changes the app (Android, server, web or desktop) builds and publishes ONE new GitHub Release (`v1.0.N`) automatically: see `.github/workflows/android.yml`. **Every release contains every download:**
+Every push to `main` that changes the app (Android, server, web or desktop) builds and publishes ONE new GitHub Release (titled "Ratchet Wrench 2.0.N" from version 2.0; its tag stays `v1.0.N`, the build number, because installed phones find updates by it) automatically: see `.github/workflows/android.yml`. **Every release contains every download:**
 
 - the signed Android APK;
 - the Windows desktop app and the Docker image (Mac, Linux, home server);

@@ -4,7 +4,7 @@ import { api, getCatalog, getMe } from "../api.js";
 import { KIND_ORDER, KIND_PLURAL, kindIcon } from "../kinds.js";
 import {
   h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, vehicleFull, emptyState, field,
-  segmented, modal, confirmBox, toast, showError, parseIntOrNull, filePicker,
+  segmented, modal, confirmBox, toast, showError, parseIntOrNull, parseMoney, moneyField, filePicker,
 } from "../ui.js";
 import { reminderItem } from "./dashboard.js";
 import { partShopButton, reminderShopButton, shoppingContext } from "./shopping-ui.js";
@@ -20,7 +20,7 @@ import { paintName } from "../paint.js";
 // (Mileage is updated with the "Update mileage" button; no separate tab.)
 const TABS = [
   ["reminders", "Reminders", "u-bell"], ["parts", "Parts", "u-part"], ["history", "History", "u-list"],
-  ["metrics", "Metrics", "u-chart"], ["alpha", "Alpha", "u-chart"], ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
+  ["metrics", "Metrics", "u-chart"], ["alpha", "Sauron", "u-chart"], ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
 ];
 const SOURCE_CLASS = { vin: "src-vin", provider: "src-vin", sticker: "src-sticker", user: "src-user", unverified: "src-unverified", carfax: "src-vin", manual: "src-manual" };
 
@@ -115,8 +115,14 @@ async function historyTab(body, v, { label, catalog }) {
   draw();
   // "Review my old entries": proposals only; nothing moves until the owner confirms (see review-panel.js).
   const review = reviewPanel(entries, catalog, label, () => historyTab(body, v, { label, catalog }));
-  mount(body, review, h("div", { class: "row between", style: null }, seg, totals), h("div", { style: null }), list);
-  body.children[review ? 2 : 1].style.height = "16px";
+  // What it cost to get the vehicle is shown on its own line before the running costs, never added into them.
+  const hasPrice = v.purchase_price_cents !== null && v.purchase_price_cents !== undefined;
+  const BUY_TYPES = { new: "bought new", used: "bought used", leased: "leased", gifted: "gifted", other: "acquired" };
+  const buyLine = hasPrice || v.purchase_date ? h("p", { class: "purchase-line" }, h("b", {}, hasPrice ? `Purchase price ${money(v.purchase_price_cents)}` : "Purchase price not entered"),
+    h("span", { class: "muted small" }, [v.purchase_date ? ` · ${BUY_TYPES[v.purchase_type] || "acquired"} ${dateText(v.purchase_date)}` : (BUY_TYPES[v.purchase_type] ? ` · ${BUY_TYPES[v.purchase_type]}` : ""),
+      v.purchase_mileage !== null && v.purchase_mileage !== undefined ? ` at ${miles(v.purchase_mileage, v.mileage_unit)}` : ""].join(""))) : null;
+  mount(body, review, buyLine, h("div", { class: "row between", style: null }, seg, totals), h("div", { style: null }), list);
+  body.children[(review ? 1 : 0) + (buyLine ? 1 : 0) + 1].style.height = "16px";
 }
 
 export function entryItem(e, label, photos, v) {
@@ -463,6 +469,13 @@ export async function vehicleFormView(main, { params }) {
   const parts = field("Parts website (optional override)", { value: v.parts_url || "", type: "url", placeholder: "https://" }, "Leave blank to use the manufacturer's official site.");
   const owners = field("Owner portal (optional override)", { value: v.owners_url || "", type: "url", placeholder: "https://" });
   const notes = field("Notes", { tag: "textarea", value: v.notes || "" });
+  // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
+  const centsText = (c) => (c !== null && c !== undefined && c !== "" ? (Number(c) / 100).toFixed(2) : "");
+  const buyPrice = moneyField("Purchase price", { inputmode: "decimal", value: v.purchase_price_cents_text ?? centsText(v.purchase_price_cents), placeholder: "Optional" });
+  const buyDate = field("Purchase date", { type: "date", value: v.purchase_date || "" });
+  const buyMiles = field("Mileage when bought", { inputmode: "numeric", value: v.purchase_mileage ?? "", placeholder: "Optional" });
+  const buyType = field("How you got it", { tag: "select", value: v.purchase_type || "", options: [{ value: "", label: "Not entered" }, { value: "new", label: "New" },
+    { value: "used", label: "Used" }, { value: "leased", label: "Leased" }, { value: "gifted", label: "Gifted" }, { value: "other", label: "Other" }] });
   const photo = filePicker({ accept: "image/jpeg,image/png,image/heic,image/heif", multiple: false, label: id ? "Replace vehicle photo" : "Add a vehicle photo" });
   let decodedSpecs = draft?.specs || [];
 
@@ -484,7 +497,8 @@ export async function vehicleFormView(main, { params }) {
       sessionStorage.setItem(draftKey, JSON.stringify({ specs: decodedSpecs, data: {
         kind, vin: vin.input.value, year: year.input.value, make: make.input.value, model: model.input.value, trim: trim.input.value,
         nickname: nick.input.value, current_mileage: mileage.input.value, mileage_unit: unit.input.value,
-        parts_url: parts.input.value, owners_url: owners.input.value, notes: notes.input.value } }));
+        parts_url: parts.input.value, owners_url: owners.input.value, notes: notes.input.value,
+        purchase_price_cents_text: buyPrice.input.value, purchase_date: buyDate.input.value, purchase_mileage: buyMiles.input.value, purchase_type: buyType.input.value } }));
     } catch { /* storage unavailable: nothing to restore later */ }
   }
   make.input.addEventListener("change", loadModels);
@@ -521,7 +535,10 @@ export async function vehicleFormView(main, { params }) {
     save.disabled = true;
     const data = { kind, vin: vin.input.value.trim().toUpperCase(), year: parseIntOrNull(year.input.value), make: make.input.value.trim(),
       model: model.input.value.trim(), trim: trim.input.value.trim(), nickname: nick.input.value.trim(), current_mileage: parseIntOrNull(mileage.input.value),
-      mileage_unit: unit.input.value, parts_url: parts.input.value.trim(), owners_url: owners.input.value.trim(), notes: notes.input.value };
+      mileage_unit: unit.input.value, parts_url: parts.input.value.trim(), owners_url: owners.input.value.trim(), notes: notes.input.value,
+      // empty = "not entered" (sent as null so it also clears an old value); never zero
+      purchase_price_cents: buyPrice.input.value.trim() === "" ? null : parseMoney(buyPrice.input.value), purchase_date: buyDate.input.value || null,
+      purchase_mileage: parseIntOrNull(buyMiles.input.value), purchase_type: buyType.input.value };
     try {
       const saved = await api(id ? `/api/vehicles/${id}` : "/api/vehicles", { method: id ? "PATCH" : "POST", body: data });
       if (decodedSpecs.length) await api(`/api/vehicles/${saved.id}/apply-specs?source=vin`, { method: "POST", body: { fields: decodedSpecs.map((s) => ({ key: s.key, value: s.value })) } });
@@ -541,6 +558,8 @@ export async function vehicleFormView(main, { params }) {
   h("label", { class: "field vin-field" }, h("span", {}, "VIN"), h("div", { class: "vin-input-row" }, vin.input, decodeBtn),
     h("span", { class: "hint" }, "17 characters. Find it on the dashboard, the door jamb or your registration.")),
   h("div", { class: "form-grid" }, year, make, model, trim, nick, mileage, unit),
+  h("h2", { class: "form-section" }, "How you got it (optional)"),
+  h("div", { class: "form-grid" }, buyPrice, buyDate, buyMiles, buyType),
   photo.el, h("div", { class: "form-grid" }, parts, owners), notes,
   h("div", { class: "btn-row" }, save,
     id ? h("button", { class: "btn danger", type: "button", onclick: async () => {

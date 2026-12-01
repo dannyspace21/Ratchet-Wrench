@@ -183,8 +183,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   await step("alpha tab", async () => {
     await go(page, `${BASE}/#/v/${vid}/history`); await page.reload(); await page.waitForSelector("nav.tabs");
     const tabNames = (await page.locator("nav.tabs a").allInnerTexts()).map((t) => t.trim());
-    check("Alpha sits beside Metrics (both tabs are there)", tabNames.includes("Alpha") && tabNames.includes("Metrics"), tabNames.join("|"));
-    await page.locator("nav.tabs a", { hasText: "Alpha" }).click();
+    check("Sauron sits beside Metrics (both tabs are there)", tabNames.includes("Sauron") && tabNames.includes("Metrics"), tabNames.join("|"));
+    await page.locator("nav.tabs a", { hasText: "Sauron" }).click();
     await page.waitForSelector(".alpha .al-kpi", { timeout: 15000 });
     check("four KPI tiles", (await page.locator(".alpha .al-kpi").count()) === 4);
     check("the spending chart is drawn", (await page.locator(".alpha .al-chartbox svg path").count()) > 3);
@@ -261,7 +261,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a tighter window recalculates the list", true);
     await page.locator("#al-win-months").fill("12"); await page.locator("#al-win-miles").fill("12000"); await page.locator("#al-win-miles").dispatchEvent("change");
     const tabNames = await page.locator(".alpha [role=tab]").allInnerTexts();
-    check("the Alpha sections are tabs inside it", tabNames.join("|") === "Overview|Spending|Maintenance Intelligence|Knowledge Graph|Timeline|Components|Parts", tabNames.join("|"));
+    check("the Alpha sections are tabs inside it", tabNames.join("|") === "Overview|Spending|Ownership Cost|Maintenance Intelligence|Knowledge Graph|Timeline|Components|Parts", tabNames.join("|"));
     check("the filters stay on top while another tab is open", await page.locator(".alpha .al-filters").isVisible());
     check("only the open section shows (Maintenance is hidden on the Components tab)", !(await page.locator("#al-maintenance").isVisible()));
     // Timeline (phase 2b): one lane per system, a dot per record, a card with the records behind a dot.
@@ -456,6 +456,45 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("the same graph is a text list (with the opened shop's work)", listText.includes("Engine air filter") && listText.includes("replaced") && listText.includes("done by"), listText.slice(0, 200));
     await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
     check("the Knowledge Graph tab is the one open now, and Parts is its own tab", (await page.getByRole("tab", { name: "Knowledge Graph", exact: true }).getAttribute("aria-selected")) === "true" && (await page.getByRole("tab", { name: "Parts", exact: true }).isEnabled()));
+  });
+
+  // Issue #17: purchase information on the vehicle, shown in History, and the Ownership Cost section.
+  await step("purchase information and ownership cost", async () => {
+    const ids = await page.evaluate(async () => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
+      const a = (await post("/api/vehicles", { kind: "car", make: "Bought", model: "WithPrice", current_mileage: 91000, purchase_price_cents: 2150000, purchase_date: "2021-03-05", purchase_mileage: 41000, purchase_type: "used" })).id;
+      const b = (await post("/api/vehicles", { kind: "car", make: "NoPrice", model: "Entered", current_mileage: 50000 })).id;
+      for (const [vid, day, kind, cost] of [[a, "2021-09-15", "repair", 45000], [a, "2022-06-20", "expense", 120000], [a, "2023-01-05", "maintenance", null], [a, "2020-01-01", "maintenance", 99900], [b, "2022-02-02", "maintenance", 6000]])
+        await post("/api/entries", { vehicle_id: vid, type_key: "oil_change", kind, date: day, cost_cents: cost });
+      return { a, b };
+    });
+    // History shows the purchase price on its own line before the running costs
+    await go(page, `${BASE}/#/v/${ids.a}/history`); await page.reload();
+    await page.waitForSelector(".purchase-line", { timeout: 10000 });
+    const buy = await page.locator(".purchase-line").innerText();
+    check("History shows the purchase price (separate from the running costs)", buy.includes("$21,500.00") && buy.includes("bought used"), buy);
+    // Ownership Cost: recorded figures, the record from before the purchase is left out
+    await go(page, `${BASE}/#/v/${ids.a}/alpha`); await page.reload();
+    await tab("Ownership Cost");
+    await page.waitForSelector("#al-ownership .al-own-tile", { timeout: 10000 });
+    const txt = await page.locator("#al-ownership").innerText();
+    check("acquisition cost is the purchase price", txt.includes("$21,500.00"));
+    check("lifetime maintenance counts only records since the purchase ($450.00; the 2020 record is before it)", txt.includes("$450.00") && txt.includes("1 record dated before the purchase date"), txt.slice(0, 300));
+    check("total recorded ownership expenditure = price + maintenance + expenses ($23,150.00)", txt.includes("$23,150.00"));
+    check("a record with no cost is counted but adds nothing", txt.includes("1 of 2 records have a cost"));
+    check("nothing is called an estimate", txt.includes("Estimated market value: not tracked yet"));
+    // a vehicle without purchase information: nothing breaks, nothing is zero
+    await go(page, `${BASE}/#/v/${ids.b}/alpha`); await page.reload();
+    await tab("Ownership Cost");
+    await page.waitForSelector("#al-ownership .al-own-tile", { timeout: 10000 });
+    const none = await page.locator("#al-ownership").innerText();
+    check("without a price the total says what is missing, not zero", none.includes("needs the purchase price") && !none.includes("$0.00 / yr"), none.slice(0, 400));
+    check("without purchase information it offers to add it", none.includes("Add what you paid"));
+    // the vehicle form carries the optional fields and keeps them
+    await go(page, `${BASE}/#/v/${ids.a}/edit`); await page.reload();
+    await page.waitForSelector("text=How you got it (optional)", { timeout: 10000 });
+    check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21500.00" && (await page.locator('label.field:has-text("Purchase date") input').inputValue()) === "2021-03-05");
   });
 
   await step("settings", async () => {

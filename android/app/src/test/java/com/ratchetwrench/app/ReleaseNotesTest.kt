@@ -62,4 +62,12 @@ class ReleaseNotesTest {
         rule.onNodeWithText("What's new in 1.0.25").assertExists()
         rule.onNodeWithText("Also new (from 1.0.24)").assertExists()
     }
+
+    @Test fun afterTheVersionRestartTheNotesStillFollowTheBuildNumber() {
+        // 2.0.0 is build 95: the notes since build 90 are 2.0.0 and the 1.0.x entries 91..94, newest first
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(listOf("2.0.0", "1.0.94", "1.0.93", "1.0.92", "1.0.91"), ReleaseNotes.since(ctx, "2.0.0", 90000, 95).map { it.version })
+        assertEquals(listOf("2.0.0"), ReleaseNotes.since(ctx, "2.0.0", 94000, 95).map { it.version })
+        assertEquals("fresh install: just this one", listOf("2.0.0"), ReleaseNotes.since(ctx, "2.0.0", 0, 95).map { it.version })
+    }
 }

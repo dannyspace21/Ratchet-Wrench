@@ -289,12 +289,12 @@ interface RecallDao {
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
         ShoppingItem::class, VehicleRecall::class, EntryPart::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
-        androidx.room.AutoMigration(from = 3, to = 4)],
+        androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicles(): VehicleDao

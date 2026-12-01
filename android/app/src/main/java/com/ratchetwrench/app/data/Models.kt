@@ -51,6 +51,11 @@ data class Vehicle(
     val parts_url: String = "",
     val owners_url: String = "",
     val notes: String = "",
+    /** How the vehicle was acquired (issue #17).  All optional: null / "" means "not entered", never zero. */
+    val purchase_price_cents: Int? = null,
+    val purchase_date: String? = null,
+    val purchase_mileage: Int? = null,
+    @androidx.room.ColumnInfo(defaultValue = "") val purchase_type: String = "",   // "" | new | used | leased | gifted | other
     val created_at: String = nowIso(),
     override val updated_at: String = nowIso(),
     override val deleted_at: String? = null,

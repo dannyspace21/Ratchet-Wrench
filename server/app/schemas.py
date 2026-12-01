@@ -110,6 +110,10 @@ class VehicleIn(SyncFields):
     parts_url: Annotated[str, Field(max_length=500)] | None = None
     owners_url: Annotated[str, Field(max_length=500)] | None = None
     notes: Text | None = None
+    purchase_price_cents: CostCents | None = None
+    purchase_date: dt.date | None = None
+    purchase_mileage: Mileage | None = None
+    purchase_type: Literal["", "new", "used", "leased", "gifted", "other"] | None = None
 
     @field_validator("parts_url", "owners_url")
     @classmethod

@@ -46,7 +46,7 @@ fun WhatsNewDialog(versionName: String = BuildConfig.VERSION_NAME, versionCode: 
     val ctx = LocalContext.current
     val repo = LocalRepo.current
     // This version's notes plus any versions skipped since the last ones seen.
-    val list = remember(versionName) { ReleaseNotes.since(ctx, versionName, repo.store.notesSeenCode) }
+    val list = remember(versionName) { ReleaseNotes.since(ctx, versionName, repo.store.notesSeenCode, versionCode / 1000) }
     val notes = list.firstOrNull { it.version == versionName }
     var show by remember { mutableStateOf(notes != null && repo.store.notesSeenCode < versionCode) }
     if (!show || notes == null) return

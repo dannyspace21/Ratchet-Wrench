@@ -521,3 +521,7 @@ ul.plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
 .money-input { position: relative; display: block; }
 .money-input::before { content: attr(data-symbol); position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .money-input .input { padding-left: 1.9em; width: 100%; box-sizing: border-box; }
+
+/* issue #17: purchase information */
+.form-section { font-size: 1rem; margin: 6px 0 -6px; }
+.purchase-line { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--border); border-left: 3px solid var(--brand); border-radius: 6px; background: var(--surface-2); }

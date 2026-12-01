@@ -56,10 +56,20 @@ def _entry_parts(conn: Connection) -> None:
         conn.exec_driver_sql(f"CREATE INDEX IF NOT EXISTS ix_entry_parts_{column} ON entry_parts ({column})")
 
 
+def _purchase_info(conn: Connection) -> None:
+    """Issue #17: how a vehicle was acquired.  Every column is optional ("not entered" is NULL / empty, never zero), so every
+    existing vehicle keeps working unchanged.  (Room for a later "estimated market value": one more nullable column, one more step.)"""
+    add_column(conn, "vehicles", "purchase_price_cents", "INTEGER")
+    add_column(conn, "vehicles", "purchase_date", "DATE")
+    add_column(conn, "vehicles", "purchase_mileage", "INTEGER")
+    add_column(conn, "vehicles", "purchase_type", "VARCHAR(8) NOT NULL DEFAULT ''")
+
+
 # (target version, description, function).  Append only; never edit a released step.
 MIGRATIONS: list[tuple[int, str, Step]] = [
     (2, "itemized costs on entries (parts / labor / other)", _itemized_costs),
     (3, "parts installed in an entry (entry_parts)", _entry_parts),
+    (4, "how a vehicle was acquired (price, date, mileage, type)", _purchase_info),
 ]
 
 

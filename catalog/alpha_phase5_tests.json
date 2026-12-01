@@ -1,0 +1,1306 @@
+{
+ "today": "2026-12-01",
+ "cases": [
+  {
+   "name": "everything entered",
+   "vehicle": {
+    "purchase_price_cents": 2150000,
+    "purchase_date": "2021-03-05",
+    "purchase_mileage": 41000,
+    "current_mileage": 91000
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": 2150000,
+    "purchase_date": "2021-03-05",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 141500,
+     "n_costed": 5,
+     "n_total": 6
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 261500,
+    "total": 2411500,
+    "ratio_bp": 658,
+    "ratio_reason": null,
+    "days_owned": 2097,
+    "days_reason": null,
+    "annual": 420029,
+    "annual_reason": null,
+    "miles_since": 50000,
+    "miles_reason": null,
+    "per_1000": 2830,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 51000,
+      "expense_cents": 0,
+      "cents": 51000
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 3500,
+      "expense_cents": 120000,
+      "cents": 123500
+     },
+     {
+      "year": 3,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 4,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 5,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 6,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "no purchase information at all",
+   "vehicle": {
+    "current_mileage": 91000
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": null,
+    "purchase_date": null,
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 141500,
+     "n_costed": 5,
+     "n_total": 6
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 261500,
+    "total": null,
+    "ratio_bp": null,
+    "ratio_reason": "no_price",
+    "days_owned": null,
+    "days_reason": "no_date",
+    "annual": null,
+    "annual_reason": "no_price",
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 2021,
+      "maintenance_cents": 51000,
+      "expense_cents": 0,
+      "cents": 51000
+     },
+     {
+      "year": 2022,
+      "maintenance_cents": 3500,
+      "expense_cents": 120000,
+      "cents": 123500
+     },
+     {
+      "year": 2023,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 2024,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 2025,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 2026,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": true
+   }
+  },
+  {
+   "name": "price only",
+   "vehicle": {
+    "purchase_price_cents": 1800000
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": 1800000,
+    "purchase_date": null,
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 141500,
+     "n_costed": 5,
+     "n_total": 6
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 261500,
+    "total": 2061500,
+    "ratio_bp": 786,
+    "ratio_reason": null,
+    "days_owned": null,
+    "days_reason": "no_date",
+    "annual": null,
+    "annual_reason": "no_date",
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 2021,
+      "maintenance_cents": 51000,
+      "expense_cents": 0,
+      "cents": 51000
+     },
+     {
+      "year": 2022,
+      "maintenance_cents": 3500,
+      "expense_cents": 120000,
+      "cents": 123500
+     },
+     {
+      "year": 2023,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 2024,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 2025,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 2026,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": true
+   }
+  },
+  {
+   "name": "date only (no price)",
+   "vehicle": {
+    "purchase_date": "2021-03-05",
+    "current_mileage": 91000
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": null,
+    "purchase_date": "2021-03-05",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 141500,
+     "n_costed": 5,
+     "n_total": 6
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 261500,
+    "total": null,
+    "ratio_bp": null,
+    "ratio_reason": "no_price",
+    "days_owned": 2097,
+    "days_reason": null,
+    "annual": null,
+    "annual_reason": "no_price",
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 51000,
+      "expense_cents": 0,
+      "cents": 51000
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 3500,
+      "expense_cents": 120000,
+      "cents": 123500
+     },
+     {
+      "year": 3,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 4,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 5,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 6,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "price and date, no mileage",
+   "vehicle": {
+    "purchase_price_cents": 1800000,
+    "purchase_date": "2021-03-05"
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": 1800000,
+    "purchase_date": "2021-03-05",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 141500,
+     "n_costed": 5,
+     "n_total": 6
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 261500,
+    "total": 2061500,
+    "ratio_bp": 786,
+    "ratio_reason": null,
+    "days_owned": 2097,
+    "days_reason": null,
+    "annual": 359067,
+    "annual_reason": null,
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 51000,
+      "expense_cents": 0,
+      "cents": 51000
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 3500,
+      "expense_cents": 120000,
+      "cents": 123500
+     },
+     {
+      "year": 3,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 4,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 5,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 6,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "records before the purchase date are not counted",
+   "vehicle": {
+    "purchase_price_cents": 900000,
+    "purchase_date": "2022-05-01",
+    "purchase_mileage": 60000,
+    "current_mileage": 91000
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": 900000,
+    "purchase_date": "2022-05-01",
+    "before_purchase": 3,
+    "maintenance": {
+     "cents": 87000,
+     "n_costed": 2,
+     "n_total": 3
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 207000,
+    "total": 1107000,
+    "ratio_bp": 967,
+    "ratio_reason": null,
+    "days_owned": 1675,
+    "days_reason": null,
+    "annual": 241392,
+    "annual_reason": null,
+    "miles_since": 31000,
+    "miles_reason": null,
+    "per_1000": 2806,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 0,
+      "expense_cents": 120000,
+      "cents": 120000
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 3,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 4,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 5,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "a gift: price entered as zero",
+   "vehicle": {
+    "purchase_price_cents": 0,
+    "purchase_date": "2021-03-05",
+    "purchase_mileage": 41000,
+    "current_mileage": 91000
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": 0,
+    "purchase_date": "2021-03-05",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 141500,
+     "n_costed": 5,
+     "n_total": 6
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 261500,
+    "total": 261500,
+    "ratio_bp": null,
+    "ratio_reason": "price_zero",
+    "days_owned": 2097,
+    "days_reason": null,
+    "annual": 45547,
+    "annual_reason": null,
+    "miles_since": 50000,
+    "miles_reason": null,
+    "per_1000": 2830,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 51000,
+      "expense_cents": 0,
+      "cents": 51000
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 3500,
+      "expense_cents": 120000,
+      "cents": 123500
+     },
+     {
+      "year": 3,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 4,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 5,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 6,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "bought a few days ago: no annual figure yet",
+   "vehicle": {
+    "purchase_price_cents": 3000000,
+    "purchase_date": "2026-11-20",
+    "purchase_mileage": 90000,
+    "current_mileage": 90400
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2026-11-25",
+     "kind": "maintenance",
+     "cost_cents": 5000
+    }
+   ],
+   "expect": {
+    "price": 3000000,
+    "purchase_date": "2026-11-20",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 5000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "expenses": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 0
+    },
+    "recorded_spend": 5000,
+    "total": 3005000,
+    "ratio_bp": 17,
+    "ratio_reason": null,
+    "days_owned": 11,
+    "days_reason": null,
+    "annual": null,
+    "annual_reason": "too_new",
+    "miles_since": 400,
+    "miles_reason": null,
+    "per_1000": 12500,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 5000,
+      "expense_cents": 0,
+      "cents": 5000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "purchase date in the future",
+   "vehicle": {
+    "purchase_price_cents": 3000000,
+    "purchase_date": "2027-01-01"
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": 3000000,
+    "purchase_date": "2027-01-01",
+    "before_purchase": 7,
+    "maintenance": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 0
+    },
+    "expenses": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 0
+    },
+    "recorded_spend": 0,
+    "total": 3000000,
+    "ratio_bp": 0,
+    "ratio_reason": null,
+    "days_owned": null,
+    "days_reason": "date_in_future",
+    "annual": null,
+    "annual_reason": "date_in_future",
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "mileage did not move",
+   "vehicle": {
+    "purchase_price_cents": 1000000,
+    "purchase_date": "2021-03-05",
+    "purchase_mileage": 91000,
+    "current_mileage": 91000
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2021-03-10",
+     "kind": "maintenance",
+     "cost_cents": 6000
+    },
+    {
+     "id": "e2",
+     "date": "2021-09-15",
+     "kind": "repair",
+     "cost_cents": 45000
+    },
+    {
+     "id": "e3",
+     "date": "2022-04-01",
+     "kind": "inspection",
+     "cost_cents": 3500
+    },
+    {
+     "id": "e4",
+     "date": "2022-06-20",
+     "kind": "expense",
+     "cost_cents": 120000
+    },
+    {
+     "id": "e5",
+     "date": "2023-01-05",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e6",
+     "date": "2024-11-02",
+     "kind": "repair",
+     "cost_cents": 80000
+    },
+    {
+     "id": "e7",
+     "date": "2026-05-30",
+     "kind": "maintenance",
+     "cost_cents": 7000
+    }
+   ],
+   "expect": {
+    "price": 1000000,
+    "purchase_date": "2021-03-05",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 141500,
+     "n_costed": 5,
+     "n_total": 6
+    },
+    "expenses": {
+     "cents": 120000,
+     "n_costed": 1,
+     "n_total": 1
+    },
+    "recorded_spend": 261500,
+    "total": 1261500,
+    "ratio_bp": 1415,
+    "ratio_reason": null,
+    "days_owned": 2097,
+    "days_reason": null,
+    "annual": 219725,
+    "annual_reason": null,
+    "miles_since": null,
+    "miles_reason": "no_miles_driven",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 51000,
+      "expense_cents": 0,
+      "cents": 51000
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 3500,
+      "expense_cents": 120000,
+      "cents": 123500
+     },
+     {
+      "year": 3,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 4,
+      "maintenance_cents": 80000,
+      "expense_cents": 0,
+      "cents": 80000
+     },
+     {
+      "year": 5,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 6,
+      "maintenance_cents": 7000,
+      "expense_cents": 0,
+      "cents": 7000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "no records yet",
+   "vehicle": {
+    "purchase_price_cents": 1000000,
+    "purchase_date": "2021-03-05",
+    "purchase_mileage": 1000,
+    "current_mileage": 5000
+   },
+   "entries": [],
+   "expect": {
+    "price": 1000000,
+    "purchase_date": "2021-03-05",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 0
+    },
+    "expenses": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 0
+    },
+    "recorded_spend": 0,
+    "total": 1000000,
+    "ratio_bp": 0,
+    "ratio_reason": null,
+    "days_owned": 2097,
+    "days_reason": null,
+    "annual": 174177,
+    "annual_reason": null,
+    "miles_since": 4000,
+    "miles_reason": null,
+    "per_1000": 0,
+    "trend": [],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "only records with no cost",
+   "vehicle": {
+    "purchase_price_cents": 1000000,
+    "purchase_date": "2021-03-05"
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2022-01-01",
+     "kind": "maintenance",
+     "cost_cents": null
+    },
+    {
+     "id": "e2",
+     "date": "2022-02-01",
+     "kind": "expense",
+     "cost_cents": null
+    }
+   ],
+   "expect": {
+    "price": 1000000,
+    "purchase_date": "2021-03-05",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 1
+    },
+    "expenses": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 1
+    },
+    "recorded_spend": 0,
+    "total": 1000000,
+    "ratio_bp": 0,
+    "ratio_reason": null,
+    "days_owned": 2097,
+    "days_reason": null,
+    "annual": 174177,
+    "annual_reason": null,
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "anniversary boundaries (the day before, the day, the day after)",
+   "vehicle": {
+    "purchase_price_cents": 500000,
+    "purchase_date": "2022-02-28"
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2023-02-27",
+     "kind": "maintenance",
+     "cost_cents": 100
+    },
+    {
+     "id": "e2",
+     "date": "2023-02-28",
+     "kind": "maintenance",
+     "cost_cents": 200
+    },
+    {
+     "id": "e3",
+     "date": "2023-03-01",
+     "kind": "maintenance",
+     "cost_cents": 400
+    },
+    {
+     "id": "e4",
+     "date": "2022-02-28",
+     "kind": "repair",
+     "cost_cents": 800
+    }
+   ],
+   "expect": {
+    "price": 500000,
+    "purchase_date": "2022-02-28",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 1500,
+     "n_costed": 4,
+     "n_total": 4
+    },
+    "expenses": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 0
+    },
+    "recorded_spend": 1500,
+    "total": 501500,
+    "ratio_bp": 30,
+    "ratio_reason": null,
+    "days_owned": 1737,
+    "days_reason": null,
+    "annual": 105454,
+    "annual_reason": null,
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 900,
+      "expense_cents": 0,
+      "cents": 900
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 600,
+      "expense_cents": 0,
+      "cents": 600
+     }
+    ],
+    "by_calendar_year": false
+   }
+  },
+  {
+   "name": "a quiet year in between shows as zero",
+   "vehicle": {
+    "purchase_price_cents": 500000,
+    "purchase_date": "2020-06-01"
+   },
+   "entries": [
+    {
+     "id": "e1",
+     "date": "2020-07-01",
+     "kind": "maintenance",
+     "cost_cents": 1000
+    },
+    {
+     "id": "e2",
+     "date": "2023-07-01",
+     "kind": "repair",
+     "cost_cents": 2000
+    }
+   ],
+   "expect": {
+    "price": 500000,
+    "purchase_date": "2020-06-01",
+    "before_purchase": 0,
+    "maintenance": {
+     "cents": 3000,
+     "n_costed": 2,
+     "n_total": 2
+    },
+    "expenses": {
+     "cents": 0,
+     "n_costed": 0,
+     "n_total": 0
+    },
+    "recorded_spend": 3000,
+    "total": 503000,
+    "ratio_bp": 60,
+    "ratio_reason": null,
+    "days_owned": 2374,
+    "days_reason": null,
+    "annual": 77389,
+    "annual_reason": null,
+    "miles_since": null,
+    "miles_reason": "no_mileage",
+    "per_1000": null,
+    "trend": [
+     {
+      "year": 1,
+      "maintenance_cents": 1000,
+      "expense_cents": 0,
+      "cents": 1000
+     },
+     {
+      "year": 2,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 3,
+      "maintenance_cents": 0,
+      "expense_cents": 0,
+      "cents": 0
+     },
+     {
+      "year": 4,
+      "maintenance_cents": 2000,
+      "expense_cents": 0,
+      "cents": 2000
+     }
+    ],
+    "by_calendar_year": false
+   }
+  }
+ ]
+}

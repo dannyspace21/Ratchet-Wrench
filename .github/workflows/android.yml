@@ -55,15 +55,28 @@ concurrency:
 
 env:
   RW_VERSION_CODE: ${{ github.run_number }}000
-  RW_VERSION_NAME: 1.0.${{ github.run_number }}
+  # The git tag stays v1.0.<run number>: installed phones find updates by it (see Updater.kt) and its number is the build number.
+  # The version people see is 2.0.N, counted from the run recorded in .github/version-base (2.0.0 was that run): see the "version" step.
+  RW_TAG: v1.0.${{ github.run_number }}
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Work out the version people see (2.0.N)
+        id: version
+        run: |
+          BASE=$(tr -d '[:space:]' < .github/version-base)
+          N=$(( GITHUB_RUN_NUMBER - BASE ))
+          [ "$N" -ge 0 ] || { echo "::error::Run $GITHUB_RUN_NUMBER is before the 2.0.0 run recorded in .github/version-base ($BASE)."; exit 1; }
+          echo "version=2.0.$N" >> "$GITHUB_OUTPUT"
+          echo "RW_VERSION_NAME=2.0.$N" >> "$GITHUB_ENV"
+          echo "This release is 2.0.$N (build $GITHUB_RUN_NUMBER, tag $RW_TAG)"
       - name: Check this release has release notes
         # Every release needs an entry in android/app/src/main/assets/release_notes.json
         # (shown in the app after updating, and on the release page).
@@ -74,6 +87,8 @@ jobs:
 
   android:
     needs: check
+    env:
+      RW_VERSION_NAME: ${{ needs.check.outputs.version }}
     runs-on: ubuntu-latest
     outputs:
       cert: ${{ steps.verify.outputs.cert }}
@@ -164,6 +179,8 @@ jobs:
 
   desktop:
     needs: check
+    env:
+      RW_VERSION_NAME: ${{ needs.check.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
@@ -261,6 +278,8 @@ jobs:
     # CLI (no third-party actions).  The first push creates a private package:
     # make it public once (see docs/DOCKER.md).
     needs: check
+    env:
+      RW_VERSION_NAME: ${{ needs.check.outputs.version }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -299,7 +318,9 @@ jobs:
           docker push "$IMAGE:latest"
 
   publish:
-    needs: [android, emulator, desktop, docker]
+    needs: [check, android, emulator, desktop, docker]
+    env:
+      RW_VERSION_NAME: ${{ needs.check.outputs.version }}
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the GitHub Release
@@ -324,11 +345,12 @@ jobs:
         run: |
           # Include notes of any version since the last published release
           # that never got its own release (e.g. a build GitHub cancelled).
-          PREV=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || true)
+          # (the previous release's version is the last number group of its title: "Ratchet Wrench 1.0.94", "Ratchet Wrench 2.0.3")
+          PREV=$(gh release view --repo "$GITHUB_REPOSITORY" --json name -q .name 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1 || true)
           {
             echo "## What's new in $RW_VERSION_NAME"
             echo
-            python3 android/release_notes.py markdown "$RW_VERSION_NAME" --since "${PREV#v}"
+            python3 android/release_notes.py markdown "$RW_VERSION_NAME" --since "$PREV"
           } > notes.md
           cat >> notes.md <<EOF
           ---
@@ -346,6 +368,6 @@ jobs:
           - **Android signing certificate SHA-256:** \`$CERT\`
           - **Checksums of every file:** \`SHA256SUMS.txt\`
           EOF
-          gh release create "v$RW_VERSION_NAME" dist/* \
+          gh release create "$RW_TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Ratchet Wrench $RW_VERSION_NAME" --notes-file notes.md --latest

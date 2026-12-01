@@ -49,7 +49,8 @@ class SyncEngine(private val context: Context) {
     // Fields the server accepts for each kind (it rejects anything else).
     private val allowed = mapOf(
         "vehicles" to setOf("id", "updated_at", "deleted_at", "kind", "year", "make", "model", "trim", "nickname", "vin",
-            "current_mileage", "mileage_unit", "photo_attachment_id", "parts_url", "owners_url", "notes"),
+            "current_mileage", "mileage_unit", "photo_attachment_id", "parts_url", "owners_url", "notes",
+            "purchase_price_cents", "purchase_date", "purchase_mileage", "purchase_type"),
         "specs" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "key", "value", "source"),
         "entries" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "kind", "type_key", "custom_type", "date", "mileage",
             "description", "parts_used", "cost_cents", "parts_cost_cents", "labor_cost_cents", "other_cost_cents", "performed_by",
@@ -73,6 +74,10 @@ class SyncEngine(private val context: Context) {
         // A server from before itemized costs refuses the three extra fields (and with them the whole batch): leave them out;
         // they stay on this phone (see keepBreakdown).
         if (kind == "entries" && !store.serverHas("itemized_costs")) for (k in BREAKDOWN) out.remove(k)
+        // A server from before purchase information refuses those four fields too: leave them out (they stay on this phone, see keepPurchase).
+        if (kind == "vehicles" && !store.serverHas("purchase_info")) for (k in PURCHASE) out.remove(k)
+        // Clearing the price (back to "not entered") must reach the server: send the empty fields as explicit nulls.
+        if (kind == "vehicles" && store.serverHas("purchase_info")) for (k in listOf("purchase_price_cents", "purchase_date", "purchase_mileage")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
         // A shopping line can be unlinked from its vehicle/reminder/part: send
         // those as explicit nulls (missing would mean "unchanged").
         if (kind == "shopping") for (k in listOf("vehicle_id", "reminder_id", "part_id")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
@@ -82,7 +87,16 @@ class SyncEngine(private val context: Context) {
 
     private var heldBack = 0
 
-    private companion object { val BREAKDOWN = listOf("parts_cost_cents", "labor_cost_cents", "other_cost_cents") }
+    private companion object {
+        val BREAKDOWN = listOf("parts_cost_cents", "labor_cost_cents", "other_cost_cents")
+        val PURCHASE = listOf("purchase_price_cents", "purchase_date", "purchase_mileage", "purchase_type")
+    }
+
+    /** An older server doesn't know the purchase information, so its copy of a vehicle has none: keep this phone's. */
+    private fun keepPurchase(server: Vehicle, local: Vehicle?): Vehicle =
+        if (local == null || store.serverHas("purchase_info")) server
+        else server.copy(purchase_price_cents = local.purchase_price_cents, purchase_date = local.purchase_date,
+            purchase_mileage = local.purchase_mileage, purchase_type = local.purchase_type)
 
     /** An older server doesn't know the cost breakdown, so its copy of an entry has none: keep this phone's. */
     private fun keepBreakdown(server: Entry, local: Entry?): Entry =
@@ -274,7 +288,7 @@ class SyncEngine(private val context: Context) {
                 upsert(item)
             }
         }
-        merge(data.vehicles, { db.vehicles().get(it) }) { db.vehicles().upsert(it) }
+        merge(data.vehicles, { db.vehicles().get(it) }) { db.vehicles().upsert(keepPurchase(it, db.vehicles().get(it.id))) }
         merge(data.specs, { db.specs().get(it) }) { db.specs().upsert(it) }
         merge(data.entries, { db.entries().get(it) }) { db.entries().upsert(keepBreakdown(it, db.entries().get(it.id))) }
         merge(data.entry_parts, { db.entryParts().get(it) }) { db.entryParts().upsert(it) }

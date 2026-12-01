@@ -42,13 +42,6 @@ def check(version: str) -> int:
     return 0
 
 
-def _patch(version: str) -> int:
-    try:
-        return int(version.rsplit(".", 1)[1])
-    except (IndexError, ValueError):
-        return -1
-
-
 def _print(release: dict, level: str = "###") -> None:
     for key, title in SECTIONS:
         items = release.get(key) or []
@@ -69,7 +62,10 @@ def markdown(version: str, since: str | None = None) -> int:
         return 1
     _print(release)
     if since:
-        earlier = [r for r in releases if _patch(since) < _patch(r.get("version", "")) < _patch(version)]
+        # The file is newest first, so "since X" means the entries between this one and X (versions can change family: 1.0.N -> 2.0.N).
+        versions = [r.get("version") for r in releases]
+        here, there = versions.index(version), (versions.index(since) if since in versions else None)
+        earlier = releases[here + 1:there] if there is not None and there > here else []
         for r in earlier:  # newest first, like the file
             print(f"### Also in this update (from {r['version']})")
             print()
