@@ -164,7 +164,7 @@ fun LazyListScope.graphItem(
         fun fitGoal(b: LBounds, s: IntSize): Triple<Float, Float, Float>? {
             if (s.width == 0) return null
             val bw = (b.maxX - b.minX + 120).toFloat(); val bh = (b.maxY - b.minY + 150).toFloat()   // extra room below: labels sit under their nodes
-            val k = min(min(s.width / bw, s.height / bh), 1.6f)
+            val k = min(min(s.width / bw, s.height / bh), 1.6f * density.density)   // the zoom limit is in dp: a phone has ~2.6 pixels per dp
             return Triple(k, s.width / 2f - ((b.minX + b.maxX) / 2).toFloat() * k, s.height / 2f - ((b.minY + b.maxY) / 2).toFloat() * k)
         }
         // the graph can't be dragged out of its frame: at least a part of it always stays in view
@@ -186,19 +186,23 @@ fun LazyListScope.graphItem(
          * (zoom in or select the node to see it).  Re-chosen when the picture settles, the zoom changes or the selection changes, and
          * kept as an offset from its node, so labels move with their nodes and don't jump around.
          */
+        // The naming step is called from long-lived places (the layout loop, gestures), and the Compose compiler caches a reference to a local
+        // function, so it must never read the node list it was created with: these always hold what is on screen now.
+        val nodesNow by rememberUpdatedState(vNodes); val edgesNow by rememberUpdatedState(vEdges)
+        val selNow by rememberUpdatedState(sel); val nearNow by rememberUpdatedState(nearSel)
         fun chooseLabels() {
             val dp1 = density.density
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            fun prio(n: GNode) = if (n.id == sel) 0 else if (n.id in nearSel) 1 else when (n.kind) { "vehicle" -> 2; "system" -> 3; "provider" -> 4; "component" -> 5; "part" -> 6; "record" -> 7; else -> 8 }
-            val items = vNodes.mapNotNull { n -> val p = sim.byId[n.id] ?: return@mapNotNull null
+            fun prio(n: GNode) = if (n.id == selNow) 0 else if (n.id in nearNow) 1 else when (n.kind) { "vehicle" -> 2; "system" -> 3; "provider" -> 4; "component" -> 5; "part" -> 6; "record" -> 7; else -> 8 }
+            val items = nodesNow.mapNotNull { n -> val p = sim.byId[n.id] ?: return@mapNotNull null
                 val major = n.kind in setOf("vehicle", "system", "component", "provider")
                 LabelItem(n.id, p.x.toFloat() * scale + off.x, p.y.toFloat() * scale + off.y, max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4 * dp1), n.kind,
-                    clip(nameOf(n), if (major) 24 else 20), clip(nameOf(n), 11), prio(n), n.id == sel) }
+                    clip(nameOf(n), if (major) 24 else 20), clip(nameOf(n), 11), prio(n), n.id == selNow) }
             val res = GraphLabels.place(items, size.width.toFloat(), size.height.toFloat(), { t, fs -> paint.textSize = fs; paint.measureText(t) },
                 { k -> spPx(if (k == "vehicle") 12f else if (k in setOf("system", "component", "provider")) 10.5f else 9.5f) })
             // the selected node's own lines name themselves, but only where there is room
             val es = HashSet<String>(); paint.textSize = spPx(9f)
-            if (sel.isNotEmpty()) for (e in vEdges) if ((e.from == sel || e.to == sel) && es.size < 8) {
+            if (selNow.isNotEmpty()) for (e in edgesNow) if ((e.from == selNow || e.to == selNow) && es.size < 8) {
                 val a = sim.byId[e.from] ?: continue; val b = sim.byId[e.to] ?: continue
                 val mx = ((a.x + b.x) / 2).toFloat() * scale + off.x; val my = ((a.y + b.y) / 2).toFloat() * scale + off.y - 10 * dp1
                 val w = paint.measureText(e.verb); val box = floatArrayOf(mx - w / 2, my, mx + w / 2, my + spPx(9f) * 1.25f)

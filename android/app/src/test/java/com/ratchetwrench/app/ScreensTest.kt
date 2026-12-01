@@ -509,9 +509,16 @@ class ScreensTest {
         // Knowledge graph: the picture is a canvas, so the test uses its text list, which carries the same facts
         openSection("Knowledge Graph")
         scrollTo("Knowledge graph picture", substring = true)
+        rule.mainClock.advanceTimeBy(3000); rule.waitForIdle()
+        snap("graph-first")
         tapIcon("List, off")
         scrollTo("Engine air filter · 2 records", substring = true)
         tapIcon("Engine air filter, 2 records. Show its records")
+        scrollTo("Picture, off"); tapIcon("Picture, off")
+        scrollTo("Knowledge graph picture", substring = true)
+        rule.mainClock.advanceTimeBy(4000); rule.waitForIdle()
+        snap("graph-open")
+        scrollTo("List, off"); tapIcon("List, off")
         scrollTo("replaced", substring = true)             // the 2024 record has a listed part
         scrollTo("serviced by", substring = true)          // the 2023 one has none, so it is only serviced
         scrollTo("made by Toyota", substring = true)
