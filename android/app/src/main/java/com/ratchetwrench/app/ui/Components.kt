@@ -225,7 +225,7 @@ private val thumbCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
 }
 
 @Composable
-fun PhotoThumb(att: Attachment, size: Dp = 72.dp, modifier: Modifier = Modifier) {
+fun PhotoThumb(att: Attachment, size: Dp = 72.dp, modifier: Modifier = Modifier, showPending: Boolean = true) {
     val ctx = LocalContext.current
     var bmp by remember(att.id) { mutableStateOf(thumbCache.get(att.id)) }
     LaunchedEffect(att.id, att.has_file) {
@@ -246,7 +246,7 @@ fun PhotoThumb(att: Attachment, size: Dp = 72.dp, modifier: Modifier = Modifier)
         val b = bmp
         if (b != null) Image(b.asImageBitmap(), contentDescription = att.caption.ifBlank { "Photo" }, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
         else UiIcon(if (att.content_type == "application/pdf") "report" else "image")
-        if (!att.has_file) {
+        if (showPending && !att.has_file) {
             // Small badge: waiting to upload.
             Box(Modifier.align(Alignment.BottomEnd).padding(4.dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center) { UiIcon("upload", Modifier.size(12.dp), MaterialTheme.colorScheme.onPrimary) }
@@ -285,7 +285,7 @@ fun parseMoney(text: String): Int? = text.filter { it.isDigit() || it == '.' }.t
 @Composable
 fun VehicleAvatar(v: com.ratchetwrench.app.data.Vehicle, photos: List<Attachment>, size: Dp = 56.dp) {
     val photo = photos.firstOrNull { it.id == v.photo_attachment_id } ?: photos.firstOrNull { it.vehicle_id == v.id }
-    if (photo != null) PhotoThumb(photo, size)
+    if (photo != null) PhotoThumb(photo, size, showPending = false)   // a photo waiting for the computer is still the vehicle's photo
     else Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center) {
         UiIcon(if (v.kind == "motorcycle") "motorcycle" else "car", Modifier.size(size * 0.55f))

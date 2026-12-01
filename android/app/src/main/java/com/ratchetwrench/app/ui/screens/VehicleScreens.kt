@@ -719,16 +719,14 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                 scope.launch {
                     // Editing: start from the saved vehicle (never a blank one).
                     val start = if (id != null) repo.db.vehicles().get(id) ?: base else base
+                    // A new photo becomes the vehicle's photo (replacing the old one, which stays in the photo list).
+                    val newPhoto = photoPath?.let { repo.addPhoto(start.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo") }
                     val v = start.copy(kind = kind, vin = Vin.normalize(vin).take(17), year = year.toIntOrNull(), make = make.trim(), model = model.trim(),
-                        trim = trim.trim(), nickname = nick.trim(), current_mileage = mileage.toIntOrNull(), mileage_unit = unit)
+                        trim = trim.trim(), nickname = nick.trim(), current_mileage = mileage.toIntOrNull(), mileage_unit = unit,
+                        photo_attachment_id = newPhoto ?: start.photo_attachment_id)
                     repo.saveVehicle(v)
                     for ((k, value) in decodedSpecs) repo.saveSpec(v.id, k, value, "vin")
-                    repo.store.tracePhoto("save ${if (id == null) "new" else "edited"} vehicle ${v.id.take(8)}: photo ${photoPath?.let { "set, file exists=${java.io.File(it).exists()}" } ?: "not set"}")
-                    photoPath?.let {
-                        val aid = repo.addPhoto(v.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo")
-                        val back = repo.db.attachments().get(aid)
-                        repo.store.tracePhoto("stored photo ${aid.take(8)}: read back=${back != null}, category=${back?.category}, vehicle matches=${back?.vehicle_id == v.id}")
-                    }
+                    newPhoto?.let { repo.store.tracePhoto("saved new vehicle photo ${it.take(8)} as the vehicle's photo") }
                     com.ratchetwrench.app.ui.onMain {
                         nav.safeBack()
                         if (id == null) nav.navigate("vehicle/${v.id}")

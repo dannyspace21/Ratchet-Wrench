@@ -2,6 +2,14 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.91",
+      "date": "2026-12-01",
+      "fixed": [
+        "Vehicle photo (issue #39): a car that already had a photo could not take a new one. A new photo now becomes the vehicle's photo (the old one stays in its photo list).",
+        "A photo that is waiting to upload to the computer no longer shows an upload badge in the Garage or on the vehicle screen; it is shown as the vehicle's photo."
+      ]
+    },
+    {
       "version": "1.0.90",
       "date": "2026-12-01",
       "improved": [

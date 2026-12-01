@@ -764,3 +764,6 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ### D100. Vehicle photo diagnostic (issue #39, cause not yet found)
 - Owner: editing a vehicle, taking a photo with the camera, Done, Save: the photo shows neither in the Garage nor on the vehicle screen. Reading the code did not find the cause (camera result, save, local query and sync all look right). The phone now records the last steps (camera result and whether the file exists; save with or without a photo; the stored record read back; upload dropped/refused/done) and adds them to the bug report's details.
+
+### D101. Vehicle photo (issue #39): the vehicle's photo pointer
+- Cause: the vehicle keeps `photo_attachment_id` (its chosen photo). A car that already had a photo kept pointing at the old one, and the Garage prefers that pointer, so a new photo was saved but never shown. Saving a new photo now sets the pointer to it. The upload badge is no longer shown on the Garage/vehicle avatar (a photo waiting for the computer is still the vehicle's photo); it stays on the photo in the form.
