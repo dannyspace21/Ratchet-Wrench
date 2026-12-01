@@ -9,7 +9,7 @@
 //   * record -> provider: "done by": the shop name on the record (shops merged by spelling); DIY records go to "You (DIY)"; a shop record with
 //     no name goes to "Shop (name not entered)".
 //   * component -> saved part number / spec: dashed "compatible (not verified)" / "spec (not verified)" lines.  Never "installed".
-//   * Size guard: more than 300 nodes -> only the vehicle, systems, components and references are kept, and the guard says so.
+//   * Size guard: more than 3000 nodes -> only the vehicle, systems, components and references are kept, and the guard says so.
 package com.ratchetwrench.app.domain.alpha
 
 import com.ratchetwrench.app.data.Entry
@@ -35,7 +35,7 @@ data class GGuard(val limit: Int, val total: Int, val applied: Boolean)
 data class KGraph(val nodes: List<GNode>, val edges: List<GEdge>, val guard: GGuard)
 
 object AlphaCalc4 {
-    const val LIMIT = 300
+    const val LIMIT = 3000
     private val RANK = mapOf("vehicle" to 0, "system" to 1, "component" to 2, "record" to 3, "part" to 4, "brand" to 5, "provider" to 6, "ref" to 7)
     private val VERB = mapOf("maintenance" to "serviced by", "repair" to "repaired by", "inspection" to "inspected by", "expense" to "recorded as expense")
 

@@ -15,7 +15,7 @@ Rules (every line comes from a stored field; nothing is guessed):
   * record -> provider: "done by".  The shop name on the record (shops merged by spelling); DIY records go to "You (DIY)"; a shop record with
     no name goes to "Shop (name not entered)".
   * component -> saved part number / spec: dashed "compatible (not verified)" / "spec (not verified)" lines.  Never "installed".
-  * Size guard: more than 300 nodes -> only vehicle, systems, components and references are kept, and the guard says so.
+  * Size guard: more than 3000 nodes -> only vehicle, systems, components and references are kept, and the guard says so.
 """
 import json
 import sys
@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_alpha_phase3_tests as p3  # noqa: E402  (the phase 3 reference: filters, parts view, fixtures)
 
-LIMIT = 300
+LIMIT = 3000
 RANK = {"vehicle": 0, "system": 1, "component": 2, "record": 3, "part": 4, "brand": 5, "provider": 6, "ref": 7}
 VERB = {"maintenance": "serviced by", "repair": "repaired by", "inspection": "inspected by", "expense": "recorded as expense"}
 
@@ -149,7 +149,7 @@ for x in FIX:
         x["performed_by"], x["shop_name"] = "shop", "ACME Auto"
     elif x["id"] == "e3":
         x["performed_by"], x["shop_name"] = "shop", "  "
-BULK = bulk_entries(320)
+BULK = bulk_entries(3100)
 
 DEFAULT_KINDS = p3.DEFAULT_KINDS
 CASES = [
@@ -157,7 +157,7 @@ CASES = [
     ("only the Brakes system", {"range": "all", "kinds": DEFAULT_KINDS, "system": "Brakes"}, "fixture"),
     ("repairs only", {"range": "all", "kinds": {"maintenance": False, "repair": True, "inspection": False, "expense": False}, "system": ""}, "fixture"),
     ("nothing matches (saved parts and specs still show)", {"range": "all", "kinds": {"maintenance": False, "repair": False, "inspection": False, "expense": False}, "system": ""}, "fixture"),
-    ("320 records: over the size guard", {"range": "all", "kinds": DEFAULT_KINDS, "system": ""}, "bulk"),
+    ("3100 records: over the size guard", {"range": "all", "kinds": DEFAULT_KINDS, "system": ""}, "bulk"),
 ]
 
 

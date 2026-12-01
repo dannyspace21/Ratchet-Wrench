@@ -10,13 +10,13 @@
 //   * record -> provider: "done by": the shop name on the record (shops merged by spelling); DIY records go to "You (DIY)"; a shop record with
 //     no name goes to "Shop (name not entered)".
 //   * component -> saved part number / spec: dashed "compatible (not verified)" / "spec (not verified)" lines.  Never "installed".
-//   * Size guard: more than 300 nodes -> only the vehicle, systems, components and references are kept, and the guard says so.
+//   * Size guard: more than 3000 nodes -> only the vehicle, systems, components and references are kept, and the guard says so.
 // Nothing here touches the Metrics tab.
 
 import { componentKey, componentLabel } from "./calc2.js";
 import { knownKind } from "../kinds.js";
 
-export const GRAPH_LIMIT = 300;
+export const GRAPH_LIMIT = 3000;
 const RANK = { vehicle: 0, system: 1, component: 2, record: 3, part: 4, brand: 5, provider: 6, ref: 7 };
 const VERB = { maintenance: "serviced by", repair: "repaired by", inspection: "inspected by", expense: "recorded as expense" };
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
