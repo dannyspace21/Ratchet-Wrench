@@ -72,7 +72,10 @@ import com.ratchetwrench.app.domain.CatalogData
 import com.ratchetwrench.app.domain.alpha.AlphaCalc3
 import com.ratchetwrench.app.domain.alpha.AlphaCalc4
 import com.ratchetwrench.app.domain.alpha.AlphaGraphSim
+import com.ratchetwrench.app.domain.alpha.GraphLabels
 import com.ratchetwrench.app.domain.alpha.GraphSim
+import com.ratchetwrench.app.domain.alpha.LabelItem
+import com.ratchetwrench.app.domain.alpha.LabelSpot
 import com.ratchetwrench.app.domain.alpha.GEdge
 import com.ratchetwrench.app.domain.alpha.GNode
 import com.ratchetwrench.app.domain.alpha.LBounds
@@ -91,9 +94,6 @@ private val KIND_NAME = mapOf("vehicle" to "Vehicle", "system" to "System", "com
 private fun clip(t: String, n: Int) = if (t.length > n) t.take(n - 1) + "…" else t
 
 /** One label on the picture; labels are placed in priority order and one that would sit on an earlier label is left out. */
-/** Where a node's name is drawn: an offset from the node centre (screen pixels), alignment (-1 left, 0 centre, 1 right) and text size. */
-private class LabelSpot(val text: String, val dx: Float, val dy: Float, val align: Int, val size: Float)
-
 private class Lbl(val text: String, val sp: Float, val x: Float, val y: Float, val prio: Int, val force: Boolean = false, val edge: Boolean = false)
 
 fun LazyListScope.graphItem(
@@ -187,57 +187,25 @@ fun LazyListScope.graphItem(
          * kept as an offset from its node, so labels move with their nodes and don't jump around.
          */
         fun chooseLabels() {
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             val dp1 = density.density
-            // the nodes themselves are obstacles: a label never covers a bubble (except its own)
-            val placed = ArrayList<FloatArray>(); val owner = ArrayList<String?>()
-            fun hits(b: FloatArray, self: String): Boolean {
-                for (i in placed.indices) { if (owner[i] == self) continue; val q = placed[i]; if (b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) return true }
-                return false
-            }
-            for (n in vNodes) { val p = sim.byId[n.id] ?: continue
-                val r = max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4 * dp1) + 2 * dp1
-                val x = p.x.toFloat() * scale + off.x; val y = p.y.toFloat() * scale + off.y
-                placed.add(floatArrayOf(x - r, y - r, x + r, y + r)); owner.add(n.id) }
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             fun prio(n: GNode) = if (n.id == sel) 0 else if (n.id in nearSel) 1 else when (n.kind) { "vehicle" -> 2; "system" -> 3; "provider" -> 4; "component" -> 5; "part" -> 6; "record" -> 7; else -> 8 }
-            val spots = HashMap<String, LabelSpot>()
-            for (n in vNodes.sortedBy { prio(it) }) {
-                val p = sim.byId[n.id] ?: continue
+            val items = vNodes.mapNotNull { n -> val p = sim.byId[n.id] ?: return@mapNotNull null
                 val major = n.kind in setOf("vehicle", "system", "component", "provider")
-                val fs = spPx(if (n.kind == "vehicle") 12f else if (major) 10.5f else 9.5f); paint.textSize = fs
-                val r = max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4 * dp1)
-                val x = p.x.toFloat() * scale + off.x; val y = p.y.toFloat() * scale + off.y; val h = fs * 1.2f; val gap = 3 * dp1
-                val full = clip(nameOf(n), if (major) 24 else 20); val short = clip(nameOf(n), 11)
-                var chosen: LabelSpot? = null
-                for (text in listOf(full, short).distinct()) {
-                    val w = paint.measureText(text)
-                    // (box left, top) for each spot, and how the text is drawn relative to the node centre
-                    val tries = listOf(
-                        floatArrayOf(x - w / 2, y + r + gap) to LabelSpot(text, 0f, r + gap + fs * 0.95f, 0, fs),
-                        floatArrayOf(x - w / 2, y - r - gap - h) to LabelSpot(text, 0f, -r - gap - fs * 0.25f, 0, fs),
-                        floatArrayOf(x + r + gap, y - h / 2) to LabelSpot(text, r + gap, fs * 0.35f, -1, fs),
-                        floatArrayOf(x - r - gap - w, y - h / 2) to LabelSpot(text, -r - gap, fs * 0.35f, 1, fs))
-                    for ((tl, spot) in tries) {
-                        val box = floatArrayOf(tl[0], tl[1], tl[0] + w, tl[1] + h)
-                        if (box[0] < 0 || box[2] > size.width || box[1] < 0 || box[3] > size.height) continue   // keep it inside the frame
-                        if (n.id != sel && hits(box, n.id)) continue
-                        placed.add(box); owner.add(null); chosen = spot; break
-                    }
-                    if (chosen != null) break
-                }
-                if (chosen == null && n.id == sel) chosen = LabelSpot(full, 0f, r + gap + fs * 0.95f, 0, fs)   // the selected node is always named
-                chosen?.let { spots[n.id] = it }
-            }
+                LabelItem(n.id, p.x.toFloat() * scale + off.x, p.y.toFloat() * scale + off.y, max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4 * dp1), n.kind,
+                    clip(nameOf(n), if (major) 24 else 20), clip(nameOf(n), 11), prio(n), n.id == sel) }
+            val res = GraphLabels.place(items, size.width.toFloat(), size.height.toFloat(), { t, fs -> paint.textSize = fs; paint.measureText(t) },
+                { k -> spPx(if (k == "vehicle") 12f else if (k in setOf("system", "component", "provider")) 10.5f else 9.5f) })
             // the selected node's own lines name themselves, but only where there is room
             val es = HashSet<String>(); paint.textSize = spPx(9f)
             if (sel.isNotEmpty()) for (e in vEdges) if ((e.from == sel || e.to == sel) && es.size < 8) {
                 val a = sim.byId[e.from] ?: continue; val b = sim.byId[e.to] ?: continue
-                val mx = ((a.x + b.x) / 2).toFloat() * scale + off.x; val my = ((a.y + b.y) / 2).toFloat() * scale + off.y - 10 * density.density
+                val mx = ((a.x + b.x) / 2).toFloat() * scale + off.x; val my = ((a.y + b.y) / 2).toFloat() * scale + off.y - 10 * dp1
                 val w = paint.measureText(e.verb); val box = floatArrayOf(mx - w / 2, my, mx + w / 2, my + spPx(9f) * 1.25f)
-                if (hits(box, "")) continue
-                placed.add(box); owner.add(null); es.add("${e.from}>${e.to}>${e.type}")
+                if (res.hits(box, "")) continue
+                (res.boxes as ArrayList).add(box); (res.owner as ArrayList).add(null); es.add("${e.from}>${e.to}>${e.type}")
             }
-            shownLabels = spots; shownEdges = es
+            shownLabels = res.spots; shownEdges = es
         }
         val chooseNow by rememberUpdatedState(::chooseLabels)
         // The simulation: opening or closing something does NOT lay the picture out again.  The running simulation keeps what stays, seeds what is new
@@ -336,7 +304,7 @@ fun LazyListScope.graphItem(
                 val desc = "Knowledge graph picture: ${graph.nodes.count { it.kind == "system" }} systems, ${graph.nodes.count { it.kind == "component" }} components. " +
                     "Drag a node to move it and it stays there, drag the background to pan, pinch to zoom, tap a node for its details. The List view has the same information as text."
                 val pickNow by rememberUpdatedState({ id: String -> pick(id) })
-                Canvas(Modifier.fillMaxWidth().height(380.dp).clipToBounds().onSizeChanged { size = it }.semantics { contentDescription = desc }
+                Canvas(Modifier.fillMaxWidth().height(520.dp).clipToBounds().onSizeChanged { size = it }.semantics { contentDescription = desc }
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -411,7 +379,7 @@ fun LazyListScope.graphItem(
                         if (isSel) drawCircle(c.acc, r + 4.dp.toPx(), center, style = Stroke(2.5.dp.toPx()))
                         val count = when (n.kind) { "system" -> out[n.id].orEmpty().count { it.type == "contains" }; "component" -> if (graph.guard.applied) 0 else n.records ?: 0; "provider" -> n.records ?: 0; else -> 0 }
                         val open = n.id in expSys || n.id in expComp || n.id in expProv
-                        if (count > 0) drawIntoCanvas { cv -> paint.color = Color(0xFF04231A).toArgb(); paint.textSize = 10.sp.toPx(); cv.nativeCanvas.drawText(if (open) "−" else count.toString(), center.x, center.y + 3.5.dp.toPx(), paint) }
+                        if (count > 0) drawIntoCanvas { cv -> paint.color = (if (col.luminance() > 0.45f) Color(0xFF04231A) else Color.White).toArgb(); paint.textSize = 10.sp.toPx(); paint.style = android.graphics.Paint.Style.FILL; cv.nativeCanvas.drawText(if (open) "−" else count.toString(), center.x, center.y + 3.5.dp.toPx(), paint) }
                         shownLabels[n.id]?.let { l -> drawIntoCanvas { cv ->
                             paint.textSize = l.size; paint.color = c.ink.toArgb()
                             paint.textAlign = when (l.align) { -1 -> android.graphics.Paint.Align.LEFT; 1 -> android.graphics.Paint.Align.RIGHT; else -> android.graphics.Paint.Align.CENTER }
