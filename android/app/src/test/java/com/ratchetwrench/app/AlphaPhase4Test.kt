@@ -1,5 +1,5 @@
 // AlphaPhase4Test.kt — the knowledge graph's DATA against the hand-checked cases shared with the web app (catalog/alpha_phase4_tests.json,
-// made by an independent Python reference), plus properties of the picture's layout (not exact positions).
+// made by an independent Python reference).
 package com.ratchetwrench.app
 
 import com.ratchetwrench.app.data.Entry
@@ -11,11 +11,8 @@ import com.ratchetwrench.app.domain.alpha.AlphaCalc
 import com.ratchetwrench.app.domain.alpha.AlphaCalc3
 import com.ratchetwrench.app.domain.alpha.AlphaCalc4
 import com.ratchetwrench.app.domain.alpha.AlphaFilter
-import com.ratchetwrench.app.domain.alpha.AlphaGraphLayout
 import com.ratchetwrench.app.domain.alpha.GNode
 import com.ratchetwrench.app.domain.alpha.KGraph
-import com.ratchetwrench.app.domain.alpha.LEdge
-import com.ratchetwrench.app.domain.alpha.LNode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -121,57 +118,4 @@ class AlphaPhase4Test {
         assertEquals(setOf("vehicle", "system", "component"), g.nodes.map { it.kind }.toSet())
     }
 
-    // ---- layout: properties, not exact positions
-    private fun full(): KGraph = graphFor(t["cases"]!!.jsonArray[0].jsonObject).second
-    private fun lay(g: KGraph) = AlphaGraphLayout.layout(g.nodes.map { LNode(it.id, it.kind) }, g.edges.map { LEdge(it.from, it.to, it.type) })
-
-    @Test fun layoutIsRepeatableFiniteAndNothingOverlaps() {
-        val g = full(); val a = lay(g); val b = lay(g)
-        assertEquals(a.pos, b.pos)
-        assertEquals(g.nodes.size, a.pos.size)
-        for (p in a.pos.values) assertTrue(p.x.isFinite() && p.y.isFinite())
-        val kind = g.nodes.associate { it.id to it.kind }
-        val ids = a.pos.keys.toList()
-        for (x in ids.indices) for (y in x + 1 until ids.size) {
-            val p = a.pos.getValue(ids[x]); val q = a.pos.getValue(ids[y])
-            assertTrue("${ids[x]} overlaps ${ids[y]}", hypot(p.x - q.x, p.y - q.y) >= AlphaGraphLayout.NODE_R.getValue(kind.getValue(ids[x])) + AlphaGraphLayout.NODE_R.getValue(kind.getValue(ids[y])))
-        }
-    }
-
-    @Test fun connectedNodesAreCloserThanUnrelatedOnes() {
-        val g = full(); val r = lay(g)
-        val lens = g.edges.map { e -> val p = r.pos.getValue(e.from); val q = r.pos.getValue(e.to); hypot(p.x - q.x, p.y - q.y) }
-        val ids = r.pos.keys.toList(); var sum = 0.0; var count = 0
-        for (x in ids.indices) for (y in x + 1 until ids.size) { val p = r.pos.getValue(ids[x]); val q = r.pos.getValue(ids[y]); sum += hypot(p.x - q.x, p.y - q.y); count++ }
-        assertTrue(lens.average() < sum / count)
-        for (p in r.pos.values) assertTrue(p.x >= r.bounds.minX && p.x <= r.bounds.maxX && p.y >= r.bounds.minY && p.y <= r.bounds.maxY)
-    }
-
-    @Test fun openingAComponentKeepsTheRestInPlaceAndPlacesNewNodesNearby() {
-        val g = full()
-        val top = g.nodes.filter { it.kind in setOf("vehicle", "system", "component", "ref") }; val topIds = top.map { it.id }.toSet()
-        val first = AlphaGraphLayout.layout(top.map { LNode(it.id, it.kind) }, g.edges.filter { it.from in topIds && it.to in topIds }.map { LEdge(it.from, it.to, it.type) })
-        val second = AlphaGraphLayout.layout(g.nodes.map { LNode(it.id, it.kind) }, g.edges.map { LEdge(it.from, it.to, it.type) }, prev = first.pos)
-        for (n in g.nodes.filter { it.kind == "record" }.take(4)) {
-            val parent = g.edges.first { it.type == "record" && it.to == n.id }.from
-            val p = second.pos.getValue(n.id); val q = second.pos.getValue(parent)
-            assertTrue("${n.id} should be near $parent", hypot(p.x - q.x, p.y - q.y) < 200)
-        }
-        val moved = top.maxOf { n -> val p = first.pos.getValue(n.id); val q = second.pos.getValue(n.id); hypot(p.x - q.x, p.y - q.y) }
-        assertFalse("existing nodes may settle a little, not jump (moved $moved)", moved >= 220)
-    }
-
-    @Test fun tidyASpreadOutLayoutStillNeverOverlaps() {
-        val g = full()
-        val nodes = g.nodes.map { LNode(it.id, it.kind) }; val edges = g.edges.map { LEdge(it.from, it.to, it.type) }
-        val a = AlphaGraphLayout.layout(nodes, edges); val b = AlphaGraphLayout.layout(nodes, edges, spacing = 1.6)
-        fun mean(r: com.ratchetwrench.app.domain.alpha.LayoutResult): Double { val ids = r.pos.keys.toList(); var s = 0.0; var n = 0
-            for (x in ids.indices) for (y in x + 1 until ids.size) { val p = r.pos.getValue(ids[x]); val q = r.pos.getValue(ids[y]); s += hypot(p.x - q.x, p.y - q.y); n++ }; return s / n }
-        assertTrue("a tidier layout should be more spread out", mean(b) > mean(a) * 1.15)
-        val kind = g.nodes.associate { it.id to it.kind }; val ids = b.pos.keys.toList()
-        for (x in ids.indices) for (y in x + 1 until ids.size) {
-            val p = b.pos.getValue(ids[x]); val q = b.pos.getValue(ids[y])
-            assertTrue("${ids[x]} overlaps ${ids[y]}", hypot(p.x - q.x, p.y - q.y) >= AlphaGraphLayout.NODE_R.getValue(kind.getValue(ids[x])) + AlphaGraphLayout.NODE_R.getValue(kind.getValue(ids[y])))
-        }
-    }
 }

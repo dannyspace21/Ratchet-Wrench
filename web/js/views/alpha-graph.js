@@ -4,14 +4,14 @@
 // record is only said to have "replaced" something when a part was listed on it.
 // It opens with the first layer only: the vehicle and its systems (Engine, Suspension, ...).  Tap a system to see its components, a component
 // to see its records (and with them the shops and parts); tap a shop to draw lines to every component it worked on, with how many jobs.
-// Every time something opens, the whole picture is laid out again (with room that grows with how crowded it is) and fitted to the frame;
-// Tidy gives it even more room; Collapse goes back to the first layer.  The same graph is always available as a text list, and every node's details are text.
-// The picture is a small built-in force layout with a fixed seed (alpha/graph-layout.js): the same picture on every visit.
+// Opening something does NOT lay the picture out again: the running simulation keeps what stays, seeds what is new beside its parent and warms only the neighbourhood.
+// Nodes can be dragged and stay where they are put; Tidy up lets go and re-settles with more room; Collapse goes back to the first layer.  The same graph is always available as a text list, and every node's details are text.
+// The picture is a small built-in force layout with a fixed seed (alpha/graph-sim.js): a persistent, cooling simulation that makes room as things open.
 
 import { h, money, dateText } from "../ui.js";
 import { partsView } from "../alpha/calc3.js";
 import { buildGraph } from "../alpha/calc4.js";
-import { layout, NODE_R } from "../alpha/graph-layout.js";
+import { GraphSim, NODE_R } from "../alpha/graph-sim.js";
 import { svgEl, cssVar } from "../alpha/charts.js";
 
 let W = 820, H = 520;   // the picture's size follows its container (taller and narrower on a phone), so text stays readable
@@ -36,12 +36,16 @@ export function graphSection({ catalog, v, openHref }) {
   const collapseBtn = h("button", { type: "button", class: "al-chip", title: "Back to the first layer" }, "Collapse");
   const tools = h("div", { class: "al-gtools" }, modePicture, modeList, h("span", { class: "al-sep", "aria-hidden": "true" }), zoomOut, zoomIn, zoomFit, tidyBtn, collapseBtn);
   const legend = h("div", { class: "al-legend al-glegend" });
+  const crumbs = h("nav", { class: "al-crumbs", "aria-label": "Where you are in the graph" });
   const el = h("section", { id: "al-graph", "aria-label": "Knowledge graph" },
-    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("h2", {}, "Knowledge graph"), tools), legend, note, stage, listBox, card));
+    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("h2", {}, "Knowledge graph"), tools), legend, note, crumbs, stage, listBox, card));
 
   let graph = null, byId = new Map(), out = new Map(), inn = new Map(), last = null;
   let expSys = new Set(), expComp = new Set(), expProv = new Set(), selected = null, mode = "picture";
-  let positions = new Map(), tf = { k: 1, x: 0, y: 0 }, fitted = false, lastBounds = null, layoutKey = "", boost = 1;
+  const sim = new GraphSim();
+  let tf = { k: 1, x: 0, y: 0 }, goal = null, userCam = false, lastBounds = null, layoutKey = "", boost = 1, raf = 0, refocus = null, fresh = false, reheat = false, settledCount = 0;
+  let svg = null, camera, hullLayer, edgeLayer, nodeLayer, labelLayer, neighborsSel = new Set(), shown = new Set(), shownEdge = new Set();
+  const nodeEls = new Map(), edgeEls = new Map();
 
   function drawLegend() {
     const root = el.closest(".alpha") || el;
@@ -120,23 +124,48 @@ export function graphSection({ catalog, v, openHref }) {
     }
   }
 
-  function toggleSet(set, id) { set.has(id) ? set.delete(id) : set.add(id); selected = id; render(); }
+  // ---- opening and closing: never a fresh layout, the running simulation makes room around what changed
+  function toggleSet(set, id) { set.has(id) ? set.delete(id) : set.add(id); selected = id; refocus = id; render(); }
   function pick(id) {
     const n = byId.get(id);
     if (n?.kind === "system") return toggleSet(expSys, id);
     if (n?.kind === "component" && n.records && !graph.guard.applied) return toggleSet(expComp, id);
     if (n?.kind === "provider") return toggleSet(expProv, id);
-    selected = id; render();
+    selected = id; refocus = null; render();
+  }
+  /** The path from the vehicle down to a node (system > component > record ...), by the lines that lead to it. */
+  function pathTo(id) {
+    const p = [id]; let cur = id;
+    for (let i = 0; i < 8; i++) { const up = sim.parentOf(cur); if (!up) break; p.unshift(up); cur = up; }
+    return p;
+  }
+  /** The way back: each step closes what is below it, so you can climb to a higher level without hunting for the collapse button. */
+  function climbTo(id) {
+    const n = byId.get(id);
+    if (n?.kind === "vehicle") { expSys = new Set(); expComp = new Set(); expProv = new Set(); }
+    else if (n?.kind === "system") { for (const c of [...expComp]) if (byId.get(c)?.system === n.label) expComp.delete(c); expProv = new Set(); }
+    else if (n?.kind === "component") expProv = new Set();
+    selected = id; refocus = id; render();
+  }
+  function drawCrumbs() {
+    crumbs.replaceChildren();
+    if (!selected || !sim.size || mode !== "picture") { crumbs.hidden = true; return; }
+    const p = pathTo(selected).filter((id) => byId.has(id)); crumbs.hidden = p.length < 2;
+    p.forEach((id, i) => {
+      const n = byId.get(id), isLast = i === p.length - 1;
+      if (i) crumbs.append(h("span", { class: "al-sep2", "aria-hidden": "true" }, "›"));
+      crumbs.append(isLast ? h("b", {}, clip(nameOf(n), 22)) : h("button", { type: "button", class: "al-link", title: "Back up to this level", onclick: () => climbTo(id) }, clip(nameOf(n), 22)));
+    });
   }
 
-  // ---- the picture
-  function fit(b) {
+  // ---- the picture: one SVG that stays; the simulation moves what is in it
+  function fit(b, instant) {
     const bw = b.maxX - b.minX + 120, bh = b.maxY - b.minY + 150;   // extra room below: labels sit under their nodes
     const k = Math.min(W / bw, H / bh, 1.6);
-    tf = { k, x: W / 2 - ((b.minX + b.maxX) / 2) * k, y: H / 2 - ((b.minY + b.maxY) / 2) * k };
+    goal = { k, x: W / 2 - ((b.minX + b.maxX) / 2) * k, y: H / 2 - ((b.minY + b.maxY) / 2) * k };
+    if (instant) { tf = { ...goal }; goal = null; }
   }
-  // keep the graph inside its frame: at least a part of it always stays in view
-  function clampPan() {
+  function clampPan() {   // at least a part of the graph always stays in view
     if (!lastBounds) return;
     const b = lastBounds, keep = 90;
     const left = b.minX * tf.k + tf.x, right = b.maxX * tf.k + tf.x, top = b.minY * tf.k + tf.y, bottom = b.maxY * tf.k + tf.y;
@@ -154,60 +183,167 @@ export function graphSection({ catalog, v, openHref }) {
     if (n.kind === "brand" || n.kind === "ref") return c("--g-brand");
     return c("--g-prov");
   }
-  /** Labels that never sit on top of each other: placed in priority order, and one that would overlap an earlier label is left out. */
-  function placeLabels(items) {
-    const placed = [], out2 = [];
-    for (const it of items) {
-      const w = it.text.length * it.fs * 0.58 * tf.k, hgt = it.fs * 1.25 * tf.k;
-      const x0 = it.sx - w / 2, y0 = it.sy, x1 = x0 + w, y1 = y0 + hgt;
-      if (!it.force && placed.some((p) => x0 < p[2] && x1 > p[0] && y0 < p[3] && y1 > p[1])) continue;
-      placed.push([x0, y0, x1, y1]); out2.push(it);
+  const edgeKey = (e) => `${e.from}>${e.to}>${e.type}`;
+  const countOf = (n) => (n.kind === "system" ? (out.get(n.id) || []).filter((e) => e.type === "contains").length : n.kind === "component" && !graph.guard.applied ? n.records : n.kind === "provider" ? n.records : 0);
+  const isOpen = (n) => (n.kind === "system" ? expSys.has(n.id) : n.kind === "provider" ? expProv.has(n.id) : expComp.has(n.id));
+  const hashSign = (s) => { let h2 = 0; for (let i = 0; i < s.length; i++) h2 = (h2 * 31 + s.charCodeAt(i)) | 0; return h2 & 1 ? 1 : -1; };
+
+  /** Make the SVG match what is on screen: new nodes and lines are added, gone ones removed, the rest are kept (so nothing flickers or jumps). */
+  function syncDom(nodes, edges) {
+    if (!svg) {
+      svg = svgEl("svg", { role: "group", "aria-label": "Knowledge graph picture. The same information is in the List view." });
+      camera = svgEl("g", {}); hullLayer = svgEl("g", {}); edgeLayer = svgEl("g", {}); nodeLayer = svgEl("g", {}); labelLayer = svgEl("g", {});
+      camera.append(hullLayer, edgeLayer, nodeLayer, labelLayer); svg.append(camera);
+      let drag = null;
+      svg.addEventListener("pointerdown", (ev) => { if (ev.target.closest(".al-gnode")) return; drag = { x: ev.clientX, y: ev.clientY, tx: tf.x, ty: tf.y }; svg.setPointerCapture(ev.pointerId); });
+      svg.addEventListener("pointermove", (ev) => { if (!drag) return; const s = W / svg.getBoundingClientRect().width; tf.x = drag.tx + (ev.clientX - drag.x) * s; tf.y = drag.ty + (ev.clientY - drag.y) * s; userCam = true; goal = null; clampPan(); paint(); });
+      svg.addEventListener("pointerup", () => { if (drag) { drag = null; neighborsSel = selected ? neighbors(selected) : new Set(); chooseLabels(); paint(); } });
+      svg.addEventListener("wheel", (ev) => { ev.preventDefault(); zoomBy(ev.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+      stage.replaceChildren(svg);
     }
-    return out2;
-  }
-  function drawPicture(nodes, edges) {
-    stage.replaceChildren();
-    const root = el.closest(".alpha") || el, ink = cssVar(root, "--ink"), ink2 = cssVar(root, "--ink2"), line2 = cssVar(root, "--line2"), l1 = cssVar(root, "--l1"), focus = cssVar(root, "--focus");
-    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Knowledge graph picture. The same information is in the List view." });
-    const g = svgEl("g", { transform: `translate(${tf.x} ${tf.y}) scale(${tf.k})` });
-    const near = selected ? neighbors(selected) : new Set();
-    const labels = [];
-    for (const e of edges) {
-      const a = positions.get(e.from), b = positions.get(e.to), hot = selected && (e.from === selected || e.to === selected);
-      g.append(svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: hot ? ink : line2, "stroke-width": hot ? 1.8 : 1.2, ...(e.dashed ? { "stroke-dasharray": "4 4" } : {}) }));
-    }
-    const prio = (n) => (n.id === selected ? 0 : near.has(n.id) ? 1 : { vehicle: 2, system: 3, provider: 4, component: 5 }[n.kind] ?? 9);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const want = new Set(nodes.map((n) => n.id));
+    for (const [id, d] of nodeEls) if (!want.has(id)) { d.g.remove(); d.lab.remove(); nodeEls.delete(id); }
     for (const n of nodes) {
-      const p = positions.get(n.id), r = NODE_R[n.kind], col = color(n), sel = n.id === selected;
-      const node = svgEl("g", { tabindex: "0", role: "button", class: "al-gnode", "aria-label": `${KIND_NAME[n.kind]}: ${nameOf(n)}. ${["system", "provider"].includes(n.kind) || (n.kind === "component" && n.records) ? "Show or hide what is under it." : "Show its details."}` });
-      node.append(svgEl("circle", { cx: p.x, cy: p.y, r: r + (sel ? 3 : 0), fill: n.kind === "ref" ? l1 : col, stroke: n.kind === "ref" ? col : sel ? focus : l1, "stroke-width": n.kind === "ref" ? 2 : sel ? 3 : 2, ...(n.kind === "ref" ? { "stroke-dasharray": "3 2" } : {}) }));
-      const open = n.kind === "system" ? expSys.has(n.id) : n.kind === "provider" ? expProv.has(n.id) : expComp.has(n.id);
-      const count = n.kind === "system" ? (out.get(n.id) || []).filter((e) => e.type === "contains").length : n.kind === "component" && !graph.guard.applied ? n.records : n.kind === "provider" ? n.records : 0;
-      if (count) { const c = svgEl("text", { x: p.x, y: p.y + 3.5, "text-anchor": "middle", "font-size": 9, fill: "#04231a" }); c.textContent = open ? "−" : String(count); node.append(c); }
-      if (["vehicle", "system", "component", "provider"].includes(n.kind) || sel || near.has(n.id)) labels.push({ text: clip(nameOf(n), 24), fs: n.kind === "vehicle" ? 12 : 10.5, sx: p.x * tf.k + tf.x, sy: (p.y + r + 3) * tf.k + tf.y, x: p.x, y: p.y + r + 12, prio: prio(n), force: sel });
-      const tt = svgEl("title"); tt.textContent = `${KIND_NAME[n.kind]}: ${n.kind === "record" ? `${n.label}, ${nameOf(n)}` : n.label}`; node.append(tt);
-      node.addEventListener("click", (ev) => { ev.stopPropagation(); pick(n.id); });
-      node.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(n.id); } });
-      g.append(node);
+      let d = nodeEls.get(n.id);
+      if (!d) {
+        const g = svgEl("g", { tabindex: "0", role: "button", class: "al-gnode" });
+        const circle = svgEl("circle", {}), badge = svgEl("text", { "text-anchor": "middle", "font-size": 9, fill: "#04231a" }), tt = svgEl("title");
+        g.append(circle, badge, tt);
+        const lab = svgEl("text", { "text-anchor": "middle", class: "al-glabel" });
+        d = { g, circle, badge, tt, lab }; nodeEls.set(n.id, d); nodeLayer.append(g); labelLayer.append(lab);
+        enableDrag(g, n.id);
+        g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(n.id); } });
+      }
+      d.n = n;
+      d.g.setAttribute("aria-label", `${KIND_NAME[n.kind]}: ${nameOf(n)}. ${["system", "provider"].includes(n.kind) || (n.kind === "component" && n.records) ? "Show or hide what is under it." : "Show its details."}`);
+      d.tt.textContent = `${KIND_NAME[n.kind]}: ${n.kind === "record" ? `${n.label}, ${nameOf(n)}` : n.label}`;
+      d.lab.textContent = clip(nameOf(n), 24);
     }
-    if (selected) for (const e of edges.filter((x) => x.from === selected || x.to === selected)) {
-      const a = positions.get(e.from), b = positions.get(e.to);
-      labels.push({ text: e.verb, fs: 9, sx: ((a.x + b.x) / 2) * tf.k + tf.x, sy: ((a.y + b.y) / 2 - 10) * tf.k + tf.y, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 3, prio: 10, edge: true, force: false });
+    const wantE = new Set(edges.map(edgeKey));
+    for (const [k, d] of edgeEls) if (!wantE.has(k)) { d.path.remove(); edgeEls.delete(k); }
+    for (const e of edges) {
+      const k = edgeKey(e); let d = edgeEls.get(k);
+      if (!d) { d = { path: svgEl("path", { fill: "none", "stroke-linecap": "round" }), lab: null }; edgeEls.set(k, d); edgeLayer.append(d.path); }
+      d.e = e;
     }
-    labels.sort((a, b) => a.prio - b.prio);
-    for (const l of placeLabels(labels)) {
-      const t = svgEl("text", { x: l.x, y: l.y, "text-anchor": "middle", "font-size": l.fs, fill: l.edge ? ink2 : ink }); t.textContent = l.text; t.setAttribute("class", "al-glabel"); g.append(t);
-    }
-    svg.append(g);
-    // pan with a drag (the graph can't be dragged out of its frame), zoom with the wheel
-    let drag = null;
-    svg.addEventListener("pointerdown", (ev) => { if (ev.target.closest(".al-gnode")) return; drag = { x: ev.clientX, y: ev.clientY, tx: tf.x, ty: tf.y }; svg.setPointerCapture(ev.pointerId); });
-    svg.addEventListener("pointermove", (ev) => { if (!drag) return; const s = W / svg.getBoundingClientRect().width; tf.x = drag.tx + (ev.clientX - drag.x) * s; tf.y = drag.ty + (ev.clientY - drag.y) * s; clampPan(); g.setAttribute("transform", `translate(${tf.x} ${tf.y}) scale(${tf.k})`); });
-    svg.addEventListener("pointerup", () => { drag = null; });
-    svg.addEventListener("wheel", (ev) => { ev.preventDefault(); zoomBy(ev.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
-    stage.append(svg);
   }
-  function zoomBy(f) { tf.k = Math.max(0.1, Math.min(4, tf.k * f)); clampPan(); render(true); }
+  /** Dragging a node pins it where it is let go; a tap (almost no movement) is a click. */
+  function enableDrag(g, id) {
+    let st = null;
+    g.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); st = { sx: ev.clientX, sy: ev.clientY, moved: false }; g.setPointerCapture(ev.pointerId); });
+    g.addEventListener("pointermove", (ev) => {
+      if (!st) return;
+      if (!st.moved && Math.hypot(ev.clientX - st.sx, ev.clientY - st.sy) < 5) return;
+      st.moved = true;
+      const r = svg.getBoundingClientRect(), s = W / r.width;
+      sim.pinNode(id, ((ev.clientX - r.left) * s - tf.x) / tf.k, ((ev.clientY - r.top) * s - tf.y) / tf.k); userCam = true; run(); paint();
+    });
+    g.addEventListener("pointerup", () => { const m = st?.moved; st = null; if (!m) pick(id); });
+    g.addEventListener("pointercancel", () => { st = null; });
+  }
+
+  /** Draw the current positions (cheap: only attributes change). */
+  function paint() {
+    if (!svg || !sim.size) return;
+    camera.setAttribute("transform", `translate(${tf.x} ${tf.y}) scale(${tf.k})`);
+    const root = el.closest(".alpha") || el, ink = cssVar(root, "--ink"), ink2 = cssVar(root, "--ink2"), line2 = cssVar(root, "--line2"), l1 = cssVar(root, "--l1"), focus = cssVar(root, "--focus");
+    const path = selected ? new Set(pathTo(selected)) : new Set(), near = selected ? neighbors(selected) : new Set();
+    // soft outlines around each open system's group of things
+    const groups = new Map();
+    for (const n of sim.nodes) { const c = sim.clusterOf(n.id); if (c && sim.byId.has(c)) (groups.get(c) || groups.set(c, []).get(c)).push(n); }
+    hullLayer.replaceChildren();
+    for (const [c, ms] of groups) if (ms.length > 3 && byId.has(c)) {
+      let cx = 0, cy = 0; for (const m of ms) { cx += m.x; cy += m.y; } cx /= ms.length; cy /= ms.length;
+      let r = 0; for (const m of ms) r = Math.max(r, Math.hypot(m.x - cx, m.y - cy) + m.r); r += 16;
+      hullLayer.append(svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: r.toFixed(1), fill: color(byId.get(c)), "fill-opacity": selected && !ms.some((m) => path.has(m.id)) ? 0.04 : 0.09, stroke: color(byId.get(c)), "stroke-opacity": 0.35, "stroke-dasharray": "2 5" }));
+    }
+    for (const [, d] of edgeEls) {
+      const e = d.e, a = sim.byId.get(e.from), b = sim.byId.get(e.to); if (!a || !b) continue;
+      const onPath = path.has(e.from) && path.has(e.to) && (sim.parentOf(e.to) === e.from || sim.parentOf(e.from) === e.to);
+      const strong = (selected && (e.from === selected || e.to === selected)) || onPath;
+      // lines between different groups (a shop's lines) bow out so they travel around the clusters rather than through them
+      const cross = sim.clusterOf(e.from) !== sim.clusterOf(e.to) && e.type !== "contains";
+      const dx = b.x - a.x, dy = b.y - a.y, bend = (cross ? 0.22 : 0.05) * hashSign(e.from + e.to);
+      const mx = (a.x + b.x) / 2 - dy * bend, my = (a.y + b.y) / 2 + dx * bend;
+      d.mid = { x: (a.x + 2 * mx + b.x) / 4, y: (a.y + 2 * my + b.y) / 4 };
+      d.path.setAttribute("d", `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
+      d.path.setAttribute("stroke", strong ? ink : line2);
+      d.path.setAttribute("stroke-width", strong ? 2 : e.type === "worked" ? 1.6 : 1.2);
+      d.path.setAttribute("stroke-opacity", selected && !strong ? 0.22 : 1);
+      if (e.dashed) d.path.setAttribute("stroke-dasharray", "4 4"); else if (e.type === "worked") d.path.setAttribute("stroke-dasharray", "1 5"); else d.path.removeAttribute("stroke-dasharray");
+    }
+    for (const [id, d] of nodeEls) {
+      const n = d.n, p = sim.byId.get(id); if (!p) continue;
+      const r = NODE_R[n.kind], col = color(n), sel = id === selected;
+      d.g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+      d.circle.setAttribute("r", r + (sel ? 3 : 0)); d.circle.setAttribute("fill", n.kind === "ref" ? l1 : col);
+      d.circle.setAttribute("stroke", n.kind === "ref" ? col : sel ? focus : p.pinned ? ink : l1); d.circle.setAttribute("stroke-width", n.kind === "ref" ? 2 : sel ? 3 : 2);
+      if (n.kind === "ref") d.circle.setAttribute("stroke-dasharray", "3 2");
+      d.g.setAttribute("opacity", selected && !sel && !near.has(id) && !path.has(id) ? 0.45 : 1);
+      const c = countOf(n); d.badge.setAttribute("y", 3.5); d.badge.textContent = c ? (isOpen(n) ? "−" : String(c)) : "";
+      d.lab.setAttribute("x", p.x.toFixed(1)); d.lab.setAttribute("y", (p.y + r + 12).toFixed(1));
+      d.lab.setAttribute("font-size", n.kind === "vehicle" ? 12 : 10.5); d.lab.setAttribute("fill", ink);
+      d.lab.setAttribute("visibility", shown.has(id) ? "visible" : "hidden");
+    }
+    // a few line labels, only for the selected node's own lines
+    for (const [, d] of edgeEls) if (d.lab) { d.lab.remove(); d.lab = null; }
+    for (const [k, d] of edgeEls) if (shownEdge.has(k) && d.mid) { d.lab = svgEl("text", { x: d.mid.x.toFixed(1), y: (d.mid.y - 3).toFixed(1), "text-anchor": "middle", "font-size": 9, fill: ink2, class: "al-glabel" }); d.lab.textContent = d.e.verb; labelLayer.append(d.lab); }
+  }
+
+  /** Which labels show: chosen by priority, never overlapping, and re-chosen only when the picture settles or the zoom changes (so they don't flicker while moving). */
+  function chooseLabels() {
+    paint();   // brings every line's midpoint up to date
+    const prio = (n) => (n.id === selected ? 0 : neighborsSel.has(n.id) ? 1 : { vehicle: 2, system: 3, provider: 4, component: 5 }[n.kind] ?? 9);
+    const items = [];
+    for (const [id, d] of nodeEls) {
+      const n = d.n, p = sim.byId.get(id); if (!p) continue;
+      // records, parts, brands and compatible numbers only name themselves when zoomed in (or when they are next to the selection)
+      const major = ["vehicle", "system", "component", "provider"].includes(n.kind);
+      if (!(major || id === selected || neighborsSel.has(id) || tf.k >= 1.35)) continue;
+      const fs = n.kind === "vehicle" ? 12 : 10.5, w = d.lab.textContent.length * fs * 0.58 * tf.k, hgt = fs * 1.25 * tf.k;
+      items.push({ id, w, hgt, sx: p.x * tf.k + tf.x, sy: (p.y + NODE_R[n.kind] + 3) * tf.k + tf.y, prio: prio(n), force: id === selected });
+    }
+    items.sort((a, b) => a.prio - b.prio);
+    const placed = []; shown = new Set();
+    for (const it of items) {
+      const box = [it.sx - it.w / 2, it.sy, it.sx + it.w / 2, it.sy + it.hgt];
+      if (!it.force && placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+      placed.push(box); shown.add(it.id);
+    }
+    // the selected node's own lines name themselves (what each one means), but only where there is room: never on top of another label
+    shownEdge = new Set();
+    if (selected) for (const [key, d] of edgeEls) if ((d.e.from === selected || d.e.to === selected) && d.mid && shownEdge.size < 8) {
+      const w = d.e.verb.length * 9 * 0.58 * tf.k, sx = d.mid.x * tf.k + tf.x, sy = (d.mid.y - 10) * tf.k + tf.y, box = [sx - w / 2, sy, sx + w / 2, sy + 11.25 * tf.k];
+      if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+      placed.push(box); shownEdge.add(key);
+    }
+  }
+
+  // ---- the animation: a few simulation steps per frame until the picture settles, then it stops completely
+  const reduce = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+  function run() { if (raf || mode !== "picture") return; if (reduce()) { sim.settle(); finish(); return; } raf = requestAnimationFrame(frame); }
+  function frame() {
+    raf = 0;
+    if (!el.isConnected || document.hidden || mode !== "picture") return;      // nothing runs while the picture is not on screen
+    let moving = false;
+    for (let i = 0; i < 3; i++) { moving = sim.tick(); if (!moving) break; }
+    lastBounds = sim.bounds();
+    if (!userCam) fit(lastBounds);
+    if (goal) {
+      tf = { k: tf.k + (goal.k - tf.k) * 0.22, x: tf.x + (goal.x - tf.x) * 0.22, y: tf.y + (goal.y - tf.y) * 0.22 };
+      if (Math.abs(goal.k - tf.k) * 100 + Math.abs(goal.x - tf.x) + Math.abs(goal.y - tf.y) < 0.4) { tf = { ...goal }; if (!moving) goal = null; }
+    }
+    paint();
+    if (moving || goal) raf = requestAnimationFrame(frame); else finish();
+  }
+  function finish() {
+    lastBounds = sim.bounds(); if (!userCam) fit(lastBounds, true); clampPan();
+    neighborsSel = selected ? neighbors(selected) : new Set(); chooseLabels(); paint();
+    settledCount++; stage.setAttribute("data-settled", String(settledCount));
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && el.isConnected) run(); });
+  function zoomBy(f) { tf.k = Math.max(0.1, Math.min(4, tf.k * f)); userCam = true; goal = null; clampPan(); neighborsSel = selected ? neighbors(selected) : new Set(); chooseLabels(); paint(); }
 
   // ---- the list: the same graph as text (keyboard and screen-reader friendly)
   function recordLine(e, r, withComponent) {
@@ -257,30 +393,33 @@ export function graphSection({ catalog, v, openHref }) {
     const { nodes, edges } = visible();
     const cw = Math.round((el.clientWidth || 860) - 30);
     const nw = Math.max(300, Math.min(820, cw)), nh = cw < 520 ? Math.round(nw * 1.15) : Math.round(nw * 0.63);
-    if (nw !== W || nh !== H) { W = nw; H = nh; fitted = false; layoutKey = ""; }
-    // Lay out again only when the set of things on screen changed (opening something), so picking a node never makes the picture drift.
-    const key = nodes.map((n) => n.id).join("|") + "|" + edges.length + "@" + boost;
-    if (key !== layoutKey) {
-      // the whole picture is laid out again each time (never nudged from the last one), with room that grows with how crowded it is, then fitted
-      const crowd = Math.min(2, 1 + Math.max(0, nodes.length - 14) / 60);
-      const res = layout(nodes, edges, { steps: 260, spacing: crowd * boost });
-      positions = res.pos; lastBounds = res.bounds; layoutKey = key;
-      fit(res.bounds); fitted = true;
-    }
+    const resized = nw !== W || nh !== H; W = nw; H = nh;
     stage.hidden = mode !== "picture"; listBox.hidden = mode !== "list";
     for (const b of [zoomIn, zoomOut, zoomFit, tidyBtn]) b.hidden = mode !== "picture";
     modePicture.setAttribute("aria-pressed", String(mode === "picture")); modeList.setAttribute("aria-pressed", String(mode === "list"));
-    if (mode === "picture") drawPicture(nodes, edges); else drawList();
+    if (mode === "picture") {
+      const key = nodes.map((n) => n.id).join("|") + "|" + edges.length;
+      if (key !== layoutKey || resized || reheat) {
+        // the picture is NOT laid out again: the simulation keeps what stays, seeds what is new beside its parent, and warms only the neighbourhood
+        const crowd = Math.min(2, 1 + Math.max(0, nodes.length - 14) / 60) * boost;
+        const first = !sim.size || fresh;
+        sim.setGraph(nodes, edges, { spacing: crowd, focus: refocus ?? selected, fresh, reheatAll: reheat });
+        syncDom(nodes, edges); layoutKey = key; fresh = false; reheat = false; refocus = null;
+        if (first) { sim.settle(); fit(sim.bounds(), true); userCam = false; lastBounds = sim.bounds(); neighborsSel = selected ? neighbors(selected) : new Set(); chooseLabels(); paint(); finish(); }
+        else run();
+      } else { syncDom(nodes, edges); neighborsSel = selected ? neighbors(selected) : new Set(); chooseLabels(); paint(); }
+    } else drawList();
+    drawCrumbs();
     if (!redrawOnly) cardFor(selected);
   }
 
-  modePicture.onclick = () => { mode = "picture"; render(); };
+  modePicture.onclick = () => { mode = "picture"; layoutKey = ""; render(); };
   modeList.onclick = () => { mode = "list"; render(); };
   zoomIn.onclick = () => zoomBy(1.25); zoomOut.onclick = () => zoomBy(1 / 1.25);
-  zoomFit.onclick = () => { if (lastBounds) { fit(lastBounds); render(true); } };
-  // Tidy: start the picture again with more room between things, then fit it
-  tidyBtn.onclick = () => { boost = Math.min(boost * 1.3, 2.4); layoutKey = ""; render(); };
-  collapseBtn.onclick = () => { expSys = new Set(); expComp = new Set(); expProv = new Set(); selected = null; boost = 1; layoutKey = ""; render(); };
+  zoomFit.onclick = () => { userCam = false; if (sim.size) { fit(sim.bounds()); run(); } };
+  // Tidy: let go of everything you dragged and re-settle with more room between things
+  tidyBtn.onclick = () => { boost = Math.min(boost * 1.3, 2.4); userCam = false; reheat = true; render(); };
+  collapseBtn.onclick = () => { expSys = new Set(); expComp = new Set(); expProv = new Set(); selected = null; boost = 1; userCam = false; refocus = null; render(); };
 
   function draw(list, entryParts, savedParts, specs, system, vehicleLabel) {
     last = [list, entryParts, savedParts, specs, system, vehicleLabel];

@@ -4,16 +4,19 @@
 // "compatible (not verified)", and a record only "replaced" something when a part was listed on it.
 // It opens with the first layer only: the vehicle and its systems (Engine, Suspension, ...).  Tap a system to see its components, a component
 // to see its records (and with them the shops and parts); tap a shop to draw lines to every component it worked on, with how many jobs.
-// Every time something opens, the whole picture is laid out again (with room that grows with how crowded it is) and fitted to the frame;
-// Tidy up gives it even more room; Collapse goes back to the first layer.  The same graph is always available as a text list, and every node's details are text.
-// The picture is the same small built-in force layout as the web app (AlphaGraphLayout): the same picture on every visit.
+// Opening something does NOT lay the picture out again: the running simulation (AlphaGraphSim) keeps what stays, seeds what is new beside its parent
+// and warms only the neighbourhood.  Nodes can be dragged and stay where they are put; Tidy up lets go and re-settles with more room; Collapse goes back to the first layer.  The same graph is always available as a text list, and every node's details are text.
+// The picture is the same persistent, cooling simulation as the web app (AlphaGraphSim): it settles, then nothing runs.
 package com.ratchetwrench.app.ui.screens.alpha
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +34,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +54,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,17 +71,16 @@ import com.ratchetwrench.app.data.Spec
 import com.ratchetwrench.app.domain.CatalogData
 import com.ratchetwrench.app.domain.alpha.AlphaCalc3
 import com.ratchetwrench.app.domain.alpha.AlphaCalc4
-import com.ratchetwrench.app.domain.alpha.AlphaGraphLayout
+import com.ratchetwrench.app.domain.alpha.AlphaGraphSim
+import com.ratchetwrench.app.domain.alpha.GraphSim
 import com.ratchetwrench.app.domain.alpha.GEdge
 import com.ratchetwrench.app.domain.alpha.GNode
 import com.ratchetwrench.app.domain.alpha.LBounds
 import com.ratchetwrench.app.domain.alpha.LEdge
 import com.ratchetwrench.app.domain.alpha.LNode
-import com.ratchetwrench.app.domain.alpha.Pt
 import com.ratchetwrench.app.ui.money
 import com.ratchetwrench.app.ui.prettyDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -100,9 +107,10 @@ fun LazyListScope.graphItem(
         var compRaw by rememberSaveable { mutableStateOf(ArrayList<String>()) }
         var provRaw by rememberSaveable { mutableStateOf(ArrayList<String>()) }
         var selected by rememberSaveable { mutableStateOf("") }
+        var refocus by remember { mutableStateOf("") }
         val expSys = sysRaw.filter { it in byId }.toSet(); val expComp = compRaw.filter { it in byId }.toSet(); val expProv = provRaw.filter { it in byId }.toSet()
         val sel = selected.takeIf { it in byId } ?: ""
-        fun flip(id: String, set: Set<String>, put: (ArrayList<String>) -> Unit) { put(ArrayList(if (id in set) set - id else set + id)); selected = id }
+        fun flip(id: String, set: Set<String>, put: (ArrayList<String>) -> Unit) { put(ArrayList(if (id in set) set - id else set + id)); selected = id; refocus = id }
         fun pick(id: String) {
             val n = byId[id] ?: return
             when {
@@ -133,43 +141,110 @@ fun LazyListScope.graphItem(
         }
         val vNodes = graph.nodes.filter { it.id in shown }; val vEdges = graph.edges.filter { it.from in shown && it.to in shown } + worked
 
-        var positions by remember { mutableStateOf<Map<String, Pt>>(emptyMap()) }
-        var bounds by remember { mutableStateOf<LBounds?>(null) }
-        var laidKey by remember { mutableStateOf("") }
+        val sim = remember { GraphSim() }
+        var frame by remember { mutableIntStateOf(0) }
+        var kick by remember { mutableIntStateOf(0) }
         var size by remember { mutableStateOf(IntSize.Zero) }
         var scale by remember { mutableStateOf(1f) }
         var off by remember { mutableStateOf(Offset.Zero) }
-        var fitted by remember { mutableStateOf(false) }
+        var goal by remember { mutableStateOf<Triple<Float, Float, Float>?>(null) }
+        var userCam by remember { mutableStateOf(false) }
         var boost by remember { mutableStateOf(1.0) }
-        val key = vNodes.joinToString("|") { it.id } + "|" + vEdges.size + "@" + boost
+        var tidyN by remember { mutableIntStateOf(0) }
+        val applied = remember { intArrayOf(0) }
+        var shownLabels by remember { mutableStateOf<Set<String>>(emptySet()) }
+        var shownEdges by remember { mutableStateOf<Set<String>>(emptySet()) }
+        val key = vNodes.joinToString("|") { it.id } + "|" + vEdges.size
+        val density = LocalDensity.current
+        fun spPx(v: Float) = v * density.density * density.fontScale
 
-        fun fit(b: LBounds, s: IntSize) {
-            if (s.width == 0) return
+        fun fitGoal(b: LBounds, s: IntSize): Triple<Float, Float, Float>? {
+            if (s.width == 0) return null
             val bw = (b.maxX - b.minX + 120).toFloat(); val bh = (b.maxY - b.minY + 150).toFloat()   // extra room below: labels sit under their nodes
             val k = min(min(s.width / bw, s.height / bh), 1.6f)
-            scale = k; off = Offset(s.width / 2f - ((b.minX + b.maxX) / 2).toFloat() * k, s.height / 2f - ((b.minY + b.maxY) / 2).toFloat() * k)
+            return Triple(k, s.width / 2f - ((b.minX + b.maxX) / 2).toFloat() * k, s.height / 2f - ((b.minY + b.maxY) / 2).toFloat() * k)
         }
         // the graph can't be dragged out of its frame: at least a part of it always stays in view
         fun clamp(o: Offset, k: Float): Offset {
-            val b = bounds ?: return o
-            if (size.width == 0) return o
-            val keep = 90f
+            if (size.width == 0 || sim.size == 0) return o
+            val b = sim.bounds(); val keep = 90f
             var x = o.x; var y = o.y
             val left = b.minX.toFloat() * k + x; val right = b.maxX.toFloat() * k + x; val top = b.minY.toFloat() * k + y; val bottom = b.maxY.toFloat() * k + y
             if (right < keep) x += keep - right; if (left > size.width - keep) x -= left - (size.width - keep)
             if (bottom < keep) y += keep - bottom; if (top > size.height - keep) y -= top - (size.height - keep)
             return Offset(x, y)
         }
-        // lay out again only when the set of things on screen changed (opening something), off the main thread
-        LaunchedEffect(key) {
-            if (key == laidKey || vNodes.size < 2) return@LaunchedEffect
-            // the whole picture is laid out again each time (never nudged from the last one), with room that grows with how crowded it is, then fitted
-            val sp = min(2.0, 1.0 + max(0, vNodes.size - 14) / 60.0) * boost
-            val res = withContext(Dispatchers.Default) { AlphaGraphLayout.layout(vNodes.map { LNode(it.id, it.kind) }, vEdges.map { LEdge(it.from, it.to, it.type) }, steps = 260, spacing = sp) }
-            positions = res.pos; bounds = res.bounds; laidKey = key
-            fit(res.bounds, size); fitted = size.width > 0
+        fun pathTo(id: String): List<String> { val p = arrayListOf(id); var cur = id; for (i in 0 until 8) { val up = sim.parentOf(cur) ?: break; p.add(0, up); cur = up }; return p }
+        val nearSel = if (sel.isEmpty()) emptySet() else (out[sel].orEmpty().map { it.to } + inn[sel].orEmpty().map { it.from }).toSet()
+        /** Which labels show: chosen by priority, never overlapping, and re-chosen only when the picture settles, the zoom changes or the selection changes (so they don't flicker while moving). */
+        fun chooseLabels() {
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            class Cand(val id: String, val x: Float, val y: Float, val w: Float, val h: Float, val prio: Int, val force: Boolean)
+            val cands = ArrayList<Cand>()
+            for (n in vNodes) {
+                val p = sim.byId[n.id] ?: continue
+                val major = n.kind in setOf("vehicle", "system", "component", "provider")
+                if (!(major || n.id == sel || n.id in nearSel || scale >= 1.35f)) continue
+                val fs = spPx(if (n.kind == "vehicle") 12f else 10.5f); paint.textSize = fs
+                val pr = if (n.id == sel) 0 else if (n.id in nearSel) 1 else when (n.kind) { "vehicle" -> 2; "system" -> 3; "provider" -> 4; "component" -> 5; else -> 9 }
+                val r = max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4.dp.value * density.density)
+                cands.add(Cand(n.id, p.x.toFloat() * scale + off.x, p.y.toFloat() * scale + off.y + r + 3 * density.density, paint.measureText(clip(nameOf(n), 24)), fs * 1.25f, pr, n.id == sel))
+            }
+            val placed = ArrayList<FloatArray>(); val ok = HashSet<String>()
+            for (l in cands.sortedBy { it.prio }) {
+                val box = floatArrayOf(l.x - l.w / 2, l.y, l.x + l.w / 2, l.y + l.h)
+                if (!l.force && placed.any { q -> box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1] }) continue
+                placed.add(box); ok.add(l.id)
+            }
+            // the selected node's own lines name themselves, but only where there is room
+            val es = HashSet<String>(); paint.textSize = spPx(9f)
+            if (sel.isNotEmpty()) for (e in vEdges) if ((e.from == sel || e.to == sel) && es.size < 8) {
+                val a = sim.byId[e.from] ?: continue; val b = sim.byId[e.to] ?: continue
+                val mx = ((a.x + b.x) / 2).toFloat() * scale + off.x; val my = ((a.y + b.y) / 2).toFloat() * scale + off.y - 10 * density.density
+                val w = paint.measureText(e.verb); val box = floatArrayOf(mx - w / 2, my, mx + w / 2, my + spPx(9f) * 1.25f)
+                if (placed.any { q -> box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1] }) continue
+                placed.add(box); es.add("${e.from}>${e.to}>${e.type}")
+            }
+            shownLabels = ok; shownEdges = es
         }
-        LaunchedEffect(size) { if (!fitted && size.width > 0) bounds?.let { fit(it, size); fitted = true } }
+        val chooseNow by rememberUpdatedState(::chooseLabels)
+        // The simulation: opening or closing something does NOT lay the picture out again.  The running simulation keeps what stays, seeds what is new
+        // beside its parent and warms only the neighbourhood; a few steps per frame until it settles, then the loop ends and nothing runs.
+        LaunchedEffect(key, size, tidyN, kick) {
+            if (vNodes.size < 2 || size.width == 0) return@LaunchedEffect
+            val first = sim.size == 0
+            val sp = min(2.0, 1.0 + max(0, vNodes.size - 14) / 60.0) * boost
+            sim.setGraph(vNodes.map { LNode(it.id, it.kind) }, vEdges.map { LEdge(it.from, it.to, it.type) }, spacing = sp, focus = refocus.ifEmpty { sel.ifEmpty { null } },
+                reheatAll = tidyN != applied[0])
+            applied[0] = tidyN; refocus = ""
+            if (first) { sim.settle(); fitGoal(sim.bounds(), size)?.let { scale = it.first; off = Offset(it.second, it.third) }; userCam = false }
+            chooseNow(); frame++
+            while (true) {
+                withFrameNanos { }
+                var moving = false
+                for (i in 0 until 3) { moving = sim.tick(); if (!moving) break }
+                if (!userCam) goal = fitGoal(sim.bounds(), size)
+                goal?.let { g ->
+                    scale += (g.first - scale) * 0.22f; off = Offset(off.x + (g.second - off.x) * 0.22f, off.y + (g.third - off.y) * 0.22f)
+                    if (abs(g.first - scale) * 100 + abs(g.second - off.x) + abs(g.third - off.y) < 0.4f) { scale = g.first; off = Offset(g.second, g.third); if (!moving) goal = null }
+                }
+                frame++
+                if (!moving && goal == null) break
+            }
+            if (!userCam) off = clamp(off, scale)
+            chooseNow(); frame++
+        }
+        LaunchedEffect(sel) { if (sim.size > 0) { chooseNow(); frame++ } }
+
+        fun climbTo(id: String) {
+            val n = byId[id] ?: return
+            when (n.kind) {
+                "vehicle" -> { sysRaw = ArrayList(); compRaw = ArrayList(); provRaw = ArrayList() }
+                "system" -> { compRaw = ArrayList(compRaw.filter { byId[it]?.system != n.label }); provRaw = ArrayList() }
+                "component" -> provRaw = ArrayList()
+            }
+            selected = id; refocus = id
+        }
 
         val dark = c.l0.luminance() < 0.4f
         val sysColor = if (dark) Color(0xFF8AA0BE) else Color(0xFF5A6B86)
@@ -207,61 +282,107 @@ fun LazyListScope.graphItem(
                 Chip(c, "Picture", mode == "picture") { mode = "picture" }
                 Chip(c, "List", mode == "list") { mode = "list" }
                 if (mode == "picture") {
-                    Chip(c, "Zoom out", false) { scale = max(0.1f, scale / 1.25f); off = clamp(off, scale) }
-                    Chip(c, "Zoom in", false) { scale = min(4f, scale * 1.25f); off = clamp(off, scale) }
-                    Chip(c, "Fit", false) { bounds?.let { fit(it, size) } }
-                    Chip(c, "Tidy up", false) { boost = min(boost * 1.3, 2.4) }
+                    Chip(c, "Zoom out", false) { scale = max(0.1f, scale / 1.25f); userCam = true; goal = null; off = clamp(off, scale); chooseNow(); frame++ }
+                    Chip(c, "Zoom in", false) { scale = min(4f, scale * 1.25f); userCam = true; goal = null; off = clamp(off, scale); chooseNow(); frame++ }
+                    Chip(c, "Fit", false) { userCam = false; kick++ }
+                    Chip(c, "Tidy up", false) { boost = min(boost * 1.3, 2.4); userCam = false; tidyN++ }
                 }
-                Chip(c, "Collapse", false) { sysRaw = ArrayList(); compRaw = ArrayList(); provRaw = ArrayList(); selected = ""; boost = 1.0 }
+                Chip(c, "Collapse", false) { sysRaw = ArrayList(); compRaw = ArrayList(); provRaw = ArrayList(); selected = ""; boost = 1.0; userCam = false }
             }
             if (mode == "picture") {
-                val near = if (sel.isEmpty()) emptySet() else (out[sel].orEmpty().map { it.to } + inn[sel].orEmpty().map { it.from }).toSet()
-                val desc = "Knowledge graph picture: ${graph.nodes.count { it.kind == "system" }} systems, ${graph.nodes.count { it.kind == "component" }} components. " +
-                    "Drag to move, pinch to zoom, tap a node for its details. The List view has the same information as text."
-                Canvas(Modifier.fillMaxWidth().height(380.dp).clipToBounds().onSizeChanged { size = it }.semantics { contentDescription = desc }
-                    .pointerInput(bounds) { detectTransformGestures { centroid, pan, zoom, _ ->
-                        val ns = (scale * zoom).coerceIn(0.1f, 4f); val f = ns / scale
-                        off = clamp(Offset((off.x - centroid.x) * f + centroid.x + pan.x, (off.y - centroid.y) * f + centroid.y + pan.y), ns); scale = ns } }
-                    .pointerInput(positions, scale, off, key) {
-                        detectTapGestures { o ->
-                            val hit = vNodes.mapNotNull { n -> positions[n.id]?.let { p -> n to hypot(p.x.toFloat() * scale + off.x - o.x, p.y.toFloat() * scale + off.y - o.y) } }.minByOrNull { it.second }
-                            if (hit != null && hit.second < 26.dp.toPx()) pick(hit.first.id)
-                        } }) {
-                    if (positions.isEmpty()) return@Canvas
-                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
-                    fun sx(p: Pt) = p.x.toFloat() * scale + off.x
-                    fun sy(p: Pt) = p.y.toFloat() * scale + off.y
-                    val labels = ArrayList<Lbl>()
-                    for (e in vEdges) {
-                        val a = positions[e.from] ?: continue; val b = positions[e.to] ?: continue
-                        val hot = sel.isNotEmpty() && (e.from == sel || e.to == sel)
-                        drawLine(if (hot) c.ink else c.line2, Offset(sx(a), sy(a)), Offset(sx(b), sy(b)), strokeWidth = (if (hot) 2.dp else 1.dp).toPx(),
-                            pathEffect = if (e.dashed) PathEffect.dashPathEffect(floatArrayOf(10f, 10f)) else null)
-                        if (hot) labels.add(Lbl(e.verb, 9.sp.toPx(), (sx(a) + sx(b)) / 2, (sy(a) + sy(b)) / 2 - 3.dp.toPx(), 10, edge = true))
+                val near = nearSel
+                // where the selected node sits (vehicle > system > component > record); each step climbs back up and closes what is below it
+                val trail = if (sel.isEmpty() || sim.size == 0) emptyList() else pathTo(sel).filter { it in byId }
+                if (trail.size >= 2) @OptIn(ExperimentalLayoutApi::class) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.Center) {
+                    trail.forEachIndexed { i, id ->
+                        val last = i == trail.size - 1
+                        if (i > 0) AText("›", c.ink3, 13.sp)
+                        if (last) AText(clip(nameOf(byId.getValue(id)), 22), c.ink, 12.5.sp, FontWeight.Medium)
+                        else Box(Modifier.heightIn(min = 44.dp).clickable { climbTo(id) }.semantics { contentDescription = "Back up to ${nameOf(byId.getValue(id))}" }, contentAlignment = Alignment.Center) {
+                            AText(clip(nameOf(byId.getValue(id)), 22), c.acc, 12.5.sp) }
                     }
-                    fun prio(n: GNode) = if (n.id == sel) 0 else if (n.id in near) 1 else when (n.kind) { "vehicle" -> 2; "system" -> 3; "provider" -> 4; "component" -> 5; else -> 9 }
+                }
+                val desc = "Knowledge graph picture: ${graph.nodes.count { it.kind == "system" }} systems, ${graph.nodes.count { it.kind == "component" }} components. " +
+                    "Drag a node to move it and it stays there, drag the background to pan, pinch to zoom, tap a node for its details. The List view has the same information as text."
+                val pickNow by rememberUpdatedState({ id: String -> pick(id) })
+                Canvas(Modifier.fillMaxWidth().height(380.dp).clipToBounds().onSizeChanged { size = it }.semantics { contentDescription = desc }
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val hit = vNodes.mapNotNull { n -> sim.byId[n.id]?.let { p -> n to hypot(p.x.toFloat() * scale + off.x - down.position.x, p.y.toFloat() * scale + off.y - down.position.y) } }
+                                .minByOrNull { it.second }?.takeIf { it.second < 26.dp.toPx() }?.first?.id
+                            if (hit != null) {
+                                // a drag moves the node and pins it where it is let go; a tap (almost no movement) opens or selects it
+                                var moved = false
+                                while (true) {
+                                    val ev = awaitPointerEvent(); val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!ch.pressed) { if (!moved) pickNow(hit); break }
+                                    if (!moved && (ch.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                                    if (moved) { ch.consume(); sim.pinNode(hit, ((ch.position.x - off.x) / scale).toDouble(), ((ch.position.y - off.y) / scale).toDouble()); userCam = true; goal = null; kick++ }
+                                }
+                            } else {
+                                do {
+                                    val ev = awaitPointerEvent()
+                                    val zoom = ev.calculateZoom(); val pan = ev.calculatePan(); val centroid = ev.calculateCentroid(useCurrent = false)
+                                    if ((zoom != 1f || pan != Offset.Zero) && centroid != Offset.Unspecified) {
+                                        val ns = (scale * zoom).coerceIn(0.1f, 4f); val f = ns / scale
+                                        off = clamp(Offset((off.x - centroid.x) * f + centroid.x + pan.x, (off.y - centroid.y) * f + centroid.y + pan.y), ns); scale = ns
+                                        userCam = true; goal = null; frame++
+                                        ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                                    }
+                                } while (ev.changes.any { it.pressed })
+                                chooseNow(); frame++
+                            }
+                        } }) {
+                    @Suppress("UNUSED_EXPRESSION") frame   // redraw on every simulation frame
+                    if (sim.size == 0) return@Canvas
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
+                    fun sx(x: Double) = x.toFloat() * scale + off.x
+                    fun sy(y: Double) = y.toFloat() * scale + off.y
+                    val trailSet = if (sel.isEmpty()) emptySet() else pathTo(sel).toSet()
+                    // soft outlines around each open system's group of things
+                    val groups = HashMap<String, ArrayList<com.ratchetwrench.app.domain.alpha.SimNode>>()
+                    for (nd in sim.nodes) { val cl = sim.clusterOf(nd.id); if (cl != null) groups.getOrPut(cl) { ArrayList() }.add(nd) }
+                    for ((cl, ms) in groups) if (ms.size > 3 && cl in byId) {
+                        val mx = ms.sumOf { it.x } / ms.size; val my = ms.sumOf { it.y } / ms.size
+                        val rr = (ms.maxOf { hypot(it.x - mx, it.y - my) + it.r } + 16).toFloat() * scale
+                        val fade = sel.isNotEmpty() && ms.none { it.id in trailSet }
+                        drawCircle(colorOf(byId.getValue(cl)).copy(alpha = if (fade) 0.04f else 0.09f), rr, Offset(sx(mx), sy(my)))
+                        drawCircle(colorOf(byId.getValue(cl)).copy(alpha = 0.35f), rr, Offset(sx(mx), sy(my)), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 10f))))
+                    }
+                    // lines: curved (lines between different groups bow out), the selected node's lines and the way back to the vehicle stand out, the rest fade
+                    for (e in vEdges) {
+                        val a = sim.byId[e.from] ?: continue; val b = sim.byId[e.to] ?: continue
+                        val onTrail = e.from in trailSet && e.to in trailSet && (sim.parentOf(e.to) == e.from || sim.parentOf(e.from) == e.to)
+                        val strong = (sel.isNotEmpty() && (e.from == sel || e.to == sel)) || onTrail
+                        val cross = sim.clusterOf(e.from) != sim.clusterOf(e.to) && e.type != "contains"
+                        val dx = b.x - a.x; val dy = b.y - a.y
+                        val bend = (if (cross) 0.22 else 0.05) * (if ((e.from + e.to).fold(0) { h, ch -> h * 31 + ch.code } and 1 == 1) 1 else -1)
+                        val qx = (a.x + b.x) / 2 - dy * bend; val qy = (a.y + b.y) / 2 + dx * bend
+                        val path = androidx.compose.ui.graphics.Path().apply { moveTo(sx(a.x), sy(a.y)); quadraticTo(sx(qx), sy(qy), sx(b.x), sy(b.y)) }
+                        drawPath(path, (if (strong) c.ink else c.line2).copy(alpha = if (sel.isNotEmpty() && !strong) 0.22f else 1f),
+                            style = Stroke((if (strong) 2.dp else if (e.type == "worked") 1.6.dp else 1.dp).toPx(),
+                                pathEffect = if (e.dashed) PathEffect.dashPathEffect(floatArrayOf(10f, 10f)) else if (e.type == "worked") PathEffect.dashPathEffect(floatArrayOf(2f, 12f)) else null))
+                        if ("${e.from}>${e.to}>${e.type}" in shownEdges) drawIntoCanvas { cv ->
+                            paint.textSize = 9.sp.toPx(); paint.color = c.ink2.toArgb()
+                            cv.nativeCanvas.drawText(e.verb, sx((a.x + 2 * qx + b.x) / 4), sy((a.y + 2 * qy + b.y) / 4) - 3.dp.toPx(), paint) }
+                    }
                     for (n in vNodes) {
-                        val p = positions[n.id] ?: continue
-                        val r = max(AlphaGraphLayout.NODE_R.getValue(n.kind).toFloat() * scale, 4.dp.toPx())
+                        val p = sim.byId[n.id] ?: continue
+                        val r = max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4.dp.toPx())
                         val col = colorOf(n); val isSel = n.id == sel
-                        if (n.kind == "ref") { drawCircle(c.l1, r, Offset(sx(p), sy(p))); drawCircle(col, r, Offset(sx(p), sy(p)), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))) }
-                        else { drawCircle(c.l1, r + 2.dp.toPx(), Offset(sx(p), sy(p))); drawCircle(col, r, Offset(sx(p), sy(p))) }
-                        if (isSel) drawCircle(c.acc, r + 4.dp.toPx(), Offset(sx(p), sy(p)), style = Stroke(2.5.dp.toPx()))
+                        val center = Offset(sx(p.x), sy(p.y))
+                        val faded = sel.isNotEmpty() && !isSel && n.id !in near && n.id !in trailSet
+                        if (n.kind == "ref") { drawCircle(c.l1, r, center); drawCircle(col, r, center, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))) }
+                        else { drawCircle(c.l1.copy(alpha = if (faded) 0.45f else 1f), r + 2.dp.toPx(), center); drawCircle(col.copy(alpha = if (faded) 0.45f else 1f), r, center) }
+                        if (p.pinned) drawCircle(c.ink, r + 2.dp.toPx(), center, style = Stroke(1.5.dp.toPx()))
+                        if (isSel) drawCircle(c.acc, r + 4.dp.toPx(), center, style = Stroke(2.5.dp.toPx()))
                         val count = when (n.kind) { "system" -> out[n.id].orEmpty().count { it.type == "contains" }; "component" -> if (graph.guard.applied) 0 else n.records ?: 0; "provider" -> n.records ?: 0; else -> 0 }
                         val open = n.id in expSys || n.id in expComp || n.id in expProv
-                        if (count > 0) drawIntoCanvas { cv -> paint.color = Color(0xFF04231A).toArgb(); paint.textSize = 10.sp.toPx(); cv.nativeCanvas.drawText(if (open) "−" else count.toString(), sx(p), sy(p) + 3.5.dp.toPx(), paint) }
-                        if (n.kind in setOf("vehicle", "system", "component", "provider") || isSel || n.id in near)
-                            labels.add(Lbl(clip(nameOf(n), 24), (if (n.kind == "vehicle") 12.sp else 10.5.sp).toPx(), sx(p), sy(p) + r + 3.dp.toPx(), prio(n), force = isSel))
-                    }
-                    // labels never sit on top of each other: placed in priority order, an overlapping one is left out
-                    val placed = ArrayList<FloatArray>()
-                    for (l in labels.sortedBy { it.prio }) {
-                        paint.textSize = l.sp
-                        val w = paint.measureText(l.text); val hgt = l.sp * 1.25f
-                        val x0 = l.x - w / 2; val y0 = l.y; val x1 = x0 + w; val y1 = y0 + hgt
-                        if (!l.force && placed.any { p -> x0 < p[2] && x1 > p[0] && y0 < p[3] && y1 > p[1] }) continue
-                        placed.add(floatArrayOf(x0, y0, x1, y1))
-                        drawIntoCanvas { cv -> paint.color = (if (l.edge) c.ink2 else c.ink).toArgb(); cv.nativeCanvas.drawText(l.text, l.x, l.y + l.sp, paint) }
+                        if (count > 0) drawIntoCanvas { cv -> paint.color = Color(0xFF04231A).toArgb(); paint.textSize = 10.sp.toPx(); cv.nativeCanvas.drawText(if (open) "−" else count.toString(), center.x, center.y + 3.5.dp.toPx(), paint) }
+                        if (n.id in shownLabels) drawIntoCanvas { cv ->
+                            paint.textSize = (if (n.kind == "vehicle") 12.sp else 10.5.sp).toPx(); paint.color = c.ink.toArgb()
+                            cv.nativeCanvas.drawText(clip(nameOf(n), 24), center.x, center.y + r + 3.dp.toPx() + paint.textSize, paint) }
                     }
                 }
             } else {

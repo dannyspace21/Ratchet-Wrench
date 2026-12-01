@@ -373,7 +373,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("no long explanation above the picture", !gt0.includes("every line comes from something you saved") && !gt0.includes("Tap a component to open"));
     await gl("System: Engine").click();
     await page.waitForSelector('#al-graph .al-gnode[aria-label^="Component:"]', { timeout: 5000 });
-    check("opening a system shows its components and their compatible numbers (dashed lines)", (await gl("Component:").count()) >= 2 && (await page.locator("#al-graph svg line[stroke-dasharray]").count()) >= 2 && (await gl("Compatible or reference:").count()) >= 2);
+    check("opening a system shows its components and their compatible numbers (dashed lines)", (await gl("Component:").count()) >= 2 && (await page.locator("#al-graph svg path[stroke-dasharray]").count()) >= 2 && (await gl("Compatible or reference:").count()) >= 2);
     await gl("Compatible or reference:").first().click();
     const refCard = await page.locator("#al-graph .al-gcard").innerText();
     check("a compatible number says it is not verified and not proof of installation", refCard.includes("not verified") && refCard.includes("not proof anything was installed"), refCard.slice(0, 200));
@@ -388,7 +388,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await gl("Brand:").first().focus(); await page.keyboard.press("Enter");
     check("a node works from the keyboard", (await page.locator("#al-graph .al-gcard").innerText()).startsWith("Brand:"));
     // labels never sit on top of each other
-    const boxes = await page.locator("#al-graph svg .al-glabel").evaluateAll((ts) => ts.map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, t.textContent]; }));
+    const boxes = await page.locator("#al-graph svg .al-glabel").evaluateAll((ts) => ts.filter((t) => t.getAttribute("visibility") !== "hidden").map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, t.textContent]; }));
     let overlaps = 0; for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1) overlaps++; }
     check("no two labels sit on top of each other", boxes.length >= 3 && overlaps === 0, `${overlaps} overlaps among ${boxes.length}: ` + boxes.map((b) => b[4]).join(" | "));
     // Collapse goes back to the first layer; then a shop (it appears with the records it did) draws lines to everything it worked on
@@ -405,6 +405,32 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     // everything is still inside the frame after such an opening (the picture re-fits itself)
     const inside = await page.evaluate(() => { const svg = document.querySelector("#al-graph .al-gstage svg").getBoundingClientRect(); return [...document.querySelectorAll("#al-graph svg .al-gnode circle")].every((c) => { const r = c.getBoundingClientRect(); return r.left >= svg.left - 2 && r.right <= svg.right + 2 && r.top >= svg.top - 2 && r.bottom <= svg.bottom + 2; }); });
     check("after opening, every node is inside the picture's frame", inside);
+    // the simulation settles and then STOPS: positions are identical a moment apart, and the settled counter stops rising
+    const pos = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#al-graph .al-gnode")].map((n) => [n.getAttribute("aria-label"), n.getAttribute("transform")])));
+    const settledN = () => page.evaluate(() => document.querySelector("#al-graph .al-gstage").getAttribute("data-settled"));
+    await page.waitForTimeout(900); const sa = await settledN(), pa = await pos(); await page.waitForTimeout(700);
+    check("the picture settles and then stops moving (no endless animation)", (await settledN()) === sa && JSON.stringify(await pos()) === JSON.stringify(pa));
+    await gl("Record:").first().click();
+    const crumbText = await page.locator("#al-graph .al-crumbs").innerText();
+    check("a breadcrumb shows where the selected record sits (vehicle > system > component > record)", (crumbText.match(/›/g) || []).length === 3 && crumbText.includes("Engine"), crumbText);
+    await page.locator("#al-graph .al-crumbs button", { hasText: "Engine" }).first().click();
+    check("tapping a step in the breadcrumb climbs back up (closes what is below)", (await gl("Record:").count()) === 0 && (await gl("Component:").count()) >= 1);
+    await gl("Component: Engine air filter").click(); await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
+    check("lines between different groups are curved", (await page.locator("#al-graph svg path[d*='Q']").count()) >= 3);
+    // dragging a node moves it and it STAYS there while something else is opened; opening a component leaves a far system where it was
+    await page.waitForTimeout(1500);   // let the picture settle so the node is where it will be grabbed
+    const target = gl("Component: Engine air filter"); await page.locator("#al-graph .al-gstage").scrollIntoViewIfNeeded(); const bb = await target.locator("circle").boundingBox();
+    check("the dragged node starts on screen", bb && bb.y + bb.height < 880, JSON.stringify(bb));
+    const lab0 = await target.getAttribute("aria-label"), p0 = (await pos())[lab0];
+    await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down(); await page.mouse.move(bb.x + bb.width / 2 + 40, bb.y + bb.height / 2 + 30, { steps: 6 }); await page.mouse.up();
+    await page.waitForTimeout(1200);
+    const dragged = (await pos())[lab0];
+    const mv = (s) => (s || "").match(/-?[\d.]+/g)?.map(Number) ?? [0, 0];
+    check("dragging a node moves it where it was put", Math.hypot(mv(dragged)[0] - mv(p0)[0], mv(dragged)[1] - mv(p0)[1]) > 15, `${p0} -> ${dragged}`);
+    await gl("System: Interior").click(); await page.waitForTimeout(1500);
+    const after = await pos(), same = (a, b) => a === b;
+    check("a dragged node keeps the place it was put while another system is opened", after[lab0] === dragged, `${dragged} -> ${after[lab0]}`);
+    await gl("System: Interior").click(); await page.waitForTimeout(800);
     // Tidy re-spaces without losing anything
     const nBefore = await page.locator("#al-graph svg .al-gnode").count();
     await page.locator("#al-graph .al-chip", { hasText: "Tidy" }).click();

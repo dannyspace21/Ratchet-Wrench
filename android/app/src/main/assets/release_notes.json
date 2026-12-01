@@ -2,6 +2,22 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "1.0.86",
+      "date": "2026-12-01",
+      "new": [
+        "Knowledge graph, rebuilt for exploring: opening a system, component or shop no longer redraws everything. What was already there stays where it is, the new things appear beside the one you opened, and only the neighbourhood moves to make room. Each system keeps its things together inside a soft outline. The picture settles and then stops completely, so it uses no battery while you read it.",
+        "Drag any node to move it; it stays where you put it (Tidy up lets go of everything you moved and re-settles with more room).",
+        "A path bar above the picture shows where you are (vehicle, system, component, record); tap a step to climb back up and close what is below it."
+      ],
+      "improved": [
+        "Lines are curved, the lines between different systems bow around the groups, the lines of the selected node and the way back to the vehicle stand out and everything else fades. Dashed still means not verified. Only a few line names show, and only where there is room.",
+        "Labels are chosen by importance, never overlap, and stay put while things move; records, parts and brands name themselves when you zoom in or select them."
+      ],
+      "fixed": [
+        "Knowledge graph: after opening something you no longer need to tidy the picture by hand."
+      ]
+    },
+    {
       "version": "1.0.85",
       "date": "2026-11-30",
       "new": [

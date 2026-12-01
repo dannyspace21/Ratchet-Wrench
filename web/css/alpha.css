@@ -185,3 +185,5 @@
 .alpha .al-lgline { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink2); }
 .alpha .al-lg i.al-solid { width: 16px; height: 0; border-radius: 0; background: none; border-top: 2px solid var(--acc); }
 .alpha .al-lg i.al-warnline { border-top-color: var(--warn); }
+.alpha .al-crumbs { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12.5px; padding: 2px 0 6px; }
+.alpha .al-sep2 { color: var(--ink3); }
