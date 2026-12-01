@@ -88,10 +88,10 @@ export function maintenanceSections({ root, live, reminders, catalog, v, openHre
 
   const maintenance = h("section", { id: "al-maintenance", "aria-label": "Maintenance intelligence" },
     h("div", { class: "al-w" },
-      h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "Maintenance intelligence"), maintCov), h("span", { class: "al-cov" }, "How often each service really happens, next to your reminder")),
+      h("div", { class: "al-top" }, h("div", {}, maintCov), h("span", { class: "al-cov" }, "How often each service really happens, next to your reminder")),
       maintBox, maintMore));
   const comps = h("section", { id: "al-components", "aria-label": "Components" },
-    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "Components"), compCov), h("span", { class: "al-cov" }, "Select a row to see its gaps")), compBox),
+    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("div", {}, compCov), h("span", { class: "al-cov" }, "Select a row to see its gaps")), compBox),
     h("div", { class: "al-w" },
       h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "Recurring repairs"), recCov),
         h("div", { class: "al-window" }, h("label", { for: "al-win-months" }, "Repaired again within"), monthsIn, h("span", {}, "months or"), milesIn, h("label", { for: "al-win-miles" }, unit))),

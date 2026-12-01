@@ -452,8 +452,7 @@ class ScreensTest {
             repo.saveReminder(com.ratchetwrench.app.data.Reminder(vehicle_id = v.id, type_key = "oil_change", title = "Oil change", interval_miles = 5000, interval_months = 6))
         }
         click("Alpha")
-        openSection("Maintenance")
-        scrollTo("Maintenance intelligence")
+        openSection("Maintenance Intelligence")
         // gaps 5,200 and 5,900 mi -> median 5,550 (+11% over 5,000: ran long); 5.8 and 6.5 months -> 6.2
         scrollTo("5,550 mi typical", substring = true)
         scrollTo("6.2 mo typical", substring = true)
@@ -461,7 +460,6 @@ class ScreensTest {
         scrollTo("median", substring = true)                // the lines are named in a legend under the chart, not on top of it
         scrollTo("reminder 5,000 mi", substring = true)
         openSection("Components")
-        scrollTo("Components")
         scrollTo("Wiper blades, 1 record. Show its records")
         // an opened component lists EVERY record (2 brake jobs = 2 rows), not only the gap between them (issue #37)
         tapIcon("Brake pads, 2 records. Show its records")
@@ -504,13 +502,12 @@ class ScreensTest {
         scrollTo("Aftermarket: 1 part, \$18.50")
         scrollTo("Toyota: 2 parts, \$37.00")                // Toyota / TOYOTA are one brand, shown with mixed capitals
         scrollTo("also written TOYOTA", substring = true)
-        scrollTo("Parts intelligence")
         scrollTo("Engine air filter: confirmed installed")
         scrollTo("not proof anything was installed", substring = true)
         scrollTo("matches the part installed", substring = true)
         scrollTo("Cabin air filter: unknown")
         // Knowledge graph: the picture is a canvas, so the test uses its text list, which carries the same facts
-        openSection("Graph")
+        openSection("Knowledge Graph")
         scrollTo("Knowledge graph picture", substring = true)
         tapIcon("List, off")
         scrollTo("Engine air filter · 2 records", substring = true)

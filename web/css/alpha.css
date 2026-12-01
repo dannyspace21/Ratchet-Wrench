@@ -10,6 +10,7 @@
 .alpha {
   --l0: #eef2f7; --l1: #ffffff; --l2: #f5f7fb; --hi: #e3e9f2; --line: #d9dfe8; --line2: #b9c2cf;
   --ink: #0f1d34; --ink2: #44506a; --ink3: #6b7489; --acc: #00916a; --acc2: #0089a8; --acc-ink: #ffffff; --focus: #00916a;
+  --sub: #2563a8; --sub-on: #123e73;
   --k-maint: #0d9488; --k-rep: #e11d48; --k-insp: #7c3aed; --k-exp: #b45309; --warn: #b45309;
   --tip: rgba(15, 29, 52, .92); --grid: rgba(15, 29, 52, .09); --fade0: .30; --fade1: .03;
   --g-sys: #5a6b86; --g-oem: #16a34a; --g-aft: #ea580c; --g-brand: #7c3aed; --g-prov: #64748b;
@@ -18,12 +19,14 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .alpha {
   --l0: #070e1a; --l1: #0c1524; --l2: #0f1d34; --hi: #253348; --line: #252a35; --line2: #424751;
   --ink: #f2f2f3; --ink2: #afb0b6; --ink3: #848592; --acc: #00e5a0; --acc2: #00bcd4; --acc-ink: #04231a; --focus: #bdffed;
+  --sub: #7fb2f0; --sub-on: #d6e6fb;
   --k-maint: #2dd4bf; --k-rep: #fb7185; --k-insp: #a78bfa; --k-exp: #fbbf24; --warn: #f0b04a;
   --tip: rgba(0, 0, 0, .78); --grid: rgba(255, 255, 255, .07); --fade0: .45; --fade1: .04;
   --g-sys: #8aa0be; --g-oem: #4ade80; --g-aft: #fb923c; --g-brand: #a78bfa; --g-prov: #94a3b8; } }
 :root[data-theme="dark"] .alpha {
   --l0: #070e1a; --l1: #0c1524; --l2: #0f1d34; --hi: #253348; --line: #252a35; --line2: #424751;
   --ink: #f2f2f3; --ink2: #afb0b6; --ink3: #848592; --acc: #00e5a0; --acc2: #00bcd4; --acc-ink: #04231a; --focus: #bdffed;
+  --sub: #7fb2f0; --sub-on: #d6e6fb;
   --k-maint: #2dd4bf; --k-rep: #fb7185; --k-insp: #a78bfa; --k-exp: #fbbf24; --warn: #f0b04a;
   --tip: rgba(0, 0, 0, .78); --grid: rgba(255, 255, 255, .07); --fade0: .45; --fade1: .04;
   --g-sys: #8aa0be; --g-oem: #4ade80; --g-aft: #fb923c; --g-brand: #a78bfa; --g-prov: #94a3b8; }
@@ -39,8 +42,6 @@
 .alpha button:focus-visible, .alpha select:focus-visible, .alpha a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .alpha a { color: var(--acc); text-decoration: none; } .alpha a:hover { text-decoration: underline; }
 
-.alpha .al-note { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 12.5px; color: var(--ink2); }
-.alpha .al-badge { font-family: var(--f-head); font-size: 10.5px; padding: 2px 7px; border-radius: 3px; background: linear-gradient(90deg, var(--acc), var(--acc2)); color: var(--acc-ink); font-weight: 600; }
 .alpha .al-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: start; }
 .alpha .al-rail { position: sticky; top: 8px; display: grid; gap: 2px; }
 .alpha .al-rail button { text-align: left; background: transparent; border: 0; border-radius: 4px; padding: 7px 10px; cursor: pointer; color: var(--ink2); display: flex; justify-content: space-between; gap: 6px; }
@@ -176,10 +177,10 @@
 
 /* ---- Alpha sections as tabs: the filters stay on top, each section is its own tab ---- */
 .alpha .al-layout { display: block; }
-.alpha .al-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 4px; background: var(--l1); border: 1px solid var(--line); border-radius: 8px; scrollbar-width: thin; }
-.alpha .al-tab { flex: none; border: 0; background: transparent; color: var(--ink2); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-family: var(--f-text); font-size: 13.5px; white-space: nowrap; min-height: 40px; }
-.alpha .al-tab:hover { background: var(--hi); color: var(--ink); }
-.alpha .al-tab[aria-selected="true"] { background: var(--hi); color: var(--ink); box-shadow: inset 0 -2px 0 var(--acc); }
+.alpha .al-tabs { display: flex; gap: 2px; overflow-x: auto; padding: 4px 0 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; scrollbar-width: thin; }
+.alpha .al-tab { flex: none; border: 0; background: transparent; color: var(--sub); padding: 0 11px; min-height: 40px; font-family: var(--f-text); font-size: 13px; white-space: nowrap; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.alpha .al-tab:hover { color: var(--sub-on); }
+.alpha .al-tab[aria-selected="true"] { color: var(--sub-on); font-weight: 650; border-bottom-color: var(--sub); }
 .alpha [role="tabpanel"][hidden] { display: none; }
 
 .alpha .al-lgline { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink2); }

@@ -238,7 +238,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       return v;
     });
     await go(page, `${BASE}/#/v/${mid}/alpha`); await page.reload();
-    await tab("Maintenance");
+    await tab("Maintenance Intelligence");
     await page.waitForSelector(".alpha #al-maintenance .al-card", { timeout: 15000 });
     const maint = await page.locator("#al-maintenance").innerText();
     check("Maintenance shows the oil change's typical gap (5,550 mi, 6.2 mo)", maint.includes("5,550") && maint.includes("6.2 mo"), maint.slice(0, 300));
@@ -261,7 +261,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a tighter window recalculates the list", true);
     await page.locator("#al-win-months").fill("12"); await page.locator("#al-win-miles").fill("12000"); await page.locator("#al-win-miles").dispatchEvent("change");
     const tabNames = await page.locator(".alpha [role=tab]").allInnerTexts();
-    check("the Alpha sections are tabs inside it", tabNames.join("|") === "Overview|Spending|Maintenance|Components|Timeline|Parts|Graph", tabNames.join("|"));
+    check("the Alpha sections are tabs inside it", tabNames.join("|") === "Overview|Spending|Maintenance Intelligence|Knowledge Graph|Timeline|Components|Parts", tabNames.join("|"));
     check("the filters stay on top while another tab is open", await page.locator(".alpha .al-filters").isVisible());
     check("only the open section shows (Maintenance is hidden on the Components tab)", !(await page.locator("#al-maintenance").isVisible()));
     // Timeline (phase 2b): one lane per system, a dot per record, a card with the records behind a dot.
@@ -302,7 +302,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, `${BASE}/#/v/${bid}/entry/new`); await page.waitForSelector("h1");
     check("the form is called Add Service", (await page.locator("h1").first().innerText()) === "Add Service");
     await go(page, `${BASE}/#/v/${bid}/alpha`); await page.reload();
-    await tab("Maintenance");
+    await tab("Maintenance Intelligence");
     await page.waitForSelector("#al-maintenance svg.al-gap", { timeout: 15000 });
     const dates = await page.locator("#al-maintenance svg.al-gap text").evaluateAll((ts) => ts.map((t) => t.textContent).filter((t) => /^[A-Za-z]{3,5}\.? ?[’']?\d{2}$/.test(t)));
     check("23 gaps do not pile up 23 date labels (at most 8)", dates.length >= 3 && dates.length <= 8, `${dates.length}: ${dates.join(", ")}`);
@@ -362,7 +362,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("brands show the mixed-capitals spelling (Toyota, Wix), not the all-caps one", names.includes("Toyota") && names.includes("Wix") && !names.includes("TOYOTA") && !names.includes("WIX"), names.join("|"));
     check("parts spend says it is kept apart from the itemized Parts cost", oem.includes("never added together"));
     // Knowledge graph (phase 4): the first layer only, then systems -> components -> records; a shop opens ALL its work.
-    await tab("Graph");
+    await tab("Knowledge Graph");
     await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
     const gl = (sel) => page.locator(`#al-graph .al-gnode[aria-label^="${sel}"]`);
     const gtext = async () => (await page.locator("#al-graph").innerText());
@@ -447,7 +447,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const listText = await page.locator("#al-graph .al-glist").innerText();
     check("the same graph is a text list (with the opened shop's work)", listText.includes("Engine air filter") && listText.includes("replaced") && listText.includes("done by"), listText.slice(0, 200));
     await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
-    check("the Graph tab is the one open now, and Parts is its own tab", (await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) === "true" && (await page.getByRole("tab", { name: "Parts", exact: true }).isEnabled()));
+    check("the Knowledge Graph tab is the one open now, and Parts is its own tab", (await page.getByRole("tab", { name: "Knowledge Graph", exact: true }).getAttribute("aria-selected")) === "true" && (await page.getByRole("tab", { name: "Parts", exact: true }).isEnabled()));
   });
 
   await step("settings", async () => {

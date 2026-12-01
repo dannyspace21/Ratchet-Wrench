@@ -90,7 +90,6 @@ fun LazyListScope.partsItems(
         fun origin(o: String) = when (o) { "oem" -> "OEM"; "aftermarket" -> "aftermarket"; else -> "not sure" }
         fun source(s: String) = if (s == "saved") "saved on the Parts tab" else catalog.spec_sources[s] ?: s
         AlphaCard(c) {
-            AText("Parts intelligence", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
             AText(if (view.rows.isEmpty()) "" else "${view.rows.size} component${if (view.rows.size == 1) "" else "s"} · parts listed on ${view.coverage.withParts} of ${view.coverage.records} records in view", c.ink3, 11.sp)
             if (view.rows.isEmpty()) AText("Nothing here yet. Parts you list on a record, and part numbers you save, appear here.", c.ink2, 13.sp)
             (if (showAll) view.rows else view.rows.take(6)).forEach { r ->

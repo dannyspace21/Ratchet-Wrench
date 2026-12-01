@@ -84,7 +84,6 @@ fun LazyListScope.timelineItem(
         val ids = selected.filter { id -> list.any { it.id == id } }
         fun nameOf(e: Entry) = e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }
         AlphaCard(c) {
-            AText("Timeline", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
             AText(if (t.lanes.isEmpty()) "" else "${list.size} record${if (list.size == 1) "" else "s"} in ${t.lanes.size} system${if (t.lanes.size == 1) "" else "s"} · lanes by system, color is the kind · mileage is shown only where recorded", c.ink3, 11.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Kinds.ORDER.forEach { k ->

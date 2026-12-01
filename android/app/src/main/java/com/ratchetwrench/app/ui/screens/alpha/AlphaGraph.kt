@@ -260,7 +260,6 @@ fun LazyListScope.graphItem(
         }
 
         AlphaCard(c) {
-            AText("Knowledge graph", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
             if (graph.nodes.size < 2) { AText("Nothing matches these filters.", c.ink2, 13.sp); return@AlphaCard }
             // the legend, like the other charts
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

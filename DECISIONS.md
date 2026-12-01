@@ -752,3 +752,6 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ### D96. Graph size guard raised from 300 to 3,000 things
 - Owner: on real data, tapping a component (Brake pads) or its number did nothing. Cause: the old guard dropped every record, part, brand and shop once the whole history passed 300 things, so components had nothing to open. With progressive disclosure only what is opened is drawn (the simulation handles several hundred on screen), so the guard is now 3,000. The shared cases (`catalog/build_alpha_phase4_tests.py`, `LIMIT`, and a 3,100-record bulk case), `calc4.js` and `AlphaCalc4.kt` agree.
+
+### D97. Alpha sub-menu (owner chose sample A)
+- The Alpha sections are an underline sub-menu directly under the Alpha tab (like History / Metrics but smaller and blue-grey, `--sub` / `--sub-on`), in this order: Overview, Spending, Maintenance Intelligence, Knowledge Graph, Timeline, Components, Parts. The filter bar and active filters sit under it. The "Experimental view" banner and the section names repeated as headings inside cards (Maintenance intelligence, Components, Timeline, Parts intelligence, Knowledge graph) are removed on web and phone. Descriptive widget titles (for example "Spending by system") stay.

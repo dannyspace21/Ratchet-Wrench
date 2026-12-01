@@ -85,8 +85,8 @@ export async function alphaTab(body, v, { catalog, label }) {
   const tl = timelineSection({ root, live, catalog, label, v, openHref: (id) => `#/e/${id}` });
 
   // The filters stay on top for every section; each section is its own tab, so nothing is a very long scroll.
-  const TABS = [["overview", "Overview", overview], ["spending", "Spending", spending], ["maintenance", "Maintenance", maint.maintenance], ["components", "Components", maint.comps],
-    ["timeline", "Timeline", tl.el], ["parts", "Parts", pt.el], ["graph", "Graph", gr.el]];
+  const TABS = [["overview", "Overview", overview], ["spending", "Spending", spending], ["maintenance", "Maintenance Intelligence", maint.maintenance], ["graph", "Knowledge Graph", gr.el],
+    ["timeline", "Timeline", tl.el], ["components", "Components", maint.comps], ["parts", "Parts", pt.el]];
   let tab = tabMemory.get(v.id) || "overview";
   if (!TABS.some((t) => t[0] === tab)) tab = "overview";
   const tabBar = h("div", { class: "al-tabs", role: "tablist", "aria-label": "Alpha sections" });
@@ -108,9 +108,7 @@ export async function alphaTab(body, v, { catalog, label }) {
   }
 
   mount(body, mount(root,
-    h("div", { class: "al-note" }, h("span", { class: "al-badge" }, "ALPHA"),
-      h("span", {}, "Experimental view of your own records, beside the Metrics tab. It only reads what you have saved.")),
-    h("div", { class: "al-main" }, filterBar, active, tabBar, ...TABS.map((t) => t[2]))));
+    h("div", { class: "al-main" }, tabBar, filterBar, active, ...TABS.map((t) => t[2]))));
 
   const set = (patch) => { F = { ...F, ...patch }; filters.set(v.id, F); render(); };
   const reset = () => { F = DEFAULT_FILTER(); filters.set(v.id, F); render(); };

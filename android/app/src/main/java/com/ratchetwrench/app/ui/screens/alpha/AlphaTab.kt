@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -237,13 +238,23 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
 
     if (loaded == null) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(c.l0)); return }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(c.l0).imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.clip(RoundedCornerShape(3.dp)).background(Brush.horizontalGradient(listOf(c.acc, c.acc2))).padding(horizontal = 7.dp, vertical = 2.dp)) {
-                    AText("ALPHA", c.accInk, 10.5.sp, FontWeight.SemiBold, AlphaFonts.head)
+        // ---- the sections: a sub-menu directly under the Alpha tab (the filters below stay for every one of them)
+        if (entries.isNotEmpty()) item {
+            val dark = c.l0.luminance() < 0.4f
+            val sub = if (dark) Color(0xFF7FB2F0) else Color(0xFF2563A8); val subOn = if (dark) Color(0xFFD6E6FB) else Color(0xFF123E73)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                listOf("overview" to "Overview", "spending" to "Spending", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts").forEach { (k, name) ->
+                    val on = section == k
+                    Box(Modifier.heightIn(min = 48.dp).clickable { section = k }.padding(horizontal = 12.dp)
+                        .semantics { contentDescription = "Section $name, ${if (on) "selected" else "not selected"}" }, contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            AText(name, if (on) subOn else sub, 13.sp, if (on) FontWeight.SemiBold else FontWeight.Normal)
+                            Box(Modifier.padding(top = 4.dp).height(2.dp).fillMaxWidth().background(if (on) sub else Color.Transparent))
+                        }
+                    }
                 }
-                AText("Experimental view of your own records, beside the Metrics tab. It only reads what you have saved.", c.ink2, 12.sp)
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         }
         if (entries.isEmpty()) {
             item {
@@ -292,15 +303,6 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                     }
                 }
                 Box(Modifier.heightIn(min = 44.dp).clickable { resetAll() }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { AText("Reset filters", c.acc, 12.sp) }
-            }
-        }
-        // ---- the sections as tabs: the filters above stay for every one of them
-        item {
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("overview" to "Overview", "spending" to "Spending", "maintenance" to "Maintenance", "components" to "Components", "timeline" to "Timeline", "parts" to "Parts", "graph" to "Graph").forEach { (k, name) ->
-                    Chip(c, name, section == k, desc = "Section $name, ${if (section == k) "selected" else "not selected"}") { section = k }
-                }
             }
         }
         // ---- KPIs

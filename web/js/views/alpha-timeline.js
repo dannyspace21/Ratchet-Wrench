@@ -22,7 +22,7 @@ export function timelineSection({ root, live, catalog, label, v, openHref }) {
   const card = h("div", { class: "al-tlcard", "aria-live": "polite" });
   const legend = h("div", { class: "al-legend" });
   const el = h("section", { id: "al-timeline", "aria-label": "Timeline" },
-    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "Timeline"), cov), legend), chartBox, card));
+    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("div", {}, cov), legend), chartBox, card));
   let selected = null;   // ids of the records in the picked dot
   let last = null, drawn = false;
 

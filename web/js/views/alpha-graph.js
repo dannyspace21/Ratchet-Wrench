@@ -38,7 +38,7 @@ export function graphSection({ catalog, v, openHref }) {
   const legend = h("div", { class: "al-legend al-glegend" });
   const crumbs = h("nav", { class: "al-crumbs", "aria-label": "Where you are in the graph" });
   const el = h("section", { id: "al-graph", "aria-label": "Knowledge graph" },
-    h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("h2", {}, "Knowledge graph"), tools), legend, note, crumbs, stage, listBox, card));
+    h("div", { class: "al-w" }, h("div", { class: "al-top" }, tools), legend, note, crumbs, stage, listBox, card));
 
   let graph = null, byId = new Map(), out = new Map(), inn = new Map(), last = null;
   let expSys = new Set(), expComp = new Set(), expProv = new Set(), selected = null, mode = "picture";

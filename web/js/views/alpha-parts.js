@@ -23,7 +23,7 @@ export function partsSection({ catalog, v, openHref }) {
       h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "OEM vs aftermarket and brands"), sumCov), h("span", { class: "al-cov" }, "Confirmed installed parts only")),
       sumBox, h("h3", {}, "Brands"), brandBox, brandMore),
     h("div", { class: "al-w" },
-      h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "Parts intelligence"), cov), h("span", { class: "al-cov" }, "What your records say about each part, from sure to unknown")),
+      h("div", { class: "al-top" }, h("div", {}, cov), h("span", { class: "al-cov" }, "What your records say about each part, from sure to unknown")),
       box, more));
   let showAll = false, last = null;
   const sourceName = (s) => (s === "saved" ? "saved on the Parts tab" : catalog.spec_sources?.[s] || s);

@@ -204,7 +204,6 @@ fun LazyListScope.maintenanceItems(
         var showAll by rememberSaveable { mutableStateOf(false) }
         val rows = comp.rows.filter { it.n >= 2 || it.reminder.state != "none" }
         AlphaCard(c) {
-            AText("Maintenance intelligence", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
             AText("${rows.size} component${if (rows.size == 1) "" else "s"} with repeats or a reminder · based on ${list.size} records in view", c.ink3, 11.sp)
             if (rows.isEmpty()) AText("Nothing repeats yet. Once a service is recorded twice, its rhythm appears here.", c.ink2, 13.sp)
             (if (showAll) rows else rows.take(6)).forEach { r ->
@@ -240,7 +239,6 @@ fun LazyListScope.maintenanceItems(
     if (section == "components") item {
         var open by rememberSaveable { mutableStateOf("") }
         AlphaCard(c) {
-            AText("Components", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
             if (comp.spanDays != null) AText("Frequencies use the whole history in view: ${"%.1f".format(comp.spanDays / 365.25)} years" + (comp.spanMiles?.let { ", ${mi(it)}" } ?: ""), c.ink3, 11.sp)
             if (comp.rows.isEmpty()) AText("Nothing matches these filters.", c.ink2, 13.sp)
             comp.rows.forEach { r ->
