@@ -235,7 +235,10 @@ class SyncEngine(private val context: Context) {
     private fun uploadPhotos() = kotlinx.coroutines.runBlocking {
         for (a in db.attachments().pendingUploads()) {
             val file = a.localPath?.let { File(it) }
-            if (file == null || !file.exists()) { db.attachments().remove(a.id); continue }
+            if (file == null || !file.exists()) {
+                if (a.category == "vehicle_photo") store.tracePhoto("upload: file missing, photo ${a.id.take(8)} dropped (${a.localPath})")
+                db.attachments().remove(a.id); continue
+            }
             // The vehicle and entry must exist on the server first (pushed above).
             if (a.entry_id != null && db.entries().get(a.entry_id)?.dirty == true) continue
             if (a.vehicle_id != null && db.vehicles().get(a.vehicle_id)?.dirty == true) continue
@@ -249,9 +252,12 @@ class SyncEngine(private val context: Context) {
             // One photo the server refuses must not stop the whole sync:
             // skip it (it stays queued and is retried next time).
             val res = try { api.upload("/api/attachments", file, a.content_type, fields) }
-                catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status in 400..499) continue else throw e }
+                catch (e: com.ratchetwrench.app.data.ApiException) {
+                    if (a.category == "vehicle_photo") store.tracePhoto("upload: server said ${e.status} for photo ${a.id.take(8)}")
+                    if (e.status in 400..499) continue else throw e }
             val server = json.decodeFromString(Attachment.serializer(), res)
             db.attachments().upsert(server.copy(localPath = a.localPath, dirty = false))
+            if (a.category == "vehicle_photo") store.tracePhoto("upload: photo ${a.id.take(8)} uploaded, server category ${server.category}")
         }
     }
 

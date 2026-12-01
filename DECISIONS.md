@@ -758,3 +758,9 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ### D98. Phone graph taps only found the first layer
 - Cause: the touch handler (`pointerInput(Unit)`, which never restarts) hit-tested the node list captured when the screen first drew, which held only the vehicle and systems. Components, records and the rest were drawn but could not be tapped or dragged. It now tests the simulation's own live node list. The web graph was not affected (its click handlers belong to each node).
+
+### D99. Graph labels: every node named, four spots, then a short form
+- Owner: after digging deeper, nodes had no names ("I have to guess"). Records, parts, brands and compatible numbers were only named when zoomed in, and any colliding label was dropped. Now every node gets a label, placed in priority order (selected, its neighbours, vehicle, systems, shops, components, parts, records, the rest), trying below, above, right and left of its bubble, then a shortened name (11 characters); bubbles are obstacles too, so a name never covers a node. Only a label with no free spot is left out (zoom in or select it). Labels keep their offset from the node so they move with it. Web: label text keeps the same on-screen size at any zoom (it used to shrink with the fitted picture). Phone and web use the same rules.
+
+### D100. Vehicle photo diagnostic (issue #39, cause not yet found)
+- Owner: editing a vehicle, taking a photo with the camera, Done, Save: the photo shows neither in the Garage nor on the vehicle screen. Reading the code did not find the cause (camera result, save, local query and sync all look right). The phone now records the last steps (camera result and whether the file exists; save with or without a photo; the stored record read back; upload dropped/refused/done) and adds them to the bug report's details.

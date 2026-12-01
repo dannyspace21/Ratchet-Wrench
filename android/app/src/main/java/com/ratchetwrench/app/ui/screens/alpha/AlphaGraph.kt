@@ -91,6 +91,9 @@ private val KIND_NAME = mapOf("vehicle" to "Vehicle", "system" to "System", "com
 private fun clip(t: String, n: Int) = if (t.length > n) t.take(n - 1) + "…" else t
 
 /** One label on the picture; labels are placed in priority order and one that would sit on an earlier label is left out. */
+/** Where a node's name is drawn: an offset from the node centre (screen pixels), alignment (-1 left, 0 centre, 1 right) and text size. */
+private class LabelSpot(val text: String, val dx: Float, val dy: Float, val align: Int, val size: Float)
+
 private class Lbl(val text: String, val sp: Float, val x: Float, val y: Float, val prio: Int, val force: Boolean = false, val edge: Boolean = false)
 
 fun LazyListScope.graphItem(
@@ -152,7 +155,7 @@ fun LazyListScope.graphItem(
         var boost by remember { mutableStateOf(1.0) }
         var tidyN by remember { mutableIntStateOf(0) }
         val applied = remember { intArrayOf(0) }
-        var shownLabels by remember { mutableStateOf<Set<String>>(emptySet()) }
+        var shownLabels by remember { mutableStateOf<Map<String, LabelSpot>>(emptyMap()) }
         var shownEdges by remember { mutableStateOf<Set<String>>(emptySet()) }
         val key = vNodes.joinToString("|") { it.id } + "|" + vEdges.size
         val density = LocalDensity.current
@@ -176,25 +179,54 @@ fun LazyListScope.graphItem(
         }
         fun pathTo(id: String): List<String> { val p = arrayListOf(id); var cur = id; for (i in 0 until 8) { val up = sim.parentOf(cur) ?: break; p.add(0, up); cur = up }; return p }
         val nearSel = if (sel.isEmpty()) emptySet() else (out[sel].orEmpty().map { it.to } + inn[sel].orEmpty().map { it.from }).toSet()
-        /** Which labels show: chosen by priority, never overlapping, and re-chosen only when the picture settles, the zoom changes or the selection changes (so they don't flicker while moving). */
+        /**
+         * Every node is named.  Labels are placed in priority order (the selected node, its neighbours, then vehicle, systems, shops,
+         * components, then the rest), each trying four spots around its node (below, above, right, left), then a shorter form of its
+         * name; nothing is ever drawn on top of another label or another node.  Only a label with no free spot at all is left out
+         * (zoom in or select the node to see it).  Re-chosen when the picture settles, the zoom changes or the selection changes, and
+         * kept as an offset from its node, so labels move with their nodes and don't jump around.
+         */
         fun chooseLabels() {
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            class Cand(val id: String, val x: Float, val y: Float, val w: Float, val h: Float, val prio: Int, val force: Boolean)
-            val cands = ArrayList<Cand>()
-            for (n in vNodes) {
+            val dp1 = density.density
+            // the nodes themselves are obstacles: a label never covers a bubble (except its own)
+            val placed = ArrayList<FloatArray>(); val owner = ArrayList<String?>()
+            fun hits(b: FloatArray, self: String): Boolean {
+                for (i in placed.indices) { if (owner[i] == self) continue; val q = placed[i]; if (b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) return true }
+                return false
+            }
+            for (n in vNodes) { val p = sim.byId[n.id] ?: continue
+                val r = max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4 * dp1) + 2 * dp1
+                val x = p.x.toFloat() * scale + off.x; val y = p.y.toFloat() * scale + off.y
+                placed.add(floatArrayOf(x - r, y - r, x + r, y + r)); owner.add(n.id) }
+            fun prio(n: GNode) = if (n.id == sel) 0 else if (n.id in nearSel) 1 else when (n.kind) { "vehicle" -> 2; "system" -> 3; "provider" -> 4; "component" -> 5; "part" -> 6; "record" -> 7; else -> 8 }
+            val spots = HashMap<String, LabelSpot>()
+            for (n in vNodes.sortedBy { prio(it) }) {
                 val p = sim.byId[n.id] ?: continue
                 val major = n.kind in setOf("vehicle", "system", "component", "provider")
-                if (!(major || n.id == sel || n.id in nearSel || scale >= 1.35f)) continue
-                val fs = spPx(if (n.kind == "vehicle") 12f else 10.5f); paint.textSize = fs
-                val pr = if (n.id == sel) 0 else if (n.id in nearSel) 1 else when (n.kind) { "vehicle" -> 2; "system" -> 3; "provider" -> 4; "component" -> 5; else -> 9 }
-                val r = max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4.dp.value * density.density)
-                cands.add(Cand(n.id, p.x.toFloat() * scale + off.x, p.y.toFloat() * scale + off.y + r + 3 * density.density, paint.measureText(clip(nameOf(n), 24)), fs * 1.25f, pr, n.id == sel))
-            }
-            val placed = ArrayList<FloatArray>(); val ok = HashSet<String>()
-            for (l in cands.sortedBy { it.prio }) {
-                val box = floatArrayOf(l.x - l.w / 2, l.y, l.x + l.w / 2, l.y + l.h)
-                if (!l.force && placed.any { q -> box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1] }) continue
-                placed.add(box); ok.add(l.id)
+                val fs = spPx(if (n.kind == "vehicle") 12f else if (major) 10.5f else 9.5f); paint.textSize = fs
+                val r = max(AlphaGraphSim.NODE_R.getValue(n.kind).toFloat() * scale, 4 * dp1)
+                val x = p.x.toFloat() * scale + off.x; val y = p.y.toFloat() * scale + off.y; val h = fs * 1.2f; val gap = 3 * dp1
+                val full = clip(nameOf(n), if (major) 24 else 20); val short = clip(nameOf(n), 11)
+                var chosen: LabelSpot? = null
+                for (text in listOf(full, short).distinct()) {
+                    val w = paint.measureText(text)
+                    // (box left, top) for each spot, and how the text is drawn relative to the node centre
+                    val tries = listOf(
+                        floatArrayOf(x - w / 2, y + r + gap) to LabelSpot(text, 0f, r + gap + fs * 0.95f, 0, fs),
+                        floatArrayOf(x - w / 2, y - r - gap - h) to LabelSpot(text, 0f, -r - gap - fs * 0.25f, 0, fs),
+                        floatArrayOf(x + r + gap, y - h / 2) to LabelSpot(text, r + gap, fs * 0.35f, -1, fs),
+                        floatArrayOf(x - r - gap - w, y - h / 2) to LabelSpot(text, -r - gap, fs * 0.35f, 1, fs))
+                    for ((tl, spot) in tries) {
+                        val box = floatArrayOf(tl[0], tl[1], tl[0] + w, tl[1] + h)
+                        if (box[0] < 0 || box[2] > size.width || box[1] < 0 || box[3] > size.height) continue   // keep it inside the frame
+                        if (n.id != sel && hits(box, n.id)) continue
+                        placed.add(box); owner.add(null); chosen = spot; break
+                    }
+                    if (chosen != null) break
+                }
+                if (chosen == null && n.id == sel) chosen = LabelSpot(full, 0f, r + gap + fs * 0.95f, 0, fs)   // the selected node is always named
+                chosen?.let { spots[n.id] = it }
             }
             // the selected node's own lines name themselves, but only where there is room
             val es = HashSet<String>(); paint.textSize = spPx(9f)
@@ -202,10 +234,10 @@ fun LazyListScope.graphItem(
                 val a = sim.byId[e.from] ?: continue; val b = sim.byId[e.to] ?: continue
                 val mx = ((a.x + b.x) / 2).toFloat() * scale + off.x; val my = ((a.y + b.y) / 2).toFloat() * scale + off.y - 10 * density.density
                 val w = paint.measureText(e.verb); val box = floatArrayOf(mx - w / 2, my, mx + w / 2, my + spPx(9f) * 1.25f)
-                if (placed.any { q -> box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1] }) continue
-                placed.add(box); es.add("${e.from}>${e.to}>${e.type}")
+                if (hits(box, "")) continue
+                placed.add(box); owner.add(null); es.add("${e.from}>${e.to}>${e.type}")
             }
-            shownLabels = ok; shownEdges = es
+            shownLabels = spots; shownEdges = es
         }
         val chooseNow by rememberUpdatedState(::chooseLabels)
         // The simulation: opening or closing something does NOT lay the picture out again.  The running simulation keeps what stays, seeds what is new
@@ -380,9 +412,15 @@ fun LazyListScope.graphItem(
                         val count = when (n.kind) { "system" -> out[n.id].orEmpty().count { it.type == "contains" }; "component" -> if (graph.guard.applied) 0 else n.records ?: 0; "provider" -> n.records ?: 0; else -> 0 }
                         val open = n.id in expSys || n.id in expComp || n.id in expProv
                         if (count > 0) drawIntoCanvas { cv -> paint.color = Color(0xFF04231A).toArgb(); paint.textSize = 10.sp.toPx(); cv.nativeCanvas.drawText(if (open) "−" else count.toString(), center.x, center.y + 3.5.dp.toPx(), paint) }
-                        if (n.id in shownLabels) drawIntoCanvas { cv ->
-                            paint.textSize = (if (n.kind == "vehicle") 12.sp else 10.5.sp).toPx(); paint.color = c.ink.toArgb()
-                            cv.nativeCanvas.drawText(clip(nameOf(n), 24), center.x, center.y + r + 3.dp.toPx() + paint.textSize, paint) }
+                        shownLabels[n.id]?.let { l -> drawIntoCanvas { cv ->
+                            paint.textSize = l.size; paint.color = c.ink.toArgb()
+                            paint.textAlign = when (l.align) { -1 -> android.graphics.Paint.Align.LEFT; 1 -> android.graphics.Paint.Align.RIGHT; else -> android.graphics.Paint.Align.CENTER }
+                            // a halo in the background colour keeps the text readable where it crosses a line
+                            paint.style = android.graphics.Paint.Style.STROKE; paint.strokeWidth = 3.dp.toPx(); paint.color = c.l1.toArgb()
+                            cv.nativeCanvas.drawText(l.text, center.x + l.dx, center.y + l.dy, paint)
+                            paint.style = android.graphics.Paint.Style.FILL; paint.color = c.ink.toArgb()
+                            cv.nativeCanvas.drawText(l.text, center.x + l.dx, center.y + l.dy, paint)
+                            paint.textAlign = android.graphics.Paint.Align.CENTER } }
                     }
                 }
             } else {

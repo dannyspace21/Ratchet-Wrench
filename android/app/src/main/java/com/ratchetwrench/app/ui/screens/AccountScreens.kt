@@ -512,6 +512,7 @@ fun bugDetails(context: android.content.Context): String {
         appendLine("Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         appendLine("Mode: " + when (store.mode) { "server" -> "connected to a computer/server"; "local" -> "this phone only"; else -> "not set up" })
         store.lastSyncError?.let { appendLine("Last sync problem: $it") }
+        store.photoTrace?.let { appendLine("Vehicle photo steps:"); appendLine(it) }
         com.ratchetwrench.app.CrashLog.read(context)?.let { appendLine("Last crash (first lines):"); appendLine(it.take(1500)) }
     }.trim()
 }

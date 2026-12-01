@@ -194,6 +194,16 @@ class SecureStore(context: Context) {
         get() = prefs.getString("last_sync_ok", null)
         set(v) = prefs.edit().putString("last_sync_ok", v).apply()
 
+    /** The last steps of saving a vehicle photo (issue #39), shown in a bug report's details so a lost photo can be traced. */
+    var photoTrace: String?
+        get() = prefs.getString("photo_trace", null)
+        set(v) = prefs.edit().putString("photo_trace", v).apply()
+
+    fun tracePhoto(msg: String) {
+        val line = "${java.time.LocalTime.now().withNano(0)} $msg"
+        photoTrace = ((photoTrace?.lines() ?: emptyList()) + line).takeLast(12).joinToString("\n")
+    }
+
     /** When we last notified about each reminder (so we don't repeat). */
     fun lastNotified(reminderId: String): Long = prefs.getLong("notified_$reminderId", 0)
     fun setLastNotified(reminderId: String, whenMs: Long) = prefs.edit().putLong("notified_$reminderId", whenMs).apply()

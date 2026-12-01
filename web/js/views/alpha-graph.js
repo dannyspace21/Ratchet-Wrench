@@ -44,7 +44,7 @@ export function graphSection({ catalog, v, openHref }) {
   let expSys = new Set(), expComp = new Set(), expProv = new Set(), selected = null, mode = "picture";
   const sim = new GraphSim();
   let tf = { k: 1, x: 0, y: 0 }, goal = null, userCam = false, lastBounds = null, layoutKey = "", boost = 1, raf = 0, refocus = null, fresh = false, reheat = false, settledCount = 0;
-  let svg = null, camera, hullLayer, edgeLayer, nodeLayer, labelLayer, neighborsSel = new Set(), shown = new Set(), shownEdge = new Set();
+  let svg = null, camera, hullLayer, edgeLayer, nodeLayer, labelLayer, neighborsSel = new Set(), shown = new Map(), shownEdge = new Set();
   const nodeEls = new Map(), edgeEls = new Map();
 
   function drawLegend() {
@@ -282,41 +282,69 @@ export function graphSection({ catalog, v, openHref }) {
       if (n.kind === "ref") d.circle.setAttribute("stroke-dasharray", "3 2");
       d.g.setAttribute("opacity", selected && !sel && !near.has(id) && !path.has(id) ? 0.45 : 1);
       const c = countOf(n); d.badge.setAttribute("y", 3.5); d.badge.textContent = c ? (isOpen(n) ? "−" : String(c)) : "";
-      d.lab.setAttribute("x", p.x.toFixed(1)); d.lab.setAttribute("y", (p.y + r + 12).toFixed(1));
-      d.lab.setAttribute("font-size", n.kind === "vehicle" ? 12 : 10.5); d.lab.setAttribute("fill", ink);
-      d.lab.setAttribute("visibility", shown.has(id) ? "visible" : "hidden");
+      const spot = shown.get(id);
+      if (spot) {
+        d.lab.textContent = spot.text;
+        d.lab.setAttribute("x", (p.x + spot.dx / tf.k).toFixed(2)); d.lab.setAttribute("y", (p.y + spot.dy / tf.k).toFixed(2));
+        d.lab.setAttribute("font-size", (spot.fs / tf.k).toFixed(2)); d.lab.setAttribute("text-anchor", spot.anchor);
+        d.lab.setAttribute("stroke-width", (3 / tf.k).toFixed(2));
+      }
+      d.lab.setAttribute("fill", ink);
+      d.lab.setAttribute("visibility", spot ? "visible" : "hidden");
     }
     // a few line labels, only for the selected node's own lines
     for (const [, d] of edgeEls) if (d.lab) { d.lab.remove(); d.lab = null; }
-    for (const [k, d] of edgeEls) if (shownEdge.has(k) && d.mid) { d.lab = svgEl("text", { x: d.mid.x.toFixed(1), y: (d.mid.y - 3).toFixed(1), "text-anchor": "middle", "font-size": 9, fill: ink2, class: "al-glabel" }); d.lab.textContent = d.e.verb; labelLayer.append(d.lab); }
+    for (const [k, d] of edgeEls) if (shownEdge.has(k) && d.mid) { d.lab = svgEl("text", { x: d.mid.x.toFixed(1), y: (d.mid.y - 3 / tf.k).toFixed(2), "text-anchor": "middle", "font-size": (9 / tf.k).toFixed(2), "stroke-width": (3 / tf.k).toFixed(2), fill: ink2, class: "al-glabel" }); d.lab.textContent = d.e.verb; labelLayer.append(d.lab); }
   }
 
-  /** Which labels show: chosen by priority, never overlapping, and re-chosen only when the picture settles or the zoom changes (so they don't flicker while moving). */
+  /**
+   * Every node is named.  Labels are placed in priority order (the selected node, its neighbours, then vehicle, systems, shops,
+   * components, then the rest), each trying four spots around its node (below, above, right, left), then a shorter form of its name;
+   * nothing is drawn on top of another label or another node.  Only a label with no free spot at all is left out (zoom in or select the
+   * node to see it).  Text keeps the same size on screen at any zoom.  Re-chosen when the picture settles, the zoom changes or the
+   * selection changes, and kept as an offset from its node, so labels move with their nodes and don't jump.
+   */
   function chooseLabels() {
     paint();   // brings every line's midpoint up to date
-    const prio = (n) => (n.id === selected ? 0 : neighborsSel.has(n.id) ? 1 : { vehicle: 2, system: 3, provider: 4, component: 5 }[n.kind] ?? 9);
-    const items = [];
+    const prio = (n) => (n.id === selected ? 0 : neighborsSel.has(n.id) ? 1 : { vehicle: 2, system: 3, provider: 4, component: 5, part: 6, record: 7 }[n.kind] ?? 8);
+    const k = tf.k, placed = [], owner = [];
+    const hits = (b, self) => placed.some((q, i) => owner[i] !== self && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+    const order = [];
     for (const [id, d] of nodeEls) {
-      const n = d.n, p = sim.byId.get(id); if (!p) continue;
-      // records, parts, brands and compatible numbers only name themselves when zoomed in (or when they are next to the selection)
-      const major = ["vehicle", "system", "component", "provider"].includes(n.kind);
-      if (!(major || id === selected || neighborsSel.has(id) || tf.k >= 1.35)) continue;
-      const fs = n.kind === "vehicle" ? 12 : 10.5, w = d.lab.textContent.length * fs * 0.58 * tf.k, hgt = fs * 1.25 * tf.k;
-      items.push({ id, w, hgt, sx: p.x * tf.k + tf.x, sy: (p.y + NODE_R[n.kind] + 3) * tf.k + tf.y, prio: prio(n), force: id === selected });
+      const p = sim.byId.get(id); if (!p) continue;
+      const r = Math.max(NODE_R[d.n.kind] * k, 4) + 2, x = p.x * k + tf.x, y = p.y * k + tf.y;
+      placed.push([x - r, y - r, x + r, y + r]); owner.push(id); order.push([id, d]);
     }
-    items.sort((a, b) => a.prio - b.prio);
-    const placed = []; shown = new Set();
-    for (const it of items) {
-      const box = [it.sx - it.w / 2, it.sy, it.sx + it.w / 2, it.sy + it.hgt];
-      if (!it.force && placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
-      placed.push(box); shown.add(it.id);
+    order.sort((a, b) => prio(a[1].n) - prio(b[1].n));
+    shown = new Map();
+    for (const [id, d] of order) {
+      const n = d.n, p = sim.byId.get(id), major = ["vehicle", "system", "component", "provider"].includes(n.kind);
+      const fs = n.kind === "vehicle" ? 12 : major ? 10.5 : 9.5, hgt = fs * 1.2, gap = 3;
+      const r = Math.max(NODE_R[n.kind] * k, 4), x = p.x * k + tf.x, y = p.y * k + tf.y;
+      const full = clip(nameOf(n), major ? 24 : 20), short = clip(nameOf(n), 11);
+      let chosen = null;
+      for (const text of [...new Set([full, short])]) {
+        const w = text.length * fs * 0.58;
+        // [box left, box top, offset of the text anchor from the node (screen px), text-anchor]
+        const tries = [[x - w / 2, y + r + gap, 0, r + gap + fs * 0.95, "middle"], [x - w / 2, y - r - gap - hgt, 0, -r - gap - fs * 0.25, "middle"],
+          [x + r + gap, y - hgt / 2, r + gap, fs * 0.35, "start"], [x - r - gap - w, y - hgt / 2, -r - gap, fs * 0.35, "end"]];
+        for (const [l, t, dx, dy, anchor] of tries) {
+          const box = [l, t, l + w, t + hgt];
+          if (box[0] < 0 || box[2] > W || box[1] < 0 || box[3] > H) continue;   // keep it inside the frame
+          if (id !== selected && hits(box, id)) continue;
+          placed.push(box); owner.push(null); chosen = { text, dx, dy, anchor, fs }; break;
+        }
+        if (chosen) break;
+      }
+      if (!chosen && id === selected) chosen = { text: full, dx: 0, dy: r + gap + fs * 0.95, anchor: "middle", fs };   // the selected node is always named
+      if (chosen) shown.set(id, chosen);
     }
     // the selected node's own lines name themselves (what each one means), but only where there is room: never on top of another label
     shownEdge = new Set();
     if (selected) for (const [key, d] of edgeEls) if ((d.e.from === selected || d.e.to === selected) && d.mid && shownEdge.size < 8) {
-      const w = d.e.verb.length * 9 * 0.58 * tf.k, sx = d.mid.x * tf.k + tf.x, sy = (d.mid.y - 10) * tf.k + tf.y, box = [sx - w / 2, sy, sx + w / 2, sy + 11.25 * tf.k];
-      if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
-      placed.push(box); shownEdge.add(key);
+      const w = d.e.verb.length * 9 * 0.58, sx = d.mid.x * tf.k + tf.x, sy = d.mid.y * tf.k + tf.y - 13, box = [sx - w / 2, sy, sx + w / 2, sy + 11];
+      if (hits(box, "")) continue;
+      placed.push(box); owner.push(null); shownEdge.add(key);
     }
   }
 

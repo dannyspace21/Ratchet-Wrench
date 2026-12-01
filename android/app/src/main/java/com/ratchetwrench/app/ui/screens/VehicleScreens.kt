@@ -622,7 +622,11 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { withContext(Dispatchers.IO) { copyIntoApp(ctx, uri) }?.let { photoPath = it } }
+        if (uri != null) scope.launch {
+            val path = withContext(Dispatchers.IO) { copyIntoApp(ctx, uri) }
+            repo.store.tracePhoto("gallery photo copied: ${path != null}")
+            path?.let { photoPath = it }
+        }
     }
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -638,7 +642,10 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
     }
     // A VIN coming back from the barcode scanner, or a photo from the camera.
     nav.takeResult<String>("vin")?.let { vin = it }
-    nav.takeResult<ArrayList<String>>("photos")?.firstOrNull()?.let { photoPath = it }
+    nav.takeResult<ArrayList<String>>("photos")?.let { list ->
+        repo.store.tracePhoto("camera returned ${list.size} photo(s); first exists=${list.firstOrNull()?.let { java.io.File(it).exists() }}")
+        list.firstOrNull()?.let { photoPath = it }
+    }
     // Model suggestions for the chosen make (and year), straight from NHTSA.
     LaunchedEffect(make, year, kind) {
         kotlinx.coroutines.delay(500)
@@ -716,7 +723,12 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                         trim = trim.trim(), nickname = nick.trim(), current_mileage = mileage.toIntOrNull(), mileage_unit = unit)
                     repo.saveVehicle(v)
                     for ((k, value) in decodedSpecs) repo.saveSpec(v.id, k, value, "vin")
-                    photoPath?.let { repo.addPhoto(v.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo") }
+                    repo.store.tracePhoto("save ${if (id == null) "new" else "edited"} vehicle ${v.id.take(8)}: photo ${photoPath?.let { "set, file exists=${java.io.File(it).exists()}" } ?: "not set"}")
+                    photoPath?.let {
+                        val aid = repo.addPhoto(v.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo")
+                        val back = repo.db.attachments().get(aid)
+                        repo.store.tracePhoto("stored photo ${aid.take(8)}: read back=${back != null}, category=${back?.category}, vehicle matches=${back?.vehicle_id == v.id}")
+                    }
                     com.ratchetwrench.app.ui.onMain {
                         nav.safeBack()
                         if (id == null) nav.navigate("vehicle/${v.id}")
