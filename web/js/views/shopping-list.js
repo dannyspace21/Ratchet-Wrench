@@ -44,7 +44,7 @@ export async function shoppingListView(main, { query }) {
   const draw = () => {
     const shown = items.filter((i) => filter === "all" || (filter === "general" ? !i.vehicle_id : i.vehicle_id === filter));
     if (!items.length) {
-      mount(list, emptyState("u-basket", "Your Shopping Cart is empty",
+      mount(list, emptyState("u-cart", "Your Shopping Basket is empty",
         "Add supplies from a reminder or a saved part (“Add to List”), or type one in."));
       return;
     }
@@ -65,7 +65,7 @@ export async function shoppingListView(main, { query }) {
   draw();
 
   mount(main,
-    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Shopping Cart"),
+    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Shopping Basket"),
       h("p", { class: "muted" }, "Everything you need before doing the work.")), h("div", { class: "btn-row" }, clear, add)),
     vehicles.length ? h("div", { class: "shop-filter" }, pick) : null,
     list,

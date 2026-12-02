@@ -39,7 +39,6 @@ fun LazyListScope.ownershipItems(nav: NavHostController, c: AlphaColors, v: Vehi
         fun pct(bp: Long) = "${bp / 100}.${(bp % 100).toString().padStart(2, '0')}%"
         fun n(b: com.ratchetwrench.app.domain.alpha.OwnBlock) = "${b.nCosted} of ${b.nTotal} record${if (b.nTotal == 1) " has" else "s have"} a cost"
 
-        AText("Recorded figures only: nothing here is estimated. It covers every record since the purchase date, whatever the filters say.", c.ink3, 11.5.sp)
         if (missing) AlphaCard(c) {
             val gaps = listOfNotNull(if (r.price == null) "purchase price" else null, if (r.purchaseDate == null) "purchase date" else null, if (v.purchase_mileage == null) "mileage when bought" else null)
             AText("Add what you paid to see all of this.", c.ink, 13.5.sp, FontWeight.Medium)

@@ -221,7 +221,8 @@ class ScreensTest {
         // History tab filters.
         click("History")
         click("Repairs")
-        click("All")
+        org.junit.Assert.assertTrue("History has no All button (issue #49)", rule.onAllNodesWithText("All").fetchSemanticsNodes().isEmpty())
+        click("Maintenance")
 
         // Door sticker screen opens and goes back.
         click("Door sticker")
@@ -326,7 +327,7 @@ class ScreensTest {
 
         // 3. The list (from the Garage).
         tapIcon("Back")
-        tapIcon("Shopping Cart, 3 to buy")
+        tapIcon("Shopping Basket, 3 to buy")
         waitForText("Engine oil")
         waitForText("0W-20 full synthetic")
         waitForText("For: Oil change", substring = true)
@@ -885,6 +886,11 @@ class ScreensTest {
         // History has no purchase line and no totals line any more
         org.junit.Assert.assertTrue("no purchase line", rule.onAllNodesWithText("Purchase price", substring = true).fetchSemanticsNodes().isEmpty())
         org.junit.Assert.assertTrue("no totals line", rule.onAllNodesWithText("Total \$", substring = true).fetchSemanticsNodes().isEmpty())
+        // ... but the purchase price is listed first under Ownership expenses (issue #48), and there is no All filter (issue #49)
+        org.junit.Assert.assertTrue("no All filter", rule.onAllNodesWithText("All").fetchSemanticsNodes().isEmpty())
+        click("Ownership expenses")
+        waitForText("Purchase price")
+        waitForText("21,500.00", substring = true)
     }
 
     /** Issue #18, phase 7: old insurance saved as maintenance is only PROPOSED for "Ownership expense"; it moves when confirmed. */

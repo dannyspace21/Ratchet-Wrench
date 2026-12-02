@@ -38,7 +38,6 @@ export function ownershipSection({ v, live, today }) {
       h("span", { class: "al-track" }, st(h("span", { class: "al-fill" }), { width: `${(t.cents / max * 100).toFixed(1)}%` })),
       h("span", { class: "al-amt al-num" }, money(t.cents)))) : [h("p", { class: "al-dim" }, "No records yet.")];
     box.replaceChildren(
-      h("p", { class: "al-cov" }, "Recorded figures only: nothing on this page is estimated. It covers every record since the purchase date, whatever the filters above say."),
       missing ? h("div", { class: "al-w al-own-prompt" }, h("b", {}, "Add what you paid to see all of this."),
         h("span", {}, ` ${r.price === null ? "Purchase price" : ""}${r.price === null && (!r.purchase_date) ? ", " : ""}${!r.purchase_date ? "purchase date" : ""}${(r.price === null || !r.purchase_date) && (v.purchase_mileage === null || v.purchase_mileage === undefined) ? " and " : ""}${v.purchase_mileage === null || v.purchase_mileage === undefined ? "mileage when bought" : ""} not entered yet. `),
         h("a", { class: "al-link", href: `#/v/${v.id}/edit` }, "Edit the vehicle")) : null,

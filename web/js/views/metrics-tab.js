@@ -95,8 +95,7 @@ export async function metricsTab(body, v, { catalog, label }) {
     if (f.year) add(String(f.year), () => set({ year: null }));
     if (f.paid) add("Had a cost", () => set({ paid: false }));
     if (list.length > 1) list.push(h("button", { class: "btn small ghost", type: "button", onclick: () => set({ range: "all", kind: null, group: null, type: null, year: null, paid: false, by: null }) }, "Clear all"));
-    return h("div", { class: "mx-chips", "aria-label": "Active filters" },
-      list.length ? list : h("span", { class: "muted small" }, "Showing everything. Click any number, slice, bar or year to filter."));
+    return h("div", { class: "mx-chips", "aria-label": "Active filters" }, list);
   }
 
   function draw() {

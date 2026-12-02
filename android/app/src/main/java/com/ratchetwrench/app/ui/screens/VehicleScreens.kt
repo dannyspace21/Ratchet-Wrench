@@ -183,7 +183,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                         }
                     }
                     // (The manufacturer's parts site is on the Parts tab.)
-                    if (ownersUrl.isNotBlank()) ActionChip("Owner portal", "book") { openLink(ctx, ownersUrl) }
+                    if (ownersUrl.isNotBlank()) ActionChip("Manufacturer website", "book") { openLink(ctx, ownersUrl) }
                 }
                 // (No "Coming up" card: Reminders is the first tab and lists the same things.)
             }
@@ -218,9 +218,15 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
     val ctx = LocalContext.current
     val entries by repo.db.entries().observeFor(v.id).collectAsState(initial = emptyList())
     val recalls by repo.db.recalls().observeFor(v.id).collectAsState(initial = emptyList())
-    var filter by rememberSaveable { mutableStateOf("all") }
+    var filter by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val shown = entries.filter { filter == "all" || it.kind == filter }
+    // No "All": every record is under its own kind, and "All" never included the recalls.  Only kinds with records get a button (plus the two
+    // everyone uses, and Ownership expenses when a purchase price was entered, since the price is listed there).
+    val hasPrice = v.purchase_price_cents != null
+    val kindKeys = com.ratchetwrench.app.domain.Kinds.ORDER.filter { k -> k == "maintenance" || k == "repair" || entries.any { it.kind == k } || (k == "expense" && hasPrice) }
+    // The first time, the first kind that has records.
+    val active = if (filter == "recalls" || filter in kindKeys) filter else com.ratchetwrench.app.domain.Kinds.ORDER.firstOrNull { k -> entries.any { it.kind == k } } ?: "maintenance"
+    val shown = entries.filter { it.kind == active }
     val recallRows = com.ratchetwrench.app.domain.Recalls.sorted(recalls, entries, LocalDate.now())
     val openRecalls = recallRows.count { it.second.status == "open" }
     var recallStatus by remember { mutableStateOf<String?>(null) }
@@ -281,15 +287,25 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
         }
         item {
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
-                // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.
-                val kindOptions = com.ratchetwrench.app.domain.Kinds.ORDER.filter { k -> k == "maintenance" || k == "repair" || entries.any { it.kind == k } }
-                    .map { it to com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it) }
-                Segmented(listOf("all" to "All") + kindOptions +
-                    ("recalls" to if (openRecalls > 0) "Recalls ($openRecalls)" else "Recalls"), filter) { filter = it }
+                val kindOptions = kindKeys.map { it to com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it) }
+                Segmented(kindOptions + ("recalls" to if (openRecalls > 0) "Recalls ($openRecalls)" else "Recalls"), active) { filter = it }
             }
         }
-        if (filter == "recalls") { recallItems(nav, v, recallRows, repo, recallStatus) { refreshRecalls() }; return@LazyColumn }
-        if (shown.isEmpty()) item { Text("No records yet. Tap “Add Service”.", color = LocalExtra.current.muted) }
+        if (active == "recalls") { recallItems(nav, v, recallRows, repo, recallStatus) { refreshRecalls() }; return@LazyColumn }
+        // The purchase price is part of what owning the vehicle cost: listed first under Ownership expenses, only when it was entered.
+        if (active == "expense" && v.purchase_price_cents != null) item {
+            val how = mapOf("new" to "Bought new", "used" to "Bought used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Acquired")[v.purchase_type]
+            val facts = listOfNotNull(v.purchase_date?.let { "${how ?: "Acquired"} ${prettyDate(it)}" } ?: how, v.purchase_mileage?.let { miles(it, v.mileage_unit) }).joinToString(" · ")
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp).semantics(mergeDescendants = true) {
+                contentDescription = "Purchase price ${money(v.purchase_price_cents, repo.store.currency)}. $facts" }, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Purchase price", fontWeight = FontWeight.Bold)
+                    if (facts.isNotBlank()) Text(facts, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Text(money(v.purchase_price_cents, repo.store.currency), fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (shown.isEmpty() && !(active == "expense" && v.purchase_price_cents != null)) item { Text("No records yet. Tap “Add Service”.", color = LocalExtra.current.muted) }
         items(shown, key = { it.id }) { e ->
             ListRow(onClick = { nav.navigate("entry/${e.id}") }) {
                 TypeBadge(e.type_key, e.kind)
@@ -345,13 +361,8 @@ private fun SpecsTab(nav: NavHostController, v: Vehicle) {
     val defs = Catalog.get(ctx).specs.filter { byKey.containsKey(it.key) || (if (v.kind == "motorcycle") it.key !in carOnly else it.key !in bikeOnly) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
-            Text("Specs are never guessed. Each value shows where it came from. Blank means unknown — tap a row to confirm or edit.",
-                color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-        }
-        item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ActionChip("Owner's manual", "book") { nav.navigate("manual/${v.id}") }
-                ActionChip("Door sticker", "sticker") { nav.navigate("sticker/${v.id}") }
             }
         }
         // Paint code known but no colour name: suggest one from the curated table.

@@ -90,20 +90,33 @@ async function historyTab(body, v, { label, catalog }) {
     api(`/api/recalls?vehicle_id=${v.id}`)]);
   const photos = {};
   for (const a of atts) if (a.entry_id && a.content_type.startsWith("image/")) (photos[a.entry_id] ||= []).push(a);
-  // Remember the chosen filter while the page re-draws (e.g. after marking a recall done).
-  let filter = historyFilter.get(v.id) || "all";
+  // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.  There is no "All": every record
+  // is under its own kind, and "All" never included the recalls.
+  const hasPrice = v.purchase_price_cents !== null && v.purchase_price_cents !== undefined;
+  const kindButtons = KIND_ORDER.filter((k) => k === "maintenance" || k === "repair" || entries.some((e) => e.kind === k) || (k === "expense" && hasPrice))
+    .map((k) => ({ value: k, label: KIND_PLURAL[k], icon: kindIcon(k) }));
+  // Remember the chosen filter while the page re-draws (e.g. after marking a recall done); first time, the first kind that has records.
+  let filter = historyFilter.get(v.id);
+  if (!kindButtons.some((b) => b.value === filter) && filter !== "recalls") filter = KIND_ORDER.find((k) => entries.some((e) => e.kind === k)) || "maintenance";
   const list = h("div", { class: "list" });
+  // The purchase price is part of what owning the vehicle cost: it is listed first under Ownership expenses, and only when it was entered.
+  const purchaseRow = () => {
+    if (v.purchase_price_cents === null || v.purchase_price_cents === undefined) return null;
+    const BUY = { new: "Bought new", used: "Bought used", leased: "Leased", gifted: "Gifted", other: "Acquired" };
+    const facts = [v.purchase_date ? `${BUY[v.purchase_type] || "Acquired"} ${dateText(v.purchase_date)}` : BUY[v.purchase_type] || null,
+      v.purchase_mileage !== null && v.purchase_mileage !== undefined ? miles(v.purchase_mileage, v.mileage_unit) : null].filter(Boolean);
+    return h("div", { class: "item purchase-item" }, h("div", { class: "main" }, h("span", { class: "title" }, "Purchase price"),
+      facts.length ? h("span", { class: "meta" }, ...facts.map((f) => h("span", {}, f))) : null), h("div", { class: "right" }, h("strong", {}, money(v.purchase_price_cents))));
+  };
   const draw = () => {
     if (filter === "recalls") { recallsPanel(list, v, entries, recalls); return; }
-    const shown = entries.filter((e) => filter === "all" || e.kind === filter);
-    mount(list, shown.length ? shown.map((e) => entryItem(e, label, photos[e.id] || [], v)) :
-      emptyState("u-list", "No records yet", "Log your first maintenance, repair, inspection or expense.", h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add Service")));
+    const shown = entries.filter((e) => e.kind === filter);
+    const buy = filter === "expense" ? purchaseRow() : null;
+    mount(list, buy, ...(shown.length ? shown.map((e) => entryItem(e, label, photos[e.id] || [], v)) : buy ? [] :
+      [emptyState("u-list", "No records yet", "Log your first maintenance, repair, inspection or expense.", h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add Service"))]));
   };
   const openCount = sortRecalls(recalls, entries, today()).filter((x) => x.s.status === "open").length;
-  // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.
-  const kindButtons = KIND_ORDER.filter((k) => k === "maintenance" || k === "repair" || entries.some((e) => e.kind === k))
-    .map((k) => ({ value: k, label: KIND_PLURAL[k], icon: kindIcon(k) }));
-  const seg = segmented([{ value: "all", label: "All" }, ...kindButtons,
+  const seg = segmented([...kindButtons,
     { value: "recalls", label: openCount ? `Recalls (${openCount} open)` : "Recalls", icon: "t-recall" }],
     filter, (val) => { filter = val; historyFilter.set(v.id, val); draw(); }, "Filter records");
   draw();
@@ -142,13 +155,8 @@ async function specsTab(body, v, { catalog }) {
   for (const r of rows) (groups[r.group] ||= []).push(r);
   const sources = catalog.spec_sources;
   const fromManual = new Set(catalog.manual_specs || []);
-  const intro = h("div", { class: "notice info" }, icon("u-info"),
-    h("p", {}, "Specs are never guessed. Each value shows where it came from — ", h("strong", {}, "From VIN"), ", ",
-      h("strong", {}, "From door sticker"), ", ", h("strong", {}, "From owner's manual"), ", ", h("strong", {}, "Entered by me"), " or ", h("strong", {}, "Unverified"),
-      ". Blank means unknown. Tap Edit to confirm or change a value."));
   const actions = h("div", { class: "btn-row" },
     v.vin ? h("button", { class: "btn small", type: "button", onclick: () => decodeIntoSpecs(v) }, icon("u-barcode"), "Fill from VIN") : null,
-    h("a", { class: "btn small", href: `#/v/${v.id}/sticker` }, icon("u-sticker"), "Fill from door sticker"),
     h("a", { class: "btn small", href: `#/v/${v.id}/manual` }, icon("u-book"), "Fill from owner's manual"));
   // Paint code known but no colour name: suggest one from the curated table.
   const code = rows.find((r) => r.key === "paint_code")?.value;
@@ -163,7 +171,7 @@ async function specsTab(body, v, { catalog }) {
         } catch (e) { showError(e); }
       } }, "Use it"))) : null;
   const filled = rows.filter((r) => r.value).length;
-  mount(body, h("div", { class: "stack" }, intro, paintTip, h("div", { class: "row between" }, h("p", { class: "muted" }, `${filled} of ${rows.length} fields filled`), actions),
+  mount(body, h("div", { class: "stack" }, paintTip, h("div", { class: "row between" }, h("p", { class: "muted" }, `${filled} of ${rows.length} fields filled`), actions),
     h("div", { class: "card" }, vehicleGroup(v), Object.entries(groups).map(([g, list]) => h("div", { class: "spec-group" }, h("h3", {}, g),
       list.map((r) => h("div", { class: "spec-row" },
         h("span", {}, r.label),
@@ -417,7 +425,7 @@ async function docsTab(body, v) {
   mount(body, h("div", { class: "stack-lg" },
     h("section", { class: "card" }, h("h2", {}, "Owner's manual"),
       h("div", { class: "stack" },
-        links.owners ? h("a", { class: "btn", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), `${v.make} owner portal`) : null,
+        links.owners ? h("a", { class: "btn", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), "Manufacturer website") : null,
         byCat("manual").map(fileRow), picker.el, h("div", {}, uploadBtn))),
     h("section", { class: "card" }, h("h2", {}, "Door sticker photos"),
       byCat("sticker").length ? gallery(byCat("sticker")) : h("p", { class: "muted" }, "None yet — use “Scan door sticker”.")),
@@ -455,7 +463,7 @@ export async function vehicleFormView(main, { params }) {
   const mileage = mileageField("Current mileage", { value: v.current_mileage ?? "" });
   const unit = field("Unit", { tag: "select", value: v.mileage_unit || "mi", options: [{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometers" }] });
   const parts = field("Parts website (optional override)", { value: v.parts_url || "", type: "url", placeholder: "https://" }, "Leave blank to use the manufacturer's official site.");
-  const owners = field("Owner portal (optional override)", { value: v.owners_url || "", type: "url", placeholder: "https://" });
+  const owners = field("Manufacturer website (optional override)", { value: v.owners_url || "", type: "url", placeholder: "https://" });
   const notes = field("Notes", { tag: "textarea", value: v.notes || "" });
   // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
   const centsText = (c) => (c !== null && c !== undefined && c !== "" ? (Number(c) / 100).toFixed(2) : "");

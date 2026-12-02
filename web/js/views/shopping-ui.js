@@ -7,7 +7,7 @@
 
 import { api } from "../api.js";
 import { h, icon, modal } from "../ui.js";
-import { activeRetailers, affiliateOn, itemsFor, partQuery, prefs, retailerUrl, savePrefs, searchNote, vehicleOf, webPlatform } from "../shopping.js";
+import { activeRetailers, affiliateOn, itemsFor, partQuery, prefs, retailerUrl, savePrefs, vehicleOf, webPlatform } from "../shopping.js";
 
 /** Specs and parts of a vehicle, in the shape shopping.js expects. */
 export async function shoppingContext(v) {
@@ -41,14 +41,11 @@ export function openShopping(title, items, catalog) {
       return a;
     });
     // The search text can be adjusted before opening a retailer.
-    const notes = h("div", { class: "stack" });
     const refreshLinks = () => {
       const q = box.value.trim() || it.query;
       // Typing a part number into the box is what RockAuto's part-number search uses (the item's own number only counts while the box is unchanged).
       const target = { partNumber: q === it.query ? it.partNumber : null, vehicle: it.vehicle };
       for (const a of buttons) a.href = retailerUrl(activeRetailers(catalog).find((r) => r.key === a.dataset.key), q, platform, allowed, target);
-      // One line for each retailer whose link isn't a plain search (RockAuto), saying what it opens.
-      notes.replaceChildren(...activeRetailers(catalog).map((r) => searchNote(r, q, target)).filter(Boolean).map((t) => h("p", { class: "muted small" }, t)));
     };
     box.addEventListener("input", refreshLinks);
     refreshLinks();
@@ -56,8 +53,7 @@ export function openShopping(title, items, catalog) {
       h("strong", {}, it.label),
       box,
       it.hint ? h("p", { class: "muted small" }, `Tip: add “${specLabel[it.hint] || it.hint}” in Specs for an exact search.`) : null,
-      h("div", { class: "btn-row" }, buttons),
-      notes);
+      h("div", { class: "btn-row" }, buttons));
   });
   return modal({ title, body: h("div", { class: "stack" }, rows,
     h("p", { class: "muted small" }, "Opens the retailer's website in a new tab. Check that the product fits your vehicle before buying. Nothing in your records changes."),

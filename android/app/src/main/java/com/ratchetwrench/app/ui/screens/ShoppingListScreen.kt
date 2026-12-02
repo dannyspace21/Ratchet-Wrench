@@ -103,7 +103,7 @@ fun ShoppingListScreen(nav: NavHostController) {
 
     Scaffold(
         topBar = {
-            TopBar("Shopping Cart", onBack = { nav.safeBack() }) {
+            TopBar("Shopping Basket", onBack = { nav.safeBack() }) {
                 if (bought > 0) TextButton({ confirmClear = true }) { Text("Remove bought") }
             }
         },
@@ -130,7 +130,7 @@ fun ShoppingListScreen(nav: NavHostController) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     UiIcon("checklist", Modifier.size(40.dp), LocalExtra.current.muted)
-                    Text("Your Shopping Cart is empty", fontWeight = FontWeight.Bold)
+                    Text("Your Shopping Basket is empty", fontWeight = FontWeight.Bold)
                     Text("Tap “Add to List” on a reminder, the cart button on a saved part (Parts tab), or tap Add item.",
                         color = LocalExtra.current.muted)
                 }

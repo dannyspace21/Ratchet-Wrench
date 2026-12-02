@@ -168,9 +168,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 type?.let { add(label(it) to { type = null }) }
                 year?.let { add(it.toString() to { year = null }) }
             }
-            if (active.isEmpty()) Text("Showing everything. Tap any number, category, service or year to filter.",
-                color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-            else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            if (active.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 active.forEach { (text, clear) ->
                     InputChip(true, { clear(); changed() }, label = { Text("$text  ×") },

@@ -88,10 +88,6 @@ fun ShoppingDialog(title: String, items: List<ShopItem>, onClose: () -> Unit) {
                                 }, label = { Text(if (r in paid) "${r.name} · affiliate" else r.name) }, leadingIcon = { UiIcon(r.icon.ifBlank { "cart" }, Modifier.size(18.dp)) })
                             }
                         }
-                        // One line for each retailer whose link isn't a plain search (RockAuto), saying what it opens.
-                        retailers.mapNotNull { Shopping.searchNote(it, item.query, target) }.forEach {
-                            Text(it, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                        }
                     }
                 }
                 Text("Opens the retailer's app or website. Check that the product fits your vehicle before buying. Nothing in your records changes.",

@@ -55,6 +55,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("Find Products lists RockAuto", hrefs.some((h) => h.includes("rockauto.com")), hrefs.join(" "));
     check("RockAuto link searches the OEM part number", hrefs.some((h) => h.includes("rockauto.com/en/partsearch/?partnum=04152-YZZA1")), hrefs.join(" "));
     check("Amazon, Walmart and Advance Auto links are still there", ["amazon.com", "walmart.com", "advanceautoparts.com"].every((d) => hrefs.some((h) => h.includes(d))), hrefs.join(" "));
+    const shopText = await page.locator(".modal, dialog, [role=dialog]").first().innerText();
+    check("no RockAuto explanation line (issue #55); the general line stays", !/RockAuto: opens/.test(shopText) && shopText.includes("Check that the product fits your vehicle"), shopText.slice(0, 300));
     await page.keyboard.press("Escape");
   });
 
@@ -321,7 +323,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
 
   // Issues 30-34: "Add Service", the Garage's basket, crowded graph labels, keeping your place when you come back from a record.
   await step("alpha: issues 30-34", async () => {
-    check("the shopping link is just the basket (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && a.textContent.trim() === "" && a.getAttribute("aria-label") === "Shopping Cart" && a.querySelector("use").getAttribute("href").endsWith("#u-basket"); }));
+    check("the shopping link is just the cart icon (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && a.textContent.trim() === "" && a.getAttribute("aria-label") === "Shopping Basket" && a.querySelector("use").getAttribute("href").endsWith("#u-cart"); }));
     const bid = await page.evaluate(async () => {
       const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
       const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
@@ -506,8 +508,21 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, `${BASE}/#/v/${ids.a}/history`); await page.reload();
     await page.waitForSelector("main .seg", { timeout: 10000 });
     const hist = await page.locator("main").innerText();
+    check("History has no All button, and opens on the first kind that has records (issue #49)", (await page.getByRole("button", { name: "All", exact: true }).count()) === 0 && (await page.locator('main .seg button[aria-pressed="true"]').first().innerText()).includes("Maintenance"));
+    await page.getByRole("button", { name: /Ownership expenses/ }).click();
+    const buyRow = await page.locator(".purchase-item").innerText();
+    check("Ownership expenses lists the purchase price first (issue #48)", buyRow.includes("Purchase price") && buyRow.includes("$21,500.00") && buyRow.includes("Bought used"), buyRow);
+    await page.getByRole("button", { name: /^Maintenance/ }).first().click();
     check("History has no purchase line and no totals line (issue #40)", !hist.includes("Purchase price") && !/Total \$/.test(hist) && !/Maintenance \$.*Repairs \$/.test(hist), hist.slice(0, 300));
     // Ownership Cost: recorded figures, the record from before the purchase is left out
+    await go(page, `${BASE}/#/v/${ids.b}/history`); await page.reload();
+    await page.waitForSelector("main .seg", { timeout: 10000 });
+    check("without a purchase price there is no purchase row and no Ownership expenses button (issue #48)", (await page.locator(".purchase-item").count()) === 0 && (await page.getByRole("button", { name: /Ownership expenses/ }).count()) === 0);
+    // Update mileage: the number shows its comma (issue #44)
+    await go(page, `${BASE}/#/v/${ids.a}`); await page.reload();
+    await page.getByRole("button", { name: "Update mileage" }).click();
+    check("the Update mileage pop-up shows 91,000 with its comma", (await page.locator(".modal input, dialog input, [role=dialog] input").first().inputValue()) === "91,000");
+    await page.getByRole("button", { name: "Cancel" }).click();
     await go(page, `${BASE}/#/v/${ids.a}/alpha`); await page.reload();
     await tab("Ownership Cost");
     await page.waitForSelector("#al-ownership .al-own-tile", { timeout: 10000 });
@@ -528,6 +543,24 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, `${BASE}/#/v/${ids.a}/edit`); await page.reload();
     await page.waitForSelector("text=How you got it (optional)", { timeout: 10000 });
     check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21500.00" && (await page.locator('label.field:has-text("Purchase date") input[type=text]').inputValue()) === "2021-03-05");
+  });
+
+  await step("text changes: Metrics, Specs, links, Garage basket (issues 47, 53, 54, 57)", async () => {
+    await go(page, `${BASE}/#/v/${vid}/metrics`); await page.reload();
+    await page.waitForSelector("main h2, main .mx-card", { timeout: 15000 }).catch(() => {});
+    check("the Metrics tab loaded", (await page.locator(".mx-card").count()) > 0);
+    check("Metrics has no 'Showing everything… to filter' line (issue #47)", !(await page.locator("main").innerText()).includes("Showing everything"));
+    await go(page, `${BASE}/#/v/${vid}/specs`); await page.reload();
+    await page.waitForSelector("main .btn-row", { timeout: 15000 }).catch(() => {});
+    const specs = await page.locator("main").innerText();
+    check("the Specs tab loaded", /\d+ of \d+ fields filled/.test(specs));
+    check("Specs has no explanatory paragraph and no Fill from door sticker button (issue #53)", !specs.includes("Specs are never guessed") && !specs.includes("Fill from door sticker") && specs.includes("Fill from owner's manual"), specs.slice(0, 300));
+    await go(page, `${BASE}/#/v/${vid}/docs`); await page.reload();
+    await page.waitForSelector("text=Manufacturer website", { timeout: 15000 }).catch(() => {});
+    const head = await page.locator("main").innerText();
+    check("the links say Manufacturer website, never owner portal (issue #54)", !/owner portal/i.test(head) && head.includes("Manufacturer website"), head.slice(0, 400));
+    await go(page, `${BASE}/#/`); await page.reload();
+    check("the Garage shopping link is the Shopping Basket (issue #57)", (await page.locator('.nav a[data-nav="shopping"]').getAttribute("aria-label")) === "Shopping Basket");
   });
 
   await step("settings", async () => {
