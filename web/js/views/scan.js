@@ -11,7 +11,7 @@
 // Nothing is saved until you press the final Save button.
 
 import { api, getCatalog, getMe } from "../api.js";
-import { h, mount, icon, vehicleName, filePicker, toast, showError, typeBadge, dateText, parseIntOrNull, segmented, confirmBox } from "../ui.js";
+import { h, mount, icon, vehicleName, filePicker, toast, showError, typeBadge, dateText, parseIntOrNull, segmented, confirmBox, dateField, mileageField } from "../ui.js";
 
 // ===========================================================================
 // Door sticker
@@ -159,10 +159,10 @@ export function showCarfaxReview(container, v, result, catalog) {
   }
   const visits = [...visitsById.values()].map((items) => {
     const first = items[0];
-    const date = h("input", { class: "input", type: "date", value: first.date, "aria-label": "Date" });
-    const mileage = h("input", { class: "input", inputmode: "numeric", value: first.mileage ?? "", "aria-label": "Odometer", placeholder: "Odometer" });
+    const dateF = dateField("Date", { value: first.date }), date = dateF.input;
+    const mileageF = mileageField("Odometer", { value: first.mileage ?? "" }), mileage = mileageF.input;
     const by = h("select", { class: "input", "aria-label": "Done by" },
-      [["shop", "A shop did it"], ["diy", "I did it (DIY)"]].map(([val, txt]) => { const o = h("option", { value: val }, txt); if (val === first.performed_by) o.selected = true; return o; }));
+      [["shop", "Shop"], ["diy", "DIY"]].map(([val, txt]) => { const o = h("option", { value: val }, txt); if (val === first.performed_by) o.selected = true; return o; }));
     const shop = h("input", { class: "input", value: first.shop_name, maxlength: 128, "aria-label": "Shop", placeholder: "Shop name" });
     const syncShop = () => { shop.hidden = by.value !== "shop"; };
     by.addEventListener("change", syncShop); syncShop();
@@ -171,7 +171,7 @@ export function showCarfaxReview(container, v, result, catalog) {
       h("div", { class: "row between" },
         h("h3", {}, `${dateText(first.date)} · ${first.mileage != null ? first.mileage.toLocaleString() + " " + (v.mileage_unit || "mi") : "no odometer"} · ${first.performed_by === "diy" ? "DIY" : (first.shop_name || "Shop")}`),
         h("span", { class: "muted small" }, `${rows.length} item${rows.length === 1 ? "" : "s"}`)),
-      h("div", { class: "review-fields" }, date, mileage, by, shop),
+      h("div", { class: "review-fields" }, dateF, mileageF, by, shop),
       h("div", { class: "carfax-items" }, rows.map((r) => r.row)));
     return { date, mileage, by, shop, rows, el, notes: first.notes };
   });

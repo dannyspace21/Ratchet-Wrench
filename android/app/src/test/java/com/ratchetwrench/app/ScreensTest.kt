@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
@@ -148,7 +149,7 @@ class ScreensTest {
         waitForText("Save entry")
         type("Description", "Oil and filter")
         type("Total cost", "89.95")
-        click("A shop did it")
+        click("Shop")
         type("Shop name", "Corner Garage")
         click("Save entry")
         waitGone("Save entry")
@@ -805,7 +806,7 @@ class ScreensTest {
         click("Ownership expense")
         waitForText("Registration"); waitForText("Insurance")
         org.junit.Assert.assertTrue("no mileage for an expense", rule.onAllNodesWithText("Mileage (mi)").fetchSemanticsNodes().isEmpty())
-        org.junit.Assert.assertTrue("no DIY/shop for an expense", rule.onAllNodesWithText("I did it (DIY)").fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue("no DIY/shop for an expense", rule.onAllNodesWithText("DIY").fetchSemanticsNodes().isEmpty())
         click("Registration")
         type("Description", "Annual registration")
         type("Total cost", "145.00")
@@ -839,6 +840,51 @@ class ScreensTest {
         waitForText("45.00 | Labor", substring = true)
         waitForText("2 x Brake pad set (Akebono, ACT1234, aftermarket)", substring = true)
         waitForText("Parts installed")
+    }
+
+    /** Issues 40-43: dates (calendar or typed, dashes added), mileage commas, DIY / Shop, the saved part for a type, and the removed texts. */
+    @Test
+    fun addServiceFollowsTheCleanup() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter", name = "Oil filter", part_number = "04152-YZZA1"))
+            repo.saveVehicle(v.copy(purchase_price_cents = 2150000, purchase_date = "2021-03-05", purchase_type = "used"))
+        }
+        click("Add Service")
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
+        // all four record kinds are in one row (they slide sideways when the screen is narrower than the row)
+        for (k in listOf("Maintenance", "Repair", "Inspection", "Ownership expense")) waitForText(k)
+        // a date can be typed (the dashes are added) or chosen from a calendar
+        rule.onAllNodes(hasText("Date") and hasSetTextAction())[0].performScrollTo().performTextReplacement("20241015")
+        waitForText("2024-10-15")
+        snap("add-service-top")
+        org.junit.Assert.assertTrue("a calendar button on the date", rule.onAllNodesWithContentDescription("Choose date from a calendar").fetchSemanticsNodes().isNotEmpty())
+        rule.onAllNodes(hasText("Mileage (mi)") and hasSetTextAction())[0].performScrollTo().performTextReplacement("200000")
+        waitForText("200,000")
+        // the work is DIY or Shop; the cost boxes carry no example text
+        waitForText("DIY"); waitForText("Shop")
+        for (gone in listOf("I did it (DIY)", "A shop did it", "What was done?", "e.g. 89.95", "Parts installed (optional)"))
+            org.junit.Assert.assertTrue("\"$gone\" is gone", rule.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty())
+        scrollTo("Photos & Receipts")
+        // the part saved for the type is there by itself; take it off to enter another
+        type("Search types", "filter")                                  // the type grid is long: narrow it to find Oil filter
+        click("Oil filter")
+        waitForText("04152-YZZA1")
+        waitForText("OEM"); waitForText("Aftermarket")
+        snap("add-service-part")
+        org.junit.Assert.assertTrue("no Not sure", rule.onAllNodesWithText("Not sure").fetchSemanticsNodes().isEmpty())
+        click("Remove this part")
+        waitGone("04152-YZZA1")
+        type("Description", "Cleanup check")
+        click("Save entry")
+        openHistoryTab()
+        waitForText("Cleanup check")
+        // History has no purchase line and no totals line any more
+        org.junit.Assert.assertTrue("no purchase line", rule.onAllNodesWithText("Purchase price", substring = true).fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue("no totals line", rule.onAllNodesWithText("Total \$", substring = true).fetchSemanticsNodes().isEmpty())
     }
 
     /** Issue #18, phase 7: old insurance saved as maintenance is only PROPOSED for "Ownership expense"; it moves when confirmed. */

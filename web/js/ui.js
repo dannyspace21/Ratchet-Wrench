@@ -6,6 +6,7 @@
 // turn into code in the page (this prevents "cross-site scripting").
 
 import { kindClass, kindLabel } from "./kinds.js";
+import { formatDateDigits, validDate, groupThousands } from "./inputs.js";
 
 const SPRITE = "/icons/sprite.svg";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -200,9 +201,52 @@ export function currencySymbol() {
 }
 /** A text field for an amount of money, with the currency symbol in front of what you type. */
 export function moneyField(label, attrs = {}, hint = "") {
-  const f = field(label, attrs, hint);
+  // A blank placeholder (no example text): it lets the stylesheet show the symbol only once something is typed.
+  const f = field(label, { ...attrs, placeholder: attrs.placeholder || " " }, hint);
   const box = h("span", { class: "money-input", "data-symbol": currencySymbol() });   // the symbol is drawn by CSS, so it is not part of the label's text
   f.input.replaceWith(box); box.append(f.input);
+  return f;
+}
+
+/**
+ * A date you can pick from a calendar OR type: YYYY-MM-DD, with the dashes put in as you type (20241015 -> 2024-10-15).
+ * Returns the wrapper like field(): wrapper.input is the text box and its value is the date as YYYY-MM-DD ("" when empty).
+ * attrs: value (YYYY-MM-DD), max (YYYY-MM-DD), required.
+ */
+export function dateField(label, attrs = {}) {
+  const text = h("input", { class: "input", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 10, placeholder: "YYYY-MM-DD", value: attrs.value || "" });
+  if (attrs.required) text.required = true;
+  const native = h("input", { type: "date", class: "date-native", tabindex: "-1", "aria-hidden": "true", value: validDate(attrs.value) ? attrs.value : "" });
+  if (attrs.max) native.max = attrs.max;
+  const check = () => {
+    const v = text.value;
+    text.setCustomValidity(!v ? "" : !validDate(v) ? "Use the form YYYY-MM-DD, for example 2024-10-15." : attrs.max && v > attrs.max ? "That date is in the future." : "");
+    if (validDate(v)) native.value = v;
+  };
+  let before = text.value;
+  text.addEventListener("input", () => {
+    const next = formatDateDigits(text.value, before);
+    if (next !== text.value) text.value = next;
+    before = text.value; check();
+  });
+  native.addEventListener("change", () => { text.value = native.value; before = text.value; check(); text.dispatchEvent(new Event("input", { bubbles: true })); });
+  const open = h("button", { type: "button", class: "date-btn", "aria-label": `Choose ${label.toLowerCase()} from a calendar`,
+    onclick: () => { if (validDate(text.value)) native.value = text.value; try { native.showPicker(); } catch { native.focus(); native.click(); } } }, icon("u-calendar"));
+  const wrap = h("label", { class: "field" }, h("span", {}, label), h("span", { class: "date-input" }, text, open, native));
+  wrap.input = text; check();
+  return wrap;
+}
+
+/** A mileage box that shows thousands separators as you type (200000 -> 200,000).  Read it with parseIntOrNull(wrapper.input.value). */
+export function mileageField(label, attrs = {}, hint = "") {
+  const f = field(label, { ...attrs, inputmode: "numeric", value: attrs.value === null || attrs.value === undefined || attrs.value === "" ? "" : groupThousands(attrs.value) }, hint);
+  f.input.addEventListener("input", () => {
+    const el = f.input, digitsBeforeCaret = el.value.slice(0, el.selectionStart ?? el.value.length).replace(/\D/g, "").length;
+    el.value = groupThousands(el.value);
+    let pos = 0, seen = 0;
+    while (pos < el.value.length && seen < digitsBeforeCaret) { if (/\d/.test(el.value[pos])) seen++; pos++; }
+    try { el.setSelectionRange(pos, pos); } catch { /* not supported while hidden */ }
+  });
   return f;
 }
 

@@ -4,7 +4,7 @@ import { api, getCatalog, getMe } from "../api.js";
 import { KIND_ORDER, KIND_PLURAL, kindIcon } from "../kinds.js";
 import {
   h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, vehicleFull, emptyState, field,
-  segmented, modal, confirmBox, toast, showError, parseIntOrNull, parseMoney, moneyField, filePicker,
+  segmented, modal, confirmBox, toast, showError, parseIntOrNull, parseMoney, moneyField, dateField, mileageField, filePicker,
 } from "../ui.js";
 import { reminderItem } from "./dashboard.js";
 import { partShopButton, reminderShopButton, shoppingContext } from "./shopping-ui.js";
@@ -68,8 +68,8 @@ export async function vehicleView(main, { params }) {
 
 /** Quick "update mileage" dialog: records an odometer reading. */
 async function logMileage(v) {
-  const m = field(`Current mileage (${v.mileage_unit})`, { inputmode: "numeric", value: v.current_mileage ?? "" });
-  const d = field("Date", { type: "date", value: today() });
+  const m = mileageField(`Current mileage (${v.mileage_unit})`, { value: v.current_mileage ?? "" });
+  const d = dateField("Date", { value: today() });
   const ok = await modal({ title: "Update mileage", body: h("div", { class: "form" }, m, d),
     actions: [{ label: "Cancel", value: false }, { label: "Save", primary: true, value: true }] });
   if (!ok) return;
@@ -93,15 +93,9 @@ async function historyTab(body, v, { label, catalog }) {
   // Remember the chosen filter while the page re-draws (e.g. after marking a recall done).
   let filter = historyFilter.get(v.id) || "all";
   const list = h("div", { class: "list" });
-  const totals = h("p", { class: "muted small" });
   const draw = () => {
-    totals.hidden = filter === "recalls";
     if (filter === "recalls") { recallsPanel(list, v, entries, recalls); return; }
     const shown = entries.filter((e) => filter === "all" || e.kind === filter);
-    const sum = (k) => entries.filter((e) => e.kind === k).reduce((s, e) => s + (e.cost_cents || 0), 0);
-    // One figure per class that has records (Maintenance and Repairs always), then the total of everything.
-    const parts = KIND_ORDER.filter((k) => k === "maintenance" || k === "repair" || entries.some((e) => e.kind === k)).map((k) => `${KIND_PLURAL[k]} ${money(sum(k))}`);
-    totals.textContent = `${parts.join(" · ")} · Total ${money(KIND_ORDER.reduce((s, k) => s + sum(k), 0))}`;
     mount(list, shown.length ? shown.map((e) => entryItem(e, label, photos[e.id] || [], v)) :
       emptyState("u-list", "No records yet", "Log your first maintenance, repair, inspection or expense.", h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add Service")));
   };
@@ -115,14 +109,8 @@ async function historyTab(body, v, { label, catalog }) {
   draw();
   // "Review my old entries": proposals only; nothing moves until the owner confirms (see review-panel.js).
   const review = reviewPanel(entries, catalog, label, () => historyTab(body, v, { label, catalog }));
-  // What it cost to get the vehicle is shown on its own line before the running costs, never added into them.
-  const hasPrice = v.purchase_price_cents !== null && v.purchase_price_cents !== undefined;
-  const BUY_TYPES = { new: "bought new", used: "bought used", leased: "leased", gifted: "gifted", other: "acquired" };
-  const buyLine = hasPrice || v.purchase_date ? h("p", { class: "purchase-line" }, h("b", {}, hasPrice ? `Purchase price ${money(v.purchase_price_cents)}` : "Purchase price not entered"),
-    h("span", { class: "muted small" }, [v.purchase_date ? ` · ${BUY_TYPES[v.purchase_type] || "acquired"} ${dateText(v.purchase_date)}` : (BUY_TYPES[v.purchase_type] ? ` · ${BUY_TYPES[v.purchase_type]}` : ""),
-      v.purchase_mileage !== null && v.purchase_mileage !== undefined ? ` at ${miles(v.purchase_mileage, v.mileage_unit)}` : ""].join(""))) : null;
-  mount(body, review, buyLine, h("div", { class: "row between", style: null }, seg, totals), h("div", { style: null }), list);
-  body.children[(review ? 1 : 0) + (buyLine ? 1 : 0) + 1].style.height = "16px";
+  mount(body, review, h("div", { class: "row between", style: null }, seg), h("div", { style: null }), list);
+  body.children[(review ? 1 : 0) + 1].style.height = "16px";
 }
 
 export function entryItem(e, label, photos, v) {
@@ -289,8 +277,8 @@ function statusRow(r, label) {
 
 async function reminderActions(v, r, catalog, shopCtx, label) {
   const name = r.title || label[r.type_key] || "Reminder";
-  const date = field("Done on", { type: "date", value: today(), max: today() });
-  const miles = field(`Mileage (${v.mileage_unit})`, { inputmode: "numeric", value: v.current_mileage ?? "" });
+  const date = dateField("Done on", { value: today(), max: today() });
+  const miles = mileageField(`Mileage (${v.mileage_unit})`, { value: v.current_mileage ?? "" });
   const addHist = h("input", { type: "checkbox", checked: true });
   const lastDone = r.last_done_date ? `${dateText(r.last_done_date)}${r.last_done_mileage != null ? ` · ${r.last_done_mileage.toLocaleString()} ${v.mileage_unit}` : ""}` : "not yet";
   const shop = shopCtx ? reminderShopButton(r, shopCtx, catalog, "Find Products") : null;
@@ -330,10 +318,10 @@ async function editReminder(v, r, catalog, shopCtx = null) {
   const types = catalog.types.filter((t) => t.applies_to === "both" || t.applies_to === v.kind);
   const type = field("What", { tag: "select", value: r?.type_key || "oil_change", options: types.map((t) => ({ value: t.key, label: t.label })) });
   const title = field("Name (optional)", { value: r?.title || "", maxlength: 128 });
-  const im = field(`Every … ${v.mileage_unit}`, { inputmode: "numeric", value: r?.interval_miles ?? "" }, "Leave blank for date-only");
+  const im = mileageField(`Every … ${v.mileage_unit}`, { value: r?.interval_miles ?? "" }, "Leave blank for date-only");
   const mo = field("Every … months", { inputmode: "numeric", value: r?.interval_months ?? "" }, "Leave blank for mileage-only");
-  const ld = field("Last done (date)", { type: "date", value: r?.last_done_date || "" });
-  const lm = field(`Last done (${v.mileage_unit})`, { inputmode: "numeric", value: r?.last_done_mileage ?? "" });
+  const ld = dateField("Last done (date)", { value: r?.last_done_date || "" });
+  const lm = mileageField(`Last done (${v.mileage_unit})`, { value: r?.last_done_mileage ?? "" });
   // Optional "Find Products" (doesn't save or change anything).
   const shop = r && shopCtx ? reminderShopButton(r, shopCtx, catalog, "Find Products") : null;
   const choice = await modal({ title: r ? "Edit schedule" : "New reminder", body: h("div", { class: "form" }, type, title, h("div", { class: "form-grid" }, im, mo, ld, lm),
@@ -464,7 +452,7 @@ export async function vehicleFormView(main, { params }) {
   const model = field("Model", { value: v.model || "", maxlength: 64, placeholder: "Pick or type, e.g. RC 350", list: "rw-model-list", autocomplete: "off" });
   const trim = field("Trim", { value: v.trim || "", maxlength: 64 });
   const nick = field("Nickname", { value: v.nickname || "", maxlength: 64, placeholder: "Optional" });
-  const mileage = field("Current mileage", { inputmode: "numeric", value: v.current_mileage ?? "" });
+  const mileage = mileageField("Current mileage", { value: v.current_mileage ?? "" });
   const unit = field("Unit", { tag: "select", value: v.mileage_unit || "mi", options: [{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometers" }] });
   const parts = field("Parts website (optional override)", { value: v.parts_url || "", type: "url", placeholder: "https://" }, "Leave blank to use the manufacturer's official site.");
   const owners = field("Owner portal (optional override)", { value: v.owners_url || "", type: "url", placeholder: "https://" });
@@ -472,8 +460,8 @@ export async function vehicleFormView(main, { params }) {
   // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
   const centsText = (c) => (c !== null && c !== undefined && c !== "" ? (Number(c) / 100).toFixed(2) : "");
   const buyPrice = moneyField("Purchase price", { inputmode: "decimal", value: v.purchase_price_cents_text ?? centsText(v.purchase_price_cents), placeholder: "Optional" });
-  const buyDate = field("Purchase date", { type: "date", value: v.purchase_date || "" });
-  const buyMiles = field("Mileage when bought", { inputmode: "numeric", value: v.purchase_mileage ?? "", placeholder: "Optional" });
+  const buyDate = dateField("Purchase date", { value: v.purchase_date || "" });
+  const buyMiles = mileageField("Mileage when bought", { value: v.purchase_mileage ?? "", placeholder: "Optional" });
   const buyType = field("How you got it", { tag: "select", value: v.purchase_type || "", options: [{ value: "", label: "Not entered" }, { value: "new", label: "New" },
     { value: "used", label: "Used" }, { value: "leased", label: "Leased" }, { value: "gifted", label: "Gifted" }, { value: "other", label: "Other" }] });
   const photo = filePicker({ accept: "image/jpeg,image/png,image/heic,image/heif", multiple: false, label: id ? "Replace vehicle photo" : "Add a vehicle photo" });

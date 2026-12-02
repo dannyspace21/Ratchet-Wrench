@@ -42,6 +42,7 @@ import com.ratchetwrench.app.data.Repository
 import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.data.VehicleRecall
 import com.ratchetwrench.app.domain.RecallState
+import com.ratchetwrench.app.ui.DateField
 import com.ratchetwrench.app.ui.Field
 import com.ratchetwrench.app.ui.LocalExtra
 import com.ratchetwrench.app.ui.LocalRepo
@@ -129,8 +130,8 @@ fun RecallDoneScreen(nav: NavHostController, id: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(titleCase(r.component), fontWeight = FontWeight.Bold)
             Text("Adds “Recall ${r.campaign}” to the history (no cost — recalls are free).", color = LocalExtra.current.muted)
-            Field("Done on (YYYY-MM-DD)", date, { date = it.trim(); error = null })
-            Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter(Char::isDigit) }, numeric = true)
+            DateField("Done on", date, { date = it.trim(); error = null })
+            Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter(Char::isDigit) }, numeric = true, thousands = true)
             Field("Dealer / shop (optional)", shop, { shop = it.take(128) })
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             PrimaryButton("Mark as done", "check", Modifier.fillMaxWidth()) {

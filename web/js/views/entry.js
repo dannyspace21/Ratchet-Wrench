@@ -5,7 +5,7 @@ import { api, getCatalog } from "../api.js";
 import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
 import { breakdownLine, partLine, partsTotal, sumCents } from "../entry-details.js";
 import {
-  h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, field, moneyField, segmented, confirmBox,
+  h, mount, icon, typeBadge, kindPill, money, miles, dateText, today, vehicleName, field, moneyField, dateField, mileageField, segmented, confirmBox,
   toast, showError, parseMoney, parseIntOrNull, filePicker,
 } from "../ui.js";
 
@@ -67,6 +67,8 @@ export async function entryFormView(main, { params, entryEdit }) {
   let vehicleId = params[0];
   if (entryEdit) { entry = await api(`/api/entries/${params[0]}`); vehicleId = entry.vehicle_id; }
   const [v, catalog] = await Promise.all([api(`/api/vehicles/${vehicleId}`), getCatalog()]);
+  // The parts already identified for this vehicle (Parts tab): a new entry offers the one for the chosen type, ready to keep or remove.
+  const vehicleParts = entryEdit ? [] : await api(`/api/parts?vehicle_id=${vehicleId}`).catch(() => []);
   // Parts the owner already listed on this entry (phase 6 of issue #18).
   const savedParts = entryEdit ? (await api(`/api/entry_parts?vehicle_id=${vehicleId}`)).filter((p) => p.entry_id === entry.id) : [];
   // The record class decides which types are offered.  A record being edited keeps its saved type even if the class
@@ -81,18 +83,18 @@ export async function entryFormView(main, { params, entryEdit }) {
   const customName = field("Custom type name", { value: entry?.custom_type || "", maxlength: 64, placeholder: "e.g. Ceramic coating" });
   customName.hidden = (entry?.type_key || "oil_change") !== "custom";
   const firstType = types().some((t) => t.key === (entry?.type_key || "oil_change")) ? (entry?.type_key || "oil_change") : (types()[0]?.key || "custom");
-  const picker = typePicker(types, firstType, (key) => { customName.hidden = key !== "custom"; });
+  const picker = typePicker(types, firstType, (key) => { customName.hidden = key !== "custom"; autoParts(); });
   customName.hidden = picker.value !== "custom";
-  const date = field("Date", { type: "date", value: entry?.date || today(), required: true });
-  const mileage = field(`Mileage (${v.mileage_unit})`, { inputmode: "numeric", value: entry?.mileage ?? v.current_mileage ?? "" });
-  const desc = field("Description", { value: entry?.description || "", maxlength: 500, placeholder: "What was done?" });
-  const parts = field("Parts used", { tag: "textarea", value: entry?.parts_used || "", placeholder: "One per line, with part numbers if you have them" });
-  const cost = moneyField("Total cost", { inputmode: "decimal", value: entry?.cost_cents != null ? (entry.cost_cents / 100).toFixed(2) : "", placeholder: "0.00" });
+  const date = dateField("Date", { value: entry?.date || today(), required: true });
+  const mileage = mileageField(`Mileage (${v.mileage_unit})`, { value: entry?.mileage ?? v.current_mileage ?? "" });
+  const desc = field("Description", { value: entry?.description || "", maxlength: 500 });
+  const parts = field("Parts used", { tag: "textarea", value: entry?.parts_used || "" });
+  const cost = moneyField("Total cost", { inputmode: "decimal", value: entry?.cost_cents != null ? (entry.cost_cents / 100).toFixed(2) : "" });
   // Optional breakdown of the total (issue #18): parts / labor / other.  A total typed by hand with no breakdown is always fine.
   const cents = (c) => (c !== null && c !== undefined ? (c / 100).toFixed(2) : "");
-  const partsCost = moneyField("Parts", { inputmode: "decimal", value: cents(entry?.parts_cost_cents), placeholder: "0.00" });
-  const laborCost = moneyField("Labor", { inputmode: "decimal", value: cents(entry?.labor_cost_cents), placeholder: "0.00" });
-  const otherCost = moneyField("Other", { inputmode: "decimal", value: cents(entry?.other_cost_cents), placeholder: "0.00" });
+  const partsCost = moneyField("Parts", { inputmode: "decimal", value: cents(entry?.parts_cost_cents) });
+  const laborCost = moneyField("Labor", { inputmode: "decimal", value: cents(entry?.labor_cost_cents) });
+  const otherCost = moneyField("Other", { inputmode: "decimal", value: cents(entry?.other_cost_cents) });
   const breakdown = h("details", { class: "breakdown" }, h("summary", {}, "Break down the cost (optional)"),
     h("div", { class: "form-grid" }, partsCost, laborCost, otherCost),
     h("p", { class: "hint muted small" }, "Leave these empty if you only know the total. When you fill them in and the total is empty, the total is filled in for you — you can still change it."));
@@ -108,7 +110,7 @@ export async function entryFormView(main, { params, entryEdit }) {
   const rows = savedParts.map((p) => ({ ...p }));
   const partsList = h("div", { class: "stack" });
   const partsSum = h("p", { class: "muted small" });
-  const ORIGINS = [{ value: "unknown", label: "Not sure" }, { value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }];
+  const ORIGINS = [{ value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }];   // neither pressed = not recorded
   const drawSum = () => {
     const total = partsTotal(rows);
     partsSum.textContent = total !== null ? `Parts add up to ${money(total)} (quantity × unit cost) — type it in the cost breakdown if you want it there.` : "";
@@ -116,39 +118,46 @@ export async function entryFormView(main, { params, entryEdit }) {
   const drawParts = () => {
     drawSum();
     partsList.replaceChildren(...rows.map((r, i) => {
-      const bind = (f, key, parse) => { f.input.addEventListener("input", () => { r[key] = parse ? parse(f.input.value) : f.input.value; drawSum(); }); return f; };
-      const unit = moneyField("Unit cost", { inputmode: "decimal", value: cents(r.unit_cost_cents), placeholder: "0.00" });
-      unit.input.addEventListener("input", () => { r.unit_cost_cents = parseMoney(unit.input.value); drawSum(); });
-      const origin = field("Origin", { tag: "select", options: ORIGINS, value: r.origin || "unknown" });
-      origin.input.addEventListener("change", () => { r.origin = origin.input.value; });
+      const bind = (f, key, parse) => { f.input.addEventListener("input", () => { r[key] = parse ? parse(f.input.value) : f.input.value; r.auto = false; drawSum(); }); return f; };
+      const unit = moneyField("Unit cost", { inputmode: "decimal", value: cents(r.unit_cost_cents) });
+      unit.input.addEventListener("input", () => { r.unit_cost_cents = parseMoney(unit.input.value); r.auto = false; drawSum(); });
+      const origin = h("div", { class: "field" }, h("span", {}, "Origin"),
+        segmented(ORIGINS, r.origin === "oem" || r.origin === "aftermarket" ? r.origin : "", (val) => { r.origin = val; r.auto = false; }, "Origin"));
       return h("div", { class: "part-row" },
-        h("div", { class: "form-grid" }, bind(field("Part name", { value: r.name || "", maxlength: 128, placeholder: "e.g. Front brake pads" }), "name"),
+        h("div", { class: "form-grid" }, bind(field("Part name", { value: r.name || "", maxlength: 128 }), "name"),
           bind(field("Brand", { value: r.brand || "", maxlength: 64 }), "brand"),
           bind(field("Part number", { value: r.part_number || "", maxlength: 64 }), "part_number")),
-        h("div", { class: "form-grid" }, origin, bind(field("Quantity", { inputmode: "numeric", value: r.quantity > 1 ? r.quantity : "", placeholder: "1" }), "quantity", (t) => parseIntOrNull(t) || 1), unit),
-        bind(field("Notes", { value: r.notes || "", maxlength: 500 }), "notes"),
+        h("div", { class: "form-grid" }, origin, bind(field("Quantity", { inputmode: "numeric", value: r.quantity > 1 ? r.quantity : "" }), "quantity", (t) => parseIntOrNull(t) || 1), unit),
         h("button", { class: "btn small", type: "button", onclick: () => { rows.splice(i, 1); drawParts(); } }, icon("u-trash"), "Remove this part"));
     }));
   };
   const addPart = h("button", { class: "btn", type: "button", onclick: () => { rows.push({ name: "", brand: "", part_number: "", origin: "unknown", quantity: 1, unit_cost_cents: null, notes: "" }); drawParts(); } },
     icon("u-plus"), "Add a part");
-  const installed = h("div", { class: "field" }, h("span", {}, "Parts installed (optional)"), partsList, partsSum, addPart,
-    h("p", { class: "hint muted small" }, "List what was put on, with part numbers if you have them. “Parts used” below still works for a quick note."));
+  const installed = h("div", { class: "field" }, h("span", {}, "Parts installed"), partsList, partsSum, addPart);
   drawParts();
+  // The part already identified for the chosen type (Parts tab) appears here by itself, ready to keep; take it off to enter the one you used.
+  // A part you have started editing is never replaced; a new type replaces only the parts that were filled in automatically.
+  function autoParts() {
+    if (entryEdit) return;
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].auto) rows.splice(i, 1);
+    for (const p of vehicleParts.filter((x) => x.type_key === picker.value).slice(0, 3)) {
+      rows.push({ name: p.name || "", brand: p.brand || "", part_number: p.part_number || "", origin: "unknown", quantity: 1, unit_cost_cents: null, notes: "", auto: true });
+    }
+    drawParts();
+  }
+  autoParts();
   let performed = entry?.performed_by || "diy";
   const shop = field("Shop name", { value: entry?.shop_name || "", maxlength: 128 });
   shop.hidden = performed !== "shop";
   const byField = h("div", { class: "field" }, h("span", {}, "Who did the work"));
-  const bySeg = segmented([{ value: "diy", label: "I did it (DIY)" }, { value: "shop", label: "A shop did it" }], performed, (val) => { performed = val; shop.hidden = val !== "shop"; }, "Who did the work");
+  const bySeg = segmented([{ value: "diy", label: "DIY" }, { value: "shop", label: "Shop" }], performed, (val) => { performed = val; shop.hidden = val !== "shop"; }, "Who did the work");
   byField.append(bySeg);
   const notes = field("Notes", { tag: "textarea", value: entry?.notes || "" });
   // Fields that only make sense for work on the vehicle are hidden for an ownership expense (registration, insurance …);
   // the wording follows the class.  Hidden fields keep their saved values.
-  const HINT = { maintenance: "What was done?", repair: "What was wrong, and what was done?", inspection: "What was inspected, and the result?", expense: "What was it for?" };
   const applyKind = () => {
     const expense = kind === "expense";
     mileage.hidden = expense; byField.hidden = expense; shop.hidden = expense || performed !== "shop"; parts.hidden = expense; installed.hidden = expense;
-    desc.input.placeholder = HINT[kind];
   };
   const files = filePicker({ label: entry ? "Add more photos or receipts" : "Add photos or receipts" });
   applyKind();
@@ -189,7 +198,7 @@ export async function entryFormView(main, { params, entryEdit }) {
   h("div", { class: "form-grid" }, date, mileage, cost), breakdown, desc,
   byField, shop,
   installed, parts, notes,
-  h("div", { class: "field" }, h("span", {}, "Photos & receipts"), files.el),
+  h("div", { class: "field" }, h("span", {}, "Photos & Receipts"), files.el),
   h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, "Cancel")));
 
   mount(main, h("a", { class: "back", href: `#/v/${v.id}` }, icon("u-chevron_left"), vehicleName(v)),

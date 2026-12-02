@@ -57,6 +57,7 @@ import androidx.navigation.NavHostController
 import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Entry
 import com.ratchetwrench.app.domain.Catalog
+import com.ratchetwrench.app.ui.DateField
 import com.ratchetwrench.app.ui.Field
 import com.ratchetwrench.app.ui.KindPill
 import com.ratchetwrench.app.ui.LocalExtra
@@ -128,6 +129,9 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     // Saveable: attached photos survive turning the phone.
     val photos = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf<String>() }
     var error by remember { mutableStateOf<String?>(null) }
+    // The part already identified for the chosen type (Parts tab) appears under Parts installed by itself, ready to keep or remove.
+    val savedParts by repo.db.parts().observeFor(vehicleId).collectAsState(initial = null)
+    var autoFor by rememberSaveable { mutableStateOf("") }      // the type the automatic part was last filled in for
 
     LaunchedEffect(entryId) {
         if (entryId != null && existing == null) repo.db.entries().get(entryId)?.let { e ->
@@ -145,6 +149,15 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         scope.launch { uris.forEach { u -> withContext(Dispatchers.IO) { copyIntoApp(ctx, u) }?.let { photos.add(it) } } }
     }
     val v = vehicle ?: return
+    // A new entry offers the saved part for the chosen type; a part you have started editing is never replaced, and a new type
+    // replaces only the parts that were filled in automatically.
+    LaunchedEffect(type, savedParts, kind) {
+        val saved = savedParts ?: return@LaunchedEffect
+        if (entryId != null || kind == "expense" || autoFor == type) return@LaunchedEffect
+        autoFor = type
+        installed.removeAll { it.auto }
+        saved.filter { it.type_key == type }.take(3).forEach { p -> installed.add(PartDraft(name = p.name, brand = p.brand, partNumber = p.part_number, auto = true)) }
+    }
     // The record class decides which types are offered; a record being edited keeps its saved type even if the class
     // wouldn't normally offer it (old records are never reclassified on their own).
     val catalogData = Catalog.get(ctx)
@@ -166,11 +179,11 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(v.displayName(), color = LocalExtra.current.muted)
             Text("Kind of record", fontWeight = FontWeight.Bold)
-            // Two rows of two: the four class names don't fit on one line of a phone.
+            // One row; when the four class names are wider than the screen the row slides sideways.
             // Against an older server only the classes it knows are offered (a record of another class would be refused there).
             val usable = repo.store.usableEntryKinds().let { u -> if (kind in u) u else u + kind }
-            usable.chunked(2).forEach { row ->
-                Segmented(row.map { it to com.ratchetwrench.app.domain.Kinds.label(it) }, kind) { chooseKind(it) }
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                Segmented(usable.map { it to com.ratchetwrench.app.domain.Kinds.label(it) }, kind) { chooseKind(it) }
             }
             if (usable.size < com.ratchetwrench.app.domain.Kinds.ORDER.size)
                 Text("Inspections and Ownership expenses need an updated computer or server — update it to use them.",
@@ -196,13 +209,11 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                 }
             }
             if (type == "custom") Field("Custom type name", custom, { custom = it })
-            Field("Date (YYYY-MM-DD)", date, { date = it })
+            DateField("Date", date, { date = it })
             // An ownership expense isn't work done at a mileage by DIY or a shop: those fields are hidden (saved values are kept).
-            if (!expense) Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true)
-            Field("Description", desc, { desc = it }, hint = when (kind) {
-                "repair" -> "What was wrong, and what was done?"; "inspection" -> "What was inspected, and the result?"
-                "expense" -> "What was it for?"; else -> "What was done?" })
-            Field("Total cost", cost, { cost = it }, numeric = false, hint = "e.g. 89.95", prefix = moneySymbol)
+            if (!expense) Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
+            Field("Description", desc, { desc = it })
+            Field("Total cost", cost, { cost = it }, numeric = false, prefix = moneySymbol)
             // Break the total down (optional): when it is empty, the total fills itself from the breakdown.
             TextButton({ showBreakdown = !showBreakdown }) { Text(if (showBreakdown) "Hide the cost breakdown" else "Break down the cost (optional)") }
             if (showBreakdown) {
@@ -210,26 +221,26 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                     val sum = com.ratchetwrench.app.domain.EntryDetails.sum(parseMoney(partsCost), parseMoney(laborCost), parseMoney(otherCost))
                     if (sum != null && (cost.isBlank() || cost == autoTotal)) { autoTotal = "%.2f".format(sum / 100.0); cost = autoTotal }
                 }
-                Field("Parts", partsCost, { partsCost = it; refill() }, numeric = false, hint = "e.g. 45.00", prefix = moneySymbol)
-                Field("Labor", laborCost, { laborCost = it; refill() }, numeric = false, hint = "e.g. 120.00", prefix = moneySymbol)
-                Field("Other", otherCost, { otherCost = it; refill() }, numeric = false, hint = "e.g. 5.00", prefix = moneySymbol)
+                Field("Parts", partsCost, { partsCost = it; refill() }, numeric = false, prefix = moneySymbol)
+                Field("Labor", laborCost, { laborCost = it; refill() }, numeric = false, prefix = moneySymbol)
+                Field("Other", otherCost, { otherCost = it; refill() }, numeric = false, prefix = moneySymbol)
                 Text("Leave these empty if you only know the total. When the total is empty it is filled in for you — you can still change it.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
             }
-            if (!expense) Segmented(listOf("diy" to "I did it (DIY)", "shop" to "A shop did it"), by) { by = it }
+            if (!expense) Segmented(listOf("diy" to "DIY", "shop" to "Shop"), by) { by = it }
             if (!expense && by == "shop") Field("Shop name", shop, { shop = it })
             if (!expense) {
-                Text("Parts installed (optional)", fontWeight = FontWeight.Bold)
+                Text("Parts installed", fontWeight = FontWeight.Bold)
                 installed.forEachIndexed { i, d ->
                     Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Field("Part name", d.name, { installed[i] = d.copy(name = it) })
-                        Field("Brand", d.brand, { installed[i] = d.copy(brand = it) })
-                        Field("Part number", d.partNumber, { installed[i] = d.copy(partNumber = it) })
-                        Segmented(listOf("unknown" to "Not sure", "oem" to "OEM", "aftermarket" to "Aftermarket"), d.origin) { installed[i] = d.copy(origin = it) }
-                        Field("Quantity", d.qty, { installed[i] = d.copy(qty = it.filter { c -> c.isDigit() }) }, numeric = true, hint = "1")
-                        Field("Unit cost", d.unit, { installed[i] = d.copy(unit = it) }, numeric = false, hint = "e.g. 45.00", prefix = moneySymbol)
-                        Field("Notes", d.notes, { installed[i] = d.copy(notes = it) })
+                        Field("Part name", d.name, { installed[i] = d.copy(name = it, auto = false) })
+                        Field("Brand", d.brand, { installed[i] = d.copy(brand = it, auto = false) })
+                        Field("Part number", d.partNumber, { installed[i] = d.copy(partNumber = it, auto = false) })
+                        // OEM or aftermarket; neither highlighted = not recorded
+                        Segmented(listOf("oem" to "OEM", "aftermarket" to "Aftermarket"), d.origin) { installed[i] = d.copy(origin = it, auto = false) }
+                        Field("Quantity", d.qty, { installed[i] = d.copy(qty = it.filter { c -> c.isDigit() }, auto = false) }, numeric = true)
+                        Field("Unit cost", d.unit, { installed[i] = d.copy(unit = it, auto = false) }, numeric = false, prefix = moneySymbol)
                         SecondaryButton("Remove this part", "trash", Modifier.fillMaxWidth()) { installed.removeAt(i) }
                     }
                 }
@@ -237,12 +248,10 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                 if (total != null) Text("Parts add up to ${money(total, repo.store.currency)} (quantity × unit cost) — type it in the cost breakdown if you want it there.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                 SecondaryButton("Add a part", "plus", Modifier.fillMaxWidth()) { installed.add(PartDraft()) }
-                Text("List what was put on, with part numbers if you have them. “Parts used” below still works for a quick note.",
-                    color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                 Field("Parts used", parts, { parts = it }, singleLine = false)
             }
             Field("Notes", notes, { notes = it }, singleLine = false)
-            Text("Photos & receipts", fontWeight = FontWeight.Bold)
+            Text("Photos & Receipts", fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton("Camera", "camera") { nav.navigate("capture") }
                 SecondaryButton("Gallery", "image") { pickGallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
@@ -321,7 +330,7 @@ fun EntryDetailScreen(nav: NavHostController, id: String) {
                 if (e.parts_used.isNotBlank()) { Text("Parts used", fontWeight = FontWeight.Bold); Text(e.parts_used) }
                 if (e.notes.isNotBlank()) { Text("Notes", fontWeight = FontWeight.Bold); Text(e.notes) }
             }
-            Text("Photos & receipts (${atts.size})", fontWeight = FontWeight.Bold)
+            Text("Photos & Receipts (${atts.size})", fontWeight = FontWeight.Bold)
             if (atts.isEmpty()) Text("None yet — tap Edit to add some.", color = LocalExtra.current.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 atts.forEach { PhotoThumb(it, 104.dp) }
@@ -344,15 +353,16 @@ fun EntryDetailScreen(nav: NavHostController, id: String) {
 data class PartDraft(
     val id: String = "", val name: String = "", val brand: String = "", val partNumber: String = "", val origin: String = "unknown",
     val qty: String = "", val unit: String = "", val notes: String = "",   // an empty quantity means 1 (so typing "2" gives 2, not "21")
+    val auto: Boolean = false,   // filled in by itself from the part saved for the chosen type; stays true until the owner changes it
 ) {
     fun hasContent() = listOf(name, brand, partNumber, notes, unit).any { it.isNotBlank() }
     fun toPart(vehicleId: String, entryId: String) = com.ratchetwrench.app.data.EntryPart(
         id = id.ifBlank { com.ratchetwrench.app.data.newId() }, vehicle_id = vehicleId, entry_id = entryId, name = name.trim(), brand = brand.trim(),
         part_number = partNumber.trim(), origin = origin, quantity = (qty.toIntOrNull() ?: 1).coerceIn(1, 999),
         unit_cost_cents = parseMoney(unit), notes = notes)
-    fun encode(): String = listOf(id, name, brand, partNumber, origin, qty, unit, notes).joinToString("\u001F")
+    fun encode(): String = listOf(id, name, brand, partNumber, origin, qty, unit, notes, if (auto) "1" else "0").joinToString("\u001F")
     companion object {
-        fun decode(s: String): PartDraft = s.split("\u001F").let { PartDraft(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7]) }
+        fun decode(s: String): PartDraft = s.split("\u001F").let { PartDraft(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it.getOrNull(8) == "1") }
         fun of(p: com.ratchetwrench.app.data.EntryPart) = PartDraft(p.id, p.name, p.brand, p.part_number, p.origin, p.quantity.toString(),
             p.unit_cost_cents?.let { "%.2f".format(it / 100.0) } ?: "", p.notes)
     }

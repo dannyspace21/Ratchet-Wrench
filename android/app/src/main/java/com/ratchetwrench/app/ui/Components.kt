@@ -155,14 +155,43 @@ fun IconOnlyButton(icon: String, description: String, modifier: Modifier = Modif
 /** Labelled text field with a large touch area. */
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, numeric: Boolean = false,
-          singleLine: Boolean = true, hint: String? = null, password: Boolean = false, prefix: String? = null) {
+          singleLine: Boolean = true, hint: String? = null, password: Boolean = false, prefix: String? = null, thousands: Boolean = false) {
     OutlinedTextField(value, onChange, modifier = modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine,
-        prefix = prefix?.let { { Text(it) } },
+        // the symbol (for a cost box) appears once something is typed, not before
+        prefix = if (value.isNotEmpty()) prefix?.let { { Text(it) } } else null,
         minLines = if (singleLine) 1 else 3,
         supportingText = hint?.let { { Text(it) } },
-        visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        // a mileage box shows thousands separators (200,000) and keeps only the digits
+        visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else if (thousands) ThousandsTransformation else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = when { numeric -> KeyboardType.Number; password -> KeyboardType.Password; else -> KeyboardType.Text }),
         shape = RoundedCornerShape(14.dp))
+}
+
+/**
+ * A date you can pick from a calendar OR type: YYYY-MM-DD, with the dashes put in as you type (20241015 -> 2024-10-15).
+ * [value] is the date as text ("" when empty); [onChange] gets it with the dashes already in.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
+    var picking by remember { mutableStateOf(false) }
+    OutlinedTextField(value, { onChange(formatDateDigits(it, value)) }, modifier = modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+        placeholder = { Text("YYYY-MM-DD") },
+        supportingText = (if (value.isNotBlank() && !validDate(value) && value.length == 10) "Use the form 2024-10-15." else hint)?.let { { Text(it) } },
+        isError = value.length == 10 && !validDate(value),
+        trailingIcon = { androidx.compose.material3.IconButton({ picking = true }) { UiIcon("calendar", description = "Choose ${label.lowercase()} from a calendar") } },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), shape = RoundedCornerShape(14.dp))
+    if (picking) {
+        val start = if (validDate(value)) java.time.LocalDate.parse(value) else java.time.LocalDate.now()
+        val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = start.toEpochDay() * 86_400_000L)
+        androidx.compose.material3.DatePickerDialog(onDismissRequest = { picking = false },
+            confirmButton = { androidx.compose.material3.TextButton({
+                state.selectedDateMillis?.let { onChange(java.time.LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L)).toString()) }
+                picking = false }) { Text("OK") } },
+            dismissButton = { androidx.compose.material3.TextButton({ picking = false }) { Text("Cancel") } }) {
+            androidx.compose.material3.DatePicker(state = state)
+        }
+    }
 }
 
 /**

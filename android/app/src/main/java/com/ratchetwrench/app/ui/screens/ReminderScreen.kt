@@ -47,6 +47,7 @@ import com.ratchetwrench.app.domain.Catalog
 import com.ratchetwrench.app.domain.Reminders
 import com.ratchetwrench.app.domain.ShopItem
 import com.ratchetwrench.app.domain.Shopping
+import com.ratchetwrench.app.ui.DateField
 import com.ratchetwrench.app.ui.Field
 import com.ratchetwrench.app.ui.LocalExtra
 import com.ratchetwrench.app.ui.LocalRepo
@@ -119,8 +120,8 @@ fun ReminderScreen(nav: NavHostController, id: String) {
             // The main action.
             SectionCard {
                 Text("Did it? Log it as done", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Field("Done on (YYYY-MM-DD)", date, { date = it.trim(); error = null })
-                Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() }; error = null }, numeric = true)
+                DateField("Done on", date, { date = it.trim(); error = null })
+                Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() }; error = null }, numeric = true, thousands = true)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("Also add it to the vehicle's history", modifier = Modifier.weight(1f))
                     Switch(addToHistory, { addToHistory = it })

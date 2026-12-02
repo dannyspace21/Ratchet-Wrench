@@ -106,7 +106,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator("label.field", { hasText: "Part name" }).locator("input").fill("Brake pad set");
     await page.locator("label.field", { hasText: "Brand" }).locator("input").fill("Akebono");
     await page.locator("label.field", { hasText: "Part number" }).locator("input").fill("ACT1234");
-    await page.locator("label.field", { hasText: "Origin" }).locator("select").selectOption("aftermarket");
+    await page.locator(".part-row").getByRole("button", { name: "Aftermarket" }).click();
     await page.locator("label.field", { hasText: "Quantity" }).locator("input").fill("2");
     await page.locator("label.field", { hasText: "Unit cost" }).locator("input").fill("45.00");
     check("the parts add up", (await page.getByText(/Parts add up to .*90\.00/).count()) === 1);
@@ -148,6 +148,39 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   });
 
   // "Review my old entries" (issue #18, phase 7): proposals only — nothing moves until the owner confirms.
+  // Issues 41-43: dates (calendar or typed, dashes added), mileage commas, DIY / Shop, the part saved for a type, and the removed texts.
+  await step("add service: dates, mileage commas, saved part, removed texts", async () => {
+    await go(page, `${BASE}/#/v/${vid}/entry/new`);
+    await page.waitForSelector(".breakdown", { timeout: 15000 });
+    const date = page.locator("label.field", { hasText: "Date" }).locator("input[type=text]");
+    await date.fill(""); await date.pressSequentially("20241015");
+    check("typing 20241015 shows 2024-10-15 (the dashes are added)", (await date.inputValue()) === "2024-10-15", await date.inputValue());
+    check("every date box has a calendar button", (await page.getByRole("button", { name: /from a calendar/ }).count()) >= 1);
+    await page.locator("input.date-native").first().evaluate((el) => { el.value = "2024-10-16"; el.dispatchEvent(new Event("change", { bubbles: true })); });
+    check("choosing a day in the calendar fills the box", (await date.inputValue()) === "2024-10-16", await date.inputValue());
+    await date.fill("2024-13-45");
+    check("a date that is not real is refused", (await date.evaluate((el) => el.checkValidity())) === false);
+    await date.fill("2024-10-16");
+    const miles = page.locator("label.field", { hasText: /^Mileage/ }).locator("input");
+    await miles.fill(""); await miles.pressSequentially("200000");
+    check("mileage shows commas as you type (200,000)", (await miles.inputValue()) === "200,000", await miles.inputValue());
+    const form = await page.locator("main form").innerText();
+    check("the work is DIY / Shop", form.includes("DIY") && form.includes("Shop") && !form.includes("I did it (DIY)") && !form.includes("A shop did it"));
+    check("Photos & Receipts is capitalised", form.includes("Photos & Receipts") && !form.includes("Photos & receipts"));
+    check("Parts installed carries no (optional) and no helper paragraph", form.includes("Parts installed") && !form.includes("Parts installed (optional)") && !form.includes("still works for a quick note"));
+    check("no example text in the cost, description and parts boxes", (await page.locator("main form input[placeholder='0.00'], main form input[placeholder='What was done?'], main form textarea[placeholder]").count()) === 0);
+    // the part saved for a type is already there when that type is chosen, and can be taken off
+    await page.locator(".type-opt", { hasText: /^Oil filter$/ }).click();
+    await page.waitForSelector(".part-row", { timeout: 5000 });
+    check("the saved part for Oil filter appears by itself", (await page.locator(".part-row").count()) === 1 && (await page.locator(".part-row label.field", { hasText: "Part number" }).locator("input").inputValue()) === "04152-YZZA1");
+    const partRow = await page.locator(".part-row").innerText();
+    check("a part row has OEM / Aftermarket only (no Not sure) and no Notes box", partRow.includes("OEM") && partRow.includes("Aftermarket") && !partRow.includes("Not sure") && !partRow.includes("Notes"));
+    await page.locator(".part-row").getByRole("button", { name: "Remove this part" }).click();
+    check("the pre-filled part can be removed", (await page.locator(".part-row").count()) === 0);
+    await page.locator(".type-opt", { hasText: /^Oil change$/ }).click();
+    check("choosing a type with no saved part adds none", (await page.locator(".part-row").count()) === 0);
+  });
+
   await step("review my old entries", async () => {
     const ids = await page.evaluate(async (vehicle) => {
       const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
@@ -471,9 +504,9 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     });
     // History shows the purchase price on its own line before the running costs
     await go(page, `${BASE}/#/v/${ids.a}/history`); await page.reload();
-    await page.waitForSelector(".purchase-line", { timeout: 10000 });
-    const buy = await page.locator(".purchase-line").innerText();
-    check("History shows the purchase price (separate from the running costs)", buy.includes("$21,500.00") && buy.includes("bought used"), buy);
+    await page.waitForSelector("main .seg", { timeout: 10000 });
+    const hist = await page.locator("main").innerText();
+    check("History has no purchase line and no totals line (issue #40)", !hist.includes("Purchase price") && !/Total \$/.test(hist) && !/Maintenance \$.*Repairs \$/.test(hist), hist.slice(0, 300));
     // Ownership Cost: recorded figures, the record from before the purchase is left out
     await go(page, `${BASE}/#/v/${ids.a}/alpha`); await page.reload();
     await tab("Ownership Cost");
@@ -494,7 +527,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     // the vehicle form carries the optional fields and keeps them
     await go(page, `${BASE}/#/v/${ids.a}/edit`); await page.reload();
     await page.waitForSelector("text=How you got it (optional)", { timeout: 10000 });
-    check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21500.00" && (await page.locator('label.field:has-text("Purchase date") input').inputValue()) === "2021-03-05");
+    check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21500.00" && (await page.locator('label.field:has-text("Purchase date") input[type=text]').inputValue()) === "2021-03-05");
   });
 
   await step("settings", async () => {

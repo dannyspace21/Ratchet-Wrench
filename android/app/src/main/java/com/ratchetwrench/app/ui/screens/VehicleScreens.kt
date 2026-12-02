@@ -65,6 +65,8 @@ import com.ratchetwrench.app.domain.Catalog
 import com.ratchetwrench.app.report.LocalReport
 import com.ratchetwrench.app.domain.Reminders
 import com.ratchetwrench.app.domain.Vin
+import com.ratchetwrench.app.ui.DateField
+import com.ratchetwrench.app.ui.validDate
 import com.ratchetwrench.app.ui.Field
 import com.ratchetwrench.app.ui.KindPill
 import com.ratchetwrench.app.ui.LocalExtra
@@ -201,7 +203,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     if (showMileage) {
         var text by remember { mutableStateOf(v.current_mileage?.toString() ?: "") }
         AlertDialog(onDismissRequest = { showMileage = false }, title = { Text("Update mileage") },
-            text = { Field("Current mileage (${v.mileage_unit})", text, { text = it }, numeric = true) },
+            text = { Field("Current mileage (${v.mileage_unit})", text, { text = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true) },
             confirmButton = { TextButton({
                 text.filter { it.isDigit() }.toIntOrNull()?.let { m -> scope.launch { repo.addOdometer(v.id, LocalDate.now().toString(), m) } }
                 showMileage = false
@@ -287,25 +289,6 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
             }
         }
         if (filter == "recalls") { recallItems(nav, v, recallRows, repo, recallStatus) { refreshRecalls() }; return@LazyColumn }
-        // What it cost to get the vehicle is shown on its own line before the running costs, never added into them (issue #17).
-        if (v.purchase_price_cents != null || v.purchase_date != null) item {
-            val how = mapOf("new" to "bought new", "used" to "bought used", "leased" to "leased", "gifted" to "gifted", "other" to "acquired")[v.purchase_type]
-            val detail = listOfNotNull(v.purchase_date?.let { "${how ?: "acquired"} ${prettyDate(it)}" } ?: how, v.purchase_mileage?.let { "at ${miles(it, v.mileage_unit)}" }).joinToString(" ")
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp).semantics(mergeDescendants = true) {
-                contentDescription = "Purchase price ${v.purchase_price_cents?.let { money(it, repo.store.currency) } ?: "not entered"}. $detail" }) {
-                Text(v.purchase_price_cents?.let { "Purchase price ${money(it, repo.store.currency)}" } ?: "Purchase price not entered", fontWeight = FontWeight.Bold)
-                if (detail.isNotBlank()) Text(detail, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        item {
-            val sum = { k: String -> entries.filter { it.kind == k }.sumOf { it.cost_cents ?: 0 } }
-            // One figure per class that has records (Maintenance and Repairs always), then the total of everything.
-            val shownKinds = com.ratchetwrench.app.domain.Kinds.ORDER.filter { k -> k == "maintenance" || k == "repair" || entries.any { it.kind == k } }
-            val parts = shownKinds.map { "${com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it)} ${money(sum(it), repo.store.currency)}" }
-            val total = com.ratchetwrench.app.domain.Kinds.ORDER.sumOf { k -> sum(k) }
-            Text((parts + "Total ${money(total, repo.store.currency)}").joinToString(" · "),
-                color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-        }
         if (shown.isEmpty()) item { Text("No records yet. Tap “Add Service”.", color = LocalExtra.current.muted) }
         items(shown, key = { it.id }) { e ->
             ListRow(onClick = { nav.navigate("entry/${e.id}") }) {
@@ -488,10 +471,10 @@ fun ReminderEditor(v: Vehicle, r: Reminder?, onClose: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TypeDropdown(v.kind, type) { type = it }
-                Field("Every … ${v.mileage_unit}", miles, { miles = it }, numeric = true)
+                Field("Every … ${v.mileage_unit}", miles, { miles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
                 Field("Every … months", months, { months = it }, numeric = true)
-                Field("Last done (YYYY-MM-DD)", lastDate, { lastDate = it })
-                Field("Last done (${v.mileage_unit})", lastMiles, { lastMiles = it }, numeric = true)
+                DateField("Last done", lastDate, { lastDate = it })
+                Field("Last done (${v.mileage_unit})", lastMiles, { lastMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
             }
         },
         confirmButton = { TextButton({
@@ -726,12 +709,12 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                 hint = if (make.isNotBlank() && models.isEmpty()) "Type the model (suggestions need the internet)" else null)
             Field("Trim", trim, { trim = it })
             Field("Nickname (optional)", nick, { nick = it })
-            Field("Current mileage", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true)
+            Field("Current mileage", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
             Segmented(listOf("mi" to "Miles", "km" to "Kilometers"), unit) { unit = it }
             Text("How you got it (optional)", fontWeight = FontWeight.Bold)
             Field("Purchase price", buyPrice, { buyPrice = it }, numeric = false, hint = "Optional, e.g. 21500.00", prefix = moneySymbol)
-            Field("Purchase date (YYYY-MM-DD)", buyDate, { buyDate = it }, hint = if (buyDate.isNotBlank() && !validDate(buyDate)) "Use the form 2021-03-05, or leave it empty" else "Optional")
-            Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, hint = "Optional")
+            DateField("Purchase date", buyDate, { buyDate = it }, hint = "Optional")
+            Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true, hint = "Optional")
             Segmented(listOf("" to "Not entered", "new" to "New", "used" to "Used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Other"), buyType) { buyType = it }
             // Vehicle photo: taking or choosing one never clears anything you typed.
             Text("Vehicle photo", fontWeight = FontWeight.Bold)
@@ -771,5 +754,3 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
 }
 
-/** A purchase date typed as yyyy-mm-dd (or left empty, which is fine). */
-private fun validDate(text: String): Boolean = text.isNotBlank() && runCatching { java.time.LocalDate.parse(text.trim()) }.isSuccess
