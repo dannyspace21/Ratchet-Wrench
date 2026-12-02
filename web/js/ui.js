@@ -6,7 +6,7 @@
 // turn into code in the page (this prevents "cross-site scripting").
 
 import { kindClass, kindLabel } from "./kinds.js";
-import { formatDateDigits, validDate, groupThousands } from "./inputs.js";
+import { formatDateDigits, dateCaret, validDate, groupThousands } from "./inputs.js";
 
 const SPRITE = "/icons/sprite.svg";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -225,8 +225,9 @@ export function dateField(label, attrs = {}) {
   };
   let before = text.value;
   text.addEventListener("input", () => {
-    const next = formatDateDigits(text.value, before);
-    if (next !== text.value) text.value = next;
+    const raw = text.value, sel = text.selectionStart ?? raw.length;
+    const next = formatDateDigits(raw, before);
+    if (next !== raw) { text.value = next; try { const c = dateCaret(raw, sel, next); text.setSelectionRange(c, c); } catch { /* not supported while hidden */ } }
     before = text.value; check();
   });
   native.addEventListener("change", () => { text.value = native.value; before = text.value; check(); text.dispatchEvent(new Event("input", { bubbles: true })); });

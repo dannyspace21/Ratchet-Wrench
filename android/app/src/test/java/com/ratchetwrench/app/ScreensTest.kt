@@ -861,6 +861,12 @@ class ScreensTest {
         // a date can be typed (the dashes are added) or chosen from a calendar
         rule.onAllNodes(hasText("Date") and hasSetTextAction())[0].performScrollTo().performTextReplacement("20241015")
         waitForText("2024-10-15")
+        // typed one digit at a time, as a person does: the cursor must stay after the digit just typed (it used to jump left of it
+        // once the dash was added after the first digit of the month)
+        val dateBox = { rule.onAllNodes(hasText("Date") and hasSetTextAction())[0] }
+        dateBox().performTextReplacement("")
+        for (digit in "20241015") { dateBox().performTextInput(digit.toString()); rule.waitForIdle() }
+        waitForText("2024-10-15")
         snap("add-service-top")
         org.junit.Assert.assertTrue("a calendar button on the date", rule.onAllNodesWithContentDescription("Choose date from a calendar").fetchSemanticsNodes().isNotEmpty())
         rule.onAllNodes(hasText("Mileage (mi)") and hasSetTextAction())[0].performScrollTo().performTextReplacement("200000")

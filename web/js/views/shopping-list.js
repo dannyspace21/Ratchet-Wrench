@@ -44,7 +44,7 @@ export async function shoppingListView(main, { query }) {
   const draw = () => {
     const shown = items.filter((i) => filter === "all" || (filter === "general" ? !i.vehicle_id : i.vehicle_id === filter));
     if (!items.length) {
-      mount(list, emptyState("u-cart", "Your Shopping Basket is empty",
+      mount(list, emptyState("u-basket", "Your Shopping Basket is empty",
         "Add supplies from a reminder or a saved part (“Add to List”), or type one in."));
       return;
     }
@@ -84,7 +84,7 @@ function itemRow(i, v, rem, label, catalog, onEdit, refresh) {
       const { query, exact } = listItemQuery(i, v);
       openShopping(`Find Products — ${i.description}`, [{ label: i.description, query, exact, hint: null,
         partNumber: String(i.part_number || "").trim() || null, vehicle: vehicleOf(v) }], catalog);
-    } }, icon("u-search"), "Find Products") : null;
+    } }, icon("u-cart"), "Find Products") : null;
   const remove = h("button", { class: "btn small ghost", type: "button", "aria-label": `Remove ${i.description}`,
     onclick: async () => {
       try { await api(`/api/shopping/${i.id}`, { method: "DELETE" }); toast("Removed from the list"); refresh(); } catch (e) { showError(e); }

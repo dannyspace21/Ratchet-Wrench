@@ -19,6 +19,17 @@ fun formatDateDigits(raw: String, previous: String = ""): String {
     return buildString { digits.forEachIndexed { i, ch -> if (i == 4 || i == 6) append('-'); append(ch) } }
 }
 
+/**
+ * Where the cursor goes after [formatDateDigits] changed the text: just after the same number of digits it was after before.  (Handing the
+ * new text to the box must not leave the cursor where it was, or after the year and one digit of the month it would sit left of that digit.)
+ */
+fun dateCaret(raw: String, selStart: Int, formatted: String): Int {
+    val want = minOf(raw.take(selStart.coerceIn(0, raw.length)).count { it.isDigit() }, formatted.count { it.isDigit() })
+    var pos = 0; var seen = 0
+    while (pos < formatted.length && seen < want) { if (formatted[pos].isDigit()) seen++; pos++ }
+    return pos
+}
+
 /** Is this exactly a real calendar date written YYYY-MM-DD (not before 1886)? */
 fun validDate(text: String?): Boolean {
     if (text == null || !Regex("""^\d{4}-\d{2}-\d{2}$""").matches(text)) return false

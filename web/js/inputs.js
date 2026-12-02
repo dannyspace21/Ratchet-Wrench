@@ -12,6 +12,18 @@ export function formatDateDigits(raw, previous = "") {
   return digits.replace(/^(\d{4})(\d)/, "$1-$2").replace(/^(\d{4}-\d{2})(\d)/, "$1-$2");
 }
 
+/**
+ * Where the cursor goes after [formatDateDigits] changed the text: just after the same number of digits it was after before.  (Setting
+ * the new text must not leave the cursor where it was, or after the year and one digit of the month it would sit left of that digit.)
+ */
+export function dateCaret(raw, selStart, formatted) {
+  const total = (formatted.match(/\d/g) || []).length;
+  const want = Math.min((String(raw).slice(0, selStart).match(/\d/g) || []).length, total);
+  let pos = 0, seen = 0;
+  while (pos < formatted.length && seen < want) { if (/\d/.test(formatted[pos])) seen++; pos++; }
+  return pos;
+}
+
 /** Is this exactly a real calendar date written YYYY-MM-DD? */
 export function validDate(text) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text || "");

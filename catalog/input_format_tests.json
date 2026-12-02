@@ -150,5 +150,77 @@
    "text": "0",
    "out": "0"
   }
+ ],
+ "date_caret": [
+  {
+   "raw": "20241",
+   "caret": 5,
+   "previous": "2024",
+   "out": "2024-1",
+   "caret_out": 6
+  },
+  {
+   "raw": "2024-10",
+   "caret": 7,
+   "previous": "2024-1",
+   "out": "2024-10",
+   "caret_out": 7
+  },
+  {
+   "raw": "2024-101",
+   "caret": 8,
+   "previous": "2024-10",
+   "out": "2024-10-1",
+   "caret_out": 9
+  },
+  {
+   "raw": "20241015",
+   "caret": 8,
+   "previous": "",
+   "out": "2024-10-15",
+   "caret_out": 10
+  },
+  {
+   "raw": "2024",
+   "caret": 4,
+   "previous": "202",
+   "out": "2024",
+   "caret_out": 4
+  },
+  {
+   "raw": "2024-1",
+   "caret": 6,
+   "previous": "2024-10",
+   "out": "2024-1",
+   "caret_out": 6
+  },
+  {
+   "raw": "2024-1-15",
+   "caret": 6,
+   "previous": "2024-10-15",
+   "out": "2024-11-5",
+   "caret_out": 6
+  },
+  {
+   "raw": "202410",
+   "caret": 4,
+   "previous": "2024-10",
+   "out": "2024-1",
+   "caret_out": 4
+  },
+  {
+   "raw": "1",
+   "caret": 1,
+   "previous": "",
+   "out": "1",
+   "caret_out": 1
+  },
+  {
+   "raw": "2024-10-155",
+   "caret": 11,
+   "previous": "2024-10-15",
+   "out": "2024-10-15",
+   "caret_out": 10
+  }
  ]
 }

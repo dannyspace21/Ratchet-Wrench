@@ -146,7 +146,7 @@ fun GarageScreen(nav: NavHostController) {
                 // Just the basket (the same one as on Parts, issue #31) and how many things are still to buy; no text.
                 androidx.compose.material3.TextButton({ nav.navigate("shopping") },
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Shopping Basket" + if (count > 0) ", $count to buy" else "" }) {
-                    UiIcon("cart", Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+                    UiIcon("basket", Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
                     if (count > 0) { Spacer(Modifier.size(4.dp)); Text("$count") }
                 }
                 // Just the gear (issue #35); the screen reader still says "Settings".

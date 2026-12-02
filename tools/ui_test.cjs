@@ -49,6 +49,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   await step("shopping cart + RockAuto", async () => {
     await go(page, BASE + "/#/shopping");
     await page.waitForSelector(".shop-line", { timeout: 15000 });
+    check("the Find Products button on a basket item is the cart icon, not a magnifying glass (issue #57)", await page.getByRole("button", { name: /Find Products for Oil filter/ }).locator("use").evaluate((u) => u.getAttribute("href").endsWith("#u-cart")));
     await page.getByRole("button", { name: /Find Products for Oil filter/ }).click();
     await page.waitForSelector(".modal, dialog, [role=dialog]", { timeout: 10000 });
     const hrefs = await page.locator("a[href^='http']").evaluateAll((a) => a.map((x) => x.href));
@@ -157,6 +158,12 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const date = page.locator("label.field", { hasText: "Date" }).locator("input[type=text]");
     await date.fill(""); await date.pressSequentially("20241015");
     check("typing 20241015 shows 2024-10-15 (the dashes are added)", (await date.inputValue()) === "2024-10-15", await date.inputValue());
+    // one digit at a time: the cursor stays after the digit just typed (it used to jump left once the dash was added)
+    await date.fill(""); await date.pressSequentially("20241", { delay: 20 });
+    check("after the year and the first digit of the month the cursor is at the end", (await date.evaluate((el) => el.selectionStart)) === 6 && (await date.inputValue()) === "2024-1");
+    await date.pressSequentially("015", { delay: 20 });
+    check("typing on gives 2024-10-15", (await date.inputValue()) === "2024-10-15", await date.inputValue());
+    await date.fill(""); await date.pressSequentially("20241015");
     check("every date box has a calendar button", (await page.getByRole("button", { name: /from a calendar/ }).count()) >= 1);
     await page.locator("input.date-native").first().evaluate((el) => { el.value = "2024-10-16"; el.dispatchEvent(new Event("change", { bubbles: true })); });
     check("choosing a day in the calendar fills the box", (await date.inputValue()) === "2024-10-16", await date.inputValue());
@@ -323,7 +330,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
 
   // Issues 30-34: "Add Service", the Garage's basket, crowded graph labels, keeping your place when you come back from a record.
   await step("alpha: issues 30-34", async () => {
-    check("the shopping link is just the cart icon (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && a.textContent.trim() === "" && a.getAttribute("aria-label") === "Shopping Basket" && a.querySelector("use").getAttribute("href").endsWith("#u-cart"); }));
+    check("the shopping link is just the basket icon (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && a.textContent.trim() === "" && a.getAttribute("aria-label") === "Shopping Basket" && a.querySelector("use").getAttribute("href").endsWith("#u-basket"); }));
     const bid = await page.evaluate(async () => {
       const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
       const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();

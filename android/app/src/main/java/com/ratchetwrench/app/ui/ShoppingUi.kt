@@ -55,7 +55,7 @@ fun shoppingOn(): Boolean {
 /** Compact Find Products action used where a full text button would not fit. */
 @Composable
 fun ShopIconButton(description: String, onClick: () -> Unit) {
-    IconButton(onClick) { UiIcon("search", Modifier.size(22.dp), MaterialTheme.colorScheme.primary, description = description) }
+    IconButton(onClick) { UiIcon("cart", Modifier.size(22.dp), MaterialTheme.colorScheme.primary, description = description) }
 }
 
 /** The dialog: each item with its search text and one button per retailer. */

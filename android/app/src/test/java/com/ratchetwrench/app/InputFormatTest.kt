@@ -26,4 +26,11 @@ class InputFormatTest {
     @Test fun mileageGetsThousandsSeparators() {
         for (c in t["thousands"]!!.jsonArray.map { it.jsonObject }) assertEquals(s(c, "text"), s(c, "out"), groupThousands(s(c, "text")))
     }
+    @Test fun theCursorStaysAfterTheDigitJustTyped() {
+        for (c in t["date_caret"]!!.jsonArray.map { it.jsonObject }) {
+            val out = formatDateDigits(s(c, "raw"), s(c, "previous"))
+            assertEquals(s(c, "raw"), s(c, "out"), out)
+            assertEquals(s(c, "raw") + " cursor at " + s(c, "caret"), c["caret_out"]!!.jsonPrimitive.content.toInt(), com.ratchetwrench.app.ui.dateCaret(s(c, "raw"), c["caret"]!!.jsonPrimitive.content.toInt(), out))
+        }
+    }
 }
