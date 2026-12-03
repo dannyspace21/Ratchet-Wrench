@@ -37,6 +37,37 @@ fun validDate(text: String?): Boolean {
     return d.year >= 1886
 }
 
+/** The earliest date a vehicle's records can have (issue #64): the model year minus one (a 2026 car can have a 2025 record). null when the year is unknown. */
+fun earliestDate(year: Int?): String? = if (year != null && year >= 1886) "${year - 1}-01-01" else null
+
+/**
+ * What is wrong with a date as typed, or "": "incomplete", "not_real", "too_early" (before [min]) or "future" (after [max]).
+ * Shared cases with the web app: catalog/input_format_tests.json (date_problems).
+ */
+fun dateProblem(text: String?, min: String? = null, max: String? = null): String {
+    val v = text.orEmpty()
+    return when {
+        v.isEmpty() -> ""
+        v.length < 10 -> "incomplete"
+        !validDate(v) -> "not_real"
+        min != null && v < min -> "too_early"
+        max != null && v > max -> "future"
+        else -> ""
+    }
+}
+
+/** The sentence for a [dateProblem] (same words as the web app); "" when there is no problem. [modelYear] names the vehicle's year for "too_early". */
+fun dateProblemText(problem: String, modelYear: Int? = null): String = when (problem) {
+    "incomplete" -> "Finish the date as YYYY-MM-DD."
+    "not_real" -> "That is not a real date. Use YYYY-MM-DD, for example 2024-10-15."
+    "too_early" -> if (modelYear != null) "This vehicle is a $modelYear model, so dates before ${modelYear - 1} aren't possible." else "That date is too early."
+    "future" -> "That date is in the future."
+    else -> ""
+}
+
+/** Why a date can't be saved for a vehicle of this model year, or "" when it can (empty is not a problem here: the caller decides if a date is required). */
+fun dateBlock(date: String, modelYear: Int?): String = dateProblemText(dateProblem(date, earliestDate(modelYear)), modelYear)
+
 /** Digits with thousands separators: "200000" -> "200,000" (anything that is not a digit is ignored). */
 fun groupThousands(text: String): String {
     val digits = text.filter { it.isDigit() }

@@ -1,6 +1,8 @@
 // The typing rules for dates and mileage (InputFormat.kt) against the same table the web app runs (catalog/input_format_tests.json).
 package com.ratchetwrench.app
 
+import com.ratchetwrench.app.ui.dateProblem
+import com.ratchetwrench.app.ui.earliestDate
 import com.ratchetwrench.app.ui.formatDateDigits
 import com.ratchetwrench.app.ui.groupThousands
 import com.ratchetwrench.app.ui.validDate
@@ -22,6 +24,16 @@ class InputFormatTest {
     }
     @Test fun onlyRealDatesAreValid() {
         for (c in t["valid_dates"]!!.jsonArray.map { it.jsonObject }) assertEquals(s(c, "text"), c["valid"]!!.jsonPrimitive.content.toBoolean(), validDate(s(c, "text")))
+    }
+    @Test fun theEarliestDateIsTheModelYearMinusOne() {
+        for (c in t["earliest_dates"]!!.jsonArray.map { it.jsonObject })
+            assertEquals(c.toString(), c["earliest"]!!.let { if (it is kotlinx.serialization.json.JsonNull) null else it.jsonPrimitive.content },
+                earliestDate(c["year"]!!.let { if (it is kotlinx.serialization.json.JsonNull) null else it.jsonPrimitive.content.toInt() }))
+    }
+    @Test fun badDatesAreNamedAtOnce() {
+        fun str(c: kotlinx.serialization.json.JsonObject, k: String) = c[k]!!.let { if (it is kotlinx.serialization.json.JsonNull) null else it.jsonPrimitive.content }
+        for (c in t["date_problems"]!!.jsonArray.map { it.jsonObject })
+            assertEquals(c.toString(), str(c, "problem"), dateProblem(str(c, "text"), str(c, "min"), str(c, "max")))
     }
     @Test fun mileageGetsThousandsSeparators() {
         for (c in t["thousands"]!!.jsonArray.map { it.jsonObject }) assertEquals(s(c, "text"), s(c, "out"), groupThousands(s(c, "text")))

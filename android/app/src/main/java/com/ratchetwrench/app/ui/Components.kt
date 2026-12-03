@@ -173,8 +173,13 @@ fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Mo
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
+fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null,
+              modelYear: Int? = null, max: String? = null) {
     var picking by remember { mutableStateOf(false) }
+    var touched by remember { mutableStateOf(false) }
+    // A bad date is named at once (issue #64); a half-typed one only after the box is left.
+    val problem = dateProblem(value, earliestDate(modelYear), max)
+    val shownProblem = if (problem == "" || (problem == "incomplete" && !touched)) "" else dateProblemText(problem, modelYear)
     // The box keeps its own cursor: after the dashes are put in, the cursor goes after the digit just typed, not back where it was.
     var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
     androidx.compose.runtime.LaunchedEffect(value) { if (field.text != value) field = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length)) }
@@ -182,10 +187,10 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
         val formatted = formatDateDigits(n.text, field.text)
         field = androidx.compose.ui.text.input.TextFieldValue(formatted, androidx.compose.ui.text.TextRange(dateCaret(n.text, n.selection.start, formatted)))
         onChange(formatted)
-    }, modifier = modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+    }, modifier = modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused && value.isNotEmpty()) touched = true }, label = { Text(label) }, singleLine = true,
         placeholder = { Text("YYYY-MM-DD") },
-        supportingText = (if (value.isNotBlank() && !validDate(value) && value.length == 10) "Use the form 2024-10-15." else hint)?.let { { Text(it) } },
-        isError = value.length == 10 && !validDate(value),
+        supportingText = (shownProblem.ifEmpty { hint })?.let { { Text(it) } },
+        isError = shownProblem.isNotEmpty(),
         trailingIcon = { androidx.compose.material3.IconButton({ picking = true }) { UiIcon("calendar", description = "Choose ${label.lowercase()} from a calendar") } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), shape = RoundedCornerShape(14.dp))
     if (picking) {

@@ -1,6 +1,7 @@
 // VehicleScreens.kt — one vehicle (tabs) and the add/edit vehicle form.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.dateBlock
 import com.ratchetwrench.app.ui.safeBack
 import android.content.ContentValues
 import android.content.Context
@@ -489,7 +490,7 @@ fun ReminderEditor(v: Vehicle, r: Reminder?, onClose: () -> Unit) {
                 TypeDropdown(v.kind, type) { type = it }
                 Field("Every … ${v.mileage_unit}", miles, { miles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
                 Field("Every … months", months, { months = it }, numeric = true)
-                DateField("Last done", lastDate, { lastDate = it })
+                DateField("Last done", lastDate, { lastDate = it }, modelYear = v.year)
                 Field("Last done (${v.mileage_unit})", lastMiles, { lastMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
             }
         },
@@ -501,7 +502,7 @@ fun ReminderEditor(v: Vehicle, r: Reminder?, onClose: () -> Unit) {
                     interval_months = months.filter { it.isDigit() }.toIntOrNull(), last_done_date = date, last_done_mileage = lastMiles.filter { it.isDigit() }.toIntOrNull()))
             }
             onClose()
-        }) { Text("Save") } },
+        }, enabled = lastDate.isBlank() || dateBlock(lastDate.trim(), v.year).isEmpty()) { Text("Save") } },
         dismissButton = { TextButton(onClose) { Text("Cancel") } })
 }
 
@@ -729,7 +730,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             Segmented(listOf("mi" to "Miles", "km" to "Kilometers"), unit) { unit = it }
             Text("How you got it (optional)", fontWeight = FontWeight.Bold)
             Field("Purchase price", buyPrice, { buyPrice = it }, numeric = false, hint = "Optional, e.g. 21500.00", prefix = moneySymbol)
-            DateField("Purchase date", buyDate, { buyDate = it }, hint = "Optional")
+            DateField("Purchase date", buyDate, { buyDate = it }, hint = "Optional", modelYear = year.toIntOrNull())
             Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true, hint = "Optional")
             Segmented(listOf("" to "Not entered", "new" to "New", "used" to "Used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Other"), buyType) { buyType = it }
             // Vehicle photo: taking or choosing one never clears anything you typed.
@@ -741,7 +742,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             }
-            PrimaryButton("Save vehicle", "check", Modifier.fillMaxWidth(), enabled = make.isNotBlank() || nick.isNotBlank()) {
+            PrimaryButton("Save vehicle", "check", Modifier.fillMaxWidth(), enabled = (make.isNotBlank() || nick.isNotBlank()) && (buyDate.isBlank() || dateBlock(buyDate.trim(), year.toIntOrNull()).isEmpty())) {
                 scope.launch {
                     // Editing: start from the saved vehicle (never a blank one).
                     val start = if (id != null) repo.db.vehicles().get(id) ?: base else base

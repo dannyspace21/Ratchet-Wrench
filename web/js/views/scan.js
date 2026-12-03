@@ -66,6 +66,8 @@ function showReview(container, v, result, labels) {
     return { f, keep, input, row };
   });
   const save = h("button", { class: "btn primary", type: "button", onclick: async () => {
+    const badDate = visits.map((vi) => vi.dateF.problem()).find(Boolean);   // issue #64
+    if (badDate) { toast(badDate, "error"); return; }
     const fields = rows.filter((r) => r.keep.checked && r.input.value.trim()).map((r) => ({ key: r.f.key, value: r.input.value.trim() }));
     if (!fields.length) { toast("Nothing selected to save", "error"); return; }
     save.disabled = true;
@@ -159,7 +161,7 @@ export function showCarfaxReview(container, v, result, catalog) {
   }
   const visits = [...visitsById.values()].map((items) => {
     const first = items[0];
-    const dateF = dateField("Date", { value: first.date }), date = dateF.input;
+    const dateF = dateField("Date", { value: first.date, modelYear: v.year }), date = dateF.input;
     const mileageF = mileageField("Odometer", { value: first.mileage ?? "" }), mileage = mileageF.input;
     const by = h("select", { class: "input", "aria-label": "Done by" },
       [["shop", "Shop"], ["diy", "DIY"]].map(([val, txt]) => { const o = h("option", { value: val }, txt); if (val === first.performed_by) o.selected = true; return o; }));
@@ -173,7 +175,7 @@ export function showCarfaxReview(container, v, result, catalog) {
         h("span", { class: "muted small" }, `${rows.length} item${rows.length === 1 ? "" : "s"}`)),
       h("div", { class: "review-fields" }, dateF, mileageF, by, shop),
       h("div", { class: "carfax-items" }, rows.map((r) => r.row)));
-    return { date, mileage, by, shop, rows, el, notes: first.notes };
+    return { date, dateF, mileage, by, shop, rows, el, notes: first.notes };
   });
   const allRows = visits.flatMap((vi) => vi.rows);
 

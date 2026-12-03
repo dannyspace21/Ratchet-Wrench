@@ -222,5 +222,97 @@
    "out": "2024-10-15",
    "caret_out": 10
   }
+ ],
+ "earliest_dates": [
+  {
+   "year": 2026,
+   "earliest": "2025-01-01"
+  },
+  {
+   "year": 1999,
+   "earliest": "1998-01-01"
+  },
+  {
+   "year": 2000,
+   "earliest": "1999-01-01"
+  },
+  {
+   "year": null,
+   "earliest": null
+  }
+ ],
+ "date_problems": [
+  {
+   "text": "",
+   "min": null,
+   "max": null,
+   "problem": ""
+  },
+  {
+   "text": "2024-1",
+   "min": null,
+   "max": null,
+   "problem": "incomplete"
+  },
+  {
+   "text": "2024",
+   "min": null,
+   "max": null,
+   "problem": "incomplete"
+  },
+  {
+   "text": "2024-02-31",
+   "min": null,
+   "max": null,
+   "problem": "not_real"
+  },
+  {
+   "text": "2023-02-29",
+   "min": null,
+   "max": null,
+   "problem": "not_real"
+  },
+  {
+   "text": "2024-02-29",
+   "min": null,
+   "max": null,
+   "problem": ""
+  },
+  {
+   "text": "2024-10-15",
+   "min": "2025-01-01",
+   "max": null,
+   "problem": "too_early"
+  },
+  {
+   "text": "2024-12-31",
+   "min": "2025-01-01",
+   "max": null,
+   "problem": "too_early"
+  },
+  {
+   "text": "2025-01-01",
+   "min": "2025-01-01",
+   "max": null,
+   "problem": ""
+  },
+  {
+   "text": "2030-01-01",
+   "min": null,
+   "max": "2026-12-03",
+   "problem": "future"
+  },
+  {
+   "text": "2026-12-03",
+   "min": null,
+   "max": "2026-12-03",
+   "problem": ""
+  },
+  {
+   "text": "2024-13-01",
+   "min": "2025-01-01",
+   "max": null,
+   "problem": "not_real"
+  }
  ]
 }

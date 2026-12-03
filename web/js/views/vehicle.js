@@ -70,7 +70,7 @@ export async function vehicleView(main, { params }) {
 /** Quick "update mileage" dialog: records an odometer reading. */
 async function logMileage(v) {
   const m = mileageField(`Current mileage (${v.mileage_unit})`, { value: v.current_mileage ?? "" });
-  const d = dateField("Date", { value: today() });
+  const d = dateField("Date", { value: today(), modelYear: v.year });
   const ok = await modal({ title: "Update mileage", body: h("div", { class: "form" }, m, d),
     actions: [{ label: "Cancel", value: false }, { label: "Save", primary: true, value: true }] });
   if (!ok) return;
@@ -252,7 +252,7 @@ async function remindersTab(body, v, { catalog, label }) {
   const [rems, shopCtx] = await Promise.all([api(`/api/reminders?vehicle_id=${v.id}`), shoppingContext(v)]);
   const add = h("button", { class: "btn primary", type: "button", onclick: () => editReminder(v, null, catalog) }, icon("u-plus"), "Add reminder");
   mount(body, h("div", { class: "stack" },
-    h("div", { class: "row between" }, h("p", { class: "muted" }, "Get reminded by mileage, by date, or whichever comes first."), add),
+    h("div", { class: "row between" }, h("span", {}), add),
     rems.length ? h("div", { class: "list" }, byUrgency(rems).map((r) => {
       const item = reminderItem(r, null, label);
       item.removeAttribute("href");
@@ -286,7 +286,7 @@ function statusRow(r, label) {
 
 async function reminderActions(v, r, catalog, shopCtx, label) {
   const name = r.title || label[r.type_key] || "Reminder";
-  const date = dateField("Done on", { value: today(), max: today() });
+  const date = dateField("Done on", { value: today(), max: today(), modelYear: v.year });
   const miles = mileageField(`Mileage (${v.mileage_unit})`, { value: v.current_mileage ?? "" });
   const addHist = h("input", { type: "checkbox", checked: true });
   const lastDone = r.last_done_date ? `${dateText(r.last_done_date)}${r.last_done_mileage != null ? ` · ${r.last_done_mileage.toLocaleString()} ${v.mileage_unit}` : ""}` : "not yet";
@@ -329,7 +329,7 @@ async function editReminder(v, r, catalog, shopCtx = null) {
   const title = field("Name (optional)", { value: r?.title || "", maxlength: 128 });
   const im = mileageField(`Every … ${v.mileage_unit}`, { value: r?.interval_miles ?? "" }, "Leave blank for date-only");
   const mo = field("Every … months", { inputmode: "numeric", value: r?.interval_months ?? "" }, "Leave blank for mileage-only");
-  const ld = dateField("Last done (date)", { value: r?.last_done_date || "" });
+  const ld = dateField("Last done (date)", { value: r?.last_done_date || "", modelYear: v.year });
   const lm = mileageField(`Last done (${v.mileage_unit})`, { value: r?.last_done_mileage ?? "" });
   // Optional "Find Products" (doesn't save or change anything).
   const shop = r && shopCtx ? reminderShopButton(r, shopCtx, catalog, "Find Products") : null;
@@ -366,8 +366,6 @@ async function partsTab(body, v, { catalog, label }) {
         h("span", { class: "meta" }, p.part_number ? h("strong", {}, p.part_number) : h("span", {}, "No part number yet"), p.brand ? h("span", {}, p.brand) : null),
         p.notes ? h("span", { class: "small muted" }, p.notes) : null),
       h("div", { class: "right" }, h("div", { class: "btn-row" },
-        p.part_number ? h("button", { class: "btn small", type: "button", onclick: () => navigator.clipboard?.writeText(p.part_number).then(() => toast("Part number copied")) }, "Copy") : null,
-        links.parts && p.part_number ? h("a", { class: "btn small", href: links.parts, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), "Find") : null,
         partShopButton(p, v, catalog),
         h("button", { class: "btn small", type: "button", "aria-label": `Add ${p.name || label[p.type_key]} to the shopping list`,
           onclick: () => addPartToList(v, p, label[p.type_key] || "Part").catch(showError) }, icon("u-basket_plus"), "Add to List"),
@@ -468,7 +466,7 @@ export async function vehicleFormView(main, { params }) {
   // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
   const centsText = (c) => (c !== null && c !== undefined && c !== "" ? (Number(c) / 100).toFixed(2) : "");
   const buyPrice = moneyField("Purchase price", { inputmode: "decimal", value: v.purchase_price_cents_text ?? centsText(v.purchase_price_cents), placeholder: "Optional" });
-  const buyDate = dateField("Purchase date", { value: v.purchase_date || "" });
+  const buyDate = dateField("Purchase date", { value: v.purchase_date || "", modelYear: parseIntOrNull(year.input.value) });
   const buyMiles = mileageField("Mileage when bought", { value: v.purchase_mileage ?? "", placeholder: "Optional" });
   const buyType = field("How you got it", { tag: "select", value: v.purchase_type || "", options: [{ value: "", label: "Not entered" }, { value: "new", label: "New" },
     { value: "used", label: "Used" }, { value: "leased", label: "Leased" }, { value: "gifted", label: "Gifted" }, { value: "other", label: "Other" }] });
@@ -497,6 +495,7 @@ export async function vehicleFormView(main, { params }) {
         purchase_price_cents_text: buyPrice.input.value, purchase_date: buyDate.input.value, purchase_mileage: buyMiles.input.value, purchase_type: buyType.input.value } }));
     } catch { /* storage unavailable: nothing to restore later */ }
   }
+  year.input.addEventListener("input", () => buyDate.setModelYear(/^\d{4}$/.test(year.input.value) ? Number(year.input.value) : null));   // issue #64
   make.input.addEventListener("change", loadModels);
   year.input.addEventListener("change", loadModels);
   fillMakes();

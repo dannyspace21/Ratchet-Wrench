@@ -11,6 +11,7 @@
 // "Edit schedule" changes the frequency; "Find Products" is Smart Shopping.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.dateBlock
 import com.ratchetwrench.app.ui.safeBack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
             // The main action.
             SectionCard {
                 Text("Did it? Log it as done", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                DateField("Done on", date, { date = it.trim(); error = null })
+                DateField("Done on", date, { date = it.trim(); error = null }, modelYear = v.year)
                 Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() }; error = null }, numeric = true, thousands = true)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("Also add it to the vehicle's history", modifier = Modifier.weight(1f))
@@ -129,6 +130,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 PrimaryButton("Mark as done", "check", Modifier.fillMaxWidth()) {
                     if (runCatching { LocalDate.parse(date) }.isFailure) { error = "Enter the date as YYYY-MM-DD."; return@PrimaryButton }
+                    dateBlock(date, v.year).let { if (it.isNotEmpty()) { error = it; return@PrimaryButton } }
                     scope.launch {
                         repo.markReminderDone(r, date, mileage.toIntOrNull(), addToHistory)
                         message = if (addToHistory) "Marked as done and added to the history." else "Marked as done."

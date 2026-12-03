@@ -345,7 +345,8 @@ class ScreensTest {
         tapIcon("Add item")
         waitForText("Save item")
         type("Item", "Shop towels")
-        type("Notes (optional)", "the blue ones")
+        type("Notes", "the blue ones")
+        org.junit.Assert.assertTrue("no '(optional)' in the shopping form (issue #59)", rule.onAllNodesWithText("(optional)", substring = true).fetchSemanticsNodes().isEmpty())
         click("Save item")
         waitGone("Save item")
         waitForText("Shop towels")
@@ -861,7 +862,7 @@ class ScreensTest {
         kotlinx.coroutines.runBlocking {
             val v = repo.db.vehicles().observeAll().first().first()
             repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter", name = "Oil filter", part_number = "04152-YZZA1"))
-            repo.saveVehicle(v.copy(purchase_price_cents = 2150000, purchase_date = "2021-03-05", purchase_type = "used"))
+            repo.saveVehicle(v.copy(year = 2015, purchase_price_cents = 2150000, purchase_date = "2021-03-05", purchase_type = "used"))
         }
         click("Add Service")
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
@@ -875,6 +876,15 @@ class ScreensTest {
         val dateBox = { rule.onAllNodes(hasText("Date") and hasSetTextAction())[0] }
         dateBox().performTextReplacement("")
         for (digit in "20241015") { dateBox().performTextInput(digit.toString()); rule.waitForIdle() }
+        waitForText("2024-10-15")
+        // a bad date is named at once, and a date before the model year minus one is refused with the reason (issue #64)
+        dateBox().performTextReplacement("20240231")
+        waitForText("That is not a real date", substring = true)
+        dateBox().performTextReplacement("20130615")
+        waitForText("This vehicle is a 2015 model", substring = true)
+        dateBox().performTextReplacement("20141231")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("This vehicle is a 2015 model", substring = true).fetchSemanticsNodes().isEmpty() }
+        dateBox().performTextReplacement("20241015")
         waitForText("2024-10-15")
         snap("add-service-top")
         org.junit.Assert.assertTrue("a calendar button on the date", rule.onAllNodesWithContentDescription("Choose date from a calendar").fetchSemanticsNodes().isNotEmpty())

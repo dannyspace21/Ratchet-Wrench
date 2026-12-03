@@ -14,6 +14,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
   const page = await ctx.newPage();
+  const location_hash_is_settings = (h) => h.startsWith("#/settings");
   const errors = [];
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource/.test(m.text())) errors.push("console: " + m.text()); });
@@ -30,11 +31,19 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   };
   // A click on a graph node waits for the node to hold still.  If it never does, say what the picture was doing (the simulation must settle).
   const gclick = async (loc) => {
+    // after a drag the picture can sit where a node is outside the frame (a person would press Fit); do that, as a person would
+    const outside = await loc.first().evaluate((n) => { const s = document.querySelector(".al-gstage")?.getBoundingClientRect(), r = n.getBoundingClientRect(); return !!s && (r.top < s.top || r.bottom > s.bottom || r.left < s.left || r.right > s.right); }).catch(() => false);
+    if (outside) { await page.locator("#al-graph .al-chip", { hasText: /^Fit$/ }).click(); await page.waitForTimeout(1200); }
     try { await loc.click({ timeout: 20000 }); }
     catch (e) {
       const snap = () => page.evaluate(() => ({ settled: document.querySelector(".al-gstage")?.getAttribute("data-settled"), nodes: [...document.querySelectorAll("#al-graph .al-gnode")].slice(0, 6).map((n) => n.getAttribute("transform")), hidden: document.hidden }));
       const a = await snap(); await page.waitForTimeout(700); const b = await snap();
       console.log("GRAPH CLICK ERROR: " + String(e.message).split("\n").slice(0, 14).join(" | ").slice(0, 900));
+      try {
+        await page.screenshot({ path: "/tmp/s/graphfail.png" });
+        console.log("GRAPH RECTS: " + JSON.stringify(await page.evaluate(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
+          return { stage: r(".al-gstage"), crumbs: r(".al-crumbs"), node: r('#al-graph .al-gnode[aria-label^="System: Interior"]'), scrollTop: document.querySelector(".al-gstage")?.scrollTop, scrollLeft: document.querySelector(".al-gstage")?.scrollLeft, win: [innerWidth, innerHeight, scrollY] }; })));
+      } catch { /* diagnostics only */ }
       console.log("GRAPH CLICK FAILED: " + (await loc.count()) + " match(es); before " + JSON.stringify(a) + " after 700ms " + JSON.stringify(b));
       throw e;
     }
@@ -354,7 +363,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
 
   // Issues 30-34: "Add Service", the Garage's basket, crowded graph labels, keeping your place when you come back from a record.
   await step("alpha: issues 30-34", async () => {
-    check("the shopping link is just the basket icon (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && a.textContent.trim() === "" && a.getAttribute("aria-label") === "Shopping Basket" && a.querySelector("use").getAttribute("href").endsWith("#u-basket"); }));
+    check("the shopping link is just the basket icon (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && /^\d*$/.test(a.textContent.trim()) && a.getAttribute("aria-label").startsWith("Shopping Basket") && a.querySelector("use").getAttribute("href").endsWith("#u-basket"); }));
     const bid = await page.evaluate(async () => {
       const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
       const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
@@ -614,6 +623,68 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("the sticker page is 'Door Sticker' with the new wording and no server-text line (issue #75)", stk.includes("Door Sticker") && stk.includes("Upload tire & loading placard") && !stk.includes("Photograph the tire") && !stk.includes("Text is read on your own server") && !stk.includes("Scan door sticker"), stk.slice(0, 300));
     await go(page, `${BASE}/#/`); await page.reload();
     check("the Garage shopping link is the Shopping Basket (issue #57)", (await page.locator('.nav a[data-nav="shopping"]').getAttribute("aria-label")) === "Shopping Basket");
+  });
+
+  await step("batch: basket count, shopping form, tabs bar, reminders text, Parts buttons, dates, Settings panel (issues 58, 59, 62-66)", async () => {
+    // the basket count (issue #58): none when empty, then the number still to buy
+    await go(page, `${BASE}/#/`); await page.reload();
+    await page.waitForSelector(".nav", { timeout: 15000 });
+    const toBuy = () => page.evaluate(async () => (await (await fetch("/api/shopping")).json()).filter((i) => !i.purchased).length);
+    const before = await toBuy();
+    await page.waitForTimeout(500);
+    check("the basket number matches what is still to buy, and is absent when nothing is (issue #58)", before === 0 ? (await page.locator(".nav .nav-count").count()) === 0 : (await page.locator(".nav .nav-count").innerText()) === String(before));
+    await page.evaluate(async () => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      for (const d of ["Oil filter", "Wiper blades"]) await fetch("/api/shopping", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": decodeURIComponent(csrf) }, body: JSON.stringify({ description: d, quantity: 1 }) });
+    });
+    await page.reload(); await page.waitForSelector(".nav", { timeout: 15000 });
+    await page.waitForSelector(".nav .nav-count", { timeout: 10000 }).catch(() => {});
+    check("the Garage basket shows how many things are still to buy (issue #58)", (await page.locator(".nav .nav-count").innerText().catch(() => "")) === String(before + 2) && (await page.locator('.nav a[data-nav="shopping"]').getAttribute("aria-label")) === `Shopping Basket, ${before + 2} to buy`);
+    // the Add form (issue #59)
+    await go(page, `${BASE}/#/shopping`); await page.reload();
+    await page.getByRole("button", { name: /Add item|Add to list|Add/ }).first().click();
+    await page.waitForSelector(".modal", { timeout: 10000 });
+    const form = await page.locator(".modal").innerText();
+    check("the shopping form has no '(optional)' and no 'For reminder' field (issue #59)", !/optional/i.test(form) && !form.includes("For reminder"), form.slice(0, 300));
+    await page.keyboard.press("Escape");
+    // the vehicle page
+    await go(page, `${BASE}/#/v/${vid}/reminders`); await page.reload();
+    await page.waitForSelector("nav.tabs", { timeout: 15000 });
+    check("no stray scroll bar beside the tabs (issue #62)", await page.locator("nav.tabs").evaluate((n) => getComputedStyle(n).overflowY === "hidden" && n.offsetWidth - n.clientWidth === 0));
+    check("the reminders text 'Get reminded by mileage…' is gone (issue #63)", !(await page.locator("main").innerText()).includes("Get reminded by mileage"));
+    // Parts (issue #66)
+    await go(page, `${BASE}/#/v/${vid}/parts`); await page.reload();
+    await page.waitForSelector("text=/Save the exact part numbers/", { timeout: 15000 }).catch(() => {});
+    await page.evaluate(async (v) => {
+      const csrf = decodeURIComponent(document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "");
+      await fetch("/api/parts", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ vehicle_id: v, type_key: "oil_filter", name: "Oil filter", part_number: "04152-YZZA1" }) });
+    }, vid);
+    await page.reload(); await page.waitForSelector("text=04152-YZZA1", { timeout: 15000 }).catch(() => {});
+    check("Parts has no Copy and no Find buttons (issue #66)", (await page.getByRole("button", { name: "Copy", exact: true }).count()) === 0 && (await page.getByRole("link", { name: "Find", exact: true }).count()) === 0);
+    // dates (issue #64): named at once, and Save waits
+    await go(page, `${BASE}/#/v/${vid}`); await page.reload();
+    await page.getByRole("button", { name: /Update mileage|mileage/i }).first().click().catch(() => {});
+    await page.waitForSelector(".modal .date-input input.input", { timeout: 10000 });
+    const dbox = page.locator(".modal .date-input input.input");
+    await dbox.fill(""); await dbox.type("20240231");
+    check("a date that is not real is named at once (issue #64)", (await page.locator(".modal .field-error").innerText()).includes("not a real date"), await page.locator(".modal .field-error").innerText());
+    check("and Save waits while it is wrong (issue #64)", await page.locator(".modal button.primary").isDisabled());
+    await dbox.fill(""); await dbox.type("20130615");
+    check("a date before the model year minus one is refused with the reason (issue #64)", (await page.locator(".modal .field-error").innerText()).includes("2015 model") && await page.locator(".modal button.primary").isDisabled(), await page.locator(".modal .field-error").innerText());
+    await dbox.fill(""); await dbox.type("20140101");
+    check("the year before the model year is allowed (issue #64)", (await page.locator(".modal .field-error").innerText()) === "" && !(await page.locator(".modal button.primary").isDisabled()));
+    await page.keyboard.press("Escape");
+    // Settings slides in beside the page on a wide screen (issue #65)
+    await go(page, `${BASE}/#/`); await page.reload(); await page.waitForSelector(".nav", { timeout: 15000 });
+    await page.locator('.nav a[data-nav="settings"]').click();
+    await page.waitForSelector(".side-panel.open", { timeout: 10000 }).catch(() => {});
+    check("Settings opens as a panel beside the Garage, which stays (issue #65)", (await page.locator(".side-panel.open").count()) === 1 && (await page.locator("main").innerText()).length > 0 && (await page.locator(".side-panel").innerText()).includes("Feedback & Support"));
+    await page.waitForTimeout(500);   // let it finish sliding
+    const box = await page.locator(".side-panel").boundingBox();
+    check("the panel sits at the side, a few pixels from the edge (issue #65)", box && box.x > 600 && 1200 - (box.x + box.width) <= 24 && 1200 - (box.x + box.width) >= 4, JSON.stringify(box));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector(".side-panel"), null, { timeout: 5000 }).catch(() => {});
+    check("Escape closes it and goes back to the page behind", (await page.locator(".side-panel").count()) === 0 && !location_hash_is_settings(await page.evaluate(() => location.hash)));
   });
 
   await step("settings", async () => {

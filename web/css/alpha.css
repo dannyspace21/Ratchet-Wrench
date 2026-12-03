@@ -177,7 +177,7 @@
 
 /* ---- Alpha sections as tabs: the filters stay on top, each section is its own tab ---- */
 .alpha .al-layout { display: block; }
-.alpha .al-tabs { display: flex; gap: 2px; overflow-x: auto; padding: 4px 0 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; scrollbar-width: thin; }
+.alpha .al-tabs { display: flex; gap: 2px; overflow-x: auto; overflow-y: hidden; padding: 4px 0 0; border-bottom: 1px solid var(--line); margin-bottom: 4px; scrollbar-width: thin; }
 .alpha .al-tab { flex: none; border: 0; background: transparent; color: var(--sub); padding: 0 11px; min-height: 40px; font-family: var(--f-text); font-size: 13px; white-space: nowrap; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .alpha .al-tab:hover { color: var(--sub-on); }
 .alpha .al-tab[aria-selected="true"] { color: var(--sub-on); font-weight: 650; border-bottom-color: var(--sub); }

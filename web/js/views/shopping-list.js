@@ -107,30 +107,20 @@ export async function editItem(item, vehicles, reminders, label, vehicleId = NO_
   const veh = field("Vehicle", { tag: "select", value: item ? (item.vehicle_id || NO_VEHICLE) : vehicleId,
     options: [{ value: NO_VEHICLE, label: "Not for a vehicle" }, ...vehicles.map((v) => ({ value: v.id, label: vehicleName(v) }))] });
   const desc = field("Item", { value: item?.description || "", maxlength: 200, required: true, placeholder: "e.g. Oil filter" });
-  const pn = field("OEM part number (optional)", { value: item?.part_number || "", maxlength: 64 });
-  const spec = field("Specification (optional)", { value: item?.spec || "", maxlength: 200, placeholder: "e.g. 0W-20 full synthetic" });
+  const pn = field("OEM part number", { value: item?.part_number || "", maxlength: 64 });
+  const spec = field("Specification", { value: item?.spec || "", maxlength: 200, placeholder: "e.g. 0W-20 full synthetic" });
   const qty = field("Quantity", { inputmode: "numeric", value: item?.quantity ?? 1 });
-  const rem = field("For reminder (optional)", { tag: "select", value: item?.reminder_id || "", options: [] });
-  const notes = field("Notes (optional)", { tag: "textarea", value: item?.notes || "", maxlength: 5000 });
-  const fillReminders = () => {
-    const current = rem.input.value;
-    rem.input.replaceChildren(h("option", { value: "" }, "None"),
-      ...reminders.filter((r) => r.vehicle_id === veh.input.value)
-        .map((r) => h("option", { value: r.id }, r.title || label[r.type_key] || "Reminder")));
-    rem.input.value = [...rem.input.options].some((o) => o.value === current) ? current : "";
-  };
-  veh.input.addEventListener("change", fillReminders);
-  fillReminders();
-  if (item?.reminder_id) rem.input.value = item.reminder_id;
+  const notes = field("Notes", { tag: "textarea", value: item?.notes || "", maxlength: 5000 });
   const choice = await modal({ title: item ? "Edit item" : "Add to shopping list", body: h("div", { class: "form" },
-    desc, h("div", { class: "form-grid" }, pn, spec, qty, veh), rem, notes),
+    desc, h("div", { class: "form-grid" }, pn, spec, qty, veh), notes),
   actions: [{ label: "Cancel", value: null }, { label: "Save", primary: true, value: "save" }] });
   if (choice !== "save") return false;
   const description = desc.input.value.trim();
   if (!description) { toast("Describe the item to add it.", "error"); return false; }
   const quantity = Math.min(999, Math.max(1, parseIntOrNull(qty.input.value) || 1));
   const body = { description, part_number: pn.input.value.trim(), spec: spec.input.value.trim(), quantity,
-    notes: notes.input.value, vehicle_id: veh.input.value || null, reminder_id: rem.input.value || null };
+    notes: notes.input.value, vehicle_id: veh.input.value || null };   // an item added for a reminder keeps that link (not sent = unchanged)
+  if (item && (item.vehicle_id || null) !== body.vehicle_id) body.reminder_id = null;   // a reminder belongs to one vehicle
   try {
     if (item) await api(`/api/shopping/${item.id}`, { method: "PATCH", body });
     else await api("/api/shopping", { method: "POST", body });

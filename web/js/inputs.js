@@ -33,6 +33,29 @@ export function validDate(text) {
   return y >= 1886 && t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
 }
 
+/**
+ * The earliest date a vehicle's records can have (issue #64): the model year minus one, because models are released for the following
+ * year (a 2026 car can have a 2025 record, not a 2024 one).  null when the year is not known.
+ */
+export function earliestDate(year) {
+  const y = Number(year);
+  return Number.isInteger(y) && y >= 1886 ? `${y - 1}-01-01` : null;
+}
+
+/**
+ * What is wrong with a date as typed, or "": "incomplete" (not all of YYYY-MM-DD yet), "not_real" (no such day), "too_early" (before
+ * `min`) or "future" (after `max`).  Shared cases with the phone: catalog/input_format_tests.json (date_problems).
+ */
+export function dateProblem(text, { min = null, max = null } = {}) {
+  const v = String(text || "");
+  if (!v) return "";
+  if (v.length < 10) return "incomplete";
+  if (!validDate(v)) return "not_real";
+  if (min && v < min) return "too_early";
+  if (max && v > max) return "future";
+  return "";
+}
+
 /** Digits with thousands separators: "200000" -> "200,000" (anything that is not a digit is ignored). */
 export function groupThousands(text) {
   const digits = String(text ?? "").replace(/\D/g, "");

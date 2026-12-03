@@ -13,8 +13,8 @@
 //   #/shopping             the shopping list
 //   #/settings, #/icons, #/login
 
-import { getMe } from "./api.js";
-import { mount, loading, showError, setPrefs, applyTheme } from "./ui.js";
+import { api, getMe } from "./api.js";
+import { h, mount, loading, showError, setPrefs, applyTheme, icon } from "./ui.js";
 import { loginView, setupView } from "./views/login.js";
 import { dashboardView } from "./views/dashboard.js";
 import { vehicleView, vehicleFormView } from "./views/vehicle.js";
@@ -51,6 +51,44 @@ function parseHash() {
 
 let renderCounter = 0;
 
+/** The number of things still to buy, next to the basket in the top bar (nothing shown when the basket is empty; issue #58). */
+async function updateBasketCount() {
+  const link = document.querySelector('[data-nav="shopping"]');
+  if (!link) return;
+  try {
+    const count = (await api("/api/shopping")).filter((i) => !i.purchased).length;
+    link.querySelector(".nav-count")?.remove();
+    link.setAttribute("aria-label", count ? `Shopping Basket, ${count} to buy` : "Shopping Basket");
+    if (count) link.append(h("span", { class: "nav-count" }, String(count)));
+  } catch { /* the number is a convenience: leave it as it was */ }
+}
+window.addEventListener("rw-basket", updateBasketCount);
+
+// Settings on a wide screen (issue #65): it slides in from the side and stops a few pixels from the page, which stays where it was.
+const wideScreen = () => window.matchMedia("(min-width: 900px)").matches;
+let panel = null;
+let pageHash = "#/";   // the page behind the panel (where "Close" goes back to)
+function closePanel(animate = true) {
+  if (!panel) return;
+  const p = panel; panel = null;
+  document.body.classList.remove("has-panel");
+  p.classList.remove("open");
+  if (animate) setTimeout(() => p.remove(), 260); else p.remove();
+}
+async function openSettingsPanel(query) {
+  if (panel) return;
+  const body = h("div", { class: "side-panel-body" });
+  const close = h("button", { class: "btn ghost", type: "button", "aria-label": "Close Settings", onclick: () => { location.hash = pageHash; } }, icon("u-x"));
+  panel = h("aside", { class: "side-panel", role: "dialog", "aria-label": "Settings" },
+    h("div", { class: "side-panel-head" }, h("strong", {}, "Settings"), close), body);
+  document.body.append(panel);
+  await settingsView(body, { query });
+  document.body.classList.add("has-panel");
+  requestAnimationFrame(() => requestAnimationFrame(() => panel?.classList.add("open")));
+  document.title = "Settings · Ratchet Wrench";
+}
+window.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel) location.hash = pageHash; });
+
 /** Draw the screen for the current address. */
 async function render() {
   const myTurn = ++renderCounter;
@@ -73,6 +111,16 @@ async function render() {
 
   topbar.hidden = !!opts.public;
   for (const a of document.querySelectorAll("[data-nav]")) a.classList.toggle("active", a.dataset.nav === opts.nav);
+  if (opts.nav === "settings" && wideScreen()) {
+    try {
+      if (!main.childElementCount) { mount(main, loading()); await dashboardView(main, { params: [], query, nav: "home" }); }   // opened straight at Settings: show the Garage behind it
+      if (myTurn === renderCounter) await openSettingsPanel(query);
+    } catch (err) { if (err?.status !== 401) showError(err); }
+    updateBasketCount();
+    return;
+  }
+  pageHash = location.hash || "#/";
+  closePanel();
   mount(main, loading());
   try {
     await view(main, { params, query, ...opts });
@@ -81,6 +129,7 @@ async function render() {
     if (err?.status !== 401) showError(err);
   }
   window.scrollTo(0, 0);
+  if (!opts.public) updateBasketCount();
 }
 
 window.addEventListener("hashchange", render);

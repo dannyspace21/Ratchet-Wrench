@@ -6,7 +6,7 @@
 // turn into code in the page (this prevents "cross-site scripting").
 
 import { kindClass, kindLabel } from "./kinds.js";
-import { formatDateDigits, dateCaret, validDate, groupThousands } from "./inputs.js";
+import { formatDateDigits, dateCaret, validDate, groupThousands, earliestDate, dateProblem } from "./inputs.js";
 
 const SPRITE = "/icons/sprite.svg";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -157,6 +157,9 @@ export function modal({ title, body, actions = [{ label: "OK", primary: true, va
           onclick: () => close(typeof a.value === "function" ? a.value() : a.value) }, a.label))));
     const back = h("div", { class: "modal-back", onclick: (e) => { if (dismissOnBackdrop && e.target === back) close(null); } }, dialog);
     document.body.append(back);
+    // while a box shows an error (a bad date, issue #64), the dialog's main button waits
+    const holdSave = () => { const bad = !!dialog.querySelector(".field-error:not(:empty)"); dialog.querySelectorAll("button.primary:not(.danger)").forEach((b) => { b.disabled = bad; }); };
+    new MutationObserver(holdSave).observe(dialog, { childList: true, subtree: true, characterData: true }); holdSave();
     document.addEventListener("keydown", onKey);
     (dialog.querySelector("input, select, textarea, button.primary") || dialog).focus();
   });
@@ -211,18 +214,36 @@ export function moneyField(label, attrs = {}, hint = "") {
 /**
  * A date you can pick from a calendar OR type: YYYY-MM-DD, with the dashes put in as you type (20241015 -> 2024-10-15).
  * Returns the wrapper like field(): wrapper.input is the text box and its value is the date as YYYY-MM-DD ("" when empty).
- * attrs: value (YYYY-MM-DD), max (YYYY-MM-DD), required.
+ * attrs: value (YYYY-MM-DD), max (YYYY-MM-DD), modelYear (no date before the year before it), required.
+ * A date that is not real, too early or too late is named under the box at once (a half-typed one when the box is left); wrapper.problem()
+ * says what is wrong, "" when nothing is, and while something is wrong the box is :invalid, which stops a form's Save.
  */
+export const dateProblemText = (problem, modelYear) => ({
+  incomplete: "Finish the date as YYYY-MM-DD.",
+  not_real: "That is not a real date. Use YYYY-MM-DD, for example 2024-10-15.",
+  too_early: modelYear ? `This vehicle is a ${modelYear} model, so dates before ${modelYear - 1} aren't possible.` : "That date is too early.",
+  future: "That date is in the future.",
+}[problem] || "");
+
 export function dateField(label, attrs = {}) {
   const text = h("input", { class: "input", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 10, placeholder: "YYYY-MM-DD", value: attrs.value || "" });
   if (attrs.required) text.required = true;
   const native = h("input", { type: "date", class: "date-native", tabindex: "-1", "aria-hidden": "true", value: validDate(attrs.value) ? attrs.value : "" });
   if (attrs.max) native.max = attrs.max;
+  let modelYear = attrs.modelYear;
+  const shownError = h("span", { class: "field-error", role: "alert" });
+  let touched = false, problem = "";
   const check = () => {
     const v = text.value;
-    text.setCustomValidity(!v ? "" : !validDate(v) ? "Use the form YYYY-MM-DD, for example 2024-10-15." : attrs.max && v > attrs.max ? "That date is in the future." : "");
+    problem = dateProblem(v, { min: earliestDate(modelYear), max: attrs.max });
+    const message = dateProblemText(problem, modelYear);
+    text.setCustomValidity(message);
+    const show = problem && (problem !== "incomplete" || touched) ? message : "";
+    shownError.textContent = show;
+    text.classList.toggle("bad", !!show);
     if (validDate(v)) native.value = v;
   };
+  text.addEventListener("blur", () => { if (text.value) { touched = true; check(); } });
   let before = text.value;
   text.addEventListener("input", () => {
     const raw = text.value, sel = text.selectionStart ?? raw.length;
@@ -233,8 +254,10 @@ export function dateField(label, attrs = {}) {
   native.addEventListener("change", () => { text.value = native.value; before = text.value; check(); text.dispatchEvent(new Event("input", { bubbles: true })); });
   const open = h("button", { type: "button", class: "date-btn", "aria-label": `Choose ${label.toLowerCase()} from a calendar`,
     onclick: () => { if (validDate(text.value)) native.value = text.value; try { native.showPicker(); } catch { native.focus(); native.click(); } } }, icon("u-calendar"));
-  const wrap = h("label", { class: "field" }, h("span", {}, label), h("span", { class: "date-input" }, text, open, native));
-  wrap.input = text; check();
+  const wrap = h("label", { class: "field" }, h("span", {}, label), h("span", { class: "date-input" }, text, open, native), shownError);
+  wrap.input = text; wrap.problem = () => (problem && dateProblemText(problem, modelYear)) || "";
+  wrap.setModelYear = (y) => { modelYear = y; check(); };   // the vehicle form: the year can change while the date is being typed
+  check();
   return wrap;
 }
 

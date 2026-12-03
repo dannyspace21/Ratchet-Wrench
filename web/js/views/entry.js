@@ -85,7 +85,7 @@ export async function entryFormView(main, { params, entryEdit }) {
   const firstType = types().some((t) => t.key === (entry?.type_key || "oil_change")) ? (entry?.type_key || "oil_change") : (types()[0]?.key || "custom");
   const picker = typePicker(types, firstType, (key) => { customName.hidden = key !== "custom"; autoParts(); });
   customName.hidden = picker.value !== "custom";
-  const date = dateField("Date", { value: entry?.date || today(), required: true });
+  const date = dateField("Date", { value: entry?.date || today(), required: true, modelYear: v.year });
   const mileage = mileageField(`Mileage (${v.mileage_unit})`, { value: entry?.mileage ?? v.current_mileage ?? "" });
   const desc = field("Description", { value: entry?.description || "", maxlength: 500 });
   const parts = field("Parts used", { tag: "textarea", value: entry?.parts_used || "" });

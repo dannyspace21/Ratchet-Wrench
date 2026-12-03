@@ -247,15 +247,15 @@ fun ShoppingItemScreen(nav: NavHostController, id: String?, vehicleId: String?) 
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Field("Item", desc, { desc = it.take(200); error = null }, hint = "e.g. Oil filter")
             Field("Quantity", qty, { qty = it.filter(Char::isDigit).take(3) }, numeric = true)
-            Field("OEM part number (optional)", pn, { pn = it.take(64) })
-            Field("Specification (optional)", spec, { spec = it.take(200) }, hint = "e.g. 0W-20 full synthetic")
+            Field("OEM part number", pn, { pn = it.take(64) })
+            Field("Specification", spec, { spec = it.take(200) }, hint = "e.g. 0W-20 full synthetic")
             Picker("Vehicle", vehicle, listOf("" to "Not for a vehicle") + vehicles.map { it.id to it.displayName() }) {
                 vehicle = it
                 if (reminders.none { r -> r.id == reminder && r.vehicle_id == it }) reminder = ""
             }
-            if (vehicleReminders.isNotEmpty()) Picker("For reminder (optional)", reminder,
+            if (vehicleReminders.isNotEmpty()) Picker("For reminder", reminder,
                 listOf("" to "None") + vehicleReminders.map { it.id to it.title.ifBlank { Catalog.typeLabel(ctx, it.type_key) } }) { reminder = it }
-            Field("Notes (optional)", notes, { notes = it.take(5000) }, singleLine = false)
+            Field("Notes", notes, { notes = it.take(5000) }, singleLine = false)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             PrimaryButton("Save item", "check", Modifier.fillMaxWidth()) {
                 if (desc.isBlank()) { error = "Describe the item."; return@PrimaryButton }

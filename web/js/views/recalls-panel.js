@@ -98,7 +98,7 @@ async function setStatus(r, status) {
 
 /** Record the recall repair in the history and mark the recall done. */
 async function markDone(v, r) {
-  const date = dateField("Done on", { value: today(), max: today() });
+  const date = dateField("Done on", { value: today(), max: today(), modelYear: v.year });
   const miles = mileageField(`Mileage (${v.mileage_unit})`, { value: v.current_mileage ?? "" });
   const shop = field("Dealer / shop (optional)", { maxlength: 128 });
   const ok = await modal({ title: "Mark recall as done", body: h("div", { class: "form" },

@@ -5,6 +5,7 @@
 // app (domain/Recalls.kt).
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.dateBlock
 import com.ratchetwrench.app.ui.safeBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -130,12 +131,13 @@ fun RecallDoneScreen(nav: NavHostController, id: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(titleCase(r.component), fontWeight = FontWeight.Bold)
             Text("Adds “Recall ${r.campaign}” to the history (no cost — recalls are free).", color = LocalExtra.current.muted)
-            DateField("Done on", date, { date = it.trim(); error = null })
+            DateField("Done on", date, { date = it.trim(); error = null }, modelYear = v.year)
             Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter(Char::isDigit) }, numeric = true, thousands = true)
             Field("Dealer / shop (optional)", shop, { shop = it.take(128) })
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             PrimaryButton("Mark as done", "check", Modifier.fillMaxWidth()) {
                 if (runCatching { LocalDate.parse(date) }.isFailure) { error = "Enter the date as YYYY-MM-DD."; return@PrimaryButton }
+                dateBlock(date, v.year).let { if (it.isNotEmpty()) { error = it; return@PrimaryButton } }
                 scope.launch { repo.markRecallDone(r, date, mileage.toIntOrNull(), shop); onMain { nav.safeBack() } }
             }
         }

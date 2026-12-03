@@ -3,6 +3,7 @@
 // private storage and uploaded by the background sync later.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.dateBlock
 import com.ratchetwrench.app.ui.safeBack
 import android.content.Context
 import android.net.Uri
@@ -209,7 +210,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                 }
             }
             if (type == "custom") Field("Custom type name", custom, { custom = it })
-            DateField("Date", date, { date = it })
+            DateField("Date", date, { date = it }, modelYear = v.year)
             // An ownership expense isn't work done at a mileage by DIY or a shop: those fields are hidden (saved values are kept).
             if (!expense) Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
             Field("Description", desc, { desc = it })
@@ -267,6 +268,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             PrimaryButton("Save entry", "check", Modifier.fillMaxWidth()) {
                 if (runCatching { LocalDate.parse(date.trim()) }.isFailure) { error = "Enter the date as YYYY-MM-DD."; return@PrimaryButton }
+                dateBlock(date.trim(), v.year).let { if (it.isNotEmpty()) { error = it; return@PrimaryButton } }
                 val listed = if (expense) null else installed.filter { it.hasContent() }
                 if (listed != null && listed.any { it.name.isBlank() }) { error = "Give each part a name (or remove it)."; return@PrimaryButton }
                 scope.launch {

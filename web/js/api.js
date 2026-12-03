@@ -56,6 +56,8 @@ export async function api(path, { method = "GET", body, raw = false } = {}) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (!res.ok) throw new ApiError(res.status, messageFrom(data, res.status));
+  // the basket count in the top bar follows every change to the shopping list
+  if (method !== "GET" && path.startsWith("/api/shopping")) window.dispatchEvent(new Event("rw-basket"));
   return data;
 }
 
