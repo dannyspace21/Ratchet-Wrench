@@ -839,3 +839,8 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ### D114. Issue #50: the Sauron section menu
 - Owner approved the phone mock-up (one row in History's connected box, sliding sideways when wider than the screen) for both platforms. Same colours, radius and raised selected pill as History (web: the app's own tokens; phone: the shared Segmented control). The phone's Segmented gained an optional description so the screen-reader names "Section X, selected / not selected" are unchanged. On the web the row does not wrap: it scrolls sideways (hidden scroll bar), and the selected section is scrolled into view.
+
+### D115. Issue #56: retailer logos on Find Products
+- Owner approved version B (logo and name side by side) from a mock-up with the real logos. Each logo sits on a small white chip so it reads in light and dark; the name stays beside it and is the accessible label (the logo itself is hidden from screen readers).
+- Sources: Amazon and Walmart marks from Simple Icons (CC0 artwork, trademarks remain the owners'), Advance Auto Parts' round app icon and RockAuto's header logo from their own websites. The retailers' brand guidelines were NOT checked; the dialog says logos belong to their owners and identify the store only. A retailer that objects is removed by deleting its key from the logo list (`LOGOS` in `web/js/views/shopping-ui.js`, `retailerLogos` in `ShoppingUi.kt`); its button falls back to the cart icon.
+- Files: `web/img/retailers/<key>.png` and `res/drawable-nodpi/retailer_<key>.png` (same images, keyed by the catalog retailer key).

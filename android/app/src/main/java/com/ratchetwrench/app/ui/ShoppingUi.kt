@@ -4,7 +4,19 @@
 // which); nothing is embedded, sent or saved, and records don't change.
 package com.ratchetwrench.app.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.ratchetwrench.app.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
@@ -85,12 +97,12 @@ fun ShoppingDialog(title: String, items: List<ShopItem>, onClose: () -> Unit) {
                                 AssistChip(onClick = {
                                     repo.store.shoppingPreferred = r.key // listed first next time
                                     runCatching { com.ratchetwrench.app.ui.screens.openLink(ctx, Shopping.retailerUrl(r, item.query, "android", allowed, target)) }
-                                }, label = { Text(if (r in paid) "${r.name} · affiliate" else r.name) }, leadingIcon = { UiIcon(r.icon.ifBlank { "cart" }, Modifier.size(18.dp)) })
+                                }, label = { Text(if (r in paid) "${r.name} · affiliate" else r.name) }, leadingIcon = { RetailerLogo(r.key, r.icon) })
                             }
                         }
                     }
                 }
-                Text("Opens the retailer's app or website. Check that the product fits your vehicle before buying. Nothing in your records changes.",
+                Text("Opens the retailer's app or website. Check that the product fits your vehicle before buying. Nothing in your records changes. Retailer logos belong to their owners and appear only to identify each store.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                 // Required disclosure whenever an affiliate link is shown.
                 if (paid.isNotEmpty()) Text(paid.joinToString(" ") { it.affiliate.disclosure } +
@@ -99,4 +111,21 @@ fun ShoppingDialog(title: String, items: List<ShopItem>, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClose) { Text("Close") } })
+}
+
+/** Logo drawables shipped for the Find Products buttons, by retailer key. */
+private val retailerLogos = mapOf(
+    "amazon" to R.drawable.retailer_amazon, "walmart" to R.drawable.retailer_walmart,
+    "advance_auto" to R.drawable.retailer_advance_auto, "rockauto" to R.drawable.retailer_rockauto)
+
+/** The retailer's logo on a small white chip (the name beside it is what TalkBack reads), or the cart icon when none is shipped. */
+@Composable
+fun RetailerLogo(key: String, icon: String) {
+    val res = retailerLogos[key] ?: return UiIcon(icon.ifBlank { "cart" }, Modifier.size(18.dp))
+    val wide = key == "rockauto"
+    Box(Modifier.size(width = if (wide) 52.dp else 26.dp, height = 26.dp).clip(RoundedCornerShape(if (wide) 13.dp else 13.dp))
+        .background(Color.White).border(1.dp, Color(0x33808080), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+        Image(painterResource(res), contentDescription = null, contentScale = ContentScale.Fit,
+            modifier = if (wide) Modifier.width(46.dp) else Modifier.size(18.dp))
+    }
 }

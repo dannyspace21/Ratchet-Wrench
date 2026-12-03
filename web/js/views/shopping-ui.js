@@ -16,6 +16,14 @@ export async function shoppingContext(v) {
 }
 
 /** Is Smart Shopping switched on in this browser (and is there a retailer)? */
+/** The retailer's logo on a small white chip (the name beside it is what screen readers read), or the cart icon when none is shipped. */
+const LOGOS = new Set(["amazon", "walmart", "advance_auto", "rockauto"]);
+function retailerLogo(r) {
+  if (!LOGOS.has(r.key)) return icon("u-" + (r.icon || "cart"));
+  return h("span", { class: "retailer-chip" + (r.key === "rockauto" ? " wide" : ""), "aria-hidden": "true" },
+    h("img", { src: `img/retailers/${r.key}.png`, alt: "", loading: "lazy" }));
+}
+
 export function shoppingOn(catalog) {
   return prefs().enabled && activeRetailers(catalog).length > 0;
 }
@@ -32,7 +40,7 @@ export function openShopping(title, items, catalog) {
     const buttons = activeRetailers(catalog).map((r) => {
       const isPaid = paid.includes(r);
       const a = h("a", { class: "btn small shop-retailer", target: "_blank", rel: isPaid ? "noopener noreferrer sponsored" : "noopener noreferrer",
-        href: url(r, it.query, it) }, icon("u-" + (r.icon || "cart")), r.name, isPaid ? h("span", { class: "muted small" }, " · affiliate") : null);
+        href: url(r, it.query, it) }, retailerLogo(r), r.name, isPaid ? h("span", { class: "muted small" }, " · affiliate") : null);
       // Accent colour via the style API (the page's CSP forbids inline style attributes).
       if (/^#[0-9a-f]{3,8}$/i.test(r.color || "")) a.style.setProperty("--retailer", r.color);
       // Remember the last retailer used as the preferred one (listed first next time).
@@ -56,7 +64,7 @@ export function openShopping(title, items, catalog) {
       h("div", { class: "btn-row" }, buttons));
   });
   return modal({ title, body: h("div", { class: "stack" }, rows,
-    h("p", { class: "muted small" }, "Opens the retailer's website in a new tab. Check that the product fits your vehicle before buying. Nothing in your records changes."),
+    h("p", { class: "muted small" }, "Opens the retailer's website in a new tab. Check that the product fits your vehicle before buying. Nothing in your records changes. Retailer logos belong to their owners and appear only to identify each store."),
     // Required disclosure, shown whenever an affiliate link is on screen.
     paid.length ? h("p", { class: "small affiliate-note" }, ...paid.map((r) => r.affiliate.disclosure + " "),
       "Searches are the same with or without it — commissions never decide what's suggested. You can turn affiliate links off in Settings → Smart Shopping.") : null),

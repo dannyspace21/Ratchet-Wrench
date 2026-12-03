@@ -83,6 +83,9 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector(".modal, dialog, [role=dialog]", { timeout: 10000 });
     const hrefs = await page.locator("a[href^='http']").evaluateAll((a) => a.map((x) => x.href));
     check("Find Products lists RockAuto", hrefs.some((h) => h.includes("rockauto.com")), hrefs.join(" "));
+    const logos = await page.$$eval(".shop-retailer .retailer-chip img", (ims) => ims.map((i) => ({ ok: i.complete && i.naturalWidth > 0, alt: i.alt })));
+    check("every Find Products button shows its retailer's real logo, loaded, and the name stays as text (issue #56)", logos.length >= 4 && logos.every((l) => l.ok && l.alt === ""), JSON.stringify(logos));
+    check("the logo is hidden from screen readers (the name beside it is read)", await page.locator(".shop-retailer .retailer-chip").first().getAttribute("aria-hidden") === "true");
     check("RockAuto link searches the OEM part number", hrefs.some((h) => h.includes("rockauto.com/en/partsearch/?partnum=04152-YZZA1")), hrefs.join(" "));
     check("Amazon, Walmart and Advance Auto links are still there", ["amazon.com", "walmart.com", "advanceautoparts.com"].every((d) => hrefs.some((h) => h.includes(d))), hrefs.join(" "));
     const shopText = await page.locator(".modal, dialog, [role=dialog]").first().innerText();

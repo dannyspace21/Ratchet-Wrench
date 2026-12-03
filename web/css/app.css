@@ -407,6 +407,12 @@ a.item:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border))
 .shop-item:last-of-type { border-bottom: 0; }
 .shop-retailer { border-left: 4px solid var(--retailer, var(--brand)); }
 .shop-btn { min-height: 36px; }
+/* Retailer logos sit on a white chip so they read in light and dark. */
+.retailer-chip { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 1px solid var(--border); overflow: hidden; }
+.retailer-chip.wide { width: 52px; border-radius: 13px; }
+.retailer-chip img { width: 18px; height: 18px; object-fit: contain; }
+.retailer-chip.wide img { width: 46px; height: auto; }
+.shop-retailer .retailer-chip { margin-right: 2px; }
 
 /* Shopping list */
 .shop-filter { max-width: 320px; }
