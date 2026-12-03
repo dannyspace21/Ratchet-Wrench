@@ -240,21 +240,15 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(c.l0).imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // ---- the sections: a sub-menu directly under the Alpha tab (the filters below stay for every one of them)
         if (entries.isNotEmpty()) item {
-            val dark = c.l0.luminance() < 0.4f
-            val sub = if (dark) Color(0xFF7FB2F0) else Color(0xFF2563A8); val subOn = if (dark) Color(0xFFD6E6FB) else Color(0xFF123E73)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                listOf("overview" to "Overview", "spending" to "Spending", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts").forEach { (k, name) ->
-                    val on = section == k
-                    Box(Modifier.heightIn(min = 48.dp).clickable { section = k }.padding(horizontal = 12.dp)
-                        .semantics { contentDescription = "Section $name, ${if (on) "selected" else "not selected"}" }, contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            AText(name, if (on) subOn else sub, 13.sp, if (on) FontWeight.SemiBold else FontWeight.Normal)
-                            Box(Modifier.padding(top = 4.dp).height(2.dp).fillMaxWidth().background(if (on) sub else Color.Transparent))
-                        }
-                    }
-                }
+            // one connected box, the same as History's filter (issue #50); it slides sideways when wider than the screen
+            val sections = listOf("overview" to "Overview", "spending" to "Spending", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts")
+            val barScroll = rememberScrollState()
+            val perItem = with(androidx.compose.ui.platform.LocalDensity.current) { 130.dp.toPx() }
+            androidx.compose.runtime.LaunchedEffect(section) { barScroll.animateScrollTo((sections.indexOfFirst { it.first == section }.coerceAtLeast(0) * perItem).toInt()) }
+            Row(Modifier.fillMaxWidth().horizontalScroll(barScroll)) {
+                com.ratchetwrench.app.ui.Segmented(sections, section,
+                    describe = { name, on -> "Section $name, ${if (on) "selected" else "not selected"}" }) { section = it }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         }
         if (entries.isEmpty()) {
             item {

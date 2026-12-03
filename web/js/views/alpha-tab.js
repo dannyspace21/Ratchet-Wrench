@@ -95,7 +95,7 @@ export async function alphaTab(body, v, { catalog, label }) {
   function showTab(k, focus = false) {
     tab = k; tabMemory.set(v.id, k);
     for (const [key, , sec] of TABS) { sec.hidden = key !== k; sec.setAttribute("role", "tabpanel"); sec.setAttribute("aria-labelledby", `al-tab-${key}`); }
-    for (const b of tabBar.children) { const on = b.dataset.key === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); }
+    for (const b of tabBar.children) { const on = b.dataset.key === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); if (on) b.scrollIntoView?.({ inline: "nearest", block: "nearest" }); }
     render();   // the section that just appeared draws at its real width
   }
   for (const [k, name] of TABS) {

@@ -238,7 +238,7 @@ fun SuggestField(label: String, value: String, onChange: (String) -> Unit, optio
 
 /** Two-to-four option toggle (Maintenance / Repair, Light / Dark / System …). */
 @Composable
-fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+fun Segmented(options: List<Pair<String, String>>, selected: String, describe: ((label: String, on: Boolean) -> String)? = null, onSelect: (String) -> Unit) {
     Row(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((value, label) in options) {
@@ -248,6 +248,7 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (
                 .then(if (on) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(11.dp)) else Modifier)
                 .heightIn(min = 44.dp)
                 .clickable { onSelect(value) }
+                .then(if (describe != null) Modifier.semantics { contentDescription = describe(label, on) } else Modifier)
                 .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
                 Text(label, fontWeight = FontWeight.SemiBold,

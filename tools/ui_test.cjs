@@ -240,6 +240,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator(".review-row", { hasText: "Registration" }).getByRole("button", { name: "Keep as is" }).click();
     await page.waitForSelector(".review", { timeout: 10000 });
     check("'Keep as is' leaves the record alone", (await kindOf(ids[1])) === "repair");
+    await page.waitForFunction(() => document.querySelector(".review h3")?.textContent.startsWith("1 older record "), null, { timeout: 10000 }).catch(() => {});
     check("and the suggestion is gone", (await page.locator(".review h3").innerText()).startsWith("1 older record "), await page.locator(".review h3").innerText());
     check("the panel says category, not kind (issue #67)", (await page.locator(".review").innerText()).includes("different category") && !(await page.locator(".review").innerText()).includes("different kind"));
     await page.waitForFunction((i) => fetch(`/api/entries/${i}`).then((r) => r.json()).then((j) => j.kind_confirmed === true), ids[1], { timeout: 10000 }).catch(() => {});
@@ -262,6 +263,15 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator("nav.tabs a", { hasText: "Sauron" }).click();
     await page.waitForSelector(".alpha .al-kpi", { timeout: 15000 });
     check("four KPI tiles", (await page.locator(".alpha .al-kpi").count()) === 4);
+    await page.waitForSelector(".al-tab[aria-selected=true]", { timeout: 15000 }).catch(() => {});
+    check("the Sauron menu looks like History's filter: one box, a raised pill for the selected section (issue #50)", await page.evaluate(() => {
+      const tok = (name, prop) => { const t = document.createElement("i"); t.style[prop] = `var(${name})`; document.body.append(t); const v = getComputedStyle(t)[prop]; t.remove(); return v; };
+      const bar = document.querySelector(".al-tabs"), on = document.querySelector(".al-tab[aria-selected=true]"), off = document.querySelector(".al-tab[aria-selected=false]");
+      const cs = (e) => getComputedStyle(e);
+      return cs(bar).backgroundColor === tok("--surface-2", "backgroundColor") && cs(bar).borderRadius === "14px" && cs(on).backgroundColor === tok("--surface", "backgroundColor")
+        && cs(on).boxShadow !== "none" && cs(on).borderRadius === "11px" && cs(off).backgroundColor === "rgba(0, 0, 0, 0)" && cs(off).color === tok("--muted", "color");
+    }));
+    await page.locator(".al-tabs").screenshot({ path: "/tmp/s/sauron-menu.png" }).catch(() => {});
     check("the spending chart is drawn", (await page.locator(".alpha .al-chartbox svg path").count()) > 3);
     check("fonts are bundled (served by the app itself)", (await page.evaluate(async () => (await fetch("/fonts/ibm-plex-sans-latin-400-normal.woff2")).status)) === 200);
     const fontOk = await page.evaluate(async () => { await document.fonts.load('600 16px "Geologica"'); return document.fonts.check('600 16px "Geologica"'); });
