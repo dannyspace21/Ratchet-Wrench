@@ -103,9 +103,14 @@ class ScreensTest {
     /** Tap the icon-only button with this screen-reader label. */
     private fun openSection(name: String) {
         // the Alpha sections are tabs; the filters above stay for all of them
-        scrollTo("Section $name, not selected")
-        tapIcon("Section $name, not selected")
-        rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Section $name, selected").fetchSemanticsNodes().isNotEmpty() }
+        // the data this test just saved redraws the list; a tap that lands during that redraw is lost, so tap again until it takes
+        repeat(6) {
+            if (rule.onAllNodesWithContentDescription("Section $name, selected").fetchSemanticsNodes().isNotEmpty()) return
+            scrollTo("Section $name, not selected")
+            tapIcon("Section $name, not selected")
+            runCatching { rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Section $name, selected").fetchSemanticsNodes().isNotEmpty() } }
+        }
+        rule.waitUntil(30_000) { rule.onAllNodesWithContentDescription("Section $name, selected").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun tapIcon(description: String) {
@@ -224,9 +229,12 @@ class ScreensTest {
         org.junit.Assert.assertTrue("History has no All button (issue #49)", rule.onAllNodesWithText("All").fetchSemanticsNodes().isEmpty())
         click("Maintenance")
 
+        // the action chips: renamed (issues #77, #79) and no old names
+        waitForText("Generate History Report"); waitForText("Manufacturer Website")
+        for (old in listOf("Report PDF", "Manufacturer website", "Door sticker")) org.junit.Assert.assertTrue("\"$old\" is gone", rule.onAllNodesWithText(old).fetchSemanticsNodes().isEmpty())
         // Door sticker screen opens and goes back.
-        click("Door sticker")
-        waitForText("Scan door sticker")
+        click("Door Sticker")
+        waitForText("Photograph or upload the tire", substring = true)
         tapIcon("Back")
 
         // No separate "Coming up" card any more: the Reminders tab (first) shows it

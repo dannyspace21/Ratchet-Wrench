@@ -15,9 +15,11 @@ only understand paths).  The script writes:
   icons/ui/<name>.svg          interface icons (menu, camera, bell, ...)
   android/app/src/main/res/drawable/ic_type_<key>.xml, ic_ui_<name>.xml
 
-All drawings are original, made for this project.  The visual conventions
+Almost all drawings are original, made for this project.  The visual conventions
 (24 px grid, 2 px round strokes) follow the open-source Lucide icon style
-(ISC license); see DECISIONS.md.
+(ISC license); see DECISIONS.md.  Three icons ARE Lucide's own drawings, chosen by
+the owner: "scan_eye" (Sauron), "component" (drawn as "part") and "factory"
+(Manufacturer Website).  Their notice is in icons/LICENSE-LUCIDE.txt.
 
 Run:  python3 icons/build_icons.py
 """
@@ -358,7 +360,16 @@ UI_ICONS: dict[str, list[str]] = {
     "bell": ["M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z", "M10 20.5a2.2 2.2 0 0 0 4 0"],
     "chart": ["M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11z", "M14 2.5a7.5 7.5 0 0 1 7.5 7.5H14z"],
     "gauge": ["M3.5 17a9 9 0 1 1 17 0", line(12, 13.5, 16, 9), dot(12, 14)],
-    "part": [circle(12, 12, 3), radial_ticks(12, 12, 6, 9, 8, 22.5), circle(12, 12, 6.5)],
+    # Lucide "component" (ISC, see icons/LICENSE-LUCIDE.txt): four diamonds.  The Parts tab used the gear-like drawing, too close to Settings.
+    "part": ["M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z",
+             "M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z",
+             "M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z",
+             "M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"],
+    # Lucide "scan-eye" (ISC): Sauron's tab.  Metrics and Sauron used the same chart icon.
+    "scan_eye": ["M3 7V5a2 2 0 0 1 2-2h2", "M17 3h2a2 2 0 0 1 2 2v2", "M21 17v2a2 2 0 0 1-2 2h-2", "M7 21H5a2 2 0 0 1-2-2v-2", circle(12, 12, 1),
+                 "M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"],
+    # Lucide "factory" (ISC): the manufacturer's website.
+    "factory": ["M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z", "M17 18h1", "M12 18h1", "M7 18h1"],
     "book": ["M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5z", "M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"],
     "report": ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", line(8, 13, 16, 13), line(8, 17, 13, 17)],
     "search": [circle(11, 11, 7), line(16, 16, 21, 21)],

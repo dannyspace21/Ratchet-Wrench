@@ -312,6 +312,9 @@ export function graphSection({ catalog, v, openHref }) {
    * around the bubble, never over another label or bubble, inside the frame).  Only a node with no free spot stays unnamed (zoom in or select
    * it).  Text keeps the same size on screen at any zoom.  Re-chosen when the picture settles, the zoom changes or the selection changes.
    */
+  // The real width of a label in the browser's own font (counting letters guessed wrong for wide letters and made labels touch).
+  const measureCtx = document.createElement("canvas").getContext("2d");
+  const textWidth = (t, fs) => { measureCtx.font = `${fs}px ${cssVar(el.closest(".alpha") || el, "--f-text") || "sans-serif"}`; return measureCtx.measureText(t).width + 3; };
   function chooseLabels() {
     paint();   // brings every line's midpoint up to date
     const k = tf.k, major = (kd) => ["vehicle", "system", "component", "provider"].includes(kd);
@@ -319,13 +322,13 @@ export function graphSection({ catalog, v, openHref }) {
     const items = [];
     for (const [id, d] of nodeEls) { const p = sim.byId.get(id); if (!p) continue;
       items.push({ id, x: p.x * k + tf.x, y: p.y * k + tf.y, r: Math.max(NODE_R[d.n.kind] * k, 4), kind: d.n.kind, text: clip(nameOf(d.n), major(d.n.kind) ? 24 : 20), short: clip(nameOf(d.n), 11), prio: prio(d.n), force: id === selected }); }
-    const res = placeLabels(items, { w: W, h: H, measure: (t, fs) => t.length * fs * 0.58, base: (kd) => (kd === "vehicle" ? 12 : major(kd) ? 10.5 : 9.5) });
+    const res = placeLabels(items, { w: W, h: H, measure: textWidth, base: (kd) => (kd === "vehicle" ? 12 : major(kd) ? 10.5 : 9.5) });
     shown = res.spots; const placed = res.boxes, owner = res.owner;
     const hits = (b) => placed.some((q, i) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
     // the selected node's own lines name themselves (what each one means), but only where there is room: never on top of another label
     shownEdge = new Set();
     if (selected) for (const [key, d] of edgeEls) if ((d.e.from === selected || d.e.to === selected) && d.mid && shownEdge.size < 8) {
-      const w = d.e.verb.length * 9 * 0.58, sx = d.mid.x * tf.k + tf.x, sy = d.mid.y * tf.k + tf.y - 13, box = [sx - w / 2, sy, sx + w / 2, sy + 11];
+      const w = textWidth(d.e.verb, 9), sx = d.mid.x * tf.k + tf.x, sy = d.mid.y * tf.k + tf.y - 13, box = [sx - w / 2, sy, sx + w / 2, sy + 11];
       if (hits(box)) continue;
       placed.push(box); owner.push(null); shownEdge.add(key);
     }

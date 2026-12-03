@@ -30,7 +30,7 @@ export async function stickerView(main, { params }) {
   aiBox.addEventListener("change", () => aiWarning.classList.toggle("hidden", !aiBox.checked));
   const aiOption = aiAvailable
     ? h("div", { class: "stack" }, h("label", { class: "check" }, aiBox, h("span", {}, h("strong", {}, "Use AI vision"), " — better on worn or blurry stickers (optional)")), aiWarning)
-    : h("p", { class: "muted small" }, "Text is read on your own server. (Optional AI vision for hard-to-read stickers can be enabled by the server owner.)");
+    : null;
 
   const scanBtn = h("button", { class: "btn primary", type: "button" }, icon("u-scan"), "Read stickers");
   const results = h("div", {});
@@ -50,8 +50,8 @@ export async function stickerView(main, { params }) {
   });
 
   mount(main, h("a", { class: "back", href: `#/v/${id}/specs` }, icon("u-chevron_left"), vehicleName(v)),
-    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Scan door sticker"),
-      h("p", { class: "sub muted" }, "Photograph the tire & loading placard and the certification label inside the driver's door jamb."))),
+    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Door Sticker"),
+      h("p", { class: "sub muted" }, "Upload tire & loading placard and the certification label inside the driver's door jamb."))),
     h("div", { class: "stack-lg" }, h("section", { class: "card stack" }, picker.el, aiOption, h("div", {}, scanBtn)), results));
 }
 

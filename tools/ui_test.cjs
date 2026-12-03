@@ -18,7 +18,27 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource/.test(m.text())) errors.push("console: " + m.text()); });
   // the Alpha tab's sections are tabs inside it (the filters stay on top of all of them)
-  const tab = async (name) => { await page.getByRole("tab", { name, exact: true }).click(); };
+  const tab = async (name) => {
+    try { await page.getByRole("tab", { name, exact: true }).click({ timeout: 20000 }); }
+    catch (e) {
+      // say what was in the way (a pop-up, a toast, another page) instead of only "timed out"
+      const info = await page.evaluate(() => ({ url: location.hash, modal: [...document.querySelectorAll(".modal, dialog[open], [role=dialog], .toast")].map((x) => x.innerText.slice(0, 80)),
+        tabs: [...document.querySelectorAll("[role=tab]")].map((t) => t.innerText + "@" + Math.round(t.getBoundingClientRect().x) + "," + Math.round(t.getBoundingClientRect().y)), body: document.body.innerText.slice(0, 160).replace(/\n/g, " | ") }));
+      console.log("TAB CLICK FAILED for " + name + ": " + JSON.stringify(info));
+      throw e;
+    }
+  };
+  // A click on a graph node waits for the node to hold still.  If it never does, say what the picture was doing (the simulation must settle).
+  const gclick = async (loc) => {
+    try { await loc.click({ timeout: 20000 }); }
+    catch (e) {
+      const snap = () => page.evaluate(() => ({ settled: document.querySelector(".al-gstage")?.getAttribute("data-settled"), nodes: [...document.querySelectorAll("#al-graph .al-gnode")].slice(0, 6).map((n) => n.getAttribute("transform")), hidden: document.hidden }));
+      const a = await snap(); await page.waitForTimeout(700); const b = await snap();
+      console.log("GRAPH CLICK ERROR: " + String(e.message).split("\n").slice(0, 14).join(" | ").slice(0, 900));
+      console.log("GRAPH CLICK FAILED: " + (await loc.count()) + " match(es); before " + JSON.stringify(a) + " after 700ms " + JSON.stringify(b));
+      throw e;
+    }
+  };
   const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, String(e.message).split("\n")[0]); } };
 
   await step("sign in", async () => {
@@ -413,18 +433,18 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a legend sits above the picture (like the other charts)", legendText.includes("Vehicle") && legendText.includes("System") && legendText.includes("OEM part") && legendText.includes("Shop") && legendText.includes("dashed"), legendText.replace(/\n/g, " | "));
     const gt0 = await gtext();
     check("no long explanation above the picture", !gt0.includes("every line comes from something you saved") && !gt0.includes("Tap a component to open"));
-    await gl("System: Engine").click();
+    await gclick(gl("System: Engine"));
     await page.waitForSelector('#al-graph .al-gnode[aria-label^="Component:"]', { timeout: 5000 });
     check("opening a system shows its components and their compatible numbers (dashed lines)", (await gl("Component:").count()) >= 2 && (await page.locator("#al-graph svg path[stroke-dasharray]").count()) >= 2 && (await gl("Compatible or reference:").count()) >= 2);
-    await gl("Compatible or reference:").first().click();
+    await gclick(gl("Compatible or reference:").first());
     const refCard = await page.locator("#al-graph .al-gcard").innerText();
     check("a compatible number says it is not verified and not proof of installation", refCard.includes("not verified") && refCard.includes("not proof anything was installed"), refCard.slice(0, 200));
-    await gl("Component: Engine air filter").click();
+    await gclick(gl("Component: Engine air filter"));
     await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
     check("opening a component shows its records and installed parts", (await gl("Record:").count()) === 2 && (await gl("Installed part:").count()) >= 3);
     const compCard = await page.locator("#al-graph .al-gcard").innerText();
     check("records with a listed part are said to have replaced the component", (compCard.match(/replaced/g) || []).length === 2 && !compCard.includes("serviced by"), compCard.replace(/\n/g, " | ").slice(0, 260));
-    await gl("Installed part: Engine air filter").first().click();
+    await gclick(gl("Installed part: Engine air filter").first());
     const partCard = await page.locator("#al-graph .al-gcard").innerText();
     check("an installed part's card gives its origin and brand", /OEM/.test(partCard) && partCard.includes("made by Toyota"), partCard.slice(0, 200));
     await gl("Brand:").first().focus(); await page.keyboard.press("Enter");
@@ -436,10 +456,10 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     // Collapse goes back to the first layer; then a shop (it appears with the records it did) draws lines to everything it worked on
     await page.locator("#al-graph .al-chip", { hasText: "Collapse" }).click();
     check("Collapse returns to the first layer", (await gl("Component:").count()) === 0 && (await gl("Record:").count()) === 0 && (await gl("Shop:").count()) === 0);
-    await gl("System: Engine").click(); await gl("Component: Engine air filter").click();
+    await gclick(gl("System: Engine")); await gclick(gl("Component: Engine air filter"));
     await page.waitForSelector('#al-graph .al-gnode[aria-label^="Shop:"]', { timeout: 5000 });
     const recordsBefore = await gl("Record:").count();
-    await gl("Shop:").first().click();
+    await gclick(gl("Shop:").first());
     await page.waitForSelector('#al-graph .al-gnode[aria-label^="Component: Cabin air filter"]', { timeout: 5000 });
     check("opening a shop connects it to the other systems it worked in, without opening every record", (await gl("Component: Cabin air filter").count()) === 1 && (await gl("Record:").count()) === recordsBefore);
     const shopCard = await page.locator("#al-graph .al-gcard").innerText();
@@ -452,12 +472,12 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const settledN = () => page.evaluate(() => document.querySelector("#al-graph .al-gstage").getAttribute("data-settled"));
     await page.waitForTimeout(900); const sa = await settledN(), pa = await pos(); await page.waitForTimeout(700);
     check("the picture settles and then stops moving (no endless animation)", (await settledN()) === sa && JSON.stringify(await pos()) === JSON.stringify(pa));
-    await gl("Record:").first().click();
+    await gclick(gl("Record:").first());
     const crumbText = await page.locator("#al-graph .al-crumbs").innerText();
     check("a breadcrumb shows where the selected record sits (vehicle > system > component > record)", (crumbText.match(/›/g) || []).length === 3 && crumbText.includes("Engine"), crumbText);
     await page.locator("#al-graph .al-crumbs button", { hasText: "Engine" }).first().click();
     check("tapping a step in the breadcrumb climbs back up (closes what is below)", (await gl("Record:").count()) === 0 && (await gl("Component:").count()) >= 1);
-    await gl("Component: Engine air filter").click(); await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
+    await gclick(gl("Component: Engine air filter")); await page.waitForSelector('#al-graph .al-gnode[aria-label^="Record:"]', { timeout: 5000 });
     check("lines between different groups are curved", (await page.locator("#al-graph svg path[d*='Q']").count()) >= 3);
     // dragging a node moves it and it STAYS there while something else is opened; opening a component leaves a far system where it was
     await page.waitForTimeout(1500);   // let the picture settle so the node is where it will be grabbed
@@ -469,10 +489,10 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const dragged = (await pos())[lab0];
     const mv = (s) => (s || "").match(/-?[\d.]+/g)?.map(Number) ?? [0, 0];
     check("dragging a node moves it where it was put", Math.hypot(mv(dragged)[0] - mv(p0)[0], mv(dragged)[1] - mv(p0)[1]) > 15, `${p0} -> ${dragged}`);
-    await gl("System: Interior").click(); await page.waitForTimeout(1500);
+    await gclick(gl("System: Interior")); await page.waitForTimeout(1500);
     const after = await pos(), same = (a, b) => a === b;
     check("a dragged node keeps the place it was put while another system is opened", after[lab0] === dragged, `${dragged} -> ${after[lab0]}`);
-    await gl("System: Interior").click(); await page.waitForTimeout(800);
+    await gclick(gl("System: Interior")); await page.waitForTimeout(800);
     // Tidy re-spaces without losing anything
     const nBefore = await page.locator("#al-graph svg .al-gnode").count();
     await page.locator("#al-graph .al-chip", { hasText: "Tidy" }).click();
@@ -554,18 +574,30 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
 
   await step("text changes: Metrics, Specs, links, Garage basket (issues 47, 53, 54, 57)", async () => {
     await go(page, `${BASE}/#/v/${vid}/metrics`); await page.reload();
-    await page.waitForSelector("main h2, main .mx-card", { timeout: 15000 }).catch(() => {});
+    await page.waitForSelector(".mx-card", { timeout: 15000 }).catch(() => {});
     check("the Metrics tab loaded", (await page.locator(".mx-card").count()) > 0);
     check("Metrics has no 'Showing everything… to filter' line (issue #47)", !(await page.locator("main").innerText()).includes("Showing everything"));
     await go(page, `${BASE}/#/v/${vid}/specs`); await page.reload();
-    await page.waitForSelector("main .btn-row", { timeout: 15000 }).catch(() => {});
+    await page.waitForSelector("text=/\\d+ of \\d+ fields filled/", { timeout: 15000 }).catch(() => {});
     const specs = await page.locator("main").innerText();
     check("the Specs tab loaded", /\d+ of \d+ fields filled/.test(specs));
     check("Specs has no explanatory paragraph and no Fill from door sticker button (issue #53)", !specs.includes("Specs are never guessed") && !specs.includes("Fill from door sticker") && specs.includes("Fill from owner's manual"), specs.slice(0, 300));
-    await go(page, `${BASE}/#/v/${vid}/docs`); await page.reload();
-    await page.waitForSelector("text=Manufacturer website", { timeout: 15000 }).catch(() => {});
+    await go(page, `${BASE}/#/v/${vid}`); await page.reload();
+    await page.waitForSelector("text=Generate History Report", { timeout: 15000 }).catch(() => {});
     const head = await page.locator("main").innerText();
-    check("the links say Manufacturer website, never owner portal (issue #54)", !/owner portal/i.test(head) && head.includes("Manufacturer website"), head.slice(0, 400));
+    check("the vehicle header says Door Sticker, Generate History Report and Manufacturer Website (issues #75, #78, #80)", head.includes("Door Sticker") && head.includes("Generate History Report") && head.includes("Manufacturer Website")
+      && !head.includes("Scan door sticker") && !head.includes("History report (PDF)") && !/owner portal/i.test(head), head.slice(0, 400));
+    check("Manufacturer Website uses the factory icon (issue #80)", await page.locator("main a", { hasText: "Manufacturer Website" }).locator("use").evaluate((u) => u.getAttribute("href").endsWith("#u-factory")));
+    const tabIcon = (name) => page.locator("nav.tabs a", { hasText: name }).locator("use").evaluate((u) => u.getAttribute("href").split("#")[1]);
+    check("Sauron has its own icon (scan-eye), different from Metrics (issue #73)", (await tabIcon("Sauron")) === "u-scan_eye" && (await tabIcon("Metrics")) !== (await tabIcon("Sauron")));
+    check("Parts has its own icon, not the Settings look-alike (issue #74)", (await tabIcon("Parts")) === "u-part");
+    await go(page, `${BASE}/#/v/${vid}/docs`); await page.reload();
+    await page.waitForSelector("text=Door sticker photos", { timeout: 15000 }).catch(() => {});
+    check("Documents no longer repeats the Manufacturer Website link in its Owner's manual section", !(await page.locator("section.card", { hasText: "Owner's manual" }).first().innerText()).includes("Manufacturer Website"));
+    await go(page, `${BASE}/#/v/${vid}/sticker`); await page.reload();
+    await page.waitForSelector("main h1", { timeout: 15000 }).catch(() => {});
+    const stk = await page.locator("main").innerText();
+    check("the sticker page is 'Door Sticker' with the new wording and no server-text line (issue #75)", stk.includes("Door Sticker") && stk.includes("Upload tire & loading placard") && !stk.includes("Photograph the tire") && !stk.includes("Text is read on your own server") && !stk.includes("Scan door sticker"), stk.slice(0, 300));
     await go(page, `${BASE}/#/`); await page.reload();
     check("the Garage shopping link is the Shopping Basket (issue #57)", (await page.locator('.nav a[data-nav="shopping"]').getAttribute("aria-label")) === "Shopping Basket");
   });

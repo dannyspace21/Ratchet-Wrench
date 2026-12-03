@@ -144,9 +144,9 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
     }
 
     val v = vehicle ?: return
-    Scaffold(topBar = { TopBar("Scan door sticker", onBack = { nav.safeBack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Door Sticker", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Photograph the tire & loading placard and the certification label inside the driver's door jamb.", color = LocalExtra.current.muted)
+            Text("Photograph or upload the tire & loading placard and the certification label inside the driver's door jamb.", color = LocalExtra.current.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton("Camera", "camera") { nav.navigate("capture") }
                 SecondaryButton("Gallery", "image") { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }

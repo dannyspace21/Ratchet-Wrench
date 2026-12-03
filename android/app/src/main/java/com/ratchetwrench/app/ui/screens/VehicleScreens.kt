@@ -168,9 +168,9 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ActionChip("Mileage", "gauge") { showMileage = true }
-                    ActionChip("Door sticker", "sticker") { nav.navigate("sticker/$id") }
+                    ActionChip("Door Sticker", "sticker") { nav.navigate("sticker/$id") }
                     ActionChip("Import Carfax", "carfax") { nav.navigate("carfax/$id") }
-                    ActionChip("Report PDF", "download") {
+                    ActionChip("Generate History Report", "download") {
                         scope.launch {
                             snack.showSnackbar(try {
                                 // Connected: the computer/server builds it (with all photos).
@@ -183,7 +183,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                         }
                     }
                     // (The manufacturer's parts site is on the Parts tab.)
-                    if (ownersUrl.isNotBlank()) ActionChip("Manufacturer website", "book") { openLink(ctx, ownersUrl) }
+                    if (ownersUrl.isNotBlank()) ActionChip("Manufacturer Website", "factory") { openLink(ctx, ownersUrl) }
                 }
                 // (No "Coming up" card: Reminders is the first tab and lists the same things.)
             }

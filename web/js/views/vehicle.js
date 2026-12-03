@@ -20,7 +20,7 @@ import { paintName } from "../paint.js";
 // (Mileage is updated with the "Update mileage" button; no separate tab.)
 const TABS = [
   ["reminders", "Reminders", "u-bell"], ["parts", "Parts", "u-part"], ["history", "History", "u-list"],
-  ["metrics", "Metrics", "u-chart"], ["alpha", "Sauron", "u-chart"], ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
+  ["metrics", "Metrics", "u-chart"], ["alpha", "Sauron", "u-scan_eye"], ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
 ];
 const SOURCE_CLASS = { vin: "src-vin", provider: "src-vin", sticker: "src-sticker", user: "src-user", unverified: "src-unverified", carfax: "src-vin", manual: "src-manual" };
 
@@ -30,7 +30,7 @@ const SOURCE_CLASS = { vin: "src-vin", provider: "src-vin", sticker: "src-sticke
 export async function vehicleView(main, { params }) {
   const [id, tabParam] = params;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam : "reminders";
-  const [v, catalog] = await Promise.all([api(`/api/vehicles/${id}`), getCatalog()]);
+  const [v, catalog, links] = await Promise.all([api(`/api/vehicles/${id}`), getCatalog(), api(`/api/vehicles/${id}/links`).catch(() => ({}))]);
   const label = Object.fromEntries(catalog.types.map((t) => [t.key, t.label]));
 
   const photo = v.photo_attachment_id
@@ -48,9 +48,10 @@ export async function vehicleView(main, { params }) {
         h("button", { class: "btn", type: "button", onclick: () => logMileage(v) }, icon("u-gauge"), "Update mileage"),
         h("a", { class: "btn", href: `#/v/${id}/edit` }, icon("u-edit"), "Edit"))),
     h("div", { class: "btn-row", style: null },
-      h("a", { class: "btn small", href: `#/v/${id}/sticker` }, icon("u-sticker"), "Scan door sticker"),
+      h("a", { class: "btn small", href: `#/v/${id}/sticker` }, icon("u-sticker"), "Door Sticker"),
       h("a", { class: "btn small", href: `#/v/${id}/carfax` }, icon("u-carfax"), "Import Carfax"),
-      h("a", { class: "btn small", href: `/api/vehicles/${id}/report.pdf`, download: "" }, icon("u-download"), "History report (PDF)")));
+      h("a", { class: "btn small", href: `/api/vehicles/${id}/report.pdf`, download: "" }, icon("u-download"), "Generate History Report"),
+      links.owners ? h("a", { class: "btn small", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-factory"), "Manufacturer Website") : null));
   head.querySelector(".btn-row:last-child").style.marginTop = "18px";
 
   const tabs = h("nav", { class: "tabs", "aria-label": "Vehicle sections" }, TABS.map(([key, text, ic]) =>
@@ -425,10 +426,9 @@ async function docsTab(body, v) {
   mount(body, h("div", { class: "stack-lg" },
     h("section", { class: "card" }, h("h2", {}, "Owner's manual"),
       h("div", { class: "stack" },
-        links.owners ? h("a", { class: "btn", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), "Manufacturer website") : null,
         byCat("manual").map(fileRow), picker.el, h("div", {}, uploadBtn))),
     h("section", { class: "card" }, h("h2", {}, "Door sticker photos"),
-      byCat("sticker").length ? gallery(byCat("sticker")) : h("p", { class: "muted" }, "None yet — use “Scan door sticker”.")),
+      byCat("sticker").length ? gallery(byCat("sticker")) : h("p", { class: "muted" }, "None yet — use “Door Sticker”.")),
     h("section", { class: "card" }, h("h2", {}, "Carfax reports & receipts"),
       [...byCat("carfax"), ...byCat("receipt")].length ? h("div", { class: "list" }, [...byCat("carfax"), ...byCat("receipt")].map(fileRow)) : h("p", { class: "muted" }, "None yet."))));
 }
