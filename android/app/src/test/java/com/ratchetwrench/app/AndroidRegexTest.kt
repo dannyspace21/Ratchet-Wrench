@@ -21,6 +21,12 @@ class AndroidRegexTest {
         assertEquals("these files use the (?U) flag, which crashes on Android — use uRegex(): $offenders", emptyList<String>(), offenders)
     }
 
+    @Test fun recallLookupAcceptsEveryRealisticMakeAndModelName() {   // issue #70: a name with a slash, bracket or accent was thought "missing"
+        for (n in listOf("Lexus", "RC 350", "RC 350 F Sport", "F-150 (Lightning)", "C/K 1500", "Série 3", "Mercedes-Benz", "Ram 1500, Classic"))
+            assertTrue(n, com.ratchetwrench.app.data.Nhtsa.makeOk.matches(n))
+        for (n in listOf("", "a\nb", "x".repeat(61))) assertTrue(n, !com.ratchetwrench.app.data.Nhtsa.makeOk.matches(n))
+    }
+
     @Test fun uRegexIsUnicodeAware() {
         assertTrue(uRegex("""\s+""").matches("   "))       // no-break and em space count as whitespace
         assertTrue(uRegex("""\bcapacit""", true).containsMatchIn("Fluid CAPACITIES"))

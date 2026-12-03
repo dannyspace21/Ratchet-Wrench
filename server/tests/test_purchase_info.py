@@ -54,7 +54,7 @@ def test_purchase_info_survives_record_edits(client, admin):
 def test_an_old_database_gets_the_new_columns_and_keeps_its_vehicles(tmp_path: Path):
     db = tmp_path / "old.db"
     con = sqlite3.connect(db)
-    con.executescript("CREATE TABLE vehicles (id TEXT PRIMARY KEY, make TEXT NOT NULL DEFAULT ''); INSERT INTO vehicles VALUES ('v1', 'Toyota'); PRAGMA user_version = 3;")
+    con.executescript("CREATE TABLE vehicles (id TEXT PRIMARY KEY, make TEXT NOT NULL DEFAULT ''); INSERT INTO vehicles VALUES ('v1', 'Toyota'); CREATE TABLE entries (id TEXT PRIMARY KEY); PRAGMA user_version = 3;")
     con.commit(); con.close()
     eng = create_engine(f"sqlite:///{db}")
     assert upgrade(eng, existing=True, db_path=db) == latest_version()

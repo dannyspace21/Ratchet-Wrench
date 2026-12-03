@@ -42,16 +42,16 @@ export function recallsPanel(container, v, entries, recalls) {
     : null;
   const head = h("div", { class: "stack" },
     h("div", { class: "row between" },
-      h("p", { class: "muted" }, ready ? `Safety recalls for the ${v.year} ${v.make} ${v.model}, from NHTSA.` : "Add the year, make and model (Edit) to look up recalls."),
-      h("div", { class: "btn-row" }, vinLink, ready ? h("button", { class: "btn", type: "button", onclick: () => refresh(false) }, icon("u-sync"), "Check for new recalls") : null)),
-    h("p", { class: "muted small" }, "NHTSA lists recalls for every car of this model. Whether one applies to your exact car — and whether it was already fixed — is known by the manufacturer: use “Check my VIN on NHTSA” or ask a dealer, then mark it below."),
+      ready ? h("p", { class: "muted" }, `Safety recalls for the ${v.year} ${v.make} ${v.model}, from NHTSA.`) : h("span", {}),
+      h("div", { class: "btn-row" }, vinLink, ready ? h("button", { class: "btn", type: "button", onclick: () => refresh(false) }, icon("u-sync"), "Check for New") : null)),
+    h("p", { class: "muted small" }, "These recalls may affect your vehicle. Check your VIN on NHTSA or contact a dealer to confirm which recalls apply to your car and whether they've been repaired. Update each recall's status below."),
     status);
 
   const rows = sortRecalls(recalls, entries, today());
   const empty = h("div", {});
   showEmpty = (state) => mount(empty, !ready ? emptyState("t-recall", "Recalls need year, make and model", "Edit the vehicle to add them.")
     : state === "checked" ? emptyState("t-recall", "No recalls", `NHTSA has no recalls on record for the ${v.year} ${v.make} ${v.model}.`)
-      : state === "failed" ? emptyState("t-recall", "Couldn't check recalls", "NHTSA didn't answer. Try “Check for new recalls” again in a moment.")
+      : state === "failed" ? emptyState("t-recall", "Couldn't check recalls", "NHTSA didn't answer. Try “Check for New” again in a moment.")
         : emptyState("t-recall", "Checking for recalls…", "Asking NHTSA about this model."));
   const list = rows.length ? h("div", { class: "stack" }, rows.map(({ r, s }) => recallCard(v, r, s))) : empty;
   if (!rows.length) showEmpty(refreshed.has(v.id) ? "checked" : "checking");

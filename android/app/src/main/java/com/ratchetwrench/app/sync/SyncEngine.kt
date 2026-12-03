@@ -54,7 +54,7 @@ class SyncEngine(private val context: Context) {
         "specs" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "key", "value", "source"),
         "entries" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "kind", "type_key", "custom_type", "date", "mileage",
             "description", "parts_used", "cost_cents", "parts_cost_cents", "labor_cost_cents", "other_cost_cents", "performed_by",
-            "shop_name", "notes", "source"),
+            "shop_name", "notes", "source", "kind_confirmed"),
         "entry_parts" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "entry_id", "name", "brand", "part_number", "origin",
             "quantity", "unit_cost_cents", "notes", "part_id"),
         "reminders" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "type_key", "title", "interval_miles", "interval_months",
@@ -74,6 +74,8 @@ class SyncEngine(private val context: Context) {
         // A server from before itemized costs refuses the three extra fields (and with them the whole batch): leave them out;
         // they stay on this phone (see keepBreakdown).
         if (kind == "entries" && !store.serverHas("itemized_costs")) for (k in BREAKDOWN) out.remove(k)
+        // A server from before "Keep as is" was saved refuses that field too (see keepBreakdown, which keeps this phone's value).
+        if (kind == "entries" && !store.serverHas("kind_confirmed")) out.remove("kind_confirmed")
         // A server from before purchase information refuses those four fields too: leave them out (they stay on this phone, see keepPurchase).
         if (kind == "vehicles" && !store.serverHas("purchase_info")) for (k in PURCHASE) out.remove(k)
         // Clearing the price (back to "not entered") must reach the server: send the empty fields as explicit nulls.
@@ -100,8 +102,12 @@ class SyncEngine(private val context: Context) {
 
     /** An older server doesn't know the cost breakdown, so its copy of an entry has none: keep this phone's. */
     private fun keepBreakdown(server: Entry, local: Entry?): Entry =
-        if (local == null || store.serverHas("itemized_costs")) server
-        else server.copy(parts_cost_cents = local.parts_cost_cents, labor_cost_cents = local.labor_cost_cents, other_cost_cents = local.other_cost_cents)
+        if (local == null) server
+        else server.copy(
+            parts_cost_cents = if (store.serverHas("itemized_costs")) server.parts_cost_cents else local.parts_cost_cents,
+            labor_cost_cents = if (store.serverHas("itemized_costs")) server.labor_cost_cents else local.labor_cost_cents,
+            other_cost_cents = if (store.serverHas("itemized_costs")) server.other_cost_cents else local.other_cost_cents,
+            kind_confirmed = if (store.serverHas("kind_confirmed")) server.kind_confirmed else local.kind_confirmed)
 
     /** Run a full sync.  Throws on network/auth errors (the worker retries). */
     fun run() {

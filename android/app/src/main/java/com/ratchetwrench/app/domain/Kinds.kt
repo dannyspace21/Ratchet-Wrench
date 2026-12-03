@@ -10,7 +10,7 @@ object Kinds {
     val ORDER = listOf("maintenance", "repair", "inspection", "expense")
     val LABEL = mapOf("maintenance" to "Maintenance", "repair" to "Repair", "inspection" to "Inspection", "expense" to "Ownership expense")
     /** Plural, for filters and totals. */
-    val PLURAL = mapOf("maintenance" to "Maintenance", "repair" to "Repairs", "inspection" to "Inspections", "expense" to "Ownership expenses")
+    val PLURAL = mapOf("maintenance" to "Maintenance", "repair" to "Repairs", "inspection" to "Inspections", "expense" to "Ownership Expenses")
 
     fun known(kind: String?): String = if (kind in ORDER) kind!! else "maintenance"
     fun label(kind: String?) = LABEL.getValue(known(kind))

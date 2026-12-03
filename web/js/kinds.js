@@ -7,7 +7,7 @@
 export const KIND_ORDER = ["maintenance", "repair", "inspection", "expense"];
 export const KIND_LABELS = { maintenance: "Maintenance", repair: "Repair", inspection: "Inspection", expense: "Ownership expense" };
 // Plural, for filters and totals.
-export const KIND_PLURAL = { maintenance: "Maintenance", repair: "Repairs", inspection: "Inspections", expense: "Ownership expenses" };
+export const KIND_PLURAL = { maintenance: "Maintenance", repair: "Repairs", inspection: "Inspections", expense: "Ownership Expenses" };
 const CLASS = { maintenance: "maint", repair: "repair", inspection: "inspect", expense: "expense" };
 const SEG_ICON = { maintenance: "u-maintenance", repair: "u-repair", inspection: "t-inspection", expense: "t-insurance" };
 

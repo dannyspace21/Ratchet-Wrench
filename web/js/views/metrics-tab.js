@@ -13,7 +13,7 @@
 // All numbers come from metrics.js (tested against hand-worked cases).
 
 import { api } from "../api.js";
-import { KIND_PLURAL, kindLabel } from "../kinds.js";
+import { KIND_PLURAL } from "../kinds.js";
 import { h, mount, money, dateText, emptyState } from "../ui.js";
 import { byGroup, byType, byYear, cutoff, filterEntries, groupOf, intervals, newestFirst, totals } from "../metrics.js";
 
@@ -302,7 +302,7 @@ export async function metricsTab(body, v, { catalog, label }) {
       h("table", { class: "mx-table" },
         h("thead", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Service"), h("th", { class: "r mx-hide-sm" }, "Mileage"), h("th", { class: "mx-hide-sm" }, "Done by"), h("th", { class: "r" }, "Cost"))),
         h("tbody", {}, rows.slice(0, shown).map((e) => row(e, [h("td", {}, dateText(e.date)),
-          h("td", {}, nameOf(e), e.kind && e.kind !== "maintenance" ? h("span", { class: "muted small" }, ` · ${kindLabel(e.kind).toLowerCase()}`) : null),
+          h("td", {}, nameOf(e)),
           h("td", { class: "r mx-hide-sm" }, mi(e.mileage)), h("td", { class: "mx-hide-sm" }, by(e)), h("td", { class: "r" }, money(e.cost_cents))]))),
         h("tfoot", {}, h("tr", {}, h("td", { colspan: 2 }, `Total (${rows.length})`), h("td", { class: "mx-hide-sm" }), h("td", { class: "mx-hide-sm" }), h("td", { class: "r" }, money(t.cents))))),
       more(rows.length),

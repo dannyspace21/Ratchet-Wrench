@@ -16,7 +16,10 @@ const remember = (ids) => { try { localStorage.setItem(KEY, JSON.stringify([...i
 /** Returns the panel (or null when there is nothing to propose).  `onChanged()` re-draws the history after records moved. */
 export function reviewPanel(entries, catalog, label, onChanged) {
   const hidden = dismissed();
-  const proposals = entries.map((e) => ({ e, to: proposeKind(catalog, e.type_key, e.kind) })).filter((p) => p.to && !hidden.has(p.e.id));
+  const proposals = entries.map((e) => ({ e, to: proposeKind(catalog, e.type_key, e.kind) })).filter((p) => p.to && !hidden.has(p.e.id) && !p.e.kind_confirmed);
+  // "Keep as is" used to be remembered only on the device where it was pressed (issue #67): send those to the server once, so every device agrees.
+  const legacy = entries.filter((e) => hidden.has(e.id) && !e.kind_confirmed && proposeKind(catalog, e.type_key, e.kind));
+  legacy.forEach((e) => { api(`/api/entries/${e.id}`, { method: "PATCH", body: { kind_confirmed: true } }).catch(() => {}); e.kind_confirmed = true; });
   if (!proposals.length) return null;
   const ticked = new Set();
   const list = h("div", { class: "stack", hidden: true });
@@ -35,7 +38,11 @@ export function reviewPanel(entries, catalog, label, onChanged) {
     if (done) toast(`${done} record${done === 1 ? "" : "s"} changed`);
     onChanged();
   };
-  const keep = (rows) => { rows.forEach((p) => hidden.add(p.e.id)); remember(hidden); onChanged(); };
+  const keep = async (rows) => {
+    rows.forEach((p) => hidden.add(p.e.id)); remember(hidden);
+    onChanged();   // at once (this device remembers it); the server copy follows
+    for (const p of rows) { try { await api(`/api/entries/${p.e.id}`, { method: "PATCH", body: { kind_confirmed: true } }); } catch (err) { showError(err); } }
+  };
 
   for (const p of proposals) {
     const box = h("input", { type: "checkbox", "aria-label": `Select ${label[p.e.type_key] || p.e.type_key}` });
@@ -56,8 +63,7 @@ export function reviewPanel(entries, catalog, label, onChanged) {
   const open = h("button", { class: "btn", type: "button", "aria-expanded": "false" }, `Review ${proposals.length} record${proposals.length === 1 ? "" : "s"}`);
   open.addEventListener("click", () => { list.hidden = !list.hidden; open.setAttribute("aria-expanded", String(!list.hidden)); });
   return h("section", { class: "card review stack" },
-    h("h3", {}, `${proposals.length} older record${proposals.length === 1 ? "" : "s"} may belong in a different kind`),
-    h("p", { class: "muted small" }, "These were saved under a different kind than the one you've chosen for that type (for example an oil filter saved as a repair). " +
-      "Nothing changes unless you confirm it here — one record at a time, or the ones you tick."),
+    h("h3", {}, `${proposals.length} older record${proposals.length === 1 ? "" : "s"} may belong in a different category`),
+    h("p", { class: "muted small" }, "These were saved under a different category than the one you've chosen. Nothing changes without your approval."),
     open, list);
 }

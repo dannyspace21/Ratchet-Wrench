@@ -622,8 +622,9 @@ class ScreensTest {
         tapIcon("2024 repairs: 1")
         scrollTo("1 record · \$300.00")
         // Tapping a record opens it.
-        scrollTo("Brake pads · repair")
-        click("Brake pads · repair")
+        scrollTo("Brake pads")
+        org.junit.Assert.assertTrue("no repeated kind after the name (issue #71)", rule.onAllNodesWithText("Brake pads · repair").fetchSemanticsNodes().isEmpty())
+        click("Brake pads")
         waitForText("Brake pads")
     }
 
@@ -823,7 +824,7 @@ class ScreensTest {
         openHistoryTab()
         waitForText("Annual registration")
         waitForText("Ownership expense")                                    // its own pill on the record
-        waitForText("Ownership expenses", substring = true)                 // its own filter + total in the history
+        waitForText("Ownership Expenses", substring = true)                 // its own filter + total in the history
     }
 
     /** Issue #18, phases 5-6: itemize the cost and list the installed parts; the total fills itself; the detail page shows both. */
@@ -902,7 +903,7 @@ class ScreensTest {
         org.junit.Assert.assertTrue("no totals line", rule.onAllNodesWithText("Total \$", substring = true).fetchSemanticsNodes().isEmpty())
         // ... but the purchase price is listed first under Ownership expenses (issue #48), and there is no All filter (issue #49)
         org.junit.Assert.assertTrue("no All filter", rule.onAllNodesWithText("All").fetchSemanticsNodes().isEmpty())
-        click("Ownership expenses")
+        click("Ownership Expenses")
         waitForText("Purchase price")
         waitForText("21,500.00", substring = true)
     }
@@ -922,7 +923,7 @@ class ScreensTest {
                 description = "Review test oil", cost_cents = 5000), isNew = true)
         }
         openHistoryTab()
-        waitForText("1 older record may belong in a different kind")
+        waitForText("1 older record may belong in a different category")
         val insurance = { kotlinx.coroutines.runBlocking { repo.db.entries().observeFor(vehicleId).first().first { it.type_key == "insurance" } } }
         org.junit.Assert.assertEquals("nothing changed just by looking", "maintenance", insurance().kind)
         click("Review 1 record")
@@ -933,7 +934,26 @@ class ScreensTest {
         rule.waitUntil(15_000) { insurance().kind == "expense" }
         org.junit.Assert.assertEquals("the other record is untouched", "maintenance",
             kotlinx.coroutines.runBlocking { repo.db.entries().observeFor(vehicleId).first().first { it.type_key == "oil_change" }.kind })
-        waitGone("may belong in a different kind")
+        waitGone("may belong in a different category")
+    }
+
+    /** Issue #67: "Keep as is" is saved with the record (and so synced), and the suggestion stays away on this phone. */
+    @Test
+    fun keepAsIsIsSavedWithTheRecord() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        val e = kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            val e = com.ratchetwrench.app.data.Entry(vehicle_id = v.id, date = "2024-02-01", type_key = "shocks_struts", kind = "repair")
+            repo.saveEntry(e, isNew = true)
+            org.junit.Assert.assertFalse(repo.db.entries().get(e.id)!!.kind_confirmed)
+            repo.confirmKinds(listOf(e.id))
+            repo.db.entries().get(e.id)!!
+        }
+        org.junit.Assert.assertTrue("saved on the record", e.kind_confirmed)
+        org.junit.Assert.assertEquals("the owner's category is untouched", "repair", e.kind)
+        org.junit.Assert.assertTrue("it is sent to the server at the next sync", e.dirty)
     }
 
     /** A part with no name is refused with a clear message (nothing is saved). */

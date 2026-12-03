@@ -66,7 +66,8 @@ object Nhtsa {
     }
 
     private val modelCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
-    private val makeOk = Regex("^[A-Za-z0-9 .&'-]{1,40}$")
+    // any printable name (a model can be "F-150 (Lightning)", "C/K 1500", "Série 3"); the value is URL-encoded when sent (issue #70)
+    internal val makeOk = Regex("^[^\\u0000-\\u001F\\u007F]{1,60}$")
 
     /**
      * Model names NHTSA knows for a make (and model year), for cars (cars,
@@ -107,7 +108,8 @@ object Nhtsa {
      */
     fun recalls(make: String, model: String, year: Int): List<RecallInfo> {
         val mk = make.trim(); val md = model.trim()
-        if (!makeOk.matches(mk) || !makeOk.matches(md) || year !in 1950..2100) throw IOException("Recalls need the vehicle's year, make and model.")
+        if (mk.isEmpty() || md.isEmpty() || year !in 1950..2100) throw IOException("Recalls need the vehicle's year, make and model.")
+        if (!makeOk.matches(mk) || !makeOk.matches(md)) throw IOException("The make or model name has a character NHTSA can't be asked about. Shorten it in Edit vehicle.")
         val url = okhttp3.HttpUrl.Builder().scheme("https").host("api.nhtsa.gov").addPathSegments("recalls/recallsByVehicle")
             .addQueryParameter("make", mk).addQueryParameter("model", md).addQueryParameter("modelYear", year.toString()).build()
         var body: String? = null

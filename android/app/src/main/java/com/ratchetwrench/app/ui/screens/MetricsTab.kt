@@ -343,7 +343,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
             else -> {
                 val rows = Metrics.newestFirst(list)
                 if (type != null) item { Timeline(typeRows, colors[Metrics.slotOf(focus, catalog).coerceAtLeast(0)]) }
-                items(rows.take(shown), key = { "r" + it.id }) { e -> RecordRow(e, name(e) + if (e.kind != "maintenance" && e.kind.isNotBlank()) " · " + com.ratchetwrench.app.domain.Kinds.label(e.kind).lowercase() else "", money(e.cost_cents, cur), unit) { nav.navigate("entry/${e.id}") } }
+                items(rows.take(shown), key = { "r" + it.id }) { e -> RecordRow(e, name(e), money(e.cost_cents, cur), unit) { nav.navigate("entry/${e.id}") } }
                 item { TotalRow("Total (${rows.size})", money(t.cents.toInt(), cur)) }
                 if (rows.size > shown) item { SecondaryButton("Show all ${rows.size}") { shown = Int.MAX_VALUE } }
             }

@@ -2,6 +2,20 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.0.5",
+      "date": "2026-12-03",
+      "fixed": [
+        "Review my old entries: \"Keep as is\" is now saved with the record, so the phone, the web app and the server agree. Before, it was remembered only on the device where you pressed it, so another device kept suggesting the same change.",
+        "Recalls on the phone: the message that the year, make and model are needed no longer appears for a vehicle that has them. A model name with a slash, bracket or accent was being refused.",
+        "Metrics: the list of records shows just the service name (no more \"Inspection · inspection\")."
+      ],
+      "improved": [
+        "The suggestion box says \"category\" instead of \"kind\", with shorter text.",
+        "History: \"Ownership Expenses\" is capitalised, and the web shows \"Recalls (1)\" like the phone.",
+        "Recalls: shorter explanation, \"Check for New\" on every screen, and no request to add the year, make and model."
+      ]
+    },
+    {
       "version": "2.0.4",
       "date": "2026-12-03",
       "improved": [

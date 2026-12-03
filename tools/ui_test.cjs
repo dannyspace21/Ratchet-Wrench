@@ -232,6 +232,10 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector(".review", { timeout: 10000 });
     check("'Keep as is' leaves the record alone", (await kindOf(ids[1])) === "repair");
     check("and the suggestion is gone", (await page.locator(".review h3").innerText()).startsWith("1 older record "), await page.locator(".review h3").innerText());
+    check("the panel says category, not kind (issue #67)", (await page.locator(".review").innerText()).includes("different category") && !(await page.locator(".review").innerText()).includes("different kind"));
+    await page.waitForFunction((i) => fetch(`/api/entries/${i}`).then((r) => r.json()).then((j) => j.kind_confirmed === true), ids[1], { timeout: 10000 }).catch(() => {});
+    check("'Keep as is' is saved on the server, so every device agrees (issue #67)",
+      await page.evaluate(async (i) => (await (await fetch(`/api/entries/${i}`)).json()).kind_confirmed === true, ids[1]));
     // change the other one (with confirmation)
     await page.getByRole("button", { name: /^Review 1 record/ }).click();
     await page.locator(".review-row").getByRole("button", { name: "Change", exact: true }).click();
@@ -536,7 +540,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector("main .seg", { timeout: 10000 });
     const hist = await page.locator("main").innerText();
     check("History has no All button, and opens on the first kind that has records (issue #49)", (await page.getByRole("button", { name: "All", exact: true }).count()) === 0 && (await page.locator('main .seg button[aria-pressed="true"]').first().innerText()).includes("Maintenance"));
-    await page.getByRole("button", { name: /Ownership expenses/ }).click();
+    await page.getByRole("button", { name: /Ownership Expenses/ }).click();
     const buyRow = await page.locator(".purchase-item").innerText();
     check("Ownership expenses lists the purchase price first (issue #48)", buyRow.includes("Purchase price") && buyRow.includes("$21,500.00") && buyRow.includes("Bought used"), buyRow);
     await page.getByRole("button", { name: /^Maintenance/ }).first().click();
@@ -544,7 +548,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     // Ownership Cost: recorded figures, the record from before the purchase is left out
     await go(page, `${BASE}/#/v/${ids.b}/history`); await page.reload();
     await page.waitForSelector("main .seg", { timeout: 10000 });
-    check("without a purchase price there is no purchase row and no Ownership expenses button (issue #48)", (await page.locator(".purchase-item").count()) === 0 && (await page.getByRole("button", { name: /Ownership expenses/ }).count()) === 0);
+    check("without a purchase price there is no purchase row and no Ownership Expenses button (issue #48)", (await page.locator(".purchase-item").count()) === 0 && (await page.getByRole("button", { name: /Ownership Expenses/ }).count()) === 0);
     // Update mileage: the number shows its comma (issue #44)
     await go(page, `${BASE}/#/v/${ids.a}`); await page.reload();
     await page.getByRole("button", { name: "Update mileage" }).click();
@@ -577,6 +581,16 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector(".mx-card", { timeout: 15000 }).catch(() => {});
     check("the Metrics tab loaded", (await page.locator(".mx-card").count()) > 0);
     check("Metrics has no 'Showing everything… to filter' line (issue #47)", !(await page.locator("main").innerText()).includes("Showing everything"));
+    const rowsText = await page.locator(".mx table").last().innerText().catch(() => "");
+    check("Metrics records show just the service name, with no repeated kind (issue #71)", rowsText.length > 0 && !/ · (repair|inspection|ownership expense)/i.test(rowsText), rowsText.slice(0, 300));
+    await go(page, `${BASE}/#/v/${vid}/history`); await page.reload();
+    await page.waitForSelector("text=/Recalls/", { timeout: 15000 }).catch(() => {});
+    const histBtns = await page.locator("main button").allInnerTexts();
+    check("History says 'Recalls' with no 'open' and 'Ownership Expenses' capitalised (issue #68)", histBtns.some((t) => /^Recalls( \(\d+\))?$/.test(t.trim())) && !histBtns.some((t) => /open\)/.test(t)), histBtns.join("|"));
+    await page.getByRole("button", { name: /^Recalls/ }).click().catch(() => {});
+    await page.waitForSelector("text=Check for New", { timeout: 10000 }).catch(() => {});
+    const rc = await page.locator("main").innerText();
+    check("Recalls has the new wording and a 'Check for New' button (issue #69)", rc.includes("Check for New") && rc.includes("These recalls may affect your vehicle.") && !rc.includes("NHTSA lists recalls for every car") && !rc.includes("to look up recalls."), rc.slice(0, 500));
     await go(page, `${BASE}/#/v/${vid}/specs`); await page.reload();
     await page.waitForSelector("text=/\\d+ of \\d+ fields filled/", { timeout: 15000 }).catch(() => {});
     const specs = await page.locator("main").innerText();

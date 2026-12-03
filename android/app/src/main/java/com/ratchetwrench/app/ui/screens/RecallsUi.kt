@@ -61,14 +61,14 @@ fun LazyListScope.recallItems(nav: NavHostController, v: Vehicle, rows: List<Pai
                               status: String?, onRefresh: () -> Unit) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (v.year != null && v.make.isNotBlank() && v.model.isNotBlank()) "Safety recalls for the ${v.year} ${v.make} ${v.model}, from NHTSA."
-                else "Add the year, make and model (Edit) to look up recalls.", color = LocalExtra.current.muted)
-            Text("NHTSA lists recalls for every car of this model. Whether one applies to your exact car — and whether it was already fixed — " +
-                "is known by the manufacturer: check your VIN on NHTSA or ask a dealer, then mark it below.",
+            if (v.year != null && v.make.isNotBlank() && v.model.isNotBlank())
+                Text("Safety recalls for the ${v.year} ${v.make} ${v.model}, from NHTSA.", color = LocalExtra.current.muted)
+            Text("These recalls may affect your vehicle. Check your VIN on NHTSA or contact a dealer to confirm which recalls apply to your car " +
+                "and whether they've been repaired. Update each recall's status below.",
                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (v.vin.isNotBlank()) SecondaryButton("Check my VIN", "external") { openLink(nav.context, "https://www.nhtsa.gov/recalls?vin=${v.vin}") }
-                SecondaryButton("Check for new", "sync") { onRefresh() }
+                SecondaryButton("Check for New", "sync") { onRefresh() }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
         }

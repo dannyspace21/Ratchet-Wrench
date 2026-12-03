@@ -248,15 +248,20 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle) {
     var confirmChange by remember { mutableStateOf<List<Pair<com.ratchetwrench.app.data.Entry, String>>?>(null) }
     val catalogForReview = Catalog.get(ctx)
     val proposals = entries.mapNotNull { e -> com.ratchetwrench.app.domain.Kinds.proposeKind(catalogForReview, e.type_key, e.kind)?.let { e to it } }
-        .filter { it.first.id !in dismissedIds }
+        .filter { it.first.id !in dismissedIds && !it.first.kind_confirmed }
     fun nameOf(e: com.ratchetwrench.app.data.Entry) = e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }
-    fun keepAsIs(ids: List<String>) { repo.store.reviewDismissed = repo.store.reviewDismissed + ids; dismissedIds = repo.store.reviewDismissed; ticked.removeAll(ids.toSet()) }
+    fun keepAsIs(ids: List<String>) {
+        // saved with the record, so the server and every other device agree (issue #67); the local list stays as the fallback
+        repo.store.reviewDismissed = repo.store.reviewDismissed + ids; dismissedIds = repo.store.reviewDismissed; ticked.removeAll(ids.toSet())
+        scope.launch { repo.confirmKinds(ids) }
+    }
+    // Records kept on this phone before that was saved with them: send it once.
+    androidx.compose.runtime.LaunchedEffect(entries.size) { repo.confirmKinds(entries.filter { it.id in dismissedIds && !it.kind_confirmed }.map { it.id }) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (filter != "recalls" && proposals.isNotEmpty()) item {
             SectionCard {
-                Text("${proposals.size} older record${if (proposals.size == 1) "" else "s"} may belong in a different kind", fontWeight = FontWeight.Bold)
-                Text("These were saved under a different kind than the one you've chosen for that type (for example an oil filter saved as a repair). " +
-                    "Nothing changes unless you confirm it here — one record at a time, or the ones you tick.",
+                Text("${proposals.size} older record${if (proposals.size == 1) "" else "s"} may belong in a different category", fontWeight = FontWeight.Bold)
+                Text("These were saved under a different category than the one you've chosen. Nothing changes without your approval.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                 SecondaryButton(if (reviewOpen) "Hide the list" else "Review ${proposals.size} record${if (proposals.size == 1) "" else "s"}", null, Modifier.fillMaxWidth()) { reviewOpen = !reviewOpen }
                 if (reviewOpen) {

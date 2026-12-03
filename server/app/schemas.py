@@ -175,6 +175,7 @@ class EntryIn(SyncFields):
     shop_name: Short | None = None
     notes: Text | None = None
     source: Literal["manual", "carfax"] | None = None
+    kind_confirmed: bool | None = None
 
     @field_validator("type_key")
     @classmethod

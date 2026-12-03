@@ -118,7 +118,7 @@ async function historyTab(body, v, { label, catalog }) {
   };
   const openCount = sortRecalls(recalls, entries, today()).filter((x) => x.s.status === "open").length;
   const seg = segmented([...kindButtons,
-    { value: "recalls", label: openCount ? `Recalls (${openCount} open)` : "Recalls", icon: "t-recall" }],
+    { value: "recalls", label: openCount ? `Recalls (${openCount})` : "Recalls", icon: "t-recall" }],
     filter, (val) => { filter = val; historyFilter.set(v.id, val); draw(); }, "Filter records");
   draw();
   // "Review my old entries": proposals only; nothing moves until the owner confirms (see review-panel.js).

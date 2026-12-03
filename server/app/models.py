@@ -213,6 +213,9 @@ class Entry(SyncMixin, Base):
     shop_name: Mapped[str] = mapped_column(String(128), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     source: Mapped[str] = mapped_column(String(16), default="manual")  # manual | carfax
+    # The owner looked at this record's category and chose "Keep as is" in the review panel (issue #67).  Kept with the record,
+    # so every device agrees; it used to live only on the device where the button was pressed.
+    kind_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class EntryPart(SyncMixin, Base):

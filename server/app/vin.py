@@ -214,7 +214,8 @@ def decode_with_nhtsa(vin: str, timeout: float = 10.0) -> dict:
 # NHTSA vPIC model list (for the "Add vehicle" model drop-down)
 # ---------------------------------------------------------------------------
 _MODEL_CACHE: dict[tuple[str, int | None, str], list[str]] = {}
-_MAKE_RE = re.compile(r"^[A-Za-z0-9 .&'-]{1,40}$")
+# any printable name (a model can be "F-150 (Lightning)", "C/K 1500", "Série 3"); the value is URL-encoded when sent
+_MAKE_RE = re.compile(r"^[^\x00-\x1f\x7f]{1,60}$")
 
 
 def nhtsa_models(make: str, year: int | None, kind: str, timeout: float = 10.0) -> list[str]:

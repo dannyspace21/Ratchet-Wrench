@@ -65,11 +65,17 @@ def _purchase_info(conn: Connection) -> None:
     add_column(conn, "vehicles", "purchase_type", "VARCHAR(8) NOT NULL DEFAULT ''")
 
 
+def _kind_confirmed(conn: Connection) -> None:
+    """Issue #67: "Keep as is" on a record's suggested category is now saved with the record (and synced), not only on one device."""
+    add_column(conn, "entries", "kind_confirmed", "BOOLEAN NOT NULL DEFAULT 0")
+
+
 # (target version, description, function).  Append only; never edit a released step.
 MIGRATIONS: list[tuple[int, str, Step]] = [
     (2, "itemized costs on entries (parts / labor / other)", _itemized_costs),
     (3, "parts installed in an entry (entry_parts)", _entry_parts),
     (4, "how a vehicle was acquired (price, date, mileage, type)", _purchase_info),
+    (5, "owner kept a record's category (entries.kind_confirmed)", _kind_confirmed),
 ]
 
 

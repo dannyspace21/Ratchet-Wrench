@@ -229,6 +229,17 @@ class Repository(private val context: Context) {
         db.parts().upsert(p.copy(deleted_at = nowIso(), updated_at = nowIso(), dirty = true)); requestSync()
     }
 
+    /** "Keep as is" on a suggested category: saved with each record and synced (issue #67). */
+    suspend fun confirmKinds(ids: List<String>) {
+        var any = false
+        for (id in ids) {
+            val e = db.entries().get(id) ?: continue
+            if (e.kind_confirmed) continue
+            db.entries().upsert(e.copy(kind_confirmed = true, updated_at = nowIso(), dirty = true)); any = true
+        }
+        if (any) requestSync()
+    }
+
     // ------------------------------------------------------------ recalls
     /** Fixed id of a vehicle's recall row — the same one the server uses. */
     fun recallId(vehicleId: String, campaign: String): String =
