@@ -81,7 +81,7 @@ export function graphSection({ catalog, v, openHref }) {
   function cardFor(id) {
     card.replaceChildren();
     const n = byId.get(id);
-    if (!n) { card.append(h("p", { class: "al-dim" }, "Pick a node to see what it is and what it is connected to.")); return; }
+    if (!n) return;   // nothing picked: nothing to say (no helper text, issue #72)
     const row = (...kids) => card.append(h("div", { class: "al-sm" }, ...kids));
     card.append(h("h3", { class: "al-ct" }, n.kind === "record" ? `Record: ${n.label}, ${dateText(n.date)}` : `${KIND_NAME[n.kind]}: ${n.label}`));
     const outs = out.get(id) || [], ins = inn.get(id) || [];
@@ -230,10 +230,10 @@ export function graphSection({ catalog, v, openHref }) {
       d.lab.textContent = clip(nameOf(n), 24);
     }
     const wantE = new Set(edges.map(edgeKey));
-    for (const [k, d] of edgeEls) if (!wantE.has(k)) { d.path.remove(); edgeEls.delete(k); }
+    for (const [k, d] of edgeEls) if (!wantE.has(k)) { d.path.remove(); d.lab?.remove(); edgeEls.delete(k); }   // its line label goes too (issue #72: "repaired by" was left behind)
     for (const e of edges) {
       const k = edgeKey(e); let d = edgeEls.get(k);
-      if (!d) { d = { path: svgEl("path", { fill: "none", "stroke-linecap": "round" }), lab: null }; edgeEls.set(k, d); edgeLayer.append(d.path); }
+      if (!d) { d = { path: svgEl("path", { fill: "none", "stroke-linecap": "round", "data-edge": k }), lab: null }; edgeEls.set(k, d); edgeLayer.append(d.path); }
       d.e = e;
     }
   }
@@ -304,7 +304,7 @@ export function graphSection({ catalog, v, openHref }) {
     }
     // a few line labels, only for the selected node's own lines
     for (const [, d] of edgeEls) if (d.lab) { d.lab.remove(); d.lab = null; }
-    for (const [k, d] of edgeEls) if (shownEdge.has(k) && d.mid) { d.lab = svgEl("text", { x: d.mid.x.toFixed(1), y: (d.mid.y - 3 / tf.k).toFixed(2), "text-anchor": "middle", "font-size": (9 / tf.k).toFixed(2), "stroke-width": (3 / tf.k).toFixed(2), fill: ink2, class: "al-glabel" }); d.lab.textContent = d.e.verb; labelLayer.append(d.lab); }
+    for (const [k, d] of edgeEls) if (shownEdge.has(k) && d.mid) { d.lab = svgEl("text", { x: d.mid.x.toFixed(1), y: (d.mid.y - 3 / tf.k).toFixed(2), "text-anchor": "middle", "font-size": (9 / tf.k).toFixed(2), "stroke-width": (3 / tf.k).toFixed(2), fill: ink2, class: "al-glabel", "data-edge": k }); d.lab.textContent = d.e.verb; labelLayer.append(d.lab); }
   }
 
   /**

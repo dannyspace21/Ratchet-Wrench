@@ -32,7 +32,7 @@ export async function shoppingListView(main, { query }) {
   } }, icon("u-plus"), "Add item");
   const bought = items.filter((i) => i.purchased);
   const clear = bought.length ? h("button", { class: "btn", type: "button", onclick: async () => {
-    if (!await confirmBox("Remove bought items?", `${bought.length} item${bought.length === 1 ? "" : "s"} you ticked off will be removed from the list.`, "Remove")) return;
+    if (!await confirmBox("Remove bought items?", `${bought.length} item${bought.length === 1 ? "" : "s"} marked as bought will be removed from the list.`, "Remove")) return;
     try { for (const i of bought) await api(`/api/shopping/${i.id}`, { method: "DELETE" }); toast("Removed"); refresh(); } catch (e) { showError(e); }
   } }, icon("u-check"), "Remove bought items") : null;
 
@@ -41,7 +41,27 @@ export async function shoppingListView(main, { query }) {
     { value: "general", label: "Not for a vehicle" }];
   const pick = field("Show", { tag: "select", value: filter, options });
   const list = h("div", { class: "stack" });
+  // Ticking an item only SELECTS it (issue #60): nothing moves or is crossed out until an action is chosen here.
+  const selected = new Set();
+  const bar = h("div", { class: "row between shop-actions", hidden: true, role: "group", "aria-label": "Actions for the selected items" });
+  const drawBar = () => {
+    const chosen = items.filter((i) => selected.has(i.id));
+    bar.hidden = !chosen.length;
+    if (!chosen.length) return;
+    const allBought = chosen.every((i) => i.purchased);
+    const setBought = async (value) => {
+      try { for (const i of chosen) await api(`/api/shopping/${i.id}`, { method: "PATCH", body: { purchased: value } }); refresh(); } catch (e) { showError(e); }
+    };
+    bar.replaceChildren(h("span", { class: "muted" }, `${chosen.length} selected`), h("div", { class: "btn-row" },
+      h("button", { class: "btn primary", type: "button", onclick: () => setBought(!allBought) }, icon("u-check"), allBought ? "Mark as Not Bought" : "Mark as Bought"),
+      h("button", { class: "btn", type: "button", onclick: async () => {
+        if (!await confirmBox(`Remove ${chosen.length} item${chosen.length === 1 ? "" : "s"}?`, "They will be removed from the list.", "Remove")) return;
+        try { for (const i of chosen) await api(`/api/shopping/${i.id}`, { method: "DELETE" }); toast("Removed"); refresh(); } catch (e) { showError(e); }
+      } }, icon("u-trash"), "Remove"),
+      h("button", { class: "btn ghost", type: "button", onclick: () => { selected.clear(); draw(); } }, "Clear Selection")));
+  };
   const draw = () => {
+    drawBar();
     const shown = items.filter((i) => filter === "all" || (filter === "general" ? !i.vehicle_id : i.vehicle_id === filter));
     if (!items.length) {
       mount(list, emptyState("u-basket", "Your Shopping Basket is empty",
@@ -59,26 +79,24 @@ export async function shoppingListView(main, { query }) {
     mount(list, [...groups].map(([vid, rows]) => h("section", { class: "stack" },
       h("h2", { class: "section-title" }, vid ? vehicleName(byId[vid]) : "Not for a vehicle"),
       h("div", { class: "list" }, rows.map((i) => itemRow(i, byId[i.vehicle_id], remById[i.reminder_id], label, catalog,
-        async () => { if (await editItem(i, vehicles, reminders, label)) refresh(); }, refresh))))));
+        async () => { if (await editItem(i, vehicles, reminders, label)) refresh(); }, refresh, selected, drawBar))))));
   };
   pick.input.addEventListener("change", () => { filter = pick.input.value; draw(); });
   draw();
 
   mount(main,
     h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Shopping Basket"),
-      h("p", { class: "muted" }, "Everything you need before doing the work.")), h("div", { class: "btn-row" }, clear, add)),
+      h("p", { class: "muted" }, "Build your parts list for the work ahead")), h("div", { class: "btn-row" }, clear, add)),
     vehicles.length ? h("div", { class: "shop-filter" }, pick) : null,
+    bar,
     list,
-    h("p", { class: "muted small" }, "Ticking an item off doesn't mark the maintenance as done or add an expense — record the job in the vehicle's history when you do it."));
+    h("p", { class: "muted small" }, "Marking an item as bought doesn't mark the maintenance as done or add an expense — record the job in the vehicle's history when you do it."));
 }
 
 /** One line of the list. */
-function itemRow(i, v, rem, label, catalog, onEdit, refresh) {
-  const box = h("input", { type: "checkbox", checked: !!i.purchased, "aria-label": `Bought ${i.description}` });
-  box.addEventListener("change", async () => {
-    try { await api(`/api/shopping/${i.id}`, { method: "PATCH", body: { purchased: box.checked } }); refresh(); }
-    catch (e) { box.checked = !box.checked; showError(e); }
-  });
+function itemRow(i, v, rem, label, catalog, onEdit, refresh, selected, onSelect) {
+  const box = h("input", { type: "checkbox", checked: selected.has(i.id), "aria-label": `Select ${i.description}` });
+  box.addEventListener("change", () => { if (box.checked) selected.add(i.id); else selected.delete(i.id); onSelect(); });
   const search = shoppingOn(catalog) ? h("button", { class: "btn small", type: "button", "aria-label": `Find Products for ${i.description}`,
     onclick: () => {
       const { query, exact } = listItemQuery(i, v);

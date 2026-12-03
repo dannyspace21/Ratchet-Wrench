@@ -94,6 +94,9 @@ fun ShoppingListScreen(nav: NavHostController) {
     var filter by rememberSaveable { mutableStateOf(ALL) }
     var searching by remember { mutableStateOf<Pair<String, List<ShopItem>>?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    // Ticking an item only SELECTS it (issue #60): nothing moves or is crossed out until an action is chosen.
+    val selected = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    var confirmRemoveSelected by remember { mutableStateOf(false) }
     val shopOn = shoppingOn()
     val list = items ?: return
     // Lines for a deleted vehicle are hidden (they're removed with it).
@@ -117,7 +120,20 @@ fun ShoppingListScreen(nav: NavHostController) {
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Text("Everything you need before doing the work.", color = LocalExtra.current.muted)
+                Text("Build your parts list for the work ahead", color = LocalExtra.current.muted)
+            }
+            val chosen = live.filter { it.id in selected }
+            if (chosen.isNotEmpty()) item {
+                val allBought = chosen.all { it.purchased }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("${chosen.size} selected", color = LocalExtra.current.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.Button({ scope.launch { chosen.forEach { repo.setPurchased(it.id, !allBought) }; selected.clear() } }) {
+                            Text(if (allBought) "Mark as Not Bought" else "Mark as Bought") }
+                        OutlinedButton({ confirmRemoveSelected = true }) { Text("Remove") }
+                        TextButton({ selected.clear() }) { Text("Clear Selection") }
+                    }
+                }
             }
             if (vehicles.isNotEmpty() && live.isNotEmpty()) item {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,8 +158,8 @@ fun ShoppingListScreen(nav: NavHostController) {
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 }
                 items(rows, key = { it.id }) { i ->
-                    ShoppingRow(i, remById[i.reminder_id], shopOn,
-                        onToggle = { scope.launch { repo.setPurchased(i.id, it) } },
+                    ShoppingRow(i, remById[i.reminder_id], shopOn, i.id in selected,
+                        onToggle = { if (it) selected.add(i.id) else selected.remove(i.id) },
                         onOpen = { nav.navigate("shopping-item/${i.id}") },
                         onSearch = {
                             val v = i.vehicle_id?.let { byId[it] }
@@ -156,25 +172,33 @@ fun ShoppingListScreen(nav: NavHostController) {
                 }
             }
             item {
-                Text("Ticking an item off doesn't mark the maintenance as done or add an expense — record the job in the vehicle's history when you do it.",
+                Text("Marking an item as bought doesn't mark the maintenance as done or add an expense — record the job in the vehicle's history when you do it.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
     searching?.let { (title, its) -> ShoppingDialog(title, its) { searching = null } }
+    if (confirmRemoveSelected) {
+        val n = selected.size
+        AlertDialog(onDismissRequest = { confirmRemoveSelected = false },
+            title = { Text("Remove $n item${if (n == 1) "" else "s"}?") },
+            text = { Text("They will be removed from the list.") },
+            confirmButton = { TextButton({ confirmRemoveSelected = false; val ids = selected.toList(); selected.clear(); scope.launch { ids.forEach { repo.deleteShoppingItem(it) } } }) { Text("Remove") } },
+            dismissButton = { TextButton({ confirmRemoveSelected = false }) { Text("Cancel") } })
+    }
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false },
         title = { Text("Remove bought items?") },
-        text = { Text("$bought item${if (bought == 1) "" else "s"} you ticked off will be removed from the list.") },
+        text = { Text("$bought item${if (bought == 1) "" else "s"} marked as bought will be removed from the list.") },
         confirmButton = { TextButton({ confirmClear = false; scope.launch { repo.removeBought() } }) { Text("Remove") } },
         dismissButton = { TextButton({ confirmClear = false }) { Text("Cancel") } })
 }
 
 @Composable
-private fun ShoppingRow(i: ShoppingItem, rem: Reminder?, shopOn: Boolean, onToggle: (Boolean) -> Unit, onOpen: () -> Unit,
+private fun ShoppingRow(i: ShoppingItem, rem: Reminder?, shopOn: Boolean, isSelected: Boolean, onToggle: (Boolean) -> Unit, onOpen: () -> Unit,
                         onSearch: () -> Unit, onRemove: () -> Unit) {
     val ctx = LocalContext.current
     ListRow(onClick = onOpen) {
-        Checkbox(i.purchased, onToggle, modifier = Modifier.semantics { contentDescription = "Bought ${i.description}" })
+        Checkbox(isSelected, onToggle, modifier = Modifier.semantics { contentDescription = "Select ${i.description}" })
         Column(Modifier.weight(1f)) {
             Text((if (i.quantity > 1) "${i.quantity} × " else "") + i.description, fontWeight = FontWeight.Bold,
                 textDecoration = if (i.purchased) TextDecoration.LineThrough else null,

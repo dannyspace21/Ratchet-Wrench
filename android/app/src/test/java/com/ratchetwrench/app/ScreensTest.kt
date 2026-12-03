@@ -353,7 +353,13 @@ class ScreensTest {
         waitForText("Not for a vehicle")
 
         // 5. Bought: tick it off, then remove bought items.  The reminder stays as it was.
-        tapIcon("Bought Engine oil")
+        val shopping = { kotlinx.coroutines.runBlocking { repo.db.shopping().observeAll().first() } }
+        tapIcon("Select Engine oil")
+        waitForText("1 selected")
+        org.junit.Assert.assertTrue("ticking only selects: nothing is bought, moved or crossed out yet (issue #60)", shopping().none { it.purchased })
+        org.junit.Assert.assertTrue("and there is nothing to remove yet", rule.onAllNodesWithText("Remove bought").fetchSemanticsNodes().isEmpty())
+        click("Mark as Bought")
+        rule.waitUntil(15_000) { shopping().any { it.purchased && it.description.contains("Engine oil") } }
         click("Remove bought")
         click("Remove")
         waitGone("Engine oil")

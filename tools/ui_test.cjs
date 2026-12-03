@@ -506,6 +506,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const after = await pos(), same = (a, b) => a === b;
     check("a dragged node keeps the place it was put while another system is opened", after[lab0] === dragged, `${dragged} -> ${after[lab0]}`);
     await gclick(gl("System: Interior")); await page.waitForTimeout(800);
+    check("collapsing leaves no line label behind (issue #72)", await page.evaluate(() => { const live = new Set([...document.querySelectorAll("#al-graph path[data-edge]")].map((p) => p.getAttribute("data-edge"))); return [...document.querySelectorAll("#al-graph text[data-edge]")].every((t) => live.has(t.getAttribute("data-edge"))); }));
+    check("no 'Pick a node…' helper text (issue #72)", !(await page.locator("#al-graph").innerText()).includes("Pick a node to see"));
     // Tidy re-spaces without losing anything
     const nBefore = await page.locator("#al-graph svg .al-gnode").count();
     await page.locator("#al-graph .al-chip", { hasText: "Tidy" }).click();
@@ -647,6 +649,21 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const form = await page.locator(".modal").innerText();
     check("the shopping form has no '(optional)' and no 'For reminder' field (issue #59)", !/optional/i.test(form) && !form.includes("For reminder"), form.slice(0, 300));
     await page.keyboard.press("Escape");
+    check("the Shopping Basket subtitle is the new wording (issue #61)", (await page.locator("main .page-head").innerText()).includes("Build your parts list for the work ahead") && !(await page.locator("main").innerText()).includes("Everything you need before"));
+    // ticking only selects (issue #60)
+    const firstBox = page.locator(".shop-line input[type=checkbox]").first();
+    const orderBefore = await page.locator(".shop-line .title").allInnerTexts();
+    await firstBox.check();
+    check("ticking an item only selects it: nothing is crossed out or moved, and a bar offers actions", (await page.locator(".shop-line.bought").count()) === 0 && (await page.locator(".shop-actions").innerText()).includes("1 selected")
+      && JSON.stringify(await page.locator(".shop-line .title").allInnerTexts()) === JSON.stringify(orderBefore));
+    check("nothing is saved by ticking", await page.evaluate(async () => (await (await fetch("/api/shopping")).json()).every((i) => !i.purchased)));
+    await page.getByRole("button", { name: "Mark as Bought" }).click();
+    await page.waitForSelector(".shop-line.bought", { timeout: 10000 });
+    check("'Mark as Bought' crosses it out", (await page.locator(".shop-line.bought").count()) === 1);
+    await page.locator(".shop-line.bought input[type=checkbox]").check();
+    await page.getByRole("button", { name: "Mark as Not Bought" }).click();
+    await page.waitForFunction(() => !document.querySelector(".shop-line.bought"), null, { timeout: 10000 });
+    check("'Mark as Not Bought' puts it back", (await page.locator(".shop-line.bought").count()) === 0);
     // the vehicle page
     await go(page, `${BASE}/#/v/${vid}/reminders`); await page.reload();
     await page.waitForSelector("nav.tabs", { timeout: 15000 });
