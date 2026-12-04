@@ -856,6 +856,48 @@ class ScreensTest {
         }
     }
 
+    /** A cost box keeps exactly what is typed or deleted: no zeros appear behind the cursor (it used to turn 1 into 1.00). */
+    @Test
+    fun costBoxesLeaveTypingAndDeletingAlone() {
+        startPhoneOnlyWithVehicle()
+        click("Add Service")
+        waitForText("Quick Log")
+        click("Oil filter")
+        fun box(label: String) = rule.onAllNodes(hasText(label) and hasSetTextAction())[0]
+        fun shown(label: String) = box(label).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
+        fun sequence(label: String) {
+            val seen = mutableListOf<String>()
+            for (step in listOf("1", "12", "12.", "12.5", "12.", "12", "1")) { box(label).performScrollTo().performTextReplacement(step); rule.waitForIdle(); seen += shown(label) }
+            org.junit.Assert.assertEquals("$label keeps what is typed", listOf("1", "12", "12.", "12.5", "12.", "12", "1"), seen)
+        }
+        sequence("Total cost")
+        click("More Detail"); waitForText("Kind of record")
+        click("Cost")
+        for (label in listOf("Parts", "Labor", "Other", "Total cost")) sequence(label)
+    }
+
+    /** One service chosen from Quick Log has one part row (the saved one), never an extra empty one. */
+    @Test
+    fun oneServiceHasOnePartRow() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter", name = "Oil filter", part_number = "04152-YZZA1"))
+            repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter", name = "Oil filter", part_number = "04152-YZZA1"))   // the same part saved twice
+            repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter"))                                                     // a part with nothing in it
+        }
+        click("Add Service")
+        waitForText("Quick Log")
+        click("Oil filter")
+        click("More Detail"); waitForText("Kind of record")
+        click("Parts Used")
+        waitForText("04152-YZZA1")
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals("one part row", 1, rule.onAllNodes(hasText("Part name") and hasSetTextAction()).fetchSemanticsNodes().size)
+    }
+
     /** The Quick Log row can be put in the owner's order by holding a handle and dragging; nothing is removed and added again. */
     @Test
     fun quickLogRowCanBeReordered() {

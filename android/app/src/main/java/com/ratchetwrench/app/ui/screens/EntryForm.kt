@@ -119,7 +119,8 @@ data class ServiceDraft(
     /** The total after a cost line changed (see [QuickLog.nextTotal]). */
     fun withLines(): ServiceDraft {
         val (t, a) = QuickLog.nextTotal(cents(cost), cents(autoTotal), lines())
-        return copy(cost = fmt(t), autoTotal = fmt(a))
+        // Only a total worked out from the lines is written into the box; what is being typed stays exactly as typed ("1." stays "1.").
+        return copy(cost = if (t == cents(cost)) cost else fmt(t), autoTotal = fmt(a))
     }
 
     /** Parts cost follows the listed parts' prices until it is typed by hand. */
@@ -291,7 +292,9 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         for (i in services.indices) {
             val d = services[i]
             if (d.existingId != null || d.autoFor == d.key) continue
-            val auto = saved.filter { it.type_key == d.key }.take(3).map { PartDraft(name = it.name, brand = it.brand, partNumber = it.part_number, auto = true) }
+            // A saved part with nothing in it, or the same part saved twice, is not offered.
+            val auto = saved.filter { it.type_key == d.key && (it.name.isNotBlank() || it.brand.isNotBlank() || it.part_number.isNotBlank()) }
+                .distinctBy { listOf(it.name, it.brand, it.part_number).joinToString("|") { t -> t.trim().lowercase() } }.take(3).map { PartDraft(name = it.name, brand = it.brand, partNumber = it.part_number, auto = true) }
             services[i] = d.copy(rows = d.rows.filter { !it.auto } + auto, autoFor = d.key).withParts()
         }
     }

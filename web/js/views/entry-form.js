@@ -142,7 +142,10 @@ export async function entryFormView(main, { params, entryEdit }) {
 
   // ---- one slot per service ----
   const slots = [];
-  const autoRows = (key) => vehicleParts.filter((x) => x.type_key === key).slice(0, 3).map((p) => ({
+  // The parts saved for a type, ready to keep or remove.  A saved part with nothing in it, or the same part saved twice, is not offered.
+  const offered = (key) => { const seen = new Set(); return vehicleParts.filter((x) => x.type_key === key && [x.name, x.brand, x.part_number].some((t) => (t || "").trim()))
+    .filter((x) => { const id = [x.name, x.brand, x.part_number].map((t) => (t || "").trim().toLowerCase()).join("|"); if (seen.has(id)) return false; seen.add(id); return true; }); };
+  const autoRows = (key) => offered(key).slice(0, 3).map((p) => ({
     name: p.name || "", brand: p.brand || "", part_number: p.part_number || "", origin: "unknown", quantity: 1, unit_cost_cents: null, notes: "", auto: true }));
 
   const multi = () => slots.length > 1;
@@ -165,7 +168,8 @@ export async function entryFormView(main, { params, entryEdit }) {
       const sum = lines();
       const r = nextTotal(parseMoney(s.cost.input.value), s.autoTotal, sum);
       s.autoTotal = r.auto;
-      s.cost.input.value = cents(r.total);
+      // Only a total the form worked out is written into the box; what you are typing is left exactly as typed ("1." stays "1.").
+      if (r.total !== parseMoney(s.cost.input.value)) s.cost.input.value = cents(r.total);
       const bad = totalDisagrees(r.total, sum);
       s.note.replaceChildren(...(bad ? [`The lines add up to ${money(sum)}. `, h("button", { class: "btn small", type: "button", onclick: () => { s.cost.input.value = cents(sum); s.autoTotal = sum; s.syncTotal(); } }, `Use ${money(sum)}`)] : []));
       drawTotal();

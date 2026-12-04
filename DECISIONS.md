@@ -868,3 +868,9 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Editing a record keeps its one service: tapping another icon changes it. Changing the kind of record drops services the new kind does not offer and picks none for the owner.
 - Approved from the mock-up "Proposal, nothing selected".
 
+
+
+## D120 — A cost box is never rewritten while it is being typed in
+- The total used to be rewritten as "1.00" after every keystroke (web and phone), so zeros appeared behind the cursor and came back after deleting. Now only a total the form works out itself (from Parts, Labor and Other) is written into the box; a value being typed stays exactly as typed. Tests type and delete in every cost box (Total cost, Parts, Labor, Other) on both platforms.
+- The parts offered for a chosen service skip a saved part with no name, brand or part number, and drop repeats of the same part.
+\n

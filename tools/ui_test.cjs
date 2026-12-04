@@ -147,6 +147,15 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("the Cost section starts closed", (await page.locator("details.sec[data-sec=cost][open]").count()) === 0);
     await openSec(page, "Cost");
     const total = page.locator("label.field", { hasText: "Total cost" }).locator("input");
+    for (const name of [/^Parts$/, /^Labor$/, /^Other$/, /^Total cost/]) {   // every cost box on the form keeps what is typed and deleted
+      const box = page.locator("label.field", { hasText: name }).locator("input"); const seen = [];
+      await box.fill(""); await box.click(); await box.pressSequentially("12.5"); seen.push(await box.inputValue());
+      await box.press("Backspace"); seen.push(await box.inputValue()); await box.press("Backspace"); seen.push(await box.inputValue());
+      await box.press("Backspace"); seen.push(await box.inputValue());
+      check(`the ${String(name).replace(/[\/^$]/g, "")} box leaves typing and deleting alone`, seen.join("|") === "12.5|12.|12|1", seen.join("|"));
+      await box.fill("");
+    }
+    await total.fill("");
     await page.locator("label.field", { hasText: /^Parts$/ }).locator("input").fill("45.00");
     await page.locator("label.field", { hasText: /^Labor$/ }).locator("input").fill("120.00");
     check("the total fills itself from the breakdown", (await total.inputValue()) === "165.00", await total.inputValue());
@@ -259,6 +268,18 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator(".quick-line .chip", { hasText: "Oil filter" }).click();
     check("a selected service can be unselected", (await page.locator(".quick-line .chip[aria-pressed=true]").count()) === 0);
     await page.locator(".quick-line .chip", { hasText: "Oil filter" }).click();
+    {   // a money box keeps exactly what is typed or deleted: no zeros added behind the cursor
+      const box = page.locator("label.field", { hasText: /^Total cost/ }).locator("input");
+      const seen = [];
+      await box.click(); await box.pressSequentially("12.5"); seen.push(await box.inputValue());
+      await box.press("Backspace"); seen.push(await box.inputValue());
+      await box.press("Backspace"); seen.push(await box.inputValue());
+      await box.press("Backspace"); seen.push(await box.inputValue());
+      await box.pressSequentially("."); seen.push(await box.inputValue());
+      await box.pressSequentially("75"); seen.push(await box.inputValue());
+      check("typing and deleting in Total cost adds no zeros", seen.join("|") === "12.5|12.|12|1|1.|1.75", seen.join("|"));
+      await box.fill("");
+    }
     await page.locator(".quick-line .chip", { hasText: "Tire rotation" }).click();
     check("several services can be selected", (await page.locator(".quick-line .chip[aria-pressed=true]").count()) === 2);
     await page.locator("label.field", { hasText: /^Oil filter/ }).locator("input").fill("18");
@@ -325,6 +346,20 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForFunction(() => [...document.querySelectorAll(".quick-line .chip")].some((c) => /Washer fluid/.test(c.textContent)), null, { timeout: 8000 }).catch(() => {});
     check("Reset brings the usual five back", (await page.locator(".quick-line .chip").allInnerTexts()).map((t) => t.replace("✓", "").trim()).includes("Washer fluid"));
     check("Reset clears it on the server too", (await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).settings.quick_services)) === "");
+  });
+
+  // A saved part with nothing in it, or the same part saved twice, is not offered as a second part row.
+  await step("add service: one chosen service has one part row", async () => {
+    await page.evaluate(async (vehicle) => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      for (const body of [{ name: "", brand: "", part_number: "" }, { name: "Engine air filter", part_number: "17220-AAA" }, { name: "Engine air filter", part_number: "17220-AAA" }])
+        await fetch("/api/parts", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ vehicle_id: vehicle, type_key: "air_filter", ...body }) });
+    }, vid);
+    await go(page, `${BASE}/#/v/${vid}/entry/new`); await page.reload();
+    await page.waitForSelector("text=Quick Log", { timeout: 15000 });
+    await page.locator(".quick-line .chip", { hasText: "Engine air filter" }).click();
+    await moreDetail(page); await openSec(page, "Parts Used");
+    check("one service from Quick Log shows one part row, not an empty extra", (await page.locator(".part-row").count()) === 1, String(await page.locator(".part-row").count()));
   });
 
   await step("review my old entries", async () => {
