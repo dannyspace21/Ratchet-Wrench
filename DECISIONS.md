@@ -889,3 +889,10 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - 2.1.0 is the first release with the Service Schedule (owner's request: a new feature is a new minor version). `.github/version-base` is now 111, the run that publishes 2.1.0, and the workflow names releases 2.1.N. The tag stays `v1.0.<build>` (D-note under the 2.0.0 restart).
 - The phone's "What's new" knows where each family starts (2.0 at build 95, 2.1 at build 111), so a phone that skips from 2.0.x to 2.1.0 still sees the 2.0.x notes it missed.
 
+
+## D123 — The phone reads a maintenance document itself (issue #88, release 2.1.1)
+- A phone works on its own: it reads a Service Schedule document (owner's manual or maintenance guide) without the computer, and syncs the result when they're connected. Before, reading needed the computer, so a phone with no computer couldn't add a document.
+- The reader is ported to Kotlin (`domain/ScheduleReader.kt`) and must match `server/app/schedules.py` exactly. `ScheduleReaderTest` checks all four real manuals in `catalog/schedule_reads.json` (item by item, field by field), and `tools/kotlin_logic_tests.sh` runs it on the JVM too. The Python reader stays the reference: change the rules in both, then regenerate the fixture.
+- Text comes from a PDF (read on the phone only on Android 15 or newer, SDK 35; older phones are told to use a link or pasted text), a saved manual, a public link (`ManualFetch`, same as Specs), or pasted text (`data/ScheduleIntake.kt`).
+- A PDF is kept with the vehicle's documents and uploaded at the next sync. The document's id is the file's SHA-256 (as on the server) or, for text, the SHA-256 of its pages joined by a form feed.
+- Re-reading keeps the lines the owner has reviewed and replaces the pending ones; moving a document to another vehicle is done on the phone with the same fit check. The server's read and move endpoints stay for the web app.

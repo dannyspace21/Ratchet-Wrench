@@ -62,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.ratchetwrench.app.domain.Catalog
+import com.ratchetwrench.app.data.Api
+import com.ratchetwrench.app.data.PdfText
 import com.ratchetwrench.app.data.ScheduleDoc
 import com.ratchetwrench.app.data.ScheduleItem
 import com.ratchetwrench.app.data.Vehicle
@@ -193,11 +195,12 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
         settings?.conditions, settings?.answers, v.toSched(), LocalDate.now().toString())
     val byId = items.associateBy { it.id }
 
-    fun read(attachmentId: String? = null, file: File? = null, url: String? = null) {
+    /** Read a document on this phone: [load] gets its text (a PDF, a saved manual, a link or pasted text). */
+    fun read(load: suspend () -> com.ratchetwrench.app.data.ScheduleIntake.Source) {
         busy = "Reading the document…"; error = null; sheet = null
         scope.launch {
             try {
-                val d = repo.readScheduleDocument(vehicleId, attachmentId, file, url)
+                val d = repo.readScheduleDocument(vehicleId, load())
                 val n = repo.db.schedule().itemsOf(d.id).count { it.review == "pending" }
                 busy = null
                 error = when {
@@ -315,7 +318,7 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                 }
             }
         }
-        s == "add" -> AddDocumentSheet(vehicleId, close, onSaved = { id -> read(attachmentId = id) }, onFile = { f -> read(file = f) }, onLink = { u -> read(url = u) })
+        s == "add" -> AddDocumentSheet(vehicleId, close, onRead = { load -> read(load) })
     }
 }
 
@@ -642,34 +645,58 @@ private fun FitSheet(doc: ScheduleDoc, others: List<Vehicle>, onClose: () -> Uni
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddDocumentSheet(vehicleId: String, onClose: () -> Unit, onSaved: (String) -> Unit, onFile: (File) -> Unit, onLink: (String) -> Unit) {
+private fun AddDocumentSheet(vehicleId: String, onClose: () -> Unit, onRead: (suspend () -> com.ratchetwrench.app.data.ScheduleIntake.Source) -> Unit) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val atts by repo.db.attachments().observeForVehicle(vehicleId).collectAsState(initial = emptyList())
-    val saved = atts.filter { it.category == "manual" && it.deleted_at == null && repo.store.mode == "server" }
+    // A saved manual can be read here if its file is on this phone; otherwise the computer sends it when it's connected.
+    val saved = atts.filter { a ->
+        a.category == "manual" && a.deleted_at == null &&
+            (a.localPath?.let { File(it).exists() } == true || repo.store.mode == "server")
+    }
     var link by remember { mutableStateOf("") }
+    var pasted by remember { mutableStateOf("") }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val f = withContext(Dispatchers.IO) {
                 File(ctx.cacheDir, "schedule-upload.pdf").also { out -> ctx.contentResolver.openInputStream(uri)!!.use { i -> out.outputStream().use { i.copyTo(it) } } }
             }
-            onFile(f)
+            onRead { com.ratchetwrench.app.data.ScheduleIntake.fromPdf(f) }
         }
     }
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Add Document", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("The owner's manual, or the separate maintenance or warranty guide some makers use.", color = LocalExtra.current.muted)
-            if (repo.store.mode != "server") {
-                Text("Reading a maintenance document needs your Ratchet Wrench computer. Connect this phone to it in Settings.", color = LocalExtra.current.repair)
-                return@Column
+            Text("The owner's manual, or the separate maintenance or warranty guide some makers use. It's read on this phone, so no computer is needed.", color = LocalExtra.current.muted)
+            for (a in saved) SecondaryButton(a.caption.ifBlank { "Owner's Manual" }, "book", Modifier.fillMaxWidth()) {
+                onRead {
+                    val local = a.localPath?.let { File(it) }?.takeIf { it.exists() }
+                    val f = local ?: withContext(Dispatchers.IO) {
+                        File(ctx.cacheDir, "schedule-saved.pdf").also { it.writeBytes(Api(repo.store).bytes("/api/attachments/${a.id}/file")) }
+                    }
+                    try { com.ratchetwrench.app.data.ScheduleIntake.fromSaved(f, a.caption.ifBlank { "Owner's Manual" }) }
+                    finally { if (local == null) f.delete() }
+                }
             }
-            for (a in saved) SecondaryButton(a.caption.ifBlank { "Owner's Manual" }, "book", Modifier.fillMaxWidth()) { onSaved(a.id) }
-            PrimaryButton("Upload PDF", "upload", Modifier.fillMaxWidth()) { pick.launch(arrayOf("application/pdf")) }
+            val canPdf = com.ratchetwrench.app.data.PdfText.supported
+            PrimaryButton("Upload PDF", "upload", Modifier.fillMaxWidth(), enabled = canPdf) { pick.launch(arrayOf("application/pdf")) }
+            if (!canPdf) {
+                Text("This phone's Android version can't read PDF text (it needs Android 15). Read a link to the manual, or paste its text below.", color = LocalExtra.current.muted)
+            }
             Field("Link to the document", link, { link = it }, hint = "Public https links only")
-            SecondaryButton("Read Link", "link", Modifier.fillMaxWidth(), enabled = link.startsWith("https://")) { onLink(link.trim()) }
+            SecondaryButton("Read Link", "link", Modifier.fillMaxWidth(), enabled = link.startsWith("https://")) {
+                onRead {
+                    // The engine size (when known) picks which engine's pages to read first in a big web manual.
+                    val prefer = repo.db.specs().find(vehicleId, "displacement_l")?.value?.trim()?.toDoubleOrNull()?.let { "%.1f".format(java.util.Locale.US, it) }
+                    com.ratchetwrench.app.data.ScheduleIntake.fromLinks(link.trim(), ctx.cacheDir, prefer)
+                }
+            }
+            Field("Or paste the schedule text", pasted, { pasted = it }, singleLine = false, hint = "Copy the maintenance table from the document")
+            SecondaryButton("Read Pasted Text", "report", Modifier.fillMaxWidth(), enabled = pasted.isNotBlank()) {
+                onRead { com.ratchetwrench.app.data.ScheduleIntake.fromText(pasted) }
+            }
         }
     }
 }

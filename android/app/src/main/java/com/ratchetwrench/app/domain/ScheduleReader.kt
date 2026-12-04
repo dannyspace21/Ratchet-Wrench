@@ -1,0 +1,901 @@
+// ScheduleReader.kt — reads a maker's maintenance schedule out of a document's
+// text ON THE PHONE (issue #88).  A port of server/app/schedules.py, the same
+// rules: the same answers for the same pages, checked against
+// catalog/schedule_reads.json (ScheduleReaderTest.kt).
+//
+// Three questions, never guessing past what is printed:
+//   1. What is the document?  (title, type, models, years, market, edition)
+//   2. Does it hold the schedule?  included | points_elsewhere | partial | none_found
+//   3. Which maintenance lines does it list?  Each with a rule (see Schedule.kt).
+package com.ratchetwrench.app.domain
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.security.MessageDigest
+import java.util.regex.Pattern
+
+object ScheduleReader {
+    // ---------------------------------------------------------------- results
+    /** One rule, as the schedule stores it (see Schedule.kt parseRule). */
+    class Rule(var t: String) {
+        var d: Long? = null
+        var m: Int? = null
+        var u: String? = null
+        var fd: Long? = null
+        var fm: Int? = null
+        var a: String? = null
+        var dl: List<Long> = emptyList()
+        var ml: List<Int> = emptyList()
+
+        fun copy(): Rule = Rule(t).also { it.d = d; it.m = m; it.u = u; it.fd = fd; it.fm = fm; it.a = a; it.dl = dl; it.ml = ml }
+
+        fun json(): String = buildJsonObject {
+            put("t", t)
+            when (t) {
+                "every", "monitor" -> {
+                    d?.let { put("d", it) }; m?.let { put("m", it) }; u?.let { put("u", it) }
+                    fd?.let { put("fd", it) }; fm?.let { put("fm", it) }
+                }
+                "points" -> { put("d", JsonArray(dl.map { JsonPrimitive(it) })); put("m", JsonArray(ml.map { JsonPrimitive(it) })); u?.let { put("u", it) } }
+                "with" -> a?.let { put("a", it) }
+            }
+        }.toString()
+    }
+
+    /** One schedule line, as read. */
+    class Item(
+        var name: String, val action: String, var rule: Rule, val duty: String, val applies: String, val page: String,
+        val quote: String, var confidence: String, val typeKey: String?, var notes: String, var foot: String = "",
+        var sort: Int = 0,
+    )
+
+    class Info(val title: String, val docType: String, val models: String, val years: String, val market: String,
+               val edition: String, val identity: String)
+
+    class Result(
+        val title: String, val docType: String, val models: String, val years: String, val market: String, val edition: String,
+        val identity: String, val pages: Int, val state: String, val statePage: String, val stateQuote: String,
+        val pointsTo: String, val conditions: String, val markets: String, val items: List<Item>,
+    )
+
+    // ---------------------------------------------------------------- helpers
+    /** Python 3 str regexes: \\s \\w \\d \\b are Unicode-aware, so the Java flag matches that. */
+    private fun rx(p: String, ci: Boolean = false): Regex {
+        var flags = Pattern.UNICODE_CHARACTER_CLASS
+        if (ci) flags = flags or Pattern.CASE_INSENSITIVE
+        return Pattern.compile(p, flags).toRegex()
+    }
+    /** Python's re.match: the pattern must match at the start (patterns here start with ^). */
+    private fun at(r: Regex, s: String): MatchResult? = r.find(s)?.takeIf { it.range.first == 0 }
+    private fun g(m: MatchResult, i: Int): String = m.groups[i]?.value ?: ""
+    private fun gOrNull(m: MatchResult, i: Int): String? = m.groups[i]?.value
+
+    private val WS = rx("[\\s\\u00a0]+")
+
+    fun clean(s0: String): String =
+        s0.replace("’", "'").replace("–", "-").replace("­", "").replace("\t", " ").replace(WS, " ").trim()
+
+    private fun joinLines(text: String?): String =
+        clean(rx("([a-z])-\\s*\\n\\s*([a-z])").replace(text ?: "", "$1$2").replace("\n", " "))
+
+    private fun norm(s: String?): String = (s ?: "").lowercase().replace(Regex("[^a-z0-9]"), "")
+
+    private fun n(s: String): Long = s.replace(",", "").toLong()
+
+    private val WORDNUM = mapOf("one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8,
+        "nine" to 9, "ten" to 10, "eleven" to 11, "twelve" to 12, "eighteen" to 18, "twenty-four" to 24)
+
+    /** Months from a number word ("six") or digits, years are twelve months each. Null when unknown. */
+    private fun months(word: String, unit: String): Int? {
+        val w = word.lowercase()
+        val v = if (w.all { it.isDigit() } && w.isNotEmpty()) w.toInt() else WORDNUM[w]
+        if (v == null) return null
+        return if (unit.lowercase().startsWith("year")) v * 12 else v
+    }
+
+    private fun unitOf(u: String): String = if (u.lowercase().startsWith("k")) "km" else "mi"
+
+    private const val NUM = "(\\d{1,3}(?:,\\d{3})+|\\d+)"
+    private const val UNIT = "(miles|mi\\b|kilometers|kilometres|km\\b)"
+
+    private val ACTIONS = listOf("visually inspect", "replace", "change", "rotate", "inspect", "check", "clean", "lubricate", "adjust",
+        "drain", "tighten", "add", "perform", "reset", "program", "road test", "flush", "refill", "fill")
+    private val ACTION_RE = rx("^(?:" + ACTIONS.joinToString("|") { it.replace(" ", "\\s+") } + ")\\b", true)
+    private val EVERY_RE = rx("\\bevery\\s+$NUM\\s*$UNIT(?:\\s*\\([^)]*\\))?(?:\\s*(?:or|/)\\s*(\\w+)\\s+(months?|years?))?", true)
+    private val EVERY_TIME_RE = rx("\\bevery\\s+(\\w+)\\s+(months?|years?)(?:\\s*(?:or|/)\\s*$NUM\\s*$UNIT)?", true)
+    private val AT_RE = rx("\\bat\\s+$NUM\\s*$UNIT", true)
+    private val CHART_RE = rx("^(\\d{1,3})\\s+Months?\\s+or\\s+$NUM\\s+(Miles|Kilometers|Kilometres|km)\\b", true)
+    private val HONDA_FT_RE = rx("\\bat\\s+$NUM\\s*$UNIT\\s+or\\s+(\\w+)\\s+years?,?\\s+thereafter\\s+every\\s+$NUM\\s*$UNIT\\s+or\\s+(\\w+)\\s+years?", true)
+    private val FIRST_RE = rx("initial\\s+replacement\\s+(?:is\\s+)?at\\s+(\\w+)\\s+(months?|years?)\\s*(?:/|or)\\s*$NUM\\s*$UNIT", true)
+    private val THEN_RE = rx("every\\s+(\\w+)\\s+(months?|years?)\\s*(?:/|or)\\s*$NUM\\s*$UNIT", true)
+    private val CAP_RE = rx("(?:never|do\\s+not)\\s+exceed\\s+(\\w+)\\s+(months?|years?)\\s+or\\s+$NUM\\s*$UNIT", true)
+    private val MESSAGE_RE = rx("(?:maintenance|message|reminder)[^.]{0,120}?approximately\\s+$NUM\\s*$UNIT[^.]{0,80}?(?:reset)", true)
+    private val HEAD_RE = rx("(?:[A-Z][\\w,\\- ]{2,60} )?(?:country )?models")
+
+    private data class Cond(val key: String, val label: String, val rx: Regex)
+    private val CONDITIONS = listOf(
+        Cond("towing", "Towing a trailer or car-top carrier", rx("\\btowing\\b", true)),
+        Cond("idling", "Extensive idling or low-speed driving", rx("\\bidling\\b", true)),
+        Cond("dusty", "Dusty, sandy or dirt roads", rx("\\b(?:dusty|dirt roads|sandy)\\b", true)),
+        Cond("offroad", "Off-road", rx("\\boff-road\\b", true)),
+        Cond("short_trips", "Repeated short trips in freezing weather", rx("trips of less than", true)),
+        Cond("e85", "Only E85 fuel", rx("\\bE85\\b")),
+    )
+    private val CONDITION_HEAD = listOf(
+        "towing" to rx("^towing (?:a trailer|or)", true),
+        "idling" to rx("^extensive idling", true),
+        "dusty" to rx("^(?:driving on dirt roads|operating in dusty)", true),
+        "offroad" to rx("^off-road operation", true),
+        "e85" to rx("^exclusive use of e85", true),
+    )
+    private val TYPE_KEYS = listOf(
+        "engine oil filter|^replace oil filter$" to "oil_filter", "engine oil|oil and filter" to "oil_change", "oil filter" to "oil_filter",
+        "cabin air filter|dust and pollen filter|pollen filter" to "cabin_filter",
+        "engine air filter|air cleaner|air filter" to "air_filter", "fuel filter" to "fuel_filter",
+        "spark plug" to "spark_plugs", "coolant" to "coolant", "brake fluid" to "brake_fluid",
+        "transfer case" to "transfer_case_fluid", "transmission fluid|cvt fluid" to "transmission_fluid",
+        "axle fluid|differential (?:oil|fluid)" to "differential_fluid", "rotate tir|rotate tyr" to "tire_rotation",
+        "drive belt" to "serpentine_belt", "valve clearance" to "valve_adjustment", "wiper" to "wipers",
+        "smart key battery|key battery" to "locks_keys", "brake pads|front and rear brakes" to "brake_pads",
+    ).map { rx(it.first) to it.second }
+    private val COUNTS_FROM = setOf("replace", "change", "rotate", "drain", "flush", "refill", "adjust")
+    private val TITLES = listOf(
+        rx("warranty\\s+and\\s+services?\\s+guide", true) to "maintenance_guide",
+        rx("scheduled\\s+maintenance\\s+guide|maintenance\\s+guide", true) to "maintenance_guide",
+        rx("owner'?s\\s+manual\\s+supplement", true) to "supplement",
+        rx("service\\s+book(?:let)?", true) to "service_book",
+        rx("owner'?s\\s+manual|owners\\s+manual", true) to "owners_manual",
+    )
+    private val SMALL = setOf("and", "or", "of", "the", "for", "to")
+
+    private fun printedTitle(s0: String): String {
+        val s = clean(s0)
+        return s.split(" ").mapIndexed { i, w ->
+            if (i > 0 && w.lowercase() in SMALL) w.lowercase() else w.take(1).uppercase() + w.drop(1).lowercase()
+        }.joinToString(" ")
+    }
+
+    private fun rawLine(page: String, cleaned: String): String {
+        for (x in page.lines()) if (clean(x) == cleaned) return x.trim()
+        return cleaned
+    }
+
+    // ---------------------------------------------------------------- 0. pages and labels
+    /** The printed page number of each page when the document has a steady offset, else "PDF p. N". */
+    fun pageLabels(pages: List<String>, numbers: List<Int>?): List<String> {
+        val cands = ArrayList<Set<Int>>()
+        val diffs = LinkedHashMap<Int, Int>()
+        for ((i, t) in pages.withIndex()) {
+            val lines = t.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val found = HashSet<Int>()
+            for (line in lines.take(3) + lines.takeLast(4)) {
+                for (m in listOfNotNull(at(rx("^(\\d{1,4})(?!\\d)"), line), rx("(?<![\\d.,/-])(\\d{1,4})$").find(line))) {
+                    found.add(g(m, 1).toInt())
+                }
+            }
+            cands.add(found)
+            val at = numbers?.takeIf { it.isNotEmpty() }?.get(i) ?: (i + 1)
+            for (f in found) if (at - f in 0..80) diffs[at - f] = (diffs[at - f] ?: 0) + 1
+        }
+        var off: Int? = null
+        if (diffs.isNotEmpty()) {
+            val (d, c) = diffs.entries.sortedByDescending { it.value }.first().let { it.key to it.value }
+            if (c >= maxOf(3, pages.size / 10)) off = d
+        }
+        val nums = numbers?.takeIf { it.isNotEmpty() } ?: (1..pages.size).toList()
+        return pages.indices.map { i ->
+            val printed = off?.let { nums[i] - it }
+            if (printed != null && printed != 0 && printed in cands[i]) "p. $printed" else "PDF p. ${nums[i]}"
+        }
+    }
+
+    // ---------------------------------------------------------------- 1. identity
+    fun identify(pages: List<String>, numbers: List<Int>?): Info {
+        val first = pages.firstOrNull() ?: ""
+        val cover = clean(first.replace("’", "'"))
+        val coverLines = first.lines().filter { it.isNotBlank() }.map { clean(it) }
+        var title = ""
+        var docType = "other"
+        val nums = numbers?.takeIf { it.isNotEmpty() } ?: (1..pages.size).toList()
+        val early = pages.mapIndexedNotNull { k, p -> if (nums[k] <= 6) clean(p) else null }
+        outer@ for (scope in listOf(listOf(cover), early)) {
+            for ((pat, kind) in TITLES) {
+                for (text in scope) {
+                    val m = pat.find(text)
+                    if (m != null) { title = printedTitle(m.value); docType = kind; break }
+                }
+                if (title.isNotEmpty()) break
+            }
+            if (title.isNotEmpty()) break@outer
+        }
+        // A line printed on most pages (Ford: "F-150 (TFC) Canada/United States of America, enUSA, Edition date: ...").
+        val common = LinkedHashMap<String, Int>()
+        for (t in pages) {
+            for (line in t.lines().map { it.trim() }.toSet()) if (line.length > 15) common[line] = (common[line] ?: 0) + 1
+        }
+        var running = ""
+        val digits = common.entries.sortedByDescending { it.value }.filter { it.key.any { c -> c.isDigit() } }
+        if (digits.isNotEmpty()) {
+            val (line, c) = digits[0].key to digits[0].value
+            if (c >= maxOf(5, pages.size / 4)) running = clean(line)
+        }
+        var models = ""
+        var years = ""
+        var market = ""
+        var edition = ""
+        for (m in rx("\\b((?:19|20)\\d\\d)\\s+([A-Z0-9][\\w\\- ]{0,30}?)\\s+Owner'?s\\s+Manual").findAll(cover)) {
+            if (!rx("printing|edition|manual|printed", true).containsMatchIn(g(m, 2))) {
+                years = g(m, 1); models = g(m, 2).trim(); break
+            }
+        }
+        if (models.isEmpty()) {
+            for (i in 0 until coverLines.size - 1) {
+                val line = coverLines[i]
+                if (rx("(?:19|20)\\d\\d").matches(line)) {
+                    val nxt = coverLines[i + 1]
+                    if (nxt.any { it.isUpperCase() } && nxt.any { it.isDigit() } && nxt.length <= 40) {
+                        years = line
+                        models = splitWide(rawLine(first, nxt)).joinToString(", ")
+                        break
+                    }
+                }
+            }
+        }
+        if (models.isEmpty()) {
+            val m = at(rx("^([A-Z0-9]+(?:_[A-Za-z0-9]+)*?)_OM_"), first.trim())
+            if (m != null) {
+                models = g(m, 1).split("_").joinToString(", ")
+                if (rx("_\\(U\\)").containsMatchIn(first.take(120))) market = "U.S."
+            }
+        }
+        if (running.isNotEmpty()) {
+            val rm = at(rx("^([A-Z0-9][\\w\\-]{1,20})\\s*\\(([^)]*)\\)\\s*([^,]+),"), running)
+            if (rm != null) {
+                if (models.isEmpty()) models = g(rm, 1)
+                if (market.isEmpty()) market = g(rm, 3).trim()
+            }
+            val em = rx("Edition date:\\s*([^,]+(?:,\\s*\\w+ Printing)?)").find(running)
+            if (em != null) edition = g(em, 1).trim()
+        }
+        val pm = rx("\\bPrinted\\s+(\\d{1,2}/\\d{2})\\b").find(cover)
+        if (pm != null && edition.isEmpty()) edition = "Printed ${g(pm, 1)}"
+        if (title.isEmpty() && rx("_OM_").containsMatchIn(first.take(200))) { title = "Owner's Manual"; docType = "owners_manual" }
+        return Info(
+            title = title.ifEmpty { "Document" }, docType = docType, models = models.take(255), years = years,
+            market = market.take(128), edition = edition.take(128), identity = (cover.take(1500) + " " + running),
+        )
+    }
+
+    /** Python's re.split(r"\s{2,}", s) on the raw line, dropping empty pieces. */
+    private fun splitWide(s: String): List<String> = s.split(rx("\\s{2,}")).map { it.trim() }.filter { it.isNotEmpty() }
+
+    // ---------------------------------------------------------------- fit
+    /** Does the document name this vehicle?  "mismatch" only when it names models or years and this vehicle isn't among them. */
+    fun fitCheck(identity: String, models: String, years: String, year: Int?, model: String?): Pair<String, List<Map<String, Any?>>> {
+        val rows = ArrayList<Map<String, Any?>>()
+        val ident = norm("$identity $models")
+        var verdict = "ok"
+        if (!model.isNullOrBlank()) {
+            val words = model.trim().split(rx("\\s+"))
+            val tries = listOf(norm(model), norm(words.take(2).joinToString(" ")))
+                .plus(if (words.isNotEmpty() && (rx("\\d").containsMatchIn(words[0]) || words[0].length >= 4)) listOf(norm(words[0])) else emptyList())
+            val hit = tries.any { it.isNotEmpty() && ident.contains(it) }
+            val named = models.isNotEmpty()
+            rows += mapOf("field" to "Model", "doc" to models.ifEmpty { "Not printed" }, "car" to model, "ok" to if (named) hit else null)
+            if (named && !hit) verdict = "mismatch"
+            else if (!named && !hit) verdict = "unknown"
+        }
+        if (year != null && years.isNotEmpty()) {
+            val ok = years.split(",").contains(year.toString())
+            rows += mapOf("field" to "Year", "doc" to years, "car" to year.toString(), "ok" to ok)
+            if (!ok) verdict = "mismatch"
+        }
+        if (model.isNullOrBlank()) verdict = "unknown"
+        return verdict to rows
+    }
+
+    // ---------------------------------------------------------------- 2. the schedule's place
+    private class Ref(val page: String, val quote: String, val pointsTo: String)
+
+    private fun findReference(pages: List<String>, labels: List<String>, near: Set<Int>): Ref? {
+        var best: Pair<Int, Ref>? = null
+        for ((i, t) in pages.withIndex()) {
+            val text = joinLines(t).replace("“", "\"").replace("”", "\"")
+            for (s0 in text.split(rx("(?<=[.!?])\\s+"))) {
+                var s = s0
+                if (s.length > 400 || !rx("maintenance", true).containsMatchIn(s) || !rx("schedule", true).containsMatchIn(s)) continue
+                if (!rx("refer to|available in|see (?:the|your)", true).containsMatchIn(s)) continue
+                if (!rx("guide|book|supplement", true).containsMatchIn(s)) continue
+                val names = rx("\"([^\"]{3,60}?)[,.]?\"").findAll(s).map { g(it, 1) }.toList()
+                var to: String
+                if (names.isNotEmpty()) {
+                    to = names.joinToString(" or ") { it.trim() }
+                } else {
+                    val m = rx("(?:the|your)\\s+((?:[a-z]+\\s+){0,2}(?:service book|guide|booklet|supplement))", true).find(s)
+                    to = if (m != null) printedTitle(g(m, 1)) else "Another document"
+                    to = to.take(1).uppercase() + to.drop(1)
+                }
+                if (rx("^\\d").containsMatchIn(s)) {
+                    val lead = rx("\\b(?:If|For|Refer|See|The|Your|This)\\b").find(s)
+                    if (lead != null) s = s.substring(lead.range.first)
+                }
+                val bare = rx("\"[^\"]*\"").replace(s, "")
+                var score = if (rx("maintenance", true).containsMatchIn(bare) && rx("schedule", true).containsMatchIn(bare)) 1 else 0
+                if (near.isNotEmpty() && i in near) score += 2
+                if (best == null || score > best.first) {
+                    best = score to Ref(labels[i], s.trim().take(400), to.take(255))
+                }
+            }
+        }
+        return best?.second
+    }
+
+    // ---------------------------------------------------------------- 3. lines
+    private fun applies(name: String): MutableMap<String, String> {
+        val a = LinkedHashMap<String, String>()
+        if (rx("\\(AWD\\)").containsMatchIn(name)) a["drivetrain"] = "awd"
+        if (rx("four.wheel drive|\\(4WD\\)|4X4", true).containsMatchIn(name)) a["drivetrain"] = "4wd"
+        if (rx("two.wheel drive|\\(2WD\\)", true).containsMatchIn(name)) a["drivetrain"] = "2wd"
+        if (rx("Hawaii and Puerto Rico only", true).containsMatchIn(name)) a["region"] = "hawaii_pr"
+        if (rx("same size front and rear tires", true).containsMatchIn(name)) a["tires"] = "same_size"
+        if (rx("\\(Gasoline Engine\\)", true).containsMatchIn(name)) a["fuel"] = "gasoline"
+        if (rx("\\(Diesel Engine\\)", true).containsMatchIn(name)) a["fuel"] = "diesel"
+        if (rx("if equipped with dipstick", true).containsMatchIn(name)) a["dipstick"] = "yes"
+        return a
+    }
+
+    private fun actionOf(name: String): String {
+        val m = ACTION_RE.find(name)?.takeIf { it.range.first == 0 } ?: return "other"
+        val w = g(m, 0).lowercase().replace(WS, "_")
+        return when (w) { "visually_inspect" -> "inspect"; "road_test" -> "test"; "fill" -> "refill"; else -> w }
+    }
+
+    private fun typeKeyOf(name: String, action: String): String? {
+        val low = name.lowercase()
+        if (action !in COUNTS_FROM && !(action == "inspect" && rx("brake pads|front and rear brakes").containsMatchIn(low))) return null
+        if (action == "replace" && "battery" in low && "key" !in low) return "battery"
+        for ((r, key) in TYPE_KEYS) if (r.containsMatchIn(low)) return key
+        return null
+    }
+
+    /** One schedule line: the name as printed (its applicability brackets moved to the condition), action, rule and type. */
+    private fun item(name0: String, rule: Rule, page: String, quote: String, duty: String = "", confidence: String = "stated",
+                     applies: Map<String, String> = emptyMap(), notes: String = ""): Item {
+        var name = clean(name0).trimEnd(' ', '.', ';', ':')
+        name = name.replace(rx("\\s*\\*\\d$"), "")
+        val action = actionOf(name)
+        val a = applies(name)
+        a.putAll(applies)
+        if (a.isNotEmpty()) {
+            val short = rx("\\s*\\((?:[^()]*?)(?:applies to|AWD|4WD|2WD|Four-wheel drive vehicles|Two-wheel drive vehicles|Gasoline Engine|Diesel Engine|Hawaii and Puerto Rico only|if equipped with dipstick)[^()]*\\)", true)
+                .replace(name, "").trim(' ', '.', ';', ':')
+            name = short.ifEmpty { name }
+        }
+        val appliesStr = a.toSortedMap().entries.joinToString(";") { "${it.key}=${it.value}" }
+        return Item(
+            name = name.take(255), action = action, rule = rule, duty = duty, applies = appliesStr, page = page,
+            quote = clean(quote).take(300), confidence = confidence, typeKey = typeKeyOf(name, action), notes = notes,
+        )
+    }
+
+    private fun parsePairs(s: String): Map<String, String> = s.split(";").mapNotNull {
+        val i = it.indexOf('=')
+        if (i > 0) it.substring(0, i) to it.substring(i + 1) else null
+    }.toMap()
+
+    /** Points (months, distance) as one rule: "every" when they repeat evenly, else the listed points. */
+    private fun ruleFromPoints(pts0: List<Pair<Int, Long>>, unit: String): Rule {
+        val pts = pts0.distinct().sortedWith(compareBy({ it.second }, { it.first }))
+        val ds = pts.map { it.second }
+        val ms = pts.map { it.first }
+        if (pts.size >= 2) {
+            val dd = ds.zipWithNext { a, b -> b - a }.toSet()
+            val dm = ms.zipWithNext { a, b -> b - a }.toSet()
+            if (dd.size == 1 && dm.size == 1) {
+                val step = dd.first()
+                val mstep = dm.first()
+                return Rule("every").also {
+                    it.d = step; it.m = mstep; it.u = unit
+                    if (ds[0] != step || ms[0] != mstep) { it.fd = ds[0]; it.fm = ms[0] }
+                }
+            }
+        }
+        return Rule("points").also { it.dl = ds; it.ml = ms; it.u = unit }
+    }
+
+    /** Lexus / Toyota guides: one checklist per "N Months or N Miles" point. */
+    private fun readCharts(pages: List<String>, labels: List<String>): List<Item> {
+        class Found(val name: String, val duty: String, val page: String, val quote: String, val notes: String) {
+            val points = ArrayList<Pair<Int, Long>>()
+        }
+        class Cur(var name: String, val duty: String)
+        val found = LinkedHashMap<Pair<String, String>, Found>()
+        var unit = "mi"
+        var anyChart = false
+        var specialNote = ""
+        fun add(name: String, duty: String, point: Pair<Int, Long>, page: String, quote: String, notes: String = "") {
+            val key = norm(name) to duty
+            val f = found.getOrPut(key) { Found(name, duty, page, quote, notes) }
+            f.points.add(point)
+        }
+        for ((i, t) in pages.withIndex()) {
+            val lines = (t).lines().map { it.trimEnd() }
+            val heads = lines.mapIndexedNotNull { k, x -> at(CHART_RE, x.trim())?.let { k to it } }
+            if (heads.isEmpty()) continue
+            anyChart = true
+            unit = unitOf(g(heads[0].second, 3))
+            var start = 0
+            for ((h, pair) in heads.withIndex()) {
+                val (k, m) = pair
+                var seg: List<String> = lines.subList(start, k)
+                if (h == heads.size - 1) seg = lines.subList(start, k) + listOf("__RESET__") + lines.drop(k + 1)
+                val point = g(m, 1).toInt() to n(g(m, 2))
+                val heading = clean(lines[k])
+                var duty = ""
+                var prefix = ""
+                var cur: Cur? = null
+                val items = ArrayList<Cur>()
+                for (raw in seg) {
+                    val s = clean(raw)
+                    if (s.isEmpty()) continue
+                    if (s == "__RESET__") { duty = ""; cur = null; continue }
+                    if (s.startsWith("❑")) {
+                        val body = clean(s.trimStart('❑', ' '))
+                        if (at(rx("inspect the following:?$", true), body) != null) {
+                            prefix = "Inspect"; cur = null; continue
+                        }
+                        prefix = ""
+                        cur = Cur(body, duty); items.add(cur)
+                        continue
+                    }
+                    if (s.startsWith("__")) {
+                        val body = clean(s.trimStart('_', ' '))
+                        cur = Cur("${prefix.ifEmpty { "Inspect" }} ${body.take(1).lowercase()}${body.drop(1)}", "")
+                        items.add(cur)
+                        continue
+                    }
+                    val cond = CONDITION_HEAD.firstOrNull { at(it.second, s) != null }?.first
+                    if (cond != null && s.endsWith(":")) { duty = cond; cur = null; continue }
+                    if (at(rx("^(note:|if you drive|perform these|special operating|date:|\\d+ this service|\\d+$)", true), s) != null) { cur = null; continue }
+                    val c = cur
+                    if (c != null && (raw.startsWith(" ") || at(rx("^[a-z(]"), s) != null)) { c.name = clean(c.name + " " + s); continue }
+                    cur = null
+                }
+                val marks = footnoteTexts(seg)
+                for (cu in items) {
+                    val mk = rx("(?<=[a-z)])(\\d)$").find(cu.name)
+                    val note = if (mk != null) marks[g(mk, 1)] ?: "" else ""
+                    val name = if (mk != null) cu.name.substring(0, mk.range.first) else cu.name
+                    add(name, cu.duty, point, labels[i], "$heading: $name", notes = note)
+                }
+                val text = joinLines(seg.joinToString("\n"))
+                val note = rx("Note: (If 0W-20 oil was not used[^.]*|If you drive primarily[^.]*)\\.").find(text)
+                if (note != null && rx("replace the engine oil", true).containsMatchIn(g(note, 1))) {
+                    if (specialNote.isEmpty() || note.value.contains("0W-20")) specialNote = note.value
+                }
+                start = k + 1
+            }
+        }
+        if (!anyChart) return emptyList()
+        val out = ArrayList<Item>()
+        for (f in found.values) {
+            out += item(f.name, ruleFromPoints(f.points, unit), f.page, f.quote, duty = f.duty, notes = f.notes)
+        }
+        if (specialNote.isNotEmpty()) {
+            // "If you drive primarily under any of the conditions noted, you should replace the engine oil and oil filter every
+            // six months or 5,000 miles" (Lexus p. 44); the charts repeat it as a note.
+            for ((i, t) in pages.withIndex()) {
+                val j = joinLines(t)
+                val m = rx("replace the engine oil and oil filter every (\\w+) (months?|years?) or $NUM\\s*$UNIT", true).find(j) ?: continue
+                val st = rfindIn(j, ". ", m.range.first)
+                val end = j.indexOf(".", m.range.last + 1)
+                val quote = j.substring(if (st >= 0) st + 2 else 0, if (end >= 0) end + 1 else j.length)
+                out += item("Replace engine oil and oil filter", Rule("every").also {
+                    it.d = n(g(m, 3)); it.m = months(g(m, 1), g(m, 2)); it.u = unitOf(g(m, 4))
+                }, labels[i], quote, duty = "special", notes = if (specialNote.contains("0W-20")) specialNote else "")
+                break
+            }
+        }
+        return out
+    }
+
+    /** Python's str.rfind(sub, 0, end): the last start index where sub lies entirely before [end]. */
+    private fun rfindIn(s: String, sub: String, end: Int): Int {
+        var k = minOf(end - sub.length, s.length - sub.length)
+        while (k >= 0) { if (s.regionMatches(k, sub, 0, sub.length)) return k; k-- }
+        return -1
+    }
+
+    private fun footnoteTexts(lines: List<String>): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        val clean = lines.map { clean(it) }
+        for ((k, x) in clean.withIndex()) {
+            val m = rx("(\\d)\\s*(.*)").matchEntire(x) ?: continue
+            val text = g(m, 2).ifEmpty { if (k + 1 < clean.size) clean[k + 1] else "" }
+            if (at(rx("(Required under|After initial)"), text) != null) out[g(m, 1)] = text.split(".")[0] + "."
+        }
+        return out
+    }
+
+    private val PREV_NUM = rx("^\\*?\\d+:")
+    private val AT_OIL = rx("^at every oil change interval", true)
+    private val OTHER_MAINT = rx("^other maintenance items", true)
+    private val OTHER_MAINT2 = rx("^other maintenance", true)
+    private val STAR_OR_DIGIT = rx("^(\\*+|\\d)$")
+    private val SEVERE_TURBO = rx("^(severe|turbo|non turbo)\\b", true)
+    private val CHECK_EVERY = rx("^Check every (\\w+)?\\s*(months?)$")
+    private val CAP_START = rx("^[A-Z]")
+    private val INSPECT_FREQ = rx("^inspect frequently", true)
+    private val NOT_HEADS = rx("these maintenance items|the services shown|the following|extra maintenance", true)
+    private val RESET_START = rx("^reset\\b", true)
+    private val CONT_START = rx("^[a-z(]")
+    private val OR_AS = rx("^(?:or|as required)\\b")
+
+    /** The lines that continue the previous line (lower case, not "or ..."). */
+    private fun contCount(lines: List<String>): Int {
+        var k = 0
+        for (y in lines) {
+            if (at(CONT_START, y) != null && at(OR_AS, y) == null) k++ else break
+        }
+        return k
+    }
+
+    private fun slug(s: String): String = s.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(40)
+
+    /** Owner's manual tables and lists (Ford, Honda). */
+    private fun readLines(pages: List<String>, labels: List<String>, region: List<Int>): List<Item> {
+        val out = ArrayList<Item>()
+        var market = ""
+        for (i in region) {
+            val lines = (pages[i]).lines().map { clean(it) }
+            val heads = lines.filter { HEAD_RE.matches(it) && it.length <= 60 }
+            market = if (heads.isNotEmpty()) heads.last() else market
+            var withOil = false
+            val blocks = ArrayList<MutableList<String>>()
+            var prev = ""
+            for (x in lines) {
+                if (at(PREV_NUM, prev) != null && at(PREV_NUM, x) == null) { prev = x; continue }
+                prev = x
+                var s = rx("^\\(\\s*[\\d,]+\\s*(?:km|kilometers)\\s*\\)\\s*").replace(x, "")
+                s = rx("^\\*+(?=\\S)").replace(s, "")
+                if (s.isEmpty()) continue
+                if (at(AT_OIL, s) != null) { withOil = true; continue }
+                if (at(OTHER_MAINT, s) != null || at(STAR_OR_DIGIT, s) != null) {
+                    if (at(OTHER_MAINT2, s) != null) withOil = false
+                    blocks.add(mutableListOf("__BREAK__"))
+                    continue
+                }
+                val cond = CONDITION_HEAD.firstOrNull { at(it.second, s) != null }?.first
+                if (cond != null) { withOil = false; blocks.add(mutableListOf("__DUTY__$cond")); continue }
+                if (at(SEVERE_TURBO, s) != null && blocks.isNotEmpty() &&
+                    (!blocks.last()[0].startsWith("__") || blocks.last()[0].startsWith("__VARIANT__"))) {
+                    val last = blocks.last()
+                    val base = if (last[0].startsWith("__VARIANT__")) last[1] else last[0]
+                    blocks.add(mutableListOf("__VARIANT__$s", base))
+                    continue
+                }
+                val ck = at(CHECK_EVERY, s)
+                if (ck != null) {
+                    val mo = months(gOrNull(ck, 1) ?: "one", "month")
+                    blocks.add(mutableListOf("__CHECK__${mo ?: "None"}"))
+                    continue
+                }
+                if (blocks.isNotEmpty() && blocks.last()[0].startsWith("__CHECK__")) {
+                    if (at(CAP_START, s) != null && s.length < 120 && at(ACTION_RE, s) == null && s.endsWith(".")) {
+                        val chk = blocks.last()[0].substring(9)
+                        blocks.add(mutableListOf("Check ${s.take(1).lowercase()}${s.drop(1)}", "__CHECKED__$chk"))
+                        blocks.add(blocks[blocks.size - 2])
+                        continue
+                    }
+                    blocks.add(mutableListOf("__BREAK__"))
+                }
+                if (at(ACTION_RE, s) != null && s.take(1).any { it.isUpperCase() } && at(INSPECT_FREQ, s) == null &&
+                    !NOT_HEADS.containsMatchIn(s) && at(RESET_START, s) == null) {
+                    blocks.add(mutableListOf(s, "__OIL__${if (withOil) 1 else 0}"))
+                    continue
+                }
+                if (blocks.isNotEmpty() && !blocks.last()[0].startsWith("__")) blocks.last().add(s)
+            }
+            var duty = ""
+            var lastRule: Rule? = null
+            var prevItem: Item? = null
+            for (b in blocks) {
+                var head = b[0]
+                if (head == "__BREAK__") { lastRule = null; continue }
+                if (head.startsWith("__DUTY__")) { duty = head.substring(8); lastRule = null; continue }
+                if (head.startsWith("__CHECK__")) continue
+                if (b.size > 1 && b[1].startsWith("__CHECKED__")) {
+                    val li = item(head, Rule("every").also { r -> r.m = b[1].substring(11).toIntOrNull() }, labels[i], head, duty = duty,
+                        applies = if (market.isNotEmpty()) mapOf("market" to slug(market)) else emptyMap())
+                    li.foot = ""
+                    out.add(li)
+                    continue
+                }
+                var variant: String? = null
+                var bodyText: String
+                var blockOil: Boolean
+                if (head.startsWith("__VARIANT__")) {
+                    variant = head.substring(11)
+                    head = b[1]
+                    bodyText = variant
+                    blockOil = false
+                } else {
+                    blockOil = b.getOrElse(1) { "" } == "__OIL__1"
+                    bodyText = (listOf(head) + b.drop(2)).joinToString(" ")
+                }
+                var name = head
+                if (variant == null) {
+                    for (y in b.drop(2)) {
+                        if (at(CONT_START, y) != null && at(OR_AS, y) == null) {
+                            val keep = rx("\\b[A-Z]-$").containsMatchIn(name)
+                            val base = if (keep) name else name.replace(Regex("-$"), "")
+                            name = base + (if (name.endsWith("-")) "" else " ") + y
+                        } else break
+                    }
+                    bodyText = (listOf(name) + b.drop(2 + contCount(b.drop(2)))).joinToString(" ")
+                }
+                name = name.split(rx("\\.(?=[A-Z*\\d])|\\s+as indicated by the information")).first()
+                val cut = rx("(?:\\.|\\s)(?=(?:\\d)?(?:Every|At)\\s+[\\d,]+|\\s*(?:Non Turbo|Turbo|Normal|Severe|Iridium)\\b|\\s*•)").find(name)
+                if (cut != null) name = name.substring(0, cut.range.first + 1)
+                name = rx("\\s+\\d$").replace(name.trimEnd(' ', '.'), "")
+                val foot = rx("(?:\\.\\s*|\\s)(\\d)$").find(head) ?: rx("\\.?(\\d)(?=At|Every)").find(bodyText)
+                val applies = LinkedHashMap<String, String>()
+                if (market.isNotEmpty()) applies["market"] = slug(market)
+                val text = if (variant != null) bodyText
+                    else if (bodyText.startsWith(name)) bodyText.substring(name.length) else bodyText
+                val nonTurbo = rx("\\bNon Turbo\\b")
+                if (variant != null) {
+                    if (at(rx("^non turbo", true), variant) != null || nonTurbo.containsMatchIn(head)) applies["turbo"] = "no"
+                    if (at(rx("^turbo", true), variant) != null) applies["turbo"] = "yes"
+                    if (at(rx("^severe", true), variant) != null && nonTurbo.containsMatchIn(head) && prevItem != null) {
+                        applies.putAll(parsePairs(prevItem.applies))
+                    }
+                } else if (nonTurbo.containsMatchIn(head)) applies["turbo"] = "no"
+                val d = if (variant != null && at(rx("^severe", true), variant) != null) "severe" else duty
+                var (rule, conf) = ruleFromText(text)
+                if (rule == null && rx("as indicated by the information display", true).containsMatchIn(bodyText)) {
+                    rule = Rule("monitor"); conf = "stated"
+                }
+                if (blockOil && variant == null) {
+                    rule = Rule("with").also { it.a = "oil" }; conf = "stated"
+                    if (rx("engine oil", true).containsMatchIn(name)) rule = Rule("monitor").also { it.u = "mi" }
+                }
+                if (rule == null && rx("inspect frequently|as required", true).containsMatchIn(text)) { rule = Rule("note"); conf = "stated" }
+                if (rule == null && text.contains("•")) { rule = Rule("note"); conf = "review" }
+                if (rule == null && rx("when indicator comes on", true).containsMatchIn(text)) { rule = Rule("monitor"); conf = "stated" }
+                if (rule == null) {
+                    val lr = lastRule
+                    if (lr != null) { rule = lr.copy(); conf = "review" } else { rule = Rule("note"); conf = "review" }
+                } else {
+                    lastRule = rule
+                }
+                val fixed: Rule = rule!!
+                if (fixed.t == "monitor") {
+                    val m = rx("when indicator comes on or (\\w+) years?", true).find(text)
+                    if (m != null) fixed.m = months(g(m, 1), "year")
+                }
+                val quote = if (variant == null) (listOf(b[0]) + b.drop(2)).joinToString(" ") else "$head — $variant"
+                val li = item(name, fixed, labels[i], quote, duty = d, confidence = conf, applies = applies)
+                li.foot = if (foot != null) g(foot, 1) else ""
+                out.add(li)
+                if (variant == null) prevItem = li
+            }
+        }
+        return out
+    }
+
+    /** A rule from an interval phrase, and how sure the reader is. */
+    private fun ruleFromText(text: String): Pair<Rule?, String> {
+        HONDA_FT_RE.find(text)?.let { m ->
+            return Rule("every").also {
+                it.d = n(g(m, 4)); it.m = months(g(m, 6), "year"); it.u = unitOf(g(m, 2))
+                it.fd = n(g(m, 1)); it.fm = months(g(m, 3), "year")
+            } to "stated"
+        }
+        EVERY_RE.find(text)?.let { m ->
+            val r = Rule("every").also { it.d = n(g(m, 1)); it.u = unitOf(g(m, 2)) }
+            if (gOrNull(m, 3) != null && g(m, 3).isNotEmpty()) {
+                val mo = months(g(m, 3), g(m, 4))
+                if (mo != null) r.m = mo
+            }
+            return r to "stated"
+        }
+        EVERY_TIME_RE.find(text)?.let { m ->
+            val mo = months(g(m, 1), g(m, 2))
+            if (mo != null) {
+                val r = Rule("every").also { it.m = mo }
+                if (g(m, 3).isNotEmpty()) { r.d = n(g(m, 3)); r.u = unitOf(g(m, 4)) }
+                return r to "stated"
+            }
+        }
+        AT_RE.find(text)?.let { m ->
+            return Rule("points").also { it.dl = listOf(n(g(m, 1))); it.ml = emptyList(); it.u = unitOf(g(m, 2)) } to "stated"
+        }
+        return null to "review"
+    }
+
+    /** The pages that hold the maintenance tables: most interval phrases and operation lines, plus their neighbours. */
+    private fun scheduleRegion(pages: List<String>, numbers: List<Int>?): List<Int> {
+        val score = pages.map { t ->
+            val k = EVERY_RE.findAll(t).count() + EVERY_TIME_RE.findAll(t).count() + AT_RE.findAll(t).count()
+            val acts = t.lines().count { at(ACTION_RE, clean(it)) != null }
+            if (k >= 1 && acts >= 2 && rx("maintenance", true).containsMatchIn(t)) k else 0
+        }
+        if (score.all { it == 0 }) return emptyList()
+        val best = score.indices.maxBy { score[it] }
+        val region = sortedSetOf(best)
+        val nums = numbers?.takeIf { it.isNotEmpty() }
+        for (step in listOf(-1, 1)) {
+            var j = best
+            var gap = 0
+            while (j + step in pages.indices && gap <= 1) {
+                if (nums != null && kotlin.math.abs(nums[j + step] - nums[j]) != 1) break
+                j += step
+                if (score[j] != 0 || rx("at every oil change interval|special operating conditions|maintenance schedule", true)
+                        .containsMatchIn(pages[j])) {
+                    region.add(j); gap = 0
+                } else gap++
+            }
+        }
+        return region.toList()
+    }
+
+    private fun firstThen(pages: List<String>, labels: List<String>, items: List<Item>) {
+        for ((i, t) in pages.withIndex()) {
+            val joined = joinLines(t)
+            for (m in FIRST_RE.findAll(joined)) {
+                val tail = joined.substring(m.range.last + 1, minOf(joined.length, m.range.last + 1 + 220))
+                val nn = THEN_RE.find(tail) ?: continue
+                val fm = months(g(m, 1), g(m, 2))
+                val fd = n(g(m, 3))
+                val mm = months(g(nn, 1), g(nn, 2))
+                val dd = n(g(nn, 3))
+                val rule = Rule("every").also { it.d = dd; it.m = mm; it.u = unitOf(g(m, 4)); it.fd = fd; it.fm = fm }
+                val before = joined.substring(0, m.range.first)
+                val foot = rx("(\\d)\\s*$").find(before)
+                var heading: String? = null
+                val lines = (t).lines().map { clean(it) }
+                for (k in lines.indices) {
+                    if (rx("initial\\s+replacement", true).containsMatchIn(lines[k])) {
+                        for (back in (k - 1) downTo maxOf(0, k - 44)) {
+                            if (rx("(?:[A-Z][a-z']+)(?: [A-Z][a-z']+){0,3}").matches(lines[back]) && lines[back].length < 40) {
+                                heading = lines[back]; break
+                            }
+                        }
+                        break
+                    }
+                }
+                val quote = clean(joined.substring(m.range.first, m.range.last + 1 + nn.range.last + 1))
+                for (it in items) {
+                    if (it.duty.isNotEmpty() || it.action !in setOf("replace", "change", "drain", "flush")) continue
+                    val hit = (foot != null && it.foot == g(foot, 1)) ||
+                        (heading != null && heading.split(Regex("\\s+")).last().lowercase() in it.name.lowercase())
+                    if (hit) {
+                        it.rule = rule.copy(); it.confidence = "stated"
+                        it.notes = (if (it.notes.isNotEmpty()) it.notes + " " else "") + "$quote (${labels[i]})"
+                    }
+                }
+            }
+        }
+    }
+
+    private fun footnotes(pages: List<String>, region: List<Int>, items: List<Item>) {
+        for (i in region) {
+            val joined = joinLines(pages[i])
+            for (m in rx("(?:^|\\s)(\\d)\\s+(After initial inspection[^.]*\\.)").findAll(joined)) {
+                for (it in items) if (it.foot == g(m, 1)) it.notes = (if (it.notes.isNotEmpty()) it.notes + " " else "") + g(m, 2)
+            }
+        }
+    }
+
+    private fun monitorCaps(pages: List<String>, region: List<Int>, items: List<Item>) {
+        for (i in region) {
+            val m = CAP_RE.find(joinLines(pages[i])) ?: continue
+            for (it in items) {
+                if (it.rule.t == "monitor" && it.rule.d == null && it.rule.m == null) {
+                    it.rule.d = n(g(m, 3)); it.rule.m = months(g(m, 1), g(m, 2)); it.rule.u = unitOf(g(m, 4))
+                }
+            }
+            return
+        }
+    }
+
+    private fun message(pages: List<String>, labels: List<String>): List<Item> {
+        for ((i, t) in pages.withIndex()) {
+            val m = MESSAGE_RE.find(joinLines(t)) ?: continue
+            val s = joinLines(t)
+            val r = rfindIn(s, ". ", m.range.first)
+            val start = if (r >= 0) r + 2 else 0
+            val end = s.indexOf(".", m.range.last + 1)
+            val quote = s.substring(start, if (end >= 0) end + 1 else s.length)
+            val it = item("Maintenance message", Rule("monitor").also { it.d = n(g(m, 1)); it.u = unitOf(g(m, 2)) }, labels[i], quote)
+            return listOf(Item(it.name, "other", it.rule, it.duty, it.applies, it.page, it.quote, it.confidence, it.typeKey, it.notes))
+        }
+        return emptyList()
+    }
+
+    // ---------------------------------------------------------------- the whole document
+    /** Everything the reader found, for the owner to review.  [numbers]: the PDF page number of each page, when only some are given. */
+    fun readDocument(pages0: List<String>, numbers: List<Int>? = null): Result {
+        val pages = pages0.map { it }
+        val labels = pageLabels(pages, numbers)
+        val info = identify(pages, numbers)
+        var items: MutableList<Item> = readCharts(pages, labels).toMutableList()
+        var region: List<Int> = emptyList()
+        if (items.isEmpty()) {
+            region = scheduleRegion(pages, numbers)
+            items = readLines(pages, labels, region).toMutableList()
+            firstThen(pages, labels, items)
+            footnotes(pages, region, items)
+            monitorCaps(pages, region, items)
+        } else {
+            firstThen(pages, labels, items)
+        }
+        val nums = numbers?.takeIf { it.isNotEmpty() } ?: (1..pages.size).toList()
+        val nearNums = region.flatMap { p -> listOf(-1, 0, 1).map { nums[p] + it } }.toSet()
+        val near = pages.indices.filter { nums[it] in nearNums }.toSet()
+        val ref = findReference(pages, labels, near)
+        val stated = items.count { it.rule.t in setOf("every", "points", "monitor", "with") }
+        var state: String
+        if (stated >= 3) {
+            state = if (ref != null) "partial" else "included"
+        } else {
+            state = if (ref != null) "points_elsewhere" else "none_found"
+            if (ref != null) items = mutableListOf()
+        }
+        if (state == "points_elsewhere" || state == "none_found") items += message(pages, labels)
+        var statePage: String
+        var stateQuote: String
+        if (state == "included" || state == "partial") {
+            val firstPage = if (items.isNotEmpty()) items[0].page else ""
+            var heading = ""
+            val scan = region.ifEmpty { pages.indices.toList() }
+            for (p in scan) {
+                val txt = joinLines(pages[p])
+                val m = rx("(?:scheduled maintenance|maintenance schedule|normal maintenance intervals|[\\d]+ Months or [\\d,]+ Miles)", true).find(txt)
+                if (m != null && (labels[p] == firstPage || heading.isEmpty())) {
+                    heading = m.value
+                    if (labels[p] == firstPage) break
+                }
+            }
+            statePage = firstPage
+            stateQuote = "Maintenance intervals listed from $firstPage" + (if (heading.isNotEmpty()) " ($heading)" else "")
+            if (ref != null && state == "partial") { stateQuote = ref.quote; statePage = ref.page }
+        } else if (ref != null) {
+            statePage = ref.page; stateQuote = ref.quote
+        } else {
+            statePage = ""; stateQuote = ""
+        }
+        val regionText = (if (region.isNotEmpty()) region else chartPages(pages)).joinToString(" ") { joinLines(pages[it]) }
+        val conds = CONDITIONS.filter { it.rx.containsMatchIn(regionText) }.map { it.key }.toMutableList()
+        if (items.any { it.duty == "severe" }) conds.add("severe")
+        val used = items.flatMap { it.applies.split(";") }.filter { it.startsWith("market=") }.map { it.substring(7) }.toSet()
+        val markets = ArrayList<String>()
+        for (p in region) {
+            for (x0 in pages[p].lines()) {
+                val x = clean(x0)
+                if (HEAD_RE.matches(x) && x.length <= 60 && x !in markets && slug(x) in used) markets.add(x)
+            }
+        }
+        items.forEachIndexed { k, li -> li.sort = k }
+        return Result(
+            title = info.title, docType = info.docType, models = info.models, years = info.years, market = info.market,
+            edition = info.edition, identity = info.identity, pages = pages.size, state = state, statePage = statePage,
+            stateQuote = stateQuote.take(400), pointsTo = ref?.pointsTo ?: "", conditions = conds.joinToString(","),
+            markets = markets.joinToString("\n"), items = items,
+        )
+    }
+
+    private fun chartPages(pages: List<String>): List<Int> = pages.indices.filter { i ->
+        pages[i].lines().any { at(CHART_RE, it.trim()) != null } || rx("special operating conditions", true).containsMatchIn(pages[i])
+    }
+
+    /** A document's text needs at least one page with words in it. */
+    fun hasText(pages: List<String>): Boolean = pages.any { it.isNotBlank() }
+
+    /** The SHA-256 of the file's bytes, in hex (the same id the server gives a saved file). */
+    fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}

@@ -1,0 +1,2638 @@
+{
+ "_comment": "Expected output of server/app/schedules.py read_document for the excerpts in server/tests/real_schedule_excerpts.json. The phone's ScheduleReader must produce the same result (ScheduleReaderTest.kt).",
+ "docs": {
+  "ford_f150_2017": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "F-150",
+   "years": "2017",
+   "market": "Canada/United States of America",
+   "edition": "201607, Second Printing",
+   "state": "included",
+   "state_page": "p. 535",
+   "state_quote": "Maintenance intervals listed from p. 535 (scheduled maintenance)",
+   "points_to": "",
+   "conditions": "towing,idling,dusty,offroad,e85",
+   "markets": "",
+   "pages": 10,
+   "identity": "December 2016 Second Printing Owner's Manual F-150 Litho in U.S.A. HL3J 19A321 AB 2017 F-150 Owner's Manual owner.ford.com ford.ca Owner's Manual 2017 F-150 F-150 (TFC) Canada/United States of America, enUSA, Edition date: 201607, Second Printing",
+   "items": [
+    {
+     "name": "Check engine oil level",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 1
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check engine oil level.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 0
+    },
+    {
+     "name": "Check function of all interior and exterior lights",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 1
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check function of all interior and exterior lights.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 1
+    },
+    {
+     "name": "Check tires (including spare) for wear and proper pressure",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 1
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check tires (including spare) for wear and proper pressure.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 2
+    },
+    {
+     "name": "Check windshield washer fluid level",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 1
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check windshield washer fluid level.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 3
+    },
+    {
+     "name": "Check battery connections. Clean if necessary",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check battery connections. Clean if necessary.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 4
+    },
+    {
+     "name": "Check body and door drain holes for obstructions. Clean if necessary",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check body and door drain holes for obstructions. Clean if necessary.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 5
+    },
+    {
+     "name": "Check cooling system fluid level and coolant strength",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check cooling system fluid level and coolant strength.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 6
+    },
+    {
+     "name": "Check door weatherstrips for wear. Lubricate if necessary",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check door weatherstrips for wear. Lubricate if necessary.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 7
+    },
+    {
+     "name": "Check hinges, latches and outside locks for proper operation. Lubricate if necessary",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check hinges, latches and outside locks for proper operation. Lubricate if necessary.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 8
+    },
+    {
+     "name": "Check parking brake for proper operation",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check parking brake for proper operation.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 9
+    },
+    {
+     "name": "Check safety belts and seat latches for wear and function",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check safety belts and seat latches for wear and function.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 10
+    },
+    {
+     "name": "Check safety warning lamps (brake, ABS, airbag and safety belt) for operation",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check safety warning lamps (brake, ABS, airbag and safety belt) for operation.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 11
+    },
+    {
+     "name": "Check washer spray and wiper operation. Clean or replace blades as necessary",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 535",
+     "quote": "Check washer spray and wiper operation. Clean or replace blades as necessary.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 12
+    },
+    {
+     "name": "Change engine oil and filter",
+     "action": "change",
+     "rule": {
+      "t": "monitor",
+      "u": "mi",
+      "d": 10000,
+      "m": 12
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 537",
+     "quote": "Change engine oil and filter.",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 13
+    },
+    {
+     "name": "Rotate tires, inspect tire wear and measure tread depth",
+     "action": "rotate",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 537",
+     "quote": "Rotate tires, inspect tire wear and measure tread depth.",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 14
+    },
+    {
+     "name": "Perform a multi-point inspection (recommended)",
+     "action": "perform",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 537",
+     "quote": "Perform a multi-point inspection (recommended).",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 15
+    },
+    {
+     "name": "Inspect the automatic transmission fluid level. Consult your dealer for requirements",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "dipstick=yes",
+     "page": "p. 537",
+     "quote": "Inspect the automatic transmission fluid level (if equipped with dipstick). Consult your dealer for requirements.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 16
+    },
+    {
+     "name": "Inspect the brake pads, shoes, rotors, drums, brake linings, hoses and parking brake",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 537",
+     "quote": "Inspect the brake pads, shoes, rotors, drums, brake linings, hoses and parking brake.",
+     "confidence": "stated",
+     "type_key": "brake_pads",
+     "notes": "",
+     "sort": 17
+    },
+    {
+     "name": "Inspect the engine cooling system strength and hoses",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 537",
+     "quote": "Inspect the engine cooling system strength and hoses.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 18
+    },
+    {
+     "name": "Inspect the exhaust system and heat shields",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 537",
+     "quote": "Inspect the exhaust system and heat shields.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 19
+    },
+    {
+     "name": "Inspect front axle and U-joints. Lubricate if equipped with grease fittings",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "drivetrain=4wd",
+     "page": "p. 537",
+     "quote": "Inspect front axle and U-joints. Lubricate if equipped with grease fittings (Four-wheel drive vehicles).",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 20
+    },
+    {
+     "name": "Inspect the half-shaft boots",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 537",
+     "quote": "Inspect the half-shaft boots. 537 F-150 (TFC) Canada/United States of America, enUSA, Edition date: 201607, Second Printing Scheduled Maintenance",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 21
+    },
+    {
+     "name": "Inspect the steering linkage, ball joints, suspension, tire-rod ends, driveshaft and U-joints. Lubricate any areas with grease fittings",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Inspect the steering linkage, ball joints, suspension, tire-rod ends, driveshaft and U- joints. Lubricate any areas with grease fittings.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 22
+    },
+    {
+     "name": "Inspect the wheels and related components for abnormal noise, wear, looseness or drag",
+     "action": "inspect",
+     "rule": {
+      "t": "with",
+      "a": "oil"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Inspect the wheels and related components for abnormal noise, wear, looseness or drag.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 23
+    },
+    {
+     "name": "Replace cabin air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 20000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Replace cabin air filter.Every 20000 miles (32000 km)",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 24
+    },
+    {
+     "name": "Replace engine air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Replace engine air filter.Every 30000 miles (48000 km)",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 25
+    },
+    {
+     "name": "Change engine coolant",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 50000,
+      "m": 36,
+      "u": "mi",
+      "fd": 100000,
+      "fm": 72
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Change engine coolant. 2At 100000 miles (160000 km)",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "Initial replacement at six years or 100000 miles (160000 kilometers), then every three years or 50000 miles (p. 538)",
+     "sort": 26
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 100000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Replace spark plugs.Every 100000 miles",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 27
+    },
+    {
+     "name": "Inspect accessory drive belt(s)",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 100000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Inspect accessory drive belt(s). 3",
+     "confidence": "review",
+     "type_key": null,
+     "notes": "After initial inspection, inspect every other oil change until replaced.",
+     "sort": 28
+    },
+    {
+     "name": "Change automatic transmission fluid and filter",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 150000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Change automatic transmission fluid and filter. Every 150000 miles",
+     "confidence": "stated",
+     "type_key": "transmission_fluid",
+     "notes": "",
+     "sort": 29
+    },
+    {
+     "name": "Change front axle fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 150000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "drivetrain=4wd",
+     "page": "p. 538",
+     "quote": "Change front axle fluid (Four-wheel drive vehicles).",
+     "confidence": "review",
+     "type_key": "differential_fluid",
+     "notes": "",
+     "sort": 30
+    },
+    {
+     "name": "Change rear axle fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 150000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Change rear axle fluid.",
+     "confidence": "review",
+     "type_key": "differential_fluid",
+     "notes": "",
+     "sort": 31
+    },
+    {
+     "name": "Change transfer case fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 150000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "drivetrain=4wd",
+     "page": "p. 538",
+     "quote": "Change transfer case fluid (Four-wheel drive vehicles).",
+     "confidence": "review",
+     "type_key": "transfer_case_fluid",
+     "notes": "",
+     "sort": 32
+    },
+    {
+     "name": "Replace accessory drive belt(s)",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 150000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 538",
+     "quote": "Replace accessory drive belt(s).",
+     "confidence": "review",
+     "type_key": "serpentine_belt",
+     "notes": "",
+     "sort": 33
+    },
+    {
+     "name": "Change engine oil and filter",
+     "action": "change",
+     "rule": {
+      "t": "monitor",
+      "d": 10000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "towing",
+     "applies": "",
+     "page": "p. 539",
+     "quote": "Change engine oil and filter as indicated by the information display and perform services listed in the Normal Sched- uled Maintenance chart. As required",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 34
+    },
+    {
+     "name": "Inspect and lubricate U-joints",
+     "action": "inspect",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "towing",
+     "applies": "",
+     "page": "p. 539",
+     "quote": "Inspect and lubricate U-joints.Inspect frequently, service as required See axle maintenance items under Exceptions.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 35
+    },
+    {
+     "name": "Change transfer case fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "u": "mi"
+     },
+     "duty": "towing",
+     "applies": "drivetrain=4wd",
+     "page": "p. 539",
+     "quote": "Change transfer case fluid (Four-wheel drive vehicles).Every 60,000 mi",
+     "confidence": "stated",
+     "type_key": "transfer_case_fluid",
+     "notes": "",
+     "sort": 36
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "u": "mi"
+     },
+     "duty": "towing",
+     "applies": "",
+     "page": "p. 539",
+     "quote": "Replace spark plugs.",
+     "confidence": "review",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 37
+    },
+    {
+     "name": "Change engine oil and filter",
+     "action": "change",
+     "rule": {
+      "t": "monitor",
+      "d": 10000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "idling",
+     "applies": "",
+     "page": "p. 539",
+     "quote": "Change engine oil and filter as indicated by the information display and perform services listed in the Normal Sched- uled Maintenance chart. As required",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 38
+    },
+    {
+     "name": "Replace engine air filter",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "idling",
+     "applies": "",
+     "page": "p. 539",
+     "quote": "Replace engine air filter.Inspect frequently, service as required",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 39
+    },
+    {
+     "name": "Change transfer case fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "u": "mi"
+     },
+     "duty": "idling",
+     "applies": "drivetrain=4wd",
+     "page": "p. 539",
+     "quote": "Change transfer case fluid (Four-wheel drive vehicles).Every 60,000 mi",
+     "confidence": "stated",
+     "type_key": "transfer_case_fluid",
+     "notes": "",
+     "sort": 40
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "u": "mi"
+     },
+     "duty": "idling",
+     "applies": "",
+     "page": "p. 539",
+     "quote": "Replace spark plugs. 539 F-150 (TFC) Canada/United States of America, enUSA, Edition date: 201607, Second Printing Scheduled Maintenance",
+     "confidence": "review",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 41
+    },
+    {
+     "name": "Replace engine air filter",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Replace engine air filter.Inspect frequently, service as required",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 42
+    },
+    {
+     "name": "Inspect the wheels and related components for abnormal noise, wear, looseness or drag",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Inspect the wheels and related components for abnormal noise, wear, looseness or drag. Every 5,000 mi (8,000 km)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 43
+    },
+    {
+     "name": "Rotate tires, inspect tires for wear and measure tread depth",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Rotate tires, inspect tires for wear and measure tread depth.",
+     "confidence": "review",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 44
+    },
+    {
+     "name": "Change engine oil and filter",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "mi",
+      "m": 6
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Change engine oil and filter. Every 5,000 mi (8,000 km) or six months",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 45
+    },
+    {
+     "name": "Change transfer case fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "drivetrain=4wd",
+     "page": "p. 540",
+     "quote": "Change transfer case fluid (Four-wheel drive vehicles).Every 60,000 mi",
+     "confidence": "stated",
+     "type_key": "transfer_case_fluid",
+     "notes": "",
+     "sort": 46
+    },
+    {
+     "name": "Inspect steering linkage, ball joints and U-joints. Lubricate if equipped with grease fittings",
+     "action": "inspect",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "offroad",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Inspect steering linkage, ball joints and U-joints. Lubricate if equipped with grease fittings. Inspect frequently, service as required",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 47
+    },
+    {
+     "name": "Replace engine air filter",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "offroad",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Replace engine air filter.",
+     "confidence": "review",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 48
+    },
+    {
+     "name": "Change engine oil and filter",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "mi",
+      "m": 6
+     },
+     "duty": "offroad",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Change engine oil and filter. Every 5,000 mi (8,000 km) or six months",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 49
+    },
+    {
+     "name": "Inspect the wheels and related components for abnormal noise, wear, looseness or drag",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "mi",
+      "m": 6
+     },
+     "duty": "offroad",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Inspect the wheels and related components for abnormal noise, wear, looseness or drag.",
+     "confidence": "review",
+     "type_key": null,
+     "notes": "",
+     "sort": 50
+    },
+    {
+     "name": "Rotate tires, inspect tires for wear and measure tread depth",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "mi",
+      "m": 6
+     },
+     "duty": "offroad",
+     "applies": "",
+     "page": "p. 540",
+     "quote": "Rotate tires, inspect tires for wear and measure tread depth.",
+     "confidence": "review",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 51
+    },
+    {
+     "name": "Replace front wheel bearing grease and grease seals if non-sealed bearings are used",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "u": "mi"
+     },
+     "duty": "offroad",
+     "applies": "drivetrain=2wd",
+     "page": "p. 540",
+     "quote": "Replace front wheel bearing grease and grease seals if non-sealed bearings are used (Two-wheel drive vehicles). Every 30,000 mi",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 52
+    },
+    {
+     "name": "Change transfer case fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "u": "mi"
+     },
+     "duty": "offroad",
+     "applies": "drivetrain=4wd",
+     "page": "p. 540",
+     "quote": "Change transfer case fluid (Four-wheel drive vehicles).Every 60,000 mi",
+     "confidence": "stated",
+     "type_key": "transfer_case_fluid",
+     "notes": "",
+     "sort": 53
+    }
+   ]
+  },
+  "lexus_mms_22is": {
+   "title": "Warranty and Services Guide",
+   "doc_type": "maintenance_guide",
+   "models": "IS 300 AWD, IS 350",
+   "years": "2022",
+   "market": "",
+   "edition": "Printed 7/21",
+   "state": "included",
+   "state_page": "p. 48",
+   "state_quote": "Maintenance intervals listed from p. 48 (Scheduled Maintenance)",
+   "points_to": "",
+   "conditions": "towing,idling,dusty,short_trips",
+   "markets": "",
+   "pages": 29,
+   "identity": "21-TCS-15650 Printed 7/21 0050522WSGIS350 2022 IS 300 AWD IS 350 WARRANTY AND SERVICES GUIDE Owner Amenities | Warranty Information | Maintenance Requirements 129981_21-TCS-15650 Lexus Warranty and Services Guide - MY22 IS300/350 COVER_R1.indd 1129981_21-TCS-15650 Lexus Warranty and Services Guide - MY22 IS300/350 COVER_R1.indd 1 7/27/21 6:02 AM7/27/21 6:02 AM ❑ Replace engine oil with 0W-20 oil;",
+   "items": [
+    {
+     "name": "Add EFI fuel tank additive",
+     "action": "add",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "region=hawaii_pr",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Add EFI fuel tank additive (Hawaii and Puerto Rico only)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 0
+    },
+    {
+     "name": "Inspect and adjust all fluid levels",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "m": 12,
+      "u": "mi",
+      "fd": 5000,
+      "fm": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Inspect and adjust all fluid levels",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 1
+    },
+    {
+     "name": "Program Lexus Personalized Settings, if requested",
+     "action": "program",
+     "rule": {
+      "t": "points",
+      "d": [
+       5000
+      ],
+      "m": [
+       6
+      ],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Program Lexus Personalized Settings, if requested",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 2
+    },
+    {
+     "name": "Reset maintenance reminder light",
+     "action": "reset",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Reset maintenance reminder light",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 3
+    },
+    {
+     "name": "Rotate tires",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "tires=same_size",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Rotate tires (Applies to models with same size front and rear tires and wheels.)",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 4
+    },
+    {
+     "name": "Inspect brake drums, pads and discs",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       5000,
+       10000,
+       15000,
+       20000,
+       25000,
+       35000,
+       40000,
+       45000,
+       50000,
+       55000,
+       65000,
+       70000,
+       75000,
+       80000,
+       85000,
+       95000,
+       100000,
+       105000,
+       110000,
+       115000,
+       125000,
+       130000,
+       135000,
+       140000,
+       145000
+      ],
+      "m": [
+       6,
+       12,
+       18,
+       24,
+       30,
+       42,
+       48,
+       54,
+       60,
+       66,
+       78,
+       84,
+       90,
+       96,
+       102,
+       114,
+       120,
+       126,
+       132,
+       138,
+       150,
+       156,
+       162,
+       168,
+       174
+      ],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Inspect brake drums, pads and discs",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 5
+    },
+    {
+     "name": "Inspect wiper blades",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Inspect wiper blades",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 6
+    },
+    {
+     "name": "Check installation of driver's floor mat",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Check installation of driver's floor mat",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 7
+    },
+    {
+     "name": "Road test vehicle",
+     "action": "test",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Road test vehicle",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 8
+    },
+    {
+     "name": "Inspect axle shaft boots",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       5000,
+       10000,
+       20000,
+       25000,
+       35000,
+       40000,
+       50000,
+       55000,
+       65000,
+       70000,
+       80000,
+       85000,
+       95000,
+       100000,
+       110000,
+       115000,
+       125000,
+       130000,
+       140000,
+       145000
+      ],
+      "m": [
+       6,
+       12,
+       24,
+       30,
+       42,
+       48,
+       60,
+       66,
+       78,
+       84,
+       96,
+       102,
+       114,
+       120,
+       132,
+       138,
+       150,
+       156,
+       168,
+       174
+      ],
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Inspect axle shaft boots",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 9
+    },
+    {
+     "name": "Inspect ball joints and dust covers",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       5000,
+       10000,
+       20000,
+       25000,
+       35000,
+       40000,
+       50000,
+       55000,
+       65000,
+       70000,
+       80000,
+       85000,
+       95000,
+       100000,
+       110000,
+       115000,
+       125000,
+       130000,
+       140000,
+       145000
+      ],
+      "m": [
+       6,
+       12,
+       24,
+       30,
+       42,
+       48,
+       60,
+       66,
+       78,
+       84,
+       96,
+       102,
+       114,
+       120,
+       132,
+       138,
+       150,
+       156,
+       168,
+       174
+      ],
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Inspect ball joints and dust covers",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 10
+    },
+    {
+     "name": "Inspect engine air filter",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       5000,
+       10000,
+       15000,
+       20000,
+       25000,
+       35000,
+       40000,
+       45000,
+       50000,
+       55000,
+       65000,
+       70000,
+       75000,
+       80000,
+       85000,
+       95000,
+       100000,
+       105000,
+       110000,
+       115000,
+       125000,
+       130000,
+       135000,
+       140000,
+       145000
+      ],
+      "m": [
+       6,
+       12,
+       18,
+       24,
+       30,
+       42,
+       48,
+       54,
+       60,
+       66,
+       78,
+       84,
+       90,
+       96,
+       102,
+       114,
+       120,
+       126,
+       132,
+       138,
+       150,
+       156,
+       162,
+       168,
+       174
+      ],
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Inspect engine air filter",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 11
+    },
+    {
+     "name": "Inspect steering linkage and boots",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       5000,
+       10000,
+       20000,
+       25000,
+       35000,
+       40000,
+       50000,
+       55000,
+       65000,
+       70000,
+       80000,
+       85000,
+       95000,
+       100000,
+       110000,
+       115000,
+       125000,
+       130000,
+       140000,
+       145000
+      ],
+      "m": [
+       6,
+       12,
+       24,
+       30,
+       42,
+       48,
+       60,
+       66,
+       78,
+       84,
+       96,
+       102,
+       114,
+       120,
+       132,
+       138,
+       150,
+       156,
+       168,
+       174
+      ],
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Inspect steering linkage and boots",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 12
+    },
+    {
+     "name": "Tighten nuts and bolts on chassis",
+     "action": "tighten",
+     "rule": {
+      "t": "points",
+      "d": [
+       5000,
+       10000,
+       15000,
+       20000,
+       25000,
+       30000,
+       35000,
+       40000,
+       45000,
+       50000,
+       55000,
+       65000,
+       70000,
+       75000,
+       80000,
+       85000,
+       90000,
+       95000,
+       100000,
+       105000,
+       110000,
+       115000,
+       120000,
+       125000,
+       130000,
+       135000,
+       140000,
+       145000,
+       150000
+      ],
+      "m": [
+       6,
+       12,
+       18,
+       24,
+       30,
+       36,
+       42,
+       48,
+       54,
+       60,
+       66,
+       78,
+       84,
+       90,
+       96,
+       102,
+       108,
+       114,
+       120,
+       126,
+       132,
+       138,
+       144,
+       150,
+       156,
+       162,
+       168,
+       174,
+       180
+      ],
+      "u": "mi"
+     },
+     "duty": "dusty",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "6 Months or 5,000 Miles 1: Tighten nuts and bolts on chassis",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 13
+    },
+    {
+     "name": "Replace engine oil with 0W-20 oil; replace oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "12 Months or 10,000 Miles 2: Replace engine oil with 0W-20 oil; replace oil filter",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 14
+    },
+    {
+     "name": "Replace cabin air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 48",
+     "quote": "12 Months or 10,000 Miles 2: Replace cabin air filter",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 15
+    },
+    {
+     "name": "Replace Smart Key battery",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Replace Smart Key battery",
+     "confidence": "stated",
+     "type_key": "locks_keys",
+     "notes": "",
+     "sort": 16
+    },
+    {
+     "name": "Inspect axle shaft boots",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect axle shaft boots",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 17
+    },
+    {
+     "name": "Inspect ball joints and dust covers",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect ball joints and dust covers",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 18
+    },
+    {
+     "name": "Inspect body",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect body",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 19
+    },
+    {
+     "name": "Inspect brake lines and hoses",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect brake lines and hoses",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 20
+    },
+    {
+     "name": "Inspect engine coolant (see page 69)",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       115000,
+       120000,
+       130000,
+       135000,
+       145000,
+       150000
+      ],
+      "m": [
+       18,
+       36,
+       54,
+       72,
+       90,
+       108,
+       126,
+       138,
+       144,
+       156,
+       162,
+       174,
+       180
+      ],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect engine coolant (see page 69)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 21
+    },
+    {
+     "name": "Inspect exhaust pipes and mountings",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect exhaust pipes and mountings",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 22
+    },
+    {
+     "name": "Inspect front differential oil for signs of leakage",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "drivetrain=awd",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect front differential oil (AWD) for signs of leakage",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 23
+    },
+    {
+     "name": "Inspect rack-and-pinion assembly",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect rack-and-pinion assembly",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 24
+    },
+    {
+     "name": "Inspect rear differential oil for signs of leakage",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect rear differential oil for signs of leakage",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 25
+    },
+    {
+     "name": "Inspect steering linkage and boots",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 49",
+     "quote": "18 Months or 15,000 Miles: Inspect steering linkage and boots",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 26
+    },
+    {
+     "name": "Replace brake fluid",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 51",
+     "quote": "36 Months or 30,000 Miles: Replace brake fluid",
+     "confidence": "stated",
+     "type_key": "brake_fluid",
+     "notes": "",
+     "sort": 27
+    },
+    {
+     "name": "Replace engine air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 51",
+     "quote": "36 Months or 30,000 Miles: Replace engine air filter",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 28
+    },
+    {
+     "name": "Inspect fuel lines and connections, fuel tank band and fuel tank vapor vent system hoses",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 51",
+     "quote": "36 Months or 30,000 Miles: Inspect fuel lines and connections, fuel tank band and fuel tank vapor vent system hoses",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 29
+    },
+    {
+     "name": "Inspect fuel tank cap gasket",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 51",
+     "quote": "36 Months or 30,000 Miles: Inspect fuel tank cap gasket",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 30
+    },
+    {
+     "name": "Inspect transfer case for signs of leakage",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "drivetrain=awd",
+     "page": "p. 51",
+     "quote": "36 Months or 30,000 Miles: Inspect transfer case for signs of leakage (AWD)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 31
+    },
+    {
+     "name": "Inspect transmission for signs of leakage",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 51",
+     "quote": "36 Months or 30,000 Miles: Inspect transmission for signs of leakage",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 32
+    },
+    {
+     "name": "Inspect brake drums, pads and discs (including thickness and disc runout)",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 51",
+     "quote": "36 Months or 30,000 Miles: Inspect brake drums, pads and discs (including thickness and disc runout)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 33
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "m": 72,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 55",
+     "quote": "72 Months or 60,000 Miles: Replace spark plugs",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "Required under the terms of the Emission Control Warranty.",
+     "sort": 34
+    },
+    {
+     "name": "Inspect drive belt",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 18,
+      "u": "mi",
+      "fd": 60000,
+      "fm": 72
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 55",
+     "quote": "72 Months or 60,000 Miles: Inspect drive belt",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 35
+    },
+    {
+     "name": "Replace engine coolant (see page 69)",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 50000,
+      "m": 60,
+      "u": "mi",
+      "fd": 100000,
+      "fm": 120
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 60",
+     "quote": "120 Months or 100,000 Miles: Replace engine coolant (see page 69)",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "Initial replacement is at 120 months/100,000 miles. Replace every 60 months/50,000 miles (p. 69)",
+     "sort": 36
+    },
+    {
+     "name": "Inspect vacuum pump for brake booster",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       120000
+      ],
+      "m": [
+       144
+      ],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 63",
+     "quote": "144 Months or 120,000 Miles: Inspect vacuum pump for brake booster",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 37
+    },
+    {
+     "name": "Replace engine oil and oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "special",
+     "applies": "",
+     "page": "p. 44",
+     "quote": "SCHEDULED MAINTENANCE LOG If you drive primarily under any of the conditions noted, you should replace the engine oil and oil filter every six months or 5,000 miles — even when the oil maintenance reminder does not appear.",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "Note: If 0W-20 oil was not used at last oil change, or if you drive primarily under certain special operating conditions, you should also replace the engine oil with 0W-20 oil and replace the oil filter.",
+     "sort": 38
+    }
+   ]
+  },
+  "honda_uk_civic_2016": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "",
+   "years": "",
+   "market": "",
+   "edition": "",
+   "state": "partial",
+   "state_page": "p. 610",
+   "state_quote": "If your vehicle comes with the service book, the maintenance schedule for your vehicle is available in the book.",
+   "points_to": "Service Book",
+   "conditions": "towing,idling,dusty,severe",
+   "markets": "GCC country models\nExcept European and GCC country models",
+   "pages": 8,
+   "identity": "As you read this manual, you will ﬁnd Information that is preceded by a symbol . This information is intended to help you avoid damage to your vehicle, other property, or the environment. Symbols or on labels attached to your vehicle are to remind you to read this owner's manual for proper and safe operation of your vehicle. or is colour-coded to indicate “danger” (red), “warning” (amber), or “caution” (amber). 2 Safety Labels (P91) A Few Words About Safety Your safety, and the safety of others, is very important. And operating this vehicle safely is an important responsibility. To help you make informed decisions about safety, we have provided operating procedures and other information on labels and in this manual. This information alerts you to potential hazards that could hurt you or others. Of course, it is not practical or possible to warn you about all the hazards associated with operating or maintaining your vehicle. You must use your own good judgement. NOTICE You will ﬁnd this important safety information in a variety of forms, including: ● Safety Labels - on the vehicle. ● Safety Messages - preceded by a safety alert symbol 33 and one of three signal words: DANGER, WARNING, or CAUTION. These signal words mean: ● Safety Headings - such as Important Safety Precautions. ● Safety Section - such as Safe Driving. ● Instructions - how to use this vehicle correctly and safely. This entire book is ﬁlled with important safety information - please read it carefully. 3DANGER Yo ",
+   "items": [
+    {
+     "name": "Replace engine oil",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km",
+      "m": 12
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace engine oil*1 Normal Every 10,000 km or 1 year",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 0
+    },
+    {
+     "name": "Replace engine oil",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "km",
+      "m": 6
+     },
+     "duty": "severe",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace engine oil*1 Normal Every 10,000 km or 1 year — Severe Every 5,000 km or 6 months",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 1
+    },
+    {
+     "name": "Replace engine oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 20000,
+      "u": "km",
+      "m": 24
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace engine oil filter*1 Normal Every 20,000 km or 2 years",
+     "confidence": "stated",
+     "type_key": "oil_filter",
+     "notes": "",
+     "sort": 2
+    },
+    {
+     "name": "Replace engine oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km",
+      "m": 12
+     },
+     "duty": "severe",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace engine oil filter*1 Normal Every 20,000 km or 2 years — Severe Every 10,000 km or 1 year",
+     "confidence": "stated",
+     "type_key": "oil_filter",
+     "notes": "",
+     "sort": 3
+    },
+    {
+     "name": "Replace air cleaner element",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace air cleaner element Every 30,000 km",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 4
+    },
+    {
+     "name": "Inspect valve clearance",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 120000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Inspect valve clearance*2 Every 120,000 km",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 5
+    },
+    {
+     "name": "Replace fuel filter",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace fuel filter*3 • •",
+     "confidence": "review",
+     "type_key": "fuel_filter",
+     "notes": "",
+     "sort": 6
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 100000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace spark plugs Every 100,000 km",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 7
+    },
+    {
+     "name": "Inspect drive belts",
+     "action": "inspect",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Inspect drive belts • • • • •",
+     "confidence": "review",
+     "type_key": null,
+     "notes": "",
+     "sort": 8
+    },
+    {
+     "name": "Inspect idle speed",
+     "action": "inspect",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Inspect idle speed •",
+     "confidence": "review",
+     "type_key": null,
+     "notes": "",
+     "sort": 9
+    },
+    {
+     "name": "Replace engine coolant",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 100000,
+      "m": 60,
+      "u": "km",
+      "fd": 200000,
+      "fm": 120
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace engine coolant At 200,000 km or 10 years, thereafter every 100,000 km or 5 years",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "",
+     "sort": 10
+    },
+    {
+     "name": "Replace transmission fluid MT",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace transmission fluid MT Normal •",
+     "confidence": "review",
+     "type_key": "transmission_fluid",
+     "notes": "",
+     "sort": 11
+    },
+    {
+     "name": "Replace transmission fluid MT",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "severe",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace transmission fluid MT Normal • — Severe • • •",
+     "confidence": "review",
+     "type_key": "transmission_fluid",
+     "notes": "",
+     "sort": 12
+    },
+    {
+     "name": "Inspect front and rear brakes",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Inspect front and rear brakes Every 10,000 km or 6 months",
+     "confidence": "stated",
+     "type_key": "brake_pads",
+     "notes": "",
+     "sort": 13
+    },
+    {
+     "name": "Replace brake fluid",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "m": 36
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace brake fluid Every 3 years",
+     "confidence": "stated",
+     "type_key": "brake_fluid",
+     "notes": "",
+     "sort": 14
+    },
+    {
+     "name": "Replace dust and pollen filter (If equipped)",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Replace dust and pollen filter (If equipped) • • • • • • • • • •",
+     "confidence": "review",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 15
+    },
+    {
+     "name": "Rotate tyres (Check tyre inflation and condition at least once per month)",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "page": "p. 611",
+     "quote": "Rotate tyres (Check tyre inflation and condition at least once per month) Every 10,000 km GCC country models 17 CIVIC 4D HTR (TR KG KY KY-E) -32TEZ6000.book 611 ページ ２０１７年２月９日 木曜日 午後４時２８分",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 16
+    },
+    {
+     "name": "Replace engine oil",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km",
+      "m": 12
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models;turbo=no",
+     "page": "p. 613",
+     "quote": "Replace engine oil*1 Non Turbo Normal Every 10,000 km or 1 year",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 17
+    },
+    {
+     "name": "Replace engine oil",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "u": "km",
+      "m": 6
+     },
+     "duty": "severe",
+     "applies": "market=except_european_and_gcc_country_models;turbo=no",
+     "page": "p. 613",
+     "quote": "Replace engine oil*1 Non Turbo Normal Every 10,000 km or 1 year — Severe Every 5,000 km or 6 months",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 18
+    },
+    {
+     "name": "Replace engine oil",
+     "action": "replace",
+     "rule": {
+      "t": "monitor",
+      "m": 12
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models;turbo=yes",
+     "page": "p. 613",
+     "quote": "Replace engine oil*1 Non Turbo Normal Every 10,000 km or 1 year — Turbo When indicator comes on or 1 year",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 19
+    },
+    {
+     "name": "Replace engine oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 20000,
+      "u": "km",
+      "m": 24
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models;turbo=no",
+     "page": "p. 613",
+     "quote": "Replace engine oil filter*1 Non Turbo Normal Every 20,000 km or 2 years",
+     "confidence": "stated",
+     "type_key": "oil_filter",
+     "notes": "",
+     "sort": 20
+    },
+    {
+     "name": "Replace engine oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km",
+      "m": 12
+     },
+     "duty": "severe",
+     "applies": "market=except_european_and_gcc_country_models;turbo=no",
+     "page": "p. 613",
+     "quote": "Replace engine oil filter*1 Non Turbo Normal Every 20,000 km or 2 years — Severe Every 10,000 km or 1 year",
+     "confidence": "stated",
+     "type_key": "oil_filter",
+     "notes": "",
+     "sort": 21
+    },
+    {
+     "name": "Replace engine oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "monitor",
+      "m": 24
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models;turbo=yes",
+     "page": "p. 613",
+     "quote": "Replace engine oil filter*1 Non Turbo Normal Every 20,000 km or 2 years — Turbo When indicator comes on or 2 years",
+     "confidence": "stated",
+     "type_key": "oil_filter",
+     "notes": "",
+     "sort": 22
+    },
+    {
+     "name": "Replace air cleaner element",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Replace air cleaner element Every 30,000 km",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 23
+    },
+    {
+     "name": "Inspect valve clearance",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 120000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Inspect valve clearance*2 Every 120,000 km",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 24
+    },
+    {
+     "name": "Replace fuel filter",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Replace fuel filter*3 • •",
+     "confidence": "review",
+     "type_key": "fuel_filter",
+     "notes": "",
+     "sort": 25
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 100000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Replace spark plugs Iridium Every 100,000 km",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 26
+    },
+    {
+     "name": "Inspect drive belts",
+     "action": "inspect",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Inspect drive belts • • • • •",
+     "confidence": "review",
+     "type_key": null,
+     "notes": "",
+     "sort": 27
+    },
+    {
+     "name": "Inspect idle speed",
+     "action": "inspect",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Inspect idle speed •",
+     "confidence": "review",
+     "type_key": null,
+     "notes": "",
+     "sort": 28
+    },
+    {
+     "name": "Replace engine coolant",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 100000,
+      "m": 60,
+      "u": "km",
+      "fd": 200000,
+      "fm": 120
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Replace engine coolant At 200,000 km or 10 years, thereafter every 100,000 km or 5 years",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "",
+     "sort": 29
+    },
+    {
+     "name": "Replace transmission fluid MT",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Replace transmission fluid MT Normal •",
+     "confidence": "review",
+     "type_key": "transmission_fluid",
+     "notes": "",
+     "sort": 30
+    },
+    {
+     "name": "Replace transmission fluid MT",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "severe",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 613",
+     "quote": "Replace transmission fluid MT Normal • — Severe • • •",
+     "confidence": "review",
+     "type_key": "transmission_fluid",
+     "notes": "",
+     "sort": 31
+    },
+    {
+     "name": "Inspect front and rear brakes",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 614",
+     "quote": "Inspect front and rear brakes Every 10,000 km or 6 months",
+     "confidence": "stated",
+     "type_key": "brake_pads",
+     "notes": "",
+     "sort": 32
+    },
+    {
+     "name": "Replace brake fluid",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "m": 36
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 614",
+     "quote": "Replace brake fluid Every 3 years",
+     "confidence": "stated",
+     "type_key": "brake_fluid",
+     "notes": "",
+     "sort": 33
+    },
+    {
+     "name": "Replace dust and pollen filter (If equipped)",
+     "action": "replace",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 614",
+     "quote": "Replace dust and pollen filter (If equipped) • • • • • • • • • •",
+     "confidence": "review",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 34
+    },
+    {
+     "name": "Check expiry date for tyre repair kit bottle (If equipped)",
+     "action": "check",
+     "rule": {
+      "t": "note"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 614",
+     "quote": "Check expiry date for tyre repair kit bottle (If equipped) • • • • • • • • • •",
+     "confidence": "review",
+     "type_key": null,
+     "notes": "",
+     "sort": 35
+    },
+    {
+     "name": "Rotate tyres (Check tyre inflation and condition at least once per month)",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 10000,
+      "u": "km"
+     },
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models",
+     "page": "p. 614",
+     "quote": "Rotate tyres (Check tyre inflation and condition at least once per month) Every 10,000 km Visually inspect the following items: Tie rod ends, steering gear box, and boots Every 10,000 km or 6 monthsSuspension components Driveshaft boots Brake hoses and lines (including ABS) • • • • • • • • • •All fl",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 36
+    }
+   ]
+  },
+  "toyota_OM11533U": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "LC500, LC500h",
+   "years": "",
+   "market": "U.S.",
+   "edition": "",
+   "state": "points_elsewhere",
+   "state_page": "PDF p. 293",
+   "state_quote": "For details about maintenance items and schedules, refer to the \"Warranty and Service Guide\", \"Owner's Manual Supplement\" or \"Scheduled Maintenance\".",
+   "points_to": "Warranty and Service Guide or Owner's Manual Supplement or Scheduled Maintenance",
+   "conditions": "",
+   "markets": "",
+   "pages": 5,
+   "identity": "LC500_LC500h_OM_OM11533U_(U) 1 2 3 4 5 6 7 8 9 Pictorial index Search by illustration For safety and security Make sure to read through them (Main topics: Child seat, theft deterrent system) Vehicle status information and indicators Reading driving-related information (Main topics: Meters, multi-information display) Before driving Opening and closing the doors and windows, adjustment before driving (Main topics: Keys, doors, seats) Driving Operations and advice which are necessary for driving (Main topics: Starting engine <hybrid system>, refueling) Interior features Usage of the interior features (Main topics: Air conditioner, storage features) Maintenance and care Caring for your vehicle and maintenance procedures (Main topics: Interior and exterior, light bulbs) When trouble arises What to do in case of malfunction and emergency (Main topics: Battery discharge, flat tire) Vehicle specifications Vehicle specifications, customizable features (Main topics: Fuel, oil, tire inflation pressure) For owners Reporting safety defects for U.S. owners, and seat belt, SRS airbag and headlight aim instructions for Canadian owners Index Search by symptom Search alphabetically ",
+   "items": [
+    {
+     "name": "Maintenance message",
+     "action": "other",
+     "rule": {
+      "t": "monitor",
+      "d": 4500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 357",
+     "quote": "The message is shown approximately 4500 miles (7200 km) after the message has been reset.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 0
+    }
+   ]
+  }
+ }
+}

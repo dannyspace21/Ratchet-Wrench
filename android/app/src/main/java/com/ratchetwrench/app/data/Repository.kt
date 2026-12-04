@@ -12,7 +12,13 @@ package com.ratchetwrench.app.data
 import android.content.Context
 import com.ratchetwrench.app.sync.SyncWorker
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonArray
 
@@ -311,41 +317,86 @@ class Repository(private val context: Context) {
         requestSync()
     }
 
-    /** What the computer answered for a read or a move: the document, its items and the answers row. */
-    private suspend fun keepScheduleAnswer(body: String): ScheduleDoc {
-        val o = JsonFormat.parseToJsonElement(body).jsonObject
-        val doc = JsonFormat.decodeFromJsonElement(ScheduleDoc.serializer(), o["doc"]!!)
-        val items = o["items"]!!.jsonArray.map { JsonFormat.decodeFromJsonElement(ScheduleItem.serializer(), it) }
-        val now = nowIso()
-        // Reading again replaced the items still waiting for review: drop the old ones here too.
-        val keep = items.map { it.id }.toSet()
-        for (i in db.schedule().itemsOf(doc.id)) if (i.id !in keep && i.review == "pending" && !i.dirty) db.schedule().upsertItem(i.copy(deleted_at = now))
-        db.schedule().upsertDoc(doc)
-        items.forEach { db.schedule().upsertItem(it) }
-        o["settings"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.let { s ->
-            val st = JsonFormat.decodeFromJsonElement(ScheduleSetting.serializer(), s)
-            if (db.schedule().setting(st.id) == null) db.schedule().upsertSetting(st)
+    /** Fill in a read's pieces: the document, its lines (pending until the owner accepts them) and the answers row. */
+    private fun fitNote(rows: List<Map<String, Any?>>): String = JsonArray(rows.map { r ->
+        JsonObject(r.mapValues { (_, v) ->
+            when (v) { null -> JsonNull; is Boolean -> JsonPrimitive(v); is Number -> JsonPrimitive(v); else -> JsonPrimitive(v.toString()) }
+        })
+    }).toString()
+
+    private suspend fun ensureScheduleSettings(vehicleId: String, now: String) {
+        val sid = scheduleSettingsId(vehicleId)
+        // Created with the 1970 time so any answer the owner gives (on this phone or the web) always wins.
+        if (db.schedule().setting(sid) == null) {
+            db.schedule().upsertSetting(ScheduleSetting(id = sid, vehicle_id = vehicleId, created_at = now, updated_at = LOOKUP_TIME, dirty = true))
         }
+    }
+
+    /**
+     * Read a maintenance document on this phone (no computer needed): what it is, whether the schedule is in it,
+     * and its lines.  Reading the same document again replaces the lines still waiting for review; reviewed ones stay.
+     */
+    suspend fun readScheduleDocument(vehicleId: String, source: com.ratchetwrench.app.data.ScheduleIntake.Source): ScheduleDoc {
+        if (source.pages.none { it.isNotBlank() }) throw java.io.IOException("No readable text was found (it may be a scan of paper pages). Try “Paste text” or a link.")
+        val vehicle = db.vehicles().get(vehicleId) ?: throw java.io.IOException("That vehicle isn't on this phone.")
+        val info = com.ratchetwrench.app.domain.ScheduleReader.readDocument(source.pages)
+        // Same id rule as the server: the file's bytes for a PDF, otherwise the text of the pages.
+        val sha = source.pdf?.let { com.ratchetwrench.app.domain.ScheduleReader.sha256Hex(it.readBytes()) }
+            ?: com.ratchetwrench.app.domain.ScheduleReader.sha256Hex(source.pages.joinToString("\u000c").toByteArray(Charsets.UTF_8))
+        val now = nowIso()
+        val prev = db.schedule().docsFor(vehicleId).firstOrNull { it.sha256 == sha }
+        val attachmentId = source.pdf?.let { keepPdf(vehicleId, it, source.caption) }
+        val (fit, rows) = com.ratchetwrench.app.domain.ScheduleReader.fitCheck(info.identity, info.models, info.years, vehicle.year, vehicle.model)
+        val docId = prev?.id ?: newId()
+        val doc = ScheduleDoc(
+            id = docId, vehicle_id = vehicleId, attachment_id = attachmentId ?: prev?.attachment_id,
+            url = source.url.take(1000), title = info.title, doc_type = info.docType, models = info.models, years = info.years,
+            market = info.market, edition = info.edition, sha256 = sha, pages = info.pages, state = info.state,
+            state_page = info.statePage, state_quote = info.stateQuote, points_to = info.pointsTo, conditions = info.conditions,
+            markets = info.markets, fit = fit, fit_note = fitNote(rows), in_use = fit != "mismatch",
+            created_at = prev?.created_at ?: now, updated_at = now, dirty = true,
+        )
+        val old = db.schedule().itemsOf(docId)
+        val kept = old.filter { it.review != "pending" }.map { Triple(it.name, it.duty, it.applies) }.toSet()
+        for (i in old) if (i.review == "pending") db.schedule().upsertItem(i.copy(deleted_at = now, updated_at = now, dirty = true))
+        for (it in info.items) {
+            if (Triple(it.name, it.duty, it.applies) in kept) continue
+            db.schedule().upsertItem(ScheduleItem(id = newId(), vehicle_id = vehicleId, doc_id = docId, name = it.name, action = it.action,
+                rule = it.rule.json(), duty = it.duty, applies = it.applies, page = it.page, quote = it.quote, confidence = it.confidence,
+                review = "pending", type_key = it.typeKey, sort = it.sort, notes = it.notes.take(5000),
+                created_at = now, updated_at = now, dirty = true))
+        }
+        db.schedule().upsertDoc(doc)
+        ensureScheduleSettings(vehicleId, now)
+        requestSync()
         return doc
     }
 
-    /** Read a maintenance document on the computer (saved manual, a PDF from this phone, or a link).  Throws with a message. */
-    suspend fun readScheduleDocument(vehicleId: String, attachmentId: String? = null, file: java.io.File? = null, url: String? = null): ScheduleDoc {
-        if (store.mode != "server") throw java.io.IOException("Reading a maintenance document needs your Ratchet Wrench computer. Connect this phone to it in Settings.")
-        val fields = buildList { attachmentId?.let { add("attachment_id" to it) }; url?.let { add("urls" to it) } }
-        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Api(store).postForm("/api/vehicles/$vehicleId/schedule/read", fields, file) }
-        return keepScheduleAnswer(body)
+    /** Keep a PDF read for a schedule with the vehicle's documents (it uploads to the computer at the next sync). */
+    private suspend fun keepPdf(vehicleId: String, file: java.io.File, caption: String): String = withContext(Dispatchers.IO) {
+        val dir = java.io.File(context.filesDir, "manuals").apply { mkdirs() }
+        val dest = java.io.File(dir, "manual-${System.currentTimeMillis()}.pdf").also { file.copyTo(it, overwrite = true) }
+        addPhoto(vehicleId, null, "manual", dest.path, "application/pdf", caption)
     }
 
-    /** Keep a document that doesn't fit for another of the owner's vehicles (checked against that one). */
+    /** Keep a document that doesn't fit for another of the owner's vehicles (checked against that one), on this phone. */
     suspend fun moveScheduleDoc(d: ScheduleDoc, targetVehicleId: String) {
-        if (store.mode != "server") throw java.io.IOException("Moving a document needs your Ratchet Wrench computer.")
-        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            Api(store).postForm("/api/schedule_docs/${d.id}/move", listOf("vehicle_id" to targetVehicleId), null, timeoutSeconds = 60) }
+        if (d.vehicle_id == targetVehicleId) throw java.io.IOException("The document is already on that vehicle.")
+        val target = db.vehicles().get(targetVehicleId) ?: throw java.io.IOException("That vehicle isn't on this phone.")
         val now = nowIso()
-        db.schedule().upsertDoc(d.copy(deleted_at = now))
-        for (i in db.schedule().itemsOf(d.id)) db.schedule().upsertItem(i.copy(deleted_at = now))
-        keepScheduleAnswer(body)
+        val (fit, rows) = com.ratchetwrench.app.domain.ScheduleReader.fitCheck(d.models, d.models, d.years, target.year, target.model)
+        // Synced rows can't change vehicle: the old ones are deleted and new ones made for the target.
+        val newDocId = newId()
+        db.schedule().upsertDoc(d.copy(id = newDocId, vehicle_id = targetVehicleId, fit = fit, fit_note = fitNote(rows),
+            in_use = fit != "mismatch", created_at = now, updated_at = now, dirty = true))
+        for (i in db.schedule().itemsOf(d.id)) {
+            db.schedule().upsertItem(i.copy(id = newId(), vehicle_id = targetVehicleId, doc_id = newDocId, review = "pending",
+                created_at = now, updated_at = now, dirty = true))
+            db.schedule().upsertItem(i.copy(deleted_at = now, updated_at = now, dirty = true))
+        }
+        db.schedule().upsertDoc(d.copy(deleted_at = now, updated_at = now, dirty = true))
+        ensureScheduleSettings(targetVehicleId, now)
+        requestSync()
     }
 
     // ------------------------------------------------------------ shopping list
