@@ -129,6 +129,7 @@ val UI_ICON_RES: Map<String, Int> = mapOf(
     "trash" to R.drawable.ic_ui_trash,
     "check" to R.drawable.ic_ui_check,
     "x" to R.drawable.ic_ui_x,
+    "grip" to R.drawable.ic_ui_grip,
     "chevron_right" to R.drawable.ic_ui_chevron_right,
     "chevron_left" to R.drawable.ic_ui_chevron_left,
     "chevron_down" to R.drawable.ic_ui_chevron_down,

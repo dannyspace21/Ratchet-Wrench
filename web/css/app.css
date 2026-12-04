@@ -587,3 +587,11 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 .pick-list { max-height: 55vh; overflow: auto; }
 .pick-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); min-height: 44px; }
 .pick-rows .pick-row:first-child { border-top: 0; }
+
+/* Quick Log services: hold the handle and drag a row to move it */
+.pick-row .grow { flex: 1; min-width: 0; }
+.grip { background: transparent; border: 0; color: var(--muted, inherit); width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; border-radius: 8px; flex: none; }
+.grip:focus-visible { outline: 2px solid var(--accent, currentColor); }
+.grip .i { width: 20px; height: 20px; stroke-width: 3; }
+.pick-row.dragging { background: var(--surface-2, rgba(128,128,128,.15)); box-shadow: 0 4px 14px rgba(0,0,0,.25); border-radius: 8px; position: relative; z-index: 1; }
+.pick-row.dragging .grip { cursor: grabbing; }

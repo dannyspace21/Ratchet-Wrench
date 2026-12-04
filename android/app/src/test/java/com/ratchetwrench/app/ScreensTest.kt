@@ -78,7 +78,7 @@ class ScreensTest {
     }
 
     /** Add Service opens as Quick Log (issue #81): "More Detail" shows the whole form in sections. */
-    private fun moreDetail() { waitForText("Quick Log"); click("More Detail"); waitForText("Kind of record") }
+    private fun moreDetail() { waitForText("Quick Log"); click("Oil filter"); click("More Detail"); waitForText("Kind of record") }
     /** The Add Service button inside the form (the screen's title has the same words). */
     private fun clickLast(text: String) {
         val button = hasText(text) and androidx.compose.ui.test.hasClickAction()
@@ -829,6 +829,11 @@ class ScreensTest {
         for (name in listOf("Oil filter", "Tire rotation", "Engine air filter", "Cabin air filter", "Washer fluid", "Edit")) waitForText(name)
         for (gone in listOf("Optional", "Suggested", "Swipe sideways"))
             org.junit.Assert.assertTrue("no \"$gone\" text", rule.onAllNodesWithText(gone, substring = true, ignoreCase = true).fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertEquals("no service is selected when Add Service opens", 0, rule.onAllNodes(androidx.compose.ui.test.isSelected()).fetchSemanticsNodes().size)
+        click("Save Entry"); waitForText("Select a service.")             // refused with nothing selected
+        click("Oil filter"); click("Oil filter")                            // a selected service can be unselected
+        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Oil filter", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        click("Oil filter")
         click("Tire rotation")                                              // a second service
         type("Oil filter", "18.00"); type("Tire rotation", "25.00")
         waitForText("43.00", substring = true)                              // the total adds itself up
@@ -849,6 +854,23 @@ class ScreensTest {
             org.junit.Assert.assertEquals(2500, saved.first { it.type_key == "tire_rotation" }.cost_cents)
             org.junit.Assert.assertEquals("shared date", 1, saved.map { it.date }.toSet().size)
         }
+    }
+
+    /** The Quick Log row can be put in the owner's order by holding a handle and dragging; nothing is removed and added again. */
+    @Test
+    fun quickLogRowCanBeReordered() {
+        startPhoneOnlyWithVehicle()
+        click("Add Service")
+        waitForText("Quick Log")
+        click("Edit")
+        waitForText("Quick Log Services")
+        val grip = rule.onNodeWithContentDescription("Move Cabin air filter")
+        grip.performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, -2 * 48 * density)); up() }
+        rule.waitForIdle()
+        click("Done")
+        waitForText("Quick Log")
+        fun x(name: String) = rule.onAllNodesWithText(name)[0].fetchSemanticsNode().positionInRoot.x
+        org.junit.Assert.assertTrue("Cabin air filter moved ahead of Tire rotation", x("Cabin air filter") < x("Tire rotation"))
     }
 
     /** Issue #18: four record classes; the type list follows the class; an expense has no mileage or DIY/shop. */

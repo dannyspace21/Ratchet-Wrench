@@ -103,8 +103,35 @@ function editQuickRow(types, current) {
   const have = h("div", { class: "pick-rows" });
   const found = h("div", { class: "pick-rows" });
   const label = (k) => types.find((t) => t.key === k)?.label || k;
+  // Hold the handle and drag a row to a new place (touch, mouse or pen); the arrow keys move it too.
+  const orderFromDom = () => [...have.children].map((r) => r.dataset.key);
+  function gripFor(k) {
+    const g = h("button", { class: "grip", type: "button", "aria-label": `Move ${label(k)}. Hold and drag, or use the up and down arrows.`, title: "Hold and drag to move" }, icon("u-grip"));
+    g.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      const row = g.closest(".pick-row"); if (!row) return;
+      e.preventDefault(); have.setPointerCapture(e.pointerId); row.classList.add("dragging");   // the list holds the pointer: moving the row would drop a capture held by the row itself
+      const move = (ev) => {
+        const sibs = [...have.children].filter((r) => r !== row);
+        const before = sibs.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+        if (before) { if (row.nextSibling !== before) have.insertBefore(row, before); } else if (have.lastChild !== row) have.appendChild(row);
+      };
+      const end = () => { have.removeEventListener("pointermove", move); have.removeEventListener("pointerup", end); have.removeEventListener("pointercancel", end);
+        row.classList.remove("dragging"); list = orderFromDom(); };
+      have.addEventListener("pointermove", move); have.addEventListener("pointerup", end); have.addEventListener("pointercancel", end);
+    });
+    g.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      const i = list.indexOf(k), j = e.key === "ArrowUp" ? i - 1 : i + 1;
+      if (j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]]; draw();
+      have.querySelector(`[data-key="${k}"] .grip`)?.focus();
+    });
+    return g;
+  }
   const draw = () => {
-    have.replaceChildren(...list.map((k) => h("div", { class: "pick-row" }, h("span", {}, label(k)),
+    have.replaceChildren(...list.map((k) => h("div", { class: "pick-row", "data-key": k }, gripFor(k), h("span", { class: "grow" }, label(k)),
       h("button", { class: "btn small", type: "button", "aria-label": `Remove ${label(k)}`, disabled: list.length < 2, onclick: () => { list = list.filter((x) => x !== k); draw(); } }, icon("u-x")))));
     const q = search.value.trim().toLowerCase();
     found.replaceChildren(...(q ? types.filter((t) => !list.includes(t.key) && (t.label.toLowerCase().includes(q) || t.category.toLowerCase().includes(q))).slice(0, 8) : [])
@@ -112,7 +139,7 @@ function editQuickRow(types, current) {
         h("button", { class: "btn small", type: "button", "aria-label": `Add ${t.label}`, onclick: () => { list.push(t.key); search.value = ""; draw(); } }, icon("u-plus"), "Add"))));
   };
   search.addEventListener("input", draw);
-  const body = h("div", { class: "stack" }, h("p", { class: "muted small" }, "Shown in this order."), have, h("div", { class: "field" }, h("span", {}, "Add a service"), search), found);
+  const body = h("div", { class: "stack" }, h("p", { class: "muted small" }, "Shown in this order. Hold the handle and drag to move a service."), have, h("div", { class: "field" }, h("span", {}, "Add a service"), search), found);
   const result = modal({ title: "Quick Log Services", body, actions: [
     { label: "Reset", value: () => "reset" }, { label: "Done", primary: true, value: () => list }] });
   draw();
@@ -219,8 +246,11 @@ export async function entryFormView(main, { params, entryEdit }) {
     s.syncTotal();
     return s;
   }
-  slots.push(makeSlot(entry?.type_key || (resolveQuick(savedQuick(), validTypes().map((t) => t.key))[0] || validTypes()[0]?.key || "custom"), entry, savedParts));
-  if (!entry) slots[0].syncParts();
+  // Nothing is chosen for you: a new record starts with no service selected.  `spare` holds the shared cost field while none is.
+  let spare = null;
+  if (entry) slots.push(makeSlot(entry.type_key, entry, savedParts));
+  else { spare = makeSlot(validTypes()[0]?.key || "custom"); spare.rows = []; }
+  const live = () => (slots.length ? slots : [spare]);
 
   function drawTotal() {
     const sums = slots.map((s) => parseMoney(s.cost.input.value));
@@ -230,16 +260,20 @@ export async function entryFormView(main, { params, entryEdit }) {
   }
 
   function addSlot(key) {
-    const s = makeSlot(key);
-    s.syncParts();
+    let s;
+    if (!slots.length && spare) { s = spare; spare = null; s.key = ""; s.setKey(key); }   // what was typed in the cost field stays
+    else { s = makeSlot(key); s.syncParts(); }
     slots.push(s);
   }
-  function removeSlot(s) { slots.splice(slots.indexOf(s), 1); }
+  function removeSlot(s) {
+    slots.splice(slots.indexOf(s), 1);
+    if (!slots.length) { spare = s; s.rows = []; s.drawParts(); }
+  }
   /** The record class changed: keep the services it offers; if none is left, start with the first one. */
   function applyKind() {
     const ok = new Set(validTypes().map((t) => t.key));
-    for (const s of [...slots]) if (!ok.has(s.key) && slots.length > 1) removeSlot(s);
-    if (!ok.has(slots[0].key) && validTypes().length) { slots[0].setKey(validTypes()[0].key); }
+    for (const s of [...slots]) if (!ok.has(s.key) && (!entryEdit || slots.length > 1)) removeSlot(s);
+    if (slots.length && !ok.has(slots[0].key) && validTypes().length) { slots[0].setKey(validTypes()[0].key); }
     draw();
   }
 
@@ -256,7 +290,7 @@ export async function entryFormView(main, { params, entryEdit }) {
       h("div", { class: "quick-line", role: "group", "aria-label": "Service" },
         ...shown.map((k) => h("button", { class: "chip", type: "button", "aria-pressed": String(selected.has(k)), onclick: () => {
           const s = slots.find((x) => x.key === k);
-          if (s) { if (slots.length > 1) { removeSlot(s); draw(); } } else { addSlot(k); draw(); }
+          if (s) { removeSlot(s); draw(); } else { addSlot(k); draw(); }
         } }, labelOf(k))),
         h("button", { class: "chip chip-edit", type: "button", onclick: async () => {
           const r = await editQuickRow(validTypes(), keys);
@@ -272,7 +306,7 @@ export async function entryFormView(main, { params, entryEdit }) {
           const r = await pickServices({ title: "Change Service", types: validTypes(), selected: [s.key], single: true });
           if (r?.length) { s.setKey(r[0]); draw(); }
         } }, "Change")
-        : slots.length > 1 ? h("button", { class: "chip-x", type: "button", "aria-label": `Remove ${labelOf(s.key)}`, onclick: async () => {
+        : (!entryEdit || slots.length > 1) ? h("button", { class: "chip-x", type: "button", "aria-label": `Remove ${labelOf(s.key)}`, onclick: async () => {
           if (s.hasData() && !(await confirmBox("Remove service?", "Its parts, costs and files on this form are discarded.", "Remove"))) return;
           removeSlot(s); draw();
         } }, icon("u-x")) : null)),
@@ -285,7 +319,7 @@ export async function entryFormView(main, { params, entryEdit }) {
       const next = [...keep];
       for (const k of r) if (!keep.some((s) => s.key === k)) { if (have.has(k)) next.push(have.get(k)); else { const s = makeSlot(k); s.syncParts(); next.push(s); } }
       // A service taken off in the picker is dropped (its entered data goes with it).
-      if (!next.length) return;
+      if (!next.length && entryEdit) return;
       slots.splice(0, slots.length, ...next); draw();
     } }, icon("u-plus"), "Add Service"));
 
@@ -299,13 +333,13 @@ export async function entryFormView(main, { params, entryEdit }) {
   function draw() {
     const expense = kind === "expense";
     mileage.hidden = expense; byField.hidden = expense; shop.hidden = expense || performed !== "shop";
-    for (const s of slots) { s.custom.hidden = s.key !== "custom"; s.cost.querySelector("span").textContent = !multi() ? "Total cost" : "Subtotal"; }
+    for (const s of live()) { s.custom.hidden = s.key !== "custom" || !slots.length; s.cost.querySelector("span").textContent = !multi() ? "Total cost" : "Subtotal"; }
     const customs = slots.filter((s) => s.key === "custom").map((s) => s.custom);
     if (quick) {
       // Quick Log: the services, date, mileage, cost, who did it and a note — nothing else.
       const costRows = multi()
         ? h("div", { class: "field" }, h("span", {}, "Cost"), ...slots.map((s) => { const f = s.cost; f.querySelector("span").textContent = labelOf(s.key); return f; }), totalLine)
-        : slots[0].cost;
+        : live()[0].cost;
       form.replaceChildren(servicesQuick(), ...customs,
         h("div", { class: "form-grid" }, date, mileage), costRows, byField, shop, notes,
         h("div", { class: "btn-row" }, save, h("button", { class: "btn", type: "button", onclick: () => { quick = false; draw(); } }, "More Detail"),
@@ -314,7 +348,7 @@ export async function entryFormView(main, { params, entryEdit }) {
       const partsKids = expense ? [] : slots.map((s) => h("div", { class: "slot" }, multi() ? slotHead(s) : null, s.partsEl, s.addPart));
       const costKids = multi()
         ? [...slots.map((s) => h("div", { class: "slot" }, slotHead(s), h("div", { class: "form-grid" }, s.parts, s.labor, s.other), s.cost, s.note)), totalLine]
-        : [slots[0].cost, h("div", { class: "form-grid" }, slots[0].parts, slots[0].labor, slots[0].other), slots[0].note];
+        : [live()[0].cost, h("div", { class: "form-grid" }, live()[0].parts, live()[0].labor, live()[0].other), live()[0].note];
       const partsCount = slots.reduce((n, s) => n + s.rows.length, 0);
       const sumAll = sumCents(...slots.map((s) => parseMoney(s.cost.input.value)));
       const fileCount = slots.reduce((n, s) => n + s.files.files().length, 0);
@@ -328,12 +362,13 @@ export async function entryFormView(main, { params, entryEdit }) {
           ...slots.map((s) => h("div", { class: "field" }, h("span", {}, "Photos & Receipts"), multi() ? slotHead(s) : null, s.files.el))),
         h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, "Cancel")));
     }
-    for (const s of slots) { s.syncTotal(); s.drawParts(); }
+    for (const s of live()) { s.syncTotal(); s.drawParts(); }
     sub.textContent = quick ? "Quick Log" : vehicleName(v);
   }
 
   async function onSubmit(e) {
     e.preventDefault();
+    if (!slots.length) { toast("Select a service.", "error"); return; }
     for (const s of slots) {
       if (kind !== "expense" && s.rows.some((r) => [r.name, r.brand, r.part_number, r.notes].some((x) => (x || "").trim()) && !(r.name || "").trim())) {
         toast("Give each part a name (or remove it).", "error"); return;

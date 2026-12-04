@@ -15,6 +15,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -209,11 +213,40 @@ private fun QuickRowEditor(types: List<TypeDef>, current: List<String>, onDone: 
     val found = if (search.isBlank()) emptyList() else types.filter { it.key !in list && (it.label.contains(search, true) || it.category.contains(search, true)) }.take(8)
     Scaffold(topBar = { TopBar("Quick Log Services", onBack = { onDone(null) }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Shown in this order.", color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+            Text("Shown in this order. Hold the handle and drag to move a service.", color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+            val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.toPx() }
+            fun move(k: String, by: Int) {
+                val i = list.indexOf(k); val j = i + by
+                if (i < 0 || j !in list.indices) return
+                list = list.toMutableList().also { java.util.Collections.swap(it, i, j) }
+            }
+            var dragging by remember { mutableStateOf<String?>(null) }
             list.forEach { k ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(label(k))
-                    IconButton({ list = list - k }, enabled = list.size > 1) { UiIcon("x", description = "Remove ${label(k)}") }
+                androidx.compose.runtime.key(k) {
+                    var acc by remember { mutableStateOf(0f) }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (dragging == k) Modifier.background(MaterialTheme.colorScheme.surfaceVariant) else Modifier),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        // Hold the handle and drag the row up or down; the accessibility actions do the same without dragging.
+                        Box(Modifier.size(48.dp)
+                            .semantics {
+                                contentDescription = "Move ${label(k)}"
+                                customActions = listOf(
+                                    androidx.compose.ui.semantics.CustomAccessibilityAction("Move up") { move(k, -1); true },
+                                    androidx.compose.ui.semantics.CustomAccessibilityAction("Move down") { move(k, 1); true })
+                            }
+                            .pointerInput(k) {
+                                detectDragGestures(
+                                    onDragStart = { dragging = k; acc = 0f },
+                                    onDragEnd = { dragging = null }, onDragCancel = { dragging = null },
+                                    onDrag = { change, d ->
+                                        change.consume(); acc += d.y
+                                        while (acc > rowPx / 2 && list.indexOf(k) < list.lastIndex) { move(k, 1); acc -= rowPx }
+                                        while (acc < -rowPx / 2 && list.indexOf(k) > 0) { move(k, -1); acc += rowPx }
+                                    })
+                            }, contentAlignment = Alignment.Center) { UiIcon("grip", Modifier.size(22.dp)) }
+                        Text(label(k), Modifier.weight(1f))
+                        IconButton({ list = list - k }, enabled = list.size > 1) { UiIcon("x", description = "Remove ${label(k)}") }
+                    }
                 }
             }
             Field("Add a service", search, { search = it })
@@ -249,6 +282,8 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     val services = rememberSaveable(saver = draftSaver) { mutableStateListOf<ServiceDraft>() }
     var photoTarget by rememberSaveable { mutableStateOf(0) }
     var picker by remember { mutableStateOf<String?>(null) }      // "add" | "change" | "quick"
+    // A new entry starts with no service selected: services[0] then only holds what was typed (cost, mileage) until one is chosen.
+    var chosen by rememberSaveable { mutableStateOf(entryId != null) }
     var quickKeys by remember { mutableStateOf(repo.store.quickServices) }
     var error by remember { mutableStateOf<String?>(null) }
     var removeAsk by remember { mutableStateOf<Int?>(null) }
@@ -274,16 +309,13 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     val keepType = existing?.type_key
     fun validTypes(k: String = kind) = Kinds.typesFor(catalogData, k, v.kind, keepType)
     fun label(key: String) = catalogData.types.firstOrNull { it.key == key }?.label ?: key
-    // A new entry starts with the first Quick Log service selected.
     LaunchedEffect(v.id) {
-        if (entryId == null && services.isEmpty()) {
-            val first = QuickLog.resolve(quickKeys, validTypes().map { it.key }).firstOrNull() ?: validTypes().firstOrNull()?.key ?: "custom"
-            services.add(ServiceDraft(key = first))
-        }
+        if (entryId == null && services.isEmpty()) services.add(ServiceDraft(key = validTypes().firstOrNull()?.key ?: "custom"))
     }
     // New services offer the part saved for their type; a part you have started editing is never replaced.
-    LaunchedEffect(savedParts, services.map { it.key }.joinToString(","), kind) {
+    LaunchedEffect(savedParts, services.map { it.key }.joinToString(","), kind, chosen) {
         val saved = savedParts ?: return@LaunchedEffect
+        if (!chosen) return@LaunchedEffect
         if (kind == "expense") return@LaunchedEffect
         for (i in services.indices) {
             val d = services[i]
@@ -293,7 +325,17 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         }
     }
     val expense = kind == "expense"
-    val multi = services.size > 1
+    val multi = chosen && services.size > 1
+    fun canRemove() = services.size > 1 || services.firstOrNull()?.existingId == null
+    fun selectKey(k: String) {
+        if (!chosen && services.isNotEmpty()) { services[0] = services[0].copy(key = k, autoFor = ""); chosen = true }
+        else services.add(ServiceDraft(key = k))
+    }
+    fun unselect(i: Int) {
+        if (i !in services.indices) return
+        if (services.size > 1) services.removeAt(i)
+        else if (services[0].existingId == null) { services[0] = services[0].copy(rows = emptyList(), autoFor = "", parts = "", autoParts = "", photos = emptyList()); chosen = false }
+    }
     fun chooseKind(k: String) {
         kind = k
         val ok = validTypes(k).map { it.key }.toSet()
@@ -326,6 +368,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     fun save() {
         if (runCatching { LocalDate.parse(date.trim()) }.isFailure) { error = "Enter the date as YYYY-MM-DD."; return }
         dateBlock(date.trim(), v.year).let { if (it.isNotEmpty()) { error = it; return } }
+        if (!chosen) { error = "Select a service."; return }
         for (d in services) if (!expense && d.rows.any { it.hasContent() && it.name.isBlank() }) { error = "Give each part a name (or remove it)."; return }
         scope.launch {
             for (d in services) {
@@ -348,13 +391,14 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     // The pickers replace the form while they are open (the form's state is kept).
     when (picker) {
         "add" -> { ServicePicker("Add Service", validTypes().filter { existing == null || it.key != services.firstOrNull()?.key },
-            if (existing != null) services.drop(1).map { it.key } else services.map { it.key }, false) { r ->
+            if (existing != null) services.drop(1).map { it.key } else if (chosen) services.map { it.key } else emptyList(), false) { r ->
             picker = null
             if (r != null) {
                 val keepFirst = if (existing != null) listOf(services[0]) else emptyList()
                 val have = services.associateBy { it.key }
                 val next = keepFirst + r.filter { k -> keepFirst.none { it.key == k } }.map { k -> have[k] ?: ServiceDraft(key = k) }
-                if (next.isNotEmpty()) { services.clear(); services.addAll(next) }
+                if (next.isNotEmpty()) { services.clear(); services.addAll(next); chosen = true }
+                else if (existing == null && services.isNotEmpty()) { while (services.size > 1) services.removeAt(services.size - 1); unselect(0) }
             }
         }; return }
         "change" -> { ServicePicker("Change Service", validTypes(), listOf(services[0].key), true) { r ->
@@ -379,20 +423,20 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
             Text(if (quick) "Quick Log" else v.displayName(), color = LocalExtra.current.muted)
             if (services.isEmpty()) return@Column
             val customs: @Composable () -> Unit = {
-                services.forEachIndexed { i, d ->
+                if (chosen) services.forEachIndexed { i, d ->
                     if (d.key == "custom") Field(if (multi) "Custom type name (${i + 1})" else "Custom type name", d.custom, { services[i] = d.copy(custom = it) })
                 }
             }
             if (quick) {
                 // Quick Log: the services (one row that slides sideways), date, mileage, cost, who did it and a note.
                 val keys = QuickLog.resolve(quickKeys, validTypes().map { it.key })
-                val shownKeys = keys + services.map { it.key }.filter { it !in keys }
+                val shownKeys = keys + (if (chosen) services.map { it.key }.filter { it !in keys } else emptyList())
                 Text("Service", fontWeight = FontWeight.Bold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     shownKeys.forEach { k ->
-                        val on = services.any { it.key == k }
+                        val on = chosen && services.any { it.key == k }
                         FilterChip(on, {
-                            if (on) { if (services.size > 1) services.removeAt(services.indexOfFirst { it.key == k }) } else services.add(ServiceDraft(key = k))
+                            if (on) unselect(services.indexOfFirst { it.key == k }) else selectKey(k)
                         }, label = { Text(label(k)) })
                     }
                     AssistChip({ picker = "quick" }, label = { Text("Edit") })
@@ -425,12 +469,12 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                             color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                     Text("Services", fontWeight = FontWeight.Bold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        services.forEachIndexed { i, d ->
-                            AssistChip({ if (d.existingId != null) picker = "change" else if (services.size > 1) { if (d.hasData()) removeAsk = i else services.removeAt(i) } },
+                        if (chosen) services.forEachIndexed { i, d ->
+                            AssistChip({ if (d.existingId != null) picker = "change" else if (canRemove()) { if (d.hasData()) removeAsk = i else unselect(i) } },
                                 label = { Text(nameOf(d)) },
                                 trailingIcon = {
                                     if (d.existingId != null) Text("Change", style = MaterialTheme.typography.labelSmall)
-                                    else if (services.size > 1) UiIcon("x", Modifier.size(16.dp), description = "Remove ${nameOf(d)}")
+                                    else if (canRemove()) UiIcon("x", Modifier.size(16.dp), description = "Remove ${nameOf(d)}")
                                 })
                         }
                     }
@@ -507,7 +551,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
 
     removeAsk?.let { i ->
         AlertDialog(onDismissRequest = { removeAsk = null }, title = { Text("Remove service?") }, text = { Text("Its parts, costs and files on this form are discarded.") },
-            confirmButton = { TextButton({ if (i in services.indices) services.removeAt(i); removeAsk = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
+            confirmButton = { TextButton({ unselect(i); removeAsk = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton({ removeAsk = null }) { Text("Cancel") } })
     }
 }

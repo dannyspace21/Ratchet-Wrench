@@ -137,6 +137,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   await step("entry: itemized cost and parts", async () => {
     await go(page, `${BASE}/#/v/${vid}/entry/new`);
     await page.waitForSelector("text=Quick Log", { timeout: 15000 });
+    await page.locator(".quick-line .chip", { hasText: "Oil filter" }).click();   // nothing is selected until the owner chooses
     await moreDetail(page);
     check("the Cost section starts closed", (await page.locator("details.sec[data-sec=cost][open]").count()) === 0);
     await openSec(page, "Cost");
@@ -200,6 +201,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   await step("add service: dates, mileage commas, saved part, removed texts", async () => {
     await go(page, `${BASE}/#/v/${vid}/entry/new`);
     await page.waitForSelector("text=Quick Log", { timeout: 15000 });
+    await page.locator(".quick-line .chip", { hasText: "Oil filter" }).click();
     const date = page.locator("label.field", { hasText: "Date" }).locator("input[type=text]");
     await date.fill(""); await date.pressSequentially("20241015");
     check("typing 20241015 shows 2024-10-15 (the dashes are added)", (await date.inputValue()) === "2024-10-15", await date.inputValue());
@@ -245,6 +247,13 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("Quick Log offers the five usual services and Edit", chips.join("|") === "Oil filter|Tire rotation|Engine air filter|Cabin air filter|Washer fluid|Edit", chips.join("|"));
     const quickText = await page.locator("main form").innerText();
     check("Quick Log shows no optional, suggested or swipe text", !/optional|suggested|swipe/i.test(quickText), quickText.slice(0, 200));
+    check("no service is selected when Add Service opens", (await page.locator(".quick-line .chip[aria-pressed=true]").count()) === 0);
+    await page.getByRole("button", { name: "Save Entry" }).click();
+    check("saving with no service selected is refused", (await page.locator(".toast", { hasText: "Select a service" }).count()) >= 1 || /#\/v\/[^/]+\/entry\/new/.test(page.url()));
+    await page.locator(".quick-line .chip", { hasText: "Oil filter" }).click();
+    await page.locator(".quick-line .chip", { hasText: "Oil filter" }).click();
+    check("a selected service can be unselected", (await page.locator(".quick-line .chip[aria-pressed=true]").count()) === 0);
+    await page.locator(".quick-line .chip", { hasText: "Oil filter" }).click();
     await page.locator(".quick-line .chip", { hasText: "Tire rotation" }).click();
     check("several services can be selected", (await page.locator(".quick-line .chip[aria-pressed=true]").count()) === 2);
     await page.locator("label.field", { hasText: /^Oil filter/ }).locator("input").fill("18");
@@ -288,6 +297,23 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("the Quick Log row keeps the owner's changes", mine.includes("Wiper blades") && !mine.includes("Washer fluid"), mine.join("|"));
     const onServer = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).settings.quick_services);
     check("the Quick Log row is saved on the server for the phone", /wipers/.test(onServer) && !/washer/.test(onServer), onServer);
+    // hold the handle and drag a service to a new place, without removing and adding it again
+    await page.locator(".quick-line .chip-edit").click();
+    const grip = page.getByRole("button", { name: /^Move Wiper blades/ }); const gb = await grip.boundingBox();
+    const firstRow = await page.locator(".modal .pick-rows .pick-row").first().boundingBox();
+    await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await page.mouse.down();
+    await page.mouse.move(gb.x + gb.width / 2, (gb.y + firstRow.y) / 2, { steps: 5 });
+    await page.mouse.move(gb.x + gb.width / 2, firstRow.y + 4, { steps: 5 }); await page.mouse.up();
+    await page.locator(".modal-back .btn.primary").click(); await page.waitForSelector(".modal-back", { state: "detached" });
+    await page.waitForFunction(() => document.querySelector(".quick-line .chip")?.textContent.includes("Wiper blades"), null, { timeout: 8000 }).catch(() => {});
+    const moved = (await page.locator(".quick-line .chip").allInnerTexts()).map((t) => t.replace("✓", "").trim());
+    check("a service can be dragged to the front of the Quick Log row", moved[0] === "Wiper blades" && moved.length === mine.length, moved.join("|"));
+    check("the new order is saved on the server", /^wipers,/.test(await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).settings.quick_services)));
+    await page.locator(".quick-line .chip-edit").click();
+    await page.getByRole("button", { name: /^Move Wiper blades/ }).press("ArrowDown");
+    await page.locator(".modal-back .btn.primary").click(); await page.waitForSelector(".modal-back", { state: "detached" });
+    await page.waitForFunction(() => document.querySelectorAll(".quick-line .chip")[1]?.textContent.includes("Wiper blades"), null, { timeout: 8000 }).catch(() => {});
+    check("the arrow keys move a service too", (await page.locator(".quick-line .chip").allInnerTexts())[1].replace("✓", "").trim() === "Wiper blades");
     await page.locator(".quick-line .chip-edit").click();
     await page.getByRole("button", { name: "Reset" }).click();
     await page.waitForSelector(".modal-back", { state: "detached" });

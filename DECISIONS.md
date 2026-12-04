@@ -858,3 +858,8 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - It is a per-user server setting (`user_settings.quick_services`, comma separated catalog type keys, empty means the usual five; migration 6; health feature `quick_services`). `PUT /api/auth/settings` validates it (lowercase letters, digits, underscore and commas, 600 characters at most); the phone receives it in `GET /api/sync` with the other settings.
 - Web: reads it from the account; a row saved earlier in that browser (`rw-quick-types`) is moved to the account once. Against an older server the browser copy keeps working.
 - Phone: the server's row replaces the phone's on sync unless the phone changed it and has not sent it yet (`SecureStore.quickDirty`). Editing sends it at once, best effort; otherwise the next sync does. Reset sends an empty row. An older server is skipped.
+
+## D118 — Nothing is selected for you in Add Service; Quick Log order is dragged
+- A new record opens with no service selected, on the web and the phone. A selected service can always be unselected; Save says "Select a service." until one is. Editing an existing record still keeps its one service (it can be changed, not removed). While nothing is selected, the cost field holds what was typed and moves to the first service chosen.
+- Quick Log Services: each row has a handle (new "grip" icon). Hold it and drag the row to a new place (touch, mouse or pen); the arrow keys on the web, and "Move up" / "Move down" accessibility actions on the phone, do the same. The order is saved with the row (D117).
+

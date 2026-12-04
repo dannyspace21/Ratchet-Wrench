@@ -377,6 +377,7 @@ UI_ICONS: dict[str, list[str]] = {
     "trash": [line(3, 6, 21, 6), "M8 6V4h8v2", "M5.5 6l1 15h11l1-15", line(10, 10.5, 10, 16.5), line(14, 10.5, 14, 16.5)],
     "check": ["M4.5 12.5l5 5 10-11"],
     "x": [line(6, 6, 18, 18), line(18, 6, 6, 18)],
+    "grip": [line(9, 6, 9.01, 6), line(15, 6, 15.01, 6), line(9, 12, 9.01, 12), line(15, 12, 15.01, 12), line(9, 18, 9.01, 18), line(15, 18, 15.01, 18)],
     "chevron_right": ["M9 5l7 7-7 7"],
     "chevron_left": ["M15 5l-7 7 7 7"],
     "chevron_down": ["M5 9l7 7 7-7"],
