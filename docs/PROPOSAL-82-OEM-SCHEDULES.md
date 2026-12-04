@@ -1,66 +1,131 @@
 # Proposal for issue #82: manufacturer maintenance schedules
 
 Status: investigation and design only. No app code is written. Waiting for approval of the model and the screens.
+Revision 2 (2026-12-04): re-done against the issue's criteria, using the owner's manuals linked in the issue.
 
-## 1. What the sources actually look like
+## 1. The documents, as read
 
-Read on 2026-12-04. Only what was readable is reported.
+Every fact below was read from the document itself (PDF text, or the HTML page) on 2026-12-04. "PDF p." is the page in the PDF file; "printed p." is the number printed on the page. Each source is kept by URL plus a SHA-256 of the file, so a test fixture can be checked against the same bytes.
 
-| Maker | Document | Form | Structure found |
-|---|---|---|---|
-| Honda | 2023 Accord owner's manual, "To Use Maintenance Minder" (techinfo.honda.com, path `A30A2323IOM`) | Web page (HTML), one page per topic | Not a fixed interval table. The car calculates engine oil life (100% down to 0%) and shows a message: Due Soon at 15 to 6%, Due Now at 5 to 1%, Past Due after 10 miles or km beyond. A code shows what is due: main items A and B, sub items 1, 2, 3, 4, 5, 7 (code 9 on Canadian cars). U.S. and Canadian models have different tables and different units. Footnotes add rules: oil change every year if no message appears within 12 months, brake fluid every 3 years if no message within 36 months, air cleaner every 15,000 miles in dusty conditions, transmission fluid every 25,000 miles in mountain driving. The page shows no revision number or date. |
-| Toyota | Warranty and Maintenance Guide per model (for example `T-MMS-23RAV4`) | PDF per model and model year | Exists for every model and year (search results list 2019 to 2026 guides, Lexus too). **Could not be read**: both toyota.com and Toyota's asset host answered HTTP 403 to an automated request. No Toyota interval was read, so none is used anywhere in this proposal. |
-| Ford | Owner's manual, "Scheduled Maintenance" | Owner's manual and an owner.ford.com lookup | Ford's support page says there is a Normal Duty schedule and a Special Operating Conditions schedule, and sends owners to the owner's manual for the intervals. The 2023 intervals were not found in a Ford document in this search, so none is used. |
+| # | Document (as titled) | Vehicle / market | Form | Retrieved | Identity |
+|---|---|---|---|---|---|
+| S1 | Ford "2017 F-150 Owner's Manual", "Edition date: 201607, Second Printing", printed "December 2016", "F-150 (TFC) Canada/United States of America, enUSA" | 2017 F-150, US and Canada, gasoline engines | PDF, 593 pages | 2026-12-04 | sha256 `660c2196…f4dc2f7` |
+| S2 | Ford "2017 F-150 Owner's Manual", web edition (bookcode O33840, variant 4241, US). States: "This view of the Owner's Manual contains the very latest information, which may vary slightly from the printed Owner's Manual". No revision date shown (only "Copyright © 2026") | 2017 F-150, US | HTML, one page per topic | 2026-12-04 | URL per page (3 pages) |
+| S3 | Honda "2016 Civic 4dr Petrol Owners Manual" (honda.co.uk); page header "17 CIVIC 4D HTR (TR KG KY KY-E) -32TEZ6000" | Civic 4-door petrol, UK-published, several markets | PDF, 745 pages | 2026-12-04 | sha256 `c12dec3f…53218b9` |
+| S4 | Lexus owner's manual, code "LC500_LC500h_OM_OM11533U_(U)" | LC 500 and LC 500h (hybrid), U.S. | PDF, 456 pages | 2026-12-04 | sha256 `9a046349…4f12e` |
+| S5 | Kia "2014 YD OM2" (kiatechinfo.com) | — | — | 2026-12-04 | **Not readable: the link answers 404 with an empty body.** |
+| S6 | Honda "2023 Accord" owner's manual, Maintenance Minder page (from revision 1) | 2023 Accord, U.S. and Canada | HTML | 2026-12-04 | URL |
 
-What this tells us:
+### What each one actually says
 
-1. There is no single shape. Honda is condition-based with codes and a separate calculation. Toyota and Ford publish tables with normal and special schedules. A model with "miles or months, whichever comes first" only fits some of it.
-2. Some makers block automated downloads. The app cannot promise to fetch every manual by itself. The owner supplies the document (a pasted link, or the PDF), which the app already supports for owner's manuals.
-3. The same maintenance work has different names and groupings (Honda "Replace dust and pollen filter" is the app's Cabin air filter).
-4. Market splits are real (Honda U.S. and Canada differ).
-5. Not everything can become a due date. Honda's oil change depends on the car's own calculation; the app must show "set by the car", not an invented date.
+**S1 Ford, printed 2016 (printed pp. 533–541, PDF pp. 536–544)**
+- Oil is decided by the Intelligent Oil-Life Monitor: "This interval may be up to one year or 10000 miles (16000 kilometers)." (printed p. 533). "Make sure you perform the oil change within two weeks or 500 miles (800 kilometers) of the message appearing." "If your information display resets prematurely or becomes inoperative, you should perform the oil change interval at six months or 5000 miles (8000 kilometers) from your last oil change. Never exceed one year or 10000 miles (16000 kilometers)" (printed p. 534).
+- A guideline table of when to expect the message: Normal "7500-10000 miles (12000-16000 km)", Severe "5000-7499 miles (8000-11999 km)", Extreme "3000-4999 miles (4800-7999 km)", each with Ford's own description of the use (printed p. 537). "It is a guideline only."
+- "At every oil change interval as indicated by the information display": change oil and filter, rotate tires, and nine inspections (printed p. 537–538).
+- Other items: cabin air filter every 20000 mi; engine air filter every 30000 mi; coolant "At 100000 miles" with footnote "Initial replacement at six years or 100000 miles (160000 kilometers), then every three years or 50000 miles (80000 kilometers)"; spark plugs every 100000 mi; accessory belts inspected at 100000 mi then "After initial inspection, inspect every other oil change until replaced"; transmission fluid, axle fluids, transfer case fluid and belts every 150000 mi; all "within 3000 miles (4800 kilometers) of the last engine oil and filter change" (printed p. 538).
+- Special Operating Conditions (printed pp. 539–540): towing, extensive idling or low-speed driving, dusty or sandy, off-road, exclusive E85. Applies only "If you operate your vehicle primarily in any of the following conditions … If you operate your vehicle occasionally under any of these conditions, it is not necessary". Example rules worked out in the manual itself (the 28,751 mi and 30,000 mi examples).
+- Exceptions (printed p. 541): axle fluid "not required unless a leak is suspected or the assembly has been submerged in water"; rear axle every 30000 mi under long hot towing "if the rear axle is filled with non-synthetic fluid"; a California fuel filter note; hot-climate regions (Middle East, North Africa, Sub-Saharan Africa) oil every 3,000 mi, or 1,800 mi without API SM or SN oil.
+
+**S2 Ford web edition (same vehicle)**
+- Same structure, but it differs from S1: the Severe band reads "5,000–7,500 mi (8,000–12,000 km)" and Extreme "3,000–5,000 mi (5,000–8,000 km)"; it adds diesel items ("Fuel and water separator. Drain if necessary", "Refill the diesel exhaust fluid tank", "Inspect the air filter restriction gauge", "Replace the engine-mounted and frame-mounted fuel filters" every 30,000 mi); the general page adds "hybrid vehicles may exceed" the 10,000 mi limit.
+- Special conditions mark each line "(Gasoline Engine)" or "(Diesel Engine)", and the diesel table uses **engine hours**: for example fuel filters "30,000 mi (48,000 km), six months or 600 engine hours"; coolant "60,000 mi (96,000 km) or 2400 engine hours, flush and fill every 45,000 mi (72,000 km) or 1800 engine hours thereafter".
+- Shown "vFilteringEnabled=False": the page is not filtered to one truck's engine.
+
+**S3 Honda Civic 4-door petrol (UK-published)**
+- European cars: "If your vehicle comes with the service book, the maintenance schedule for your vehicle is available in the book. For vehicles without the service book, refer to the following maintenance schedule." (printed p. 610). The tables that follow are headed "GCC country models" (printed p. 611) and "Except European and GCC country models" (printed p. 613). **There is no table for European cars in this manual.**
+- Service Reminder System, "Not available on all models": it counts **days**, not miles. "SERVICE DUE SOON: One or more of the service items are required in less than 30 days", "SERVICE DUE NOW … less than 10 days", "SERVICE OVER DUE" (printed p. 603). "The remaining days are estimated based on your driving conditions." Codes are explained only "in the service book that came with your vehicle" (printed p. 604). "This system is not available in some countries" (printed p. 604).
+- Tables are in km and months, "whichever comes first", with columns at 20,000 km steps to 200,000 km and 12-month steps to 120 months. Some lines are intervals ("Replace engine oil … Normal Every 10,000 km or 1 year / Severe Every 5,000 km or 6 months"), some are dots in columns ("Replace fuel filter • •", "Inspect drive belts • • • • •"), and one line splits by engine: "Turbo: When indicator comes on or 1 year" (printed p. 613).
+- Coolant: "At 200,000 km or 10 years, thereafter every 100,000 km or 5 years". Brake fluid: "Every 3 years". Valve clearance: "Every 120,000 km", footnote "Sensory Method. Adjust the valves during service 120,000 km if they are noisy".
+- Severe conditions with letter codes A–E, and which items they apply to: "Engine oil and filter A, B, C, D and E; Transmission fluid B, D" (printed p. 615).
+- Footnote: "Only severe schedule is required in some countries: refer to local warranty booklet."
+
+**S4 Lexus LC 500 / LC 500h**
+- The owner's manual has no interval table: "For details about maintenance items and schedules, refer to the 'Warranty and Service Guide', 'Owner's Manual Supplement' or 'Scheduled Maintenance'." (PDF p. 293).
+- "Maintenance Required Soon … The message is shown approximately 4500 miles (7200 km) after the message has been reset." (PDF p. 357). "Oil Maintenance Required Soon" only on the LC500h (PDF p. 357).
+- Break-in: "For the first 621 miles (1000 km): Do not drive at extremely high speeds…" and "For the first 186 miles (300 km): Avoid sudden stops." (PDF p. 139). Hybrid only: "Maintenance Required for Traction battery Cooling Parts" (PDF p. 357).
+
+### What the documents tell us
+
+1. **Four different schedule structures** were read, not one: (a) a monitor decides with a time/distance cap and fixed items keyed to it (Ford, Honda turbo); (b) fixed intervals and dotted columns (Honda non-turbo); (c) a code system with a separate calculation (Honda Accord Maintenance Minder; Honda UK day counter); (d) a manual that only points to another document (Lexus).
+2. **Three measures, not two:** distance, time, and **engine hours** (Ford diesel). "Whichever comes first" can join any two or three.
+3. **Severity is maker-defined:** Ford has Normal / Severe / Extreme bands (guideline only) and a separate list of special conditions that apply only when "primarily" driven that way; Honda has severe codes A–E mapped to particular items.
+4. **Applicability below the model:** engine (turbo / non-turbo, gasoline / diesel), drivetrain (4WD lines), fuel (flex fuel E85), equipment ("if equipped with dipstick", "(If equipped)"), fluid fill ("if the rear axle is filled with non-synthetic fluid"), region ("GCC", "Except European and GCC", California, hot-climate regions).
+5. **Revisions differ:** the Ford printed 2016 edition and the current web edition give different numbers for the same truck. Both must be kept as separate sources with their own dates.
+6. **Some documents cannot be used alone:** European Honda and Lexus point to a service book or guide we do not have. The app must say so, not fill the gap.
+7. **Not every line is machine-readable:** dotted columns lose their positions in text extraction. Those lines must stay "Needs review" until a person checks them against the page.
 
 ## 2. Model (additive; nothing existing changes)
 
-New tables, server and phone, with a migration and sync like the other tables:
+New tables on the server and phone, with a migration and sync like the others.
 
-- **schedule_sources**: one row per document. Publisher, document title, document type, URL, the retained copy (an attachment), revision or publication date if shown, date retrieved, market, model-year range, who or what it applies to (make, model, trims, engines, drivetrains, configuration identifiers: each may be "all"), and a status: `extracted`, `reviewed`, `verified`.
-- **schedule_items**: one row per line of a schedule. The item name and group exactly as written; the action (replace, inspect, rotate, adjust, service); the rule (see below); normal, severe or both; the page and section; a short verbatim quote; confidence (`stated`, `ambiguous`, `needs review`); its own applicability when narrower than the document; and the owner's mapping (`unmapped`, an app category, a custom name, or `not applicable`).
-- **vehicle_schedules**: which source a vehicle follows, which duty (normal or severe) the owner chose, and the configuration details the owner confirmed. Unresolved details stay listed as unresolved.
+**schedule_sources** (one per document edition): publisher, title as printed, edition or revision text as printed, publication date if printed, document type (owner's manual, maintenance guide, web edition), market text as printed, URL, retained copy (an attachment) and its SHA-256, date retrieved, status (`extracted`, `reviewed`, `verified`), and a `points_to` note when the document defers to another (Lexus, European Honda).
 
-The rule is stored as data, not code, so one structure covers different makers:
+**schedule_sections** (a table or block inside a source): heading as printed, page or section reference, and applicability: market/region, model years, engine, fuel, drivetrain, transmission, equipment, as free conditions each holding the printed words ("Except European and GCC country models", "Turbo", "Four-wheel drive vehicles").
 
-- `every`: N miles and/or M months, first or both (whichever comes first by default), optional start and stop;
-- `points`: a list of mileage or time points (a table that lists services at 30,000, 60,000 and so on), with an optional repeat;
-- `initial`: a one-time service;
-- `code`: a code system (Honda A, B, 1 to 9) with each code's contents;
-- `monitor`: the car decides (oil life); no due date is computed;
-- `inspect`: check on a condition, with the condition text.
+**schedule_items** (one per line): the operation exactly as written ("Replace dust and pollen filter"), the action (replace, inspect, rotate, drain, refill, check), the rule, the duty it belongs to (maker's own labels: "Normal", "Severe", "Extreme", "Special Operating Conditions: Towing", Honda code "A–E"), its own narrower applicability, footnotes and exceptions as text, page reference, a short verbatim quote, confidence (`stated`, `ambiguous`, `needs review`), and the owner's mapping (unmapped, an app service, a custom name, or not applicable).
 
-Due dates are shown only for `every`, `points` and `initial` items with a stated confidence. `ambiguous` and `monitor` items show the manual's words and a page reference.
+**Rule types** (stored as data; one schema for every maker):
+- `every`: any of N distance, M months, H engine hours; joined by "whichever comes first"; optional first occurrence that differs (`first`: "at 6 years or 100,000 mi, then every 3 years or 50,000 mi"); optional start/stop.
+- `points`: listed points (a dotted column) with an optional repeat. Imported as `needs review` until someone checks the dot positions on the page.
+- `with`: tied to another event ("At every oil change interval as indicated by the information display", "within 3000 miles of the last engine oil and filter change", "inspect every other oil change until replaced").
+- `monitor`: the car decides (oil life, Honda days counter, Lexus message), with any printed cap ("Never exceed one year or 10000 miles") and grace ("within two weeks or 500 miles").
+- `condition`: only when something holds ("if a leak is suspected", "if they are noisy", "if the rear axle is filled with non-synthetic fluid").
+- `periodic_check`: owner checks ("Check every month", "Check every six months").
+- `see_other`: the document defers to another one; nothing is computed.
 
-Existing reminders and history are untouched. A reminder gets an optional link to the schedule item it came from; matching an existing reminder or record to an item is a suggestion the owner confirms. No duplicate reminder is created when a link or an owner-confirmed match exists.
+A due date or mileage is shown only for `every`, a reviewed `points`, and `with` items whose anchor is known. Everything else shows the manual's words and page, and its status.
+
+**vehicle_schedules**: which source and section a vehicle follows; the duty the owner chose (and the special conditions that apply "primarily"); the configuration answers the owner confirmed (engine, drivetrain, fuel, market, equipment); and the questions still open.
+
+Existing reminders and history do not change. A reminder can be linked to a schedule item; a history record can be marked as satisfying one. Matching is suggested and the owner confirms. When a link exists, no second reminder is made.
 
 ## 3. Getting information in (source-grounded)
 
-1. The owner opens a vehicle's Schedule and adds a document: a pasted link, an uploaded PDF or an existing manual in Documents (the same readers as owner's manuals).
-2. The server's sandboxed reader returns text with page numbers. Candidate items are proposed with page, quote and confidence. Nothing is saved as a schedule until the owner reviews it.
-3. The owner confirms the vehicle details the document needs (trim, engine, market, duty). Anything the VIN does not settle is asked, never guessed.
-4. Third-party schedules are not supported. If a secondary source is ever added, it is labelled and kept apart from OEM-verified items.
+1. The owner adds a document to a vehicle's Schedule: a link, a PDF, or a manual already in Documents. The server keeps the file and its SHA-256.
+2. The server's reader finds the maintenance pages and proposes sections and items with page, quote and confidence. Dotted tables, footnotes that change a rule, and anything the reader cannot tie to a line are marked `needs review`.
+3. The owner reviews every proposed item against the page shown beside it. Nothing becomes part of the schedule without that.
+4. The owner answers the configuration questions the chosen sections need. What the VIN decodes is offered as a suggestion; the owner confirms it.
+5. No third-party schedules. If a manual points to another document (Lexus, European Honda), the app says which one is needed and computes nothing until it is added.
 
-## 4. Testing against real documents
+## 4. Test matrix (real documents only)
 
-Fixtures are real documents with a stable reference, not invented intervals. Needed: one real, readable OEM document per case. Available now: the Honda 2023 Accord page above (HTML, readable). Needed from the owner: the Toyota or Lexus guide for the vehicles in the garage, saved by the owner (the site refuses automated download), and any other maker. VINs are never generated; only the owner's real vehicles are used.
+| Case | Source | What it tests |
+|---|---|---|
+| Ford monitor + cap + grace | S1 printed p. 533–534 | `monitor` with cap 1 yr / 10,000 mi and 2 weeks / 500 mi grace; fallback 6 months / 5,000 mi when the monitor fails |
+| Ford items tied to oil changes | S1 printed p. 537–538 | `with` rules; "within 3000 miles of the last oil change"; every-other-oil-change belt inspection |
+| Ford coolant first then repeat | S1 printed p. 538 footnote 2 | `every` with a different first occurrence (time or distance) |
+| Ford special conditions | S1 printed p. 539–540 | duty sections that apply only when "primarily"; the manual's own worked examples (28,751 mi; reset at 25,000 mi) as test cases |
+| Ford exceptions | S1 printed p. 541 | `condition` rules; region-only rules (hot climate, California) not applied to a U.S. truck elsewhere |
+| Ford revision change | S1 vs S2 | the same item with different numbers in two editions; both kept, each traced |
+| Ford diesel engine hours | S2 special conditions | `every` with distance, months and engine hours; lines marked "(Diesel Engine)" not shown for a gasoline truck |
+| Honda market split | S3 printed p. 610–615 | European → "see the service book" (`see_other`); GCC and "Except European and GCC" tables differ |
+| Honda engine split | S3 printed p. 613 | Turbo uses the indicator, non-turbo uses fixed km/months |
+| Honda dotted columns | S3 printed p. 611–614 | `points` imported as `needs review` |
+| Honda severe codes | S3 printed p. 615 | severe conditions A–E mapped to items |
+| Honda day-based reminder | S3 printed p. 603 | `monitor` measured in days |
+| Lexus manual defers | S4 PDF p. 293, 357 | `see_other`; the 4,500 mi message; hybrid-only items |
+| Honda Accord codes | S6 | `monitor` with code system (A, B, 1–7), U.S. vs Canada |
 
-## 5. Plan
+Each fixture keeps the URL, the SHA-256, the page, and the quote, so anyone can check the result against the same document.
 
-1. Data model, migration, sync, tests against the Honda page (code, conditions, U.S. and Canada).
-2. Review screen and vehicle Schedule screen (phone and web).
-3. Table-style documents (Toyota-like) from owner-supplied PDFs.
-4. Matching to existing reminders and history; the coverage document.
+Regression: the existing vehicles, reminders and history in the test databases are loaded before and after, and must be unchanged.
 
-## 6. Known gaps
+## 5. Still needed from the owner
 
-- Toyota and Ford intervals were not read; no coverage is claimed for them until documents are supplied and checked.
-- Extraction from PDF tables will need manual review; every item stays marked `needs review` until the owner confirms it.
-- The Honda calculation (oil life) cannot be reproduced; the app shows the car's own message state only when the owner records it.
+- A working Kia link: the one in the issue answers 404 (empty). Any Kia maintenance chapter would add the classic inspect/replace (I/R) grid.
+- The Lexus "Warranty and Service Guide" / "Scheduled Maintenance" for the LC (or the guide for the vehicles in the garage) so S4 has intervals to test.
+- A European Honda service book, if European coverage matters.
+- Real VINs for the vehicles in the garage, to test configuration matching. No VIN is generated.
+
+## 6. Coverage after the first build (to be kept in docs)
+
+- Supported structures: Ford monitor-based (gasoline and diesel), Honda fixed-table markets outside Europe, Honda Maintenance Minder codes (U.S./Canada).
+- Shown as "see the maker's guide": Lexus/Toyota until the guide is added, European Honda.
+- Not supported: third-party schedules.
+
+## 7. Plan
+
+1. Data model, migration, sync; fixtures and tests from the matrix above.
+2. Review screen and vehicle Schedule screen (phone and web), per the approved mock-up.
+3. Reader for owner-supplied PDFs, starting with the Ford and Honda layouts above.
+4. Linking to existing reminders and history; coverage document.
