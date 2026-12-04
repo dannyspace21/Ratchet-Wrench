@@ -66,7 +66,7 @@ def test_ford_identity_from_cover_and_running_line():
 def test_lexus_charts_become_rules():
     items = read("lexus_mms_22is")["items"]
     # Charts every 5,000 mi / 6 months; a line in every chart repeats evenly.
-    assert find(items, "Rotate tires (Applies to models with same size front and rear tires and wheels.)")["rule"] == {
+    assert find(items, "Rotate tires")["rule"] == {
         "t": "every", "d": 5000, "m": 6, "u": "mi"}
     assert find(items, "Replace cabin air filter")["rule"] == {"t": "every", "d": 10000, "m": 12, "u": "mi"}
     assert find(items, "Replace brake fluid")["rule"] == {"t": "every", "d": 30000, "m": 36, "u": "mi"}
@@ -81,9 +81,9 @@ def test_lexus_charts_become_rules():
 
 def test_lexus_applicability_and_special_conditions():
     items = read("lexus_mms_22is")["items"]
-    assert find(items, "Add EFI fuel tank additive (Hawaii and Puerto Rico only)")["applies"] == "region=hawaii_pr"
-    assert find(items, "Rotate tires (Applies to models with same size front and rear tires and wheels.)")["applies"] == "tires=same_size"
-    assert find(items, "Inspect front differential oil (AWD) for signs of leakage")["applies"] == "drivetrain=awd"
+    assert find(items, "Add EFI fuel tank additive")["applies"] == "region=hawaii_pr"
+    assert find(items, "Rotate tires")["applies"] == "tires=same_size"
+    assert find(items, "Inspect front differential oil for signs of leakage")["applies"] == "drivetrain=awd"
     # Dusty roads: its own items, listed only in some charts.
     boots = find(items, "Inspect axle shaft boots", duty="dusty")
     assert boots["rule"]["t"] == "points" and 15000 not in boots["rule"]["d"] and 10000 in boots["rule"]["d"]
@@ -104,14 +104,14 @@ def test_ford_monitor_items_tied_to_oil_changes_and_footnotes():
     assert coolant["rule"] == {"t": "every", "d": 50000, "m": 36, "u": "mi", "fd": 100000, "fm": 72}
     belt = find(items, "Inspect accessory drive belt(s)")      # footnote 3; interval cell shared with spark plugs
     assert belt["confidence"] == "review" and "inspect every other oil change" in belt["notes"]
-    axle = find(items, "Change front axle fluid (Four-wheel drive vehicles)")
+    axle = find(items, "Change front axle fluid")
     assert axle["applies"] == "drivetrain=4wd" and axle["confidence"] == "review" and axle["rule"]["d"] == 150000
     assert find(items, "Check engine oil level")["rule"] == {"t": "every", "m": 1}
     # Special operating conditions, each its own duty.
     assert find(items, "Change engine oil and filter", duty="dusty")["rule"] == {"t": "every", "d": 5000, "u": "mi", "m": 6}
-    assert find(items, "Change transfer case fluid (Four-wheel drive vehicles)", duty="towing")["rule"]["d"] == 60000
+    assert find(items, "Change transfer case fluid", duty="towing")["rule"]["d"] == 60000
     assert find(items, "Replace engine air filter", duty="idling")["rule"] == {"t": "note"}
-    assert find(items, "Replace front wheel bearing grease and grease seals if non-sealed bearings are used (Two-wheel drive vehicles)",
+    assert find(items, "Replace front wheel bearing grease and grease seals if non-sealed bearings are used",
                 duty="offroad")["applies"] == "drivetrain=2wd"
 
 

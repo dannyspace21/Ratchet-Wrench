@@ -759,7 +759,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector("text=/\\d+ of \\d+ fields filled/", { timeout: 15000 }).catch(() => {});
     const specs = await page.locator("main").innerText();
     check("the Specs tab loaded", /\d+ of \d+ fields filled/.test(specs));
-    check("Specs has no explanatory paragraph and no Fill from door sticker button (issue #53)", !specs.includes("Specs are never guessed") && !specs.includes("Fill from door sticker") && specs.includes("Fill from owner's manual"), specs.slice(0, 300));
+    check("Specs has no explanatory paragraph and no Fill from door sticker button (issue #53)", !specs.includes("Specs are never guessed") && !specs.includes("Fill from door sticker") && specs.includes("Owner's Manual") && !specs.includes("Fill from owner's manual"), specs.slice(0, 300));
     await go(page, `${BASE}/#/v/${vid}`); await page.reload();
     await page.waitForSelector("text=Generate History Report", { timeout: 15000 }).catch(() => {});
     const head = await page.locator("main").innerText();
@@ -876,8 +876,67 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await rock.uncheck(); check("RockAuto switched off", !(await rock.isChecked())); await rock.check();
   });
 
+  // Service Schedule (issue #82): read the real Lexus IS guide pages, check items, driving conditions, item sheet, fit check.
+  await step("service schedule", async () => {
+    const doc = require("../server/tests/real_schedule_excerpts.json").docs.lexus_mms_22is;
+    const ids = await page.evaluate(async (pages) => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
+      const is = await post("/api/vehicles", { kind: "car", year: 2022, make: "Lexus", model: "IS 350", current_mileage: 21000, purchase_type: "new", purchase_date: "2022-03-01" });
+      return { is: is.id, pages };
+    }, doc.pages);
+    await go(page, `${BASE}/#/v/${ids.is}/specs`); await page.reload();
+    await page.waitForSelector(".duo-btn");
+    check("Specs shows Owner's Manual and Service Schedule side by side", (await page.locator(".duo-btn").allInnerTexts()).map((t) => t.trim()).join("|").startsWith("Owner's Manual|Service Schedule"));
+    await page.locator(".duo-btn", { hasText: "Service Schedule" }).click();
+    await page.waitForSelector("text=No Schedule Yet", { timeout: 10000 });
+    check("an empty schedule offers Add Document", (await page.getByRole("button", { name: "Add Document" }).count()) === 1);
+    const read = async (vehicle) => page.evaluate(async ([v, pages]) => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const fd = new FormData(); for (const t of pages) fd.append("text", t);
+      return (await fetch(`/api/vehicles/${v}/schedule/read`, { method: "POST", headers: { "X-CSRF-Token": csrf }, body: fd })).json();
+    }, [vehicle, ids.pages]);
+    const res = await read(ids.is);
+    check("the guide is read: schedule in it, fits the vehicle", res.doc?.state === "included" && res.doc?.fit !== "mismatch", JSON.stringify(res.doc || res).slice(0, 200));
+    await page.reload();
+    await page.waitForSelector("text=Check Items", { timeout: 10000 });
+    await page.getByRole("button", { name: "Check Items" }).click();
+    await page.waitForSelector(".modal .sched-quote");
+    check("Check Items shows the page text above what was read", (await page.locator(".modal .sched-quote cite").innerText()).includes("p. "));
+    await page.locator(".modal button", { hasText: /^Accept All Stated/ }).click();
+    while (await page.locator(".modal", { hasText: "Check Items" }).count()) { await page.locator(".modal button", { hasText: /^Accept$/ }).click(); await page.waitForTimeout(80); }
+    await page.waitForSelector(".sched-row", { timeout: 10000 });
+    await page.locator("[aria-label=Show] button", { hasText: "All" }).click();
+    const n = await page.waitForFunction(() => document.querySelectorAll(".sched-row .pill").length > 5, null, { timeout: 5000 }).then(() => true).catch(() => false);
+    check("accepted items are listed with a status", n, String(await page.locator(".sched-row").count()));
+    check("Next Up shows the first item", (await page.locator(".sched-hero h2").count()) === 1);
+    await page.locator(".drive-chip").click();
+    await page.waitForSelector(".modal", { hasText: "How You Drive" });
+    await page.locator(".modal label", { hasText: "Dusty" }).locator("input").check();
+    await page.locator(".modal button", { hasText: "Done" }).click();
+    await page.waitForSelector(".drive-chip:has-text('Dusty')", { timeout: 10000 });
+    check("driving conditions are saved", true);
+    await page.locator("[aria-label=Show] button", { hasText: "All" }).click();
+    await page.locator(".sched-row", { hasText: "Replace cabin air filter" }).first().click();
+    await page.waitForSelector(".modal .sched-facts");
+    check("the item sheet shows the rule and the page", (await page.locator(".modal .sched-facts").innerText()).includes("Every") && (await page.locator(".modal .sched-quote").count()) === 1);
+    await page.locator(".modal button", { hasText: "Log Service" }).click();
+    await page.waitForFunction(() => location.hash.includes("/entry/new?type=cabin_filter"));
+    await page.waitForSelector("main form");
+    check("Log Service opens Add Service with the service chosen", /Cabin/i.test(await page.locator("main form").innerText()));
+    // The same guide on the RC 350 doesn't fit: shown, and its items aren't used.
+    await read(vid);
+    await go(page, `${BASE}/#/v/${vid}/schedule`); await page.reload();
+    await page.waitForSelector("text=doesn't match this vehicle", { timeout: 10000 });
+    await page.getByRole("button", { name: "Review" }).click();
+    await page.waitForSelector(".modal .fit-table");
+    check("the fit check shows the model that doesn't match", (await page.locator(".modal .fit-table td.bad").count()) >= 1);
+    check("a document that doesn't fit can be kept for another vehicle", (await page.locator(".modal button", { hasText: "Keep for Another Vehicle" }).count()) === 1);
+    await page.keyboard.press("Escape");
+  });
+
   for (const [name, hash] of [["vehicle history", `#/v/${vid}/history`], ["edit vehicle", `#/v/${vid}/edit`], ["add entry", `#/v/${vid}/entry/new`],
-    ["door sticker", `#/v/${vid}/sticker`], ["Carfax import", `#/v/${vid}/carfax`], ["owner's manual", `#/v/${vid}/manual`],
+    ["door sticker", `#/v/${vid}/sticker`], ["Carfax import", `#/v/${vid}/carfax`], ["owner's manual", `#/v/${vid}/manual`], ["service schedule", `#/v/${vid}/schedule`],
     ["add vehicle", "#/v/new"], ["icon set", "#/icons"], ["shopping", "#/shopping"], ["settings", "#/settings"], ["garage", "#/"]]) {
     await step("page " + name, async () => {
       await go(page, BASE + "/" + hash); await page.reload(); await page.waitForSelector("main h1, main h2", { timeout: 10000 });

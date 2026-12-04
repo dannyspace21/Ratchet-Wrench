@@ -400,6 +400,11 @@ def _item(name: str, rule: dict, page: str, quote: str, duty: str = "", confiden
     action = _action(name)
     a = _applies(name)
     a.update(applies or {})
+    if a:
+        # What the line applies to is kept as its condition; the bracket that said so leaves the name.
+        short = re.sub(r"\s*\((?:[^()]*?)(?:applies to|AWD|4WD|2WD|Four-wheel drive vehicles|Two-wheel drive vehicles|Gasoline Engine|Diesel Engine|Hawaii and Puerto Rico only|if equipped with dipstick)[^()]*\)",
+                       "", name, flags=re.I).strip(" .;:")
+        name = short or name
     return {"name": name[:255], "action": action, "rule": rule, "duty": duty,
             "applies": ";".join(f"{k}={v}" for k, v in sorted(a.items())), "page": page,
             "quote": _clean(quote)[:300], "confidence": confidence, "type_key": _type_key(name, action), "notes": notes}

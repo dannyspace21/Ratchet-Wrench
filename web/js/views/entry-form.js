@@ -109,7 +109,7 @@ function editQuickRow(types, current) {
   return result;
 }
 
-export async function entryFormView(main, { params, entryEdit }) {
+export async function entryFormView(main, { params, query, entryEdit }) {
   let entry = null;
   let vehicleId = params[0];
   if (entryEdit) { entry = await api(`/api/entries/${params[0]}`); vehicleId = entry.vehicle_id; }
@@ -376,6 +376,9 @@ export async function entryFormView(main, { params, entryEdit }) {
     } catch (err) { showError(err); save.disabled = false; save.replaceChildren(icon("u-check"), "Save Entry"); }
   }
 
+  // Log Service from the Service Schedule (issue #82) starts with that service chosen.
+  const preset = !entry && query?.get("type");
+  if (preset && validTypes().some((t) => t.key === preset)) addSlot(preset);
   draw();
   mount(main, h("a", { class: "back", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, icon("u-chevron_left"), vehicleName(v)),
     h("div", { class: "page-head" }, h("div", {}, h("h1", {}, entry ? "Edit Service" : "Add Service"), sub)),

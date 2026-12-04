@@ -10,6 +10,7 @@
 //   #/v/<id>/sticker       door-jamb sticker scan + review
 //   #/v/<id>/carfax        Carfax import + review
 //   #/v/<id>/manual        owner's manual -> fluid specs + review
+//   #/v/<id>/schedule      the maker's Service Schedule (issue #82)
 //   #/shopping             the shopping list
 //   #/settings, #/icons, #/login
 
@@ -22,6 +23,7 @@ import { entryFormView, entryDetailView } from "./views/entry.js";
 import { stickerView, carfaxView, manualView } from "./views/scan.js";
 import { settingsView, iconsView } from "./views/settings.js";
 import { shoppingListView } from "./views/shopping-list.js";
+import { scheduleView } from "./views/schedule-view.js";
 
 const UUID = "([0-9a-fA-F-]{36})";
 const routes = [
@@ -34,6 +36,7 @@ const routes = [
   [new RegExp(`^/v/${UUID}/sticker$`), stickerView, { nav: "home" }],
   [new RegExp(`^/v/${UUID}/carfax$`), carfaxView, { nav: "home" }],
   [new RegExp(`^/v/${UUID}/manual$`), manualView, { nav: "home" }],
+  [new RegExp(`^/v/${UUID}/schedule$`), scheduleView, { nav: "home" }],
   [new RegExp(`^/v/${UUID}(?:/(history|specs|reminders|parts|metrics|alpha|odometer|docs))?$`), vehicleView, { nav: "home" }],
   [new RegExp(`^/e/${UUID}/edit$`), entryFormView, { nav: "home", entryEdit: true }],
   [new RegExp(`^/e/${UUID}$`), entryDetailView, { nav: "home" }],

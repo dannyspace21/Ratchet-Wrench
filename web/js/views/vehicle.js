@@ -15,6 +15,7 @@ import { recallsPanel } from "./recalls-panel.js";
 import { reviewPanel } from "./review-panel.js";
 import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
+import { view as scheduleRows } from "../schedule.js";
 
 // In the order you use them: what's due, what fits, what was done, the specs.
 // (Mileage is updated with the "Update mileage" button; no separate tab.)
@@ -156,9 +157,11 @@ async function specsTab(body, v, { catalog }) {
   for (const r of rows) (groups[r.group] ||= []).push(r);
   const sources = catalog.spec_sources;
   const fromManual = new Set(catalog.manual_specs || []);
-  const actions = h("div", { class: "btn-row" },
-    v.vin ? h("button", { class: "btn small", type: "button", onclick: () => decodeIntoSpecs(v) }, icon("u-barcode"), "Fill from VIN") : null,
-    h("a", { class: "btn small", href: `#/v/${v.id}/manual` }, icon("u-book"), "Fill from owner's manual"));
+  const actions = v.vin ? h("div", { class: "btn-row" },
+    h("button", { class: "btn small", type: "button", onclick: () => decodeIntoSpecs(v) }, icon("u-barcode"), "Fill from VIN")) : null;
+  const duo = h("div", { class: "duo" },
+    h("a", { class: "duo-btn", href: `#/v/${v.id}/manual` }, icon("u-book"), h("span", {}, "Owner's Manual")),
+    h("a", { class: "duo-btn", href: `#/v/${v.id}/schedule` }, icon("u-calendar"), h("span", {}, "Service Schedule"), await scheduleCount(v)));
   // Paint code known but no colour name: suggest one from the curated table.
   const code = rows.find((r) => r.key === "paint_code")?.value;
   const colour = rows.find((r) => r.key === "paint_color");
@@ -172,7 +175,7 @@ async function specsTab(body, v, { catalog }) {
         } catch (e) { showError(e); }
       } }, "Use it"))) : null;
   const filled = rows.filter((r) => r.value).length;
-  mount(body, h("div", { class: "stack" }, paintTip, h("div", { class: "row between" }, h("p", { class: "muted" }, `${filled} of ${rows.length} fields filled`), actions),
+  mount(body, h("div", { class: "stack" }, duo, paintTip, h("div", { class: "row between" }, h("p", { class: "muted" }, `${filled} of ${rows.length} fields filled`), actions),
     h("div", { class: "card" }, vehicleGroup(v), Object.entries(groups).map(([g, list]) => h("div", { class: "spec-group" }, h("h3", {}, g),
       list.map((r) => h("div", { class: "spec-row" },
         h("span", {}, r.label),
@@ -182,6 +185,16 @@ async function specsTab(body, v, { catalog }) {
             : h("span", { class: "v unknown" }, "Unknown"),
         r.source ? h("span", { class: "pill " + (SOURCE_CLASS[r.source] || "") }, sources[r.source] || r.source) : h("span", {}),
         h("button", { class: "btn small ghost", type: "button", "aria-label": `Edit ${r.label}`, onclick: () => editSpec(v, r, sources, fromManual.has(r.key)) }, icon("u-edit")))))))));
+}
+
+/** The Service Schedule button's pill: how many items are overdue or due soon (issue #82). */
+async function scheduleCount(v) {
+  try {
+    const [items, settings, history] = await Promise.all([api(`/api/schedule_items?vehicle_id=${v.id}`), api(`/api/schedule_settings?vehicle_id=${v.id}`), api(`/api/entries?vehicle_id=${v.id}`)]);
+    const rows = scheduleRows({ items: items.filter((i) => !i.deleted_at), history, settings: settings.find((x) => !x.deleted_at), vehicle: v, today: today() });
+    const over = rows.filter((r) => r.due.state === "overdue").length, soon = rows.filter((r) => r.due.state === "soon").length;
+    return over ? h("span", { class: "pill overdue" }, `${over} Overdue`) : soon ? h("span", { class: "pill due_soon" }, `${soon} Soon`) : null;
+  } catch { return null; }
 }
 
 /** VIN, year, make, model and trim live on the vehicle itself (they're the

@@ -598,3 +598,48 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 
 /* Services on the form (More Detail): selected ones are chips that unselect when pressed */
 .field .chips .chip.on { cursor: pointer; }
+
+/* Service Schedule (issue #82) */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.duo-btn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-weight: 700; text-decoration: none; }
+.duo-btn:hover { border-color: var(--brand); }
+.duo-btn .i { color: var(--brand); }
+.duo-btn .pill { margin-left: auto; }
+.row.wrap { flex-wrap: wrap; gap: 8px; }
+.stack.tight { gap: 6px; }
+.center { text-align: center; }
+.drive-chip { border-radius: 999px; }
+.pill.info { background: #e7efff; color: #1d4ed8; }
+:root[data-theme="dark"] .pill.info { background: #16264a; color: #93b4ff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.info { background: #16264a; color: #93b4ff; } }
+.small-pill { margin-left: 8px; font-size: .7rem; padding: 1px 8px; }
+.pill-btn { border: 0; cursor: pointer; }
+.sched-hero h2 { margin: 2px 0; }
+.sched-hero.overdue { border-color: color-mix(in srgb, var(--repair) 40%, transparent); }
+.sched-hero.due_soon { border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.meter { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--brand); border-radius: inherit; }
+.sched-hero.overdue .meter span { background: var(--repair); }
+.sched-hero.due_soon .meter span { background: var(--warn); }
+.sched-list { display: flex; flex-direction: column; }
+.sched-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.sched-row:last-child { border-bottom: 0; }
+.sched-row .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.dot.overdue { background: var(--repair); } .dot.due_soon { background: var(--warn); } .dot.ok { background: var(--ok); } .dot.info { background: #3b82f6; }
+.sched-quote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--brand); background: var(--surface-2); border-radius: var(--radius-sm); font-size: .92rem; }
+.sched-quote cite { display: block; margin-top: 6px; font-style: normal; font-size: .8rem; color: var(--muted); }
+.sched-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
+.sched-facts dt { color: var(--muted); font-weight: 600; }
+.sched-facts dd { margin: 0; }
+.sched-source { text-align: center; }
+.linkish { border: 0; background: none; padding: 0; color: var(--brand-strong, var(--brand)); font: inherit; text-decoration: underline; cursor: pointer; }
+.doc-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.doc-row .grow { display: flex; flex-direction: column; min-width: 0; }
+.fit-table { width: 100%; border-collapse: collapse; }
+.fit-table th, .fit-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.fit-table td.bad { color: var(--repair); font-weight: 800; }
+.fit-table td.good { color: var(--ok); font-weight: 800; }
+@media (max-width: 420px) { .duo-btn { font-size: .9rem; padding: 10px; } }
+.check.between { justify-content: space-between; }
+.sched-hero { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; }

@@ -131,6 +131,9 @@ def soft_delete(db: Session, obj, when: datetime | None = None) -> None:
             children += db.scalars(select(model).where(model.vehicle_id == obj.id, model.deleted_at.is_(None))).all()
     elif isinstance(obj, VehicleSpec):
         apply_spec(db, obj)  # its auto part goes too
+    elif isinstance(obj, ScheduleDoc):
+        # A document removed from the Service Schedule takes its lines with it.
+        children += db.scalars(select(ScheduleItem).where(ScheduleItem.doc_id == obj.id, ScheduleItem.deleted_at.is_(None))).all()
     elif isinstance(obj, Entry):
         for model in (Attachment, EntryPart):
             children += db.scalars(select(model).where(model.entry_id == obj.id, model.deleted_at.is_(None))).all()
