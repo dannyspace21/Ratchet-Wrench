@@ -1,0 +1,19 @@
+# Ratchet Wrench for a NAS Docker "Project" screen (UGREEN, Synology, QNAP, Portainer).
+# Paste this whole file as the project's compose. It needs no other files:
+# no .env file, no build step. Change the two lines marked CHANGE ME first.
+services:
+  ratchet-wrench:
+    image: ghcr.io/dannyspace21/ratchet-wrench:latest
+    container_name: ratchet-wrench
+    restart: unless-stopped
+    environment:
+      RW_DATA_DIR: /data
+      RW_ADMIN_USERNAME: admin
+      RW_ADMIN_PASSWORD: "CHANGE-ME-to-a-long-password"   # CHANGE ME (12+ characters)
+      RW_COOKIE_SECURE: "false"                           # plain http on your home network
+    volumes:
+      - ratchet-data:/data
+    ports:
+      - "8000:8000"                                       # CHANGE ME if 8000 is already used on the NAS
+volumes:
+  ratchet-data:
