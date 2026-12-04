@@ -70,12 +70,20 @@ def _kind_confirmed(conn: Connection) -> None:
     add_column(conn, "entries", "kind_confirmed", "BOOLEAN NOT NULL DEFAULT 0")
 
 
+def _quick_services(conn: Connection) -> None:
+    """The Quick Log row on Add Service is a per-user setting shared by the web app and the phone."""
+    if not conn.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_settings'").first():
+        return  # a fresh table is created with the column by create_all
+    add_column(conn, "user_settings", "quick_services", "VARCHAR(600) NOT NULL DEFAULT ''")
+
+
 # (target version, description, function).  Append only; never edit a released step.
 MIGRATIONS: list[tuple[int, str, Step]] = [
     (2, "itemized costs on entries (parts / labor / other)", _itemized_costs),
     (3, "parts installed in an entry (entry_parts)", _entry_parts),
     (4, "how a vehicle was acquired (price, date, mileage, type)", _purchase_info),
     (5, "owner kept a record's category (entries.kind_confirmed)", _kind_confirmed),
+    (6, "Quick Log services shared between devices (user_settings.quick_services)", _quick_services),
 ]
 
 

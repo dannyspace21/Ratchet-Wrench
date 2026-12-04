@@ -84,6 +84,8 @@ class SettingsIn(Strict):
     ntfy_enabled: bool | None = None
     # ntfy topics act like passwords: anyone who knows one can read it.
     ntfy_topic: Annotated[str, Field(max_length=64, pattern=r"^[A-Za-z0-9_-]*$")] | None = None
+    # Quick Log services (catalog type keys, comma separated); "" puts the usual five back.
+    quick_services: Annotated[str, Field(max_length=600, pattern=r"^[a-z0-9_,]*$")] | None = None
 
 
 # ---------------------------------------------------------------------------

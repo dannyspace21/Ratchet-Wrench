@@ -125,6 +125,7 @@ class SyncEngine(private val context: Context) {
             pushEntryParts()
             pushShopping()
             kotlinx.coroutines.runBlocking { pushRecalls() }
+            kotlinx.coroutines.runBlocking { pushQuickServices() }
             uploadPhotos()
             pull()
         } catch (e: Exception) {
@@ -206,6 +207,14 @@ class SyncEngine(private val context: Context) {
             catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) return@runBlocking else throw e }
         val results = json.parseToJsonElement(res).jsonObject["results"]!!.jsonObject
         applyResults(results["entry_parts"], EntryPart.serializer(), { db.entryParts().upsert(it) }, { db.entryParts().remove(it) }, { db.entryParts().get(it) }) { it.copy(dirty = false) }
+    }
+
+    /** The Quick Log row, when it was changed on this phone: sent to the account so the web app shows the same one. */
+    private suspend fun pushQuickServices() {
+        if (!store.quickDirty || !store.serverHas("quick_services")) return
+        val body = JsonObject(mapOf("quick_services" to kotlinx.serialization.json.JsonPrimitive(store.quickServices.joinToString(","))))
+        try { api.send("PUT", "/api/auth/settings", body); store.quickDirty = false }
+        catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) store.quickDirty = false else throw e }
     }
 
     /** Recalls, also in their own request (an older computer refuses them: they wait on the phone). */
@@ -311,6 +320,7 @@ class SyncEngine(private val context: Context) {
             store.theme = s.theme
             store.distanceUnit = s.distance_unit
             store.currency = s.currency
+            if (!store.quickDirty && store.serverHas("quick_services")) store.quickServices = s.quick_services.split(',').filter { it.isNotBlank() }
         }
         store.lastSince = data.next_since
     }

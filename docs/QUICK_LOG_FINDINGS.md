@@ -31,5 +31,5 @@ will be added as cases.
 
 ## Known limits
 
-- The Quick Log row is saved per browser or phone, not synced between them.
+- The Quick Log row is saved on the account and synced between the web app and the phone (D117).
 - Photos and receipts of a record being edited are added to it as before; several services are added to an old record as new records.

@@ -130,6 +130,8 @@ class UserSettings(Base):
     currency: Mapped[str] = mapped_column(String(3), default="USD")
     ntfy_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     ntfy_topic: Mapped[str] = mapped_column(String(64), default="")
+    # The services on Add Service's Quick Log row (catalog type keys, comma separated); empty = the usual five (issue #81).
+    quick_services: Mapped[str] = mapped_column(String(600), default="")
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     server_modified_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 

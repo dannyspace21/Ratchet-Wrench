@@ -148,6 +148,11 @@ class SecureStore(context: Context) {
         get() = (prefs.getString("quick_services", "") ?: "").split(',').filter { it.isNotBlank() }
         set(v) = prefs.edit().putString("quick_services", v.joinToString(",")).apply()
 
+    /** The Quick Log row was changed here and the computer hasn't been told yet. */
+    var quickDirty: Boolean
+        get() = prefs.getBoolean("quick_services_dirty", false)
+        set(v) = prefs.edit().putBoolean("quick_services_dirty", v).apply()
+
     var shoppingPreferred: String?
         get() = prefs.getString("shop_preferred", null)
         set(v) = prefs.edit().putString("shop_preferred", v).apply()

@@ -282,13 +282,18 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.getByRole("button", { name: "Add Wiper blades" }).click();
     await page.locator(".modal-back .btn.primary").click();
     await page.waitForSelector(".modal-back", { state: "detached" });
+    await page.evaluate(() => localStorage.removeItem("rw-quick-types"));   // the row must come from the account, not this browser
     await page.reload(); await page.waitForSelector("text=Quick Log", { timeout: 15000 });
     const mine = (await page.locator(".quick-line .chip").allInnerTexts()).map((t) => t.replace("✓", "").trim());
     check("the Quick Log row keeps the owner's changes", mine.includes("Wiper blades") && !mine.includes("Washer fluid"), mine.join("|"));
+    const onServer = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).settings.quick_services);
+    check("the Quick Log row is saved on the server for the phone", /wipers/.test(onServer) && !/washer/.test(onServer), onServer);
     await page.locator(".quick-line .chip-edit").click();
     await page.getByRole("button", { name: "Reset" }).click();
     await page.waitForSelector(".modal-back", { state: "detached" });
+    await page.waitForFunction(() => [...document.querySelectorAll(".quick-line .chip")].some((c) => /Washer fluid/.test(c.textContent)), null, { timeout: 8000 }).catch(() => {});
     check("Reset brings the usual five back", (await page.locator(".quick-line .chip").allInnerTexts()).map((t) => t.replace("✓", "").trim()).includes("Washer fluid"));
+    check("Reset clears it on the server too", (await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).settings.quick_services)) === "");
   });
 
   await step("review my old entries", async () => {

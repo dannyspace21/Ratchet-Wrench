@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.ratchetwrench.app.data.Api
 import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Entry
 import com.ratchetwrench.app.domain.Catalog
@@ -362,7 +363,14 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
         }; return }
         "quick" -> { QuickRowEditor(validTypes(), QuickLog.resolve(quickKeys, validTypes().map { it.key })) { r ->
             picker = null
-            if (r != null) { repo.store.quickServices = r; quickKeys = r }   // an empty list is Reset: the usual five
+            if (r != null) { repo.store.quickServices = r; repo.store.quickDirty = true; quickKeys = r; scope.launch(Dispatchers.IO) {   // best effort now; if it fails the next sync sends it
+                runCatching {
+                    if (repo.store.serverHas("quick_services")) {
+                        Api(repo.store).send("PUT", "/api/auth/settings", kotlinx.serialization.json.JsonObject(mapOf("quick_services" to kotlinx.serialization.json.JsonPrimitive(r.joinToString(",")))))
+                        repo.store.quickDirty = false
+                    }
+                }
+            } }   // an empty list is Reset: the usual five
         }; return }
     }
 

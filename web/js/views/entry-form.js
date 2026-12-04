@@ -6,7 +6,7 @@
 // parts, cost and photos), so nothing changes in History, reports or sync.  Editing a record keeps it one service; "Add Service"
 // there creates new records beside it.
 
-import { api, getCatalog } from "../api.js";
+import { api, getCatalog, getMe, refreshMe } from "../api.js";
 import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
 import { nextTotal, partsTotal, resolveQuick, sumCents, totalDisagrees } from "../entry-details.js";
 import {
@@ -15,8 +15,32 @@ import {
 } from "../ui.js";
 
 const QUICK_KEY = "rw-quick-types";
-const savedQuick = () => { try { return JSON.parse(localStorage.getItem(QUICK_KEY) || "null"); } catch { return null; } };
-const saveQuick = (list) => { try { localStorage.setItem(QUICK_KEY, JSON.stringify(list)); } catch { /* private window: the row just resets next time */ } };
+const localQuick = () => { try { return JSON.parse(localStorage.getItem(QUICK_KEY) || "null"); } catch { return null; } };
+const setLocalQuick = (list) => { try { if (list) localStorage.setItem(QUICK_KEY, JSON.stringify(list)); else localStorage.removeItem(QUICK_KEY); } catch { /* private window */ } };
+// The Quick Log row is a per-user server setting, so the web app and the phone show the same one.  An older server that doesn't
+// know the setting keeps using this browser's copy.
+let quickList = null;
+const savedQuick = () => quickList;
+async function loadQuick() {
+  let me = null;
+  try { me = await getMe(); } catch { /* signed-out or offline: the form shows the defaults */ }
+  const server = me?.settings?.quick_services;
+  if (typeof server === "string") {
+    if (server) { quickList = server.split(","); return; }
+    const old = localQuick();            // a row saved in this browser before it was shared: move it to the account once
+    if (Array.isArray(old) && old.length) { quickList = old; await storeQuick(old); }
+    return;
+  }
+  quickList = localQuick();
+}
+async function storeQuick(list) {
+  quickList = list && list.length ? list : null;
+  try {
+    await api("/api/auth/settings", { method: "PUT", body: { quick_services: quickList ? quickList.join(",") : "" } });
+    setLocalQuick(null); await refreshMe();
+  } catch { setLocalQuick(quickList); }    // older server (or offline): keep it in this browser
+}
+const saveQuick = storeQuick;
 
 const cents = (c) => (c !== null && c !== undefined ? (c / 100).toFixed(2) : "");
 const ORIGINS = [{ value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }];   // neither pressed = not recorded
@@ -99,7 +123,7 @@ export async function entryFormView(main, { params, entryEdit }) {
   let entry = null;
   let vehicleId = params[0];
   if (entryEdit) { entry = await api(`/api/entries/${params[0]}`); vehicleId = entry.vehicle_id; }
-  const [v, catalog] = await Promise.all([api(`/api/vehicles/${vehicleId}`), getCatalog()]);
+  const [v, catalog] = await Promise.all([api(`/api/vehicles/${vehicleId}`), getCatalog(), loadQuick()]);
   // The parts already identified for this vehicle (Parts tab): a new entry offers the one for the chosen type, ready to keep or remove.
   const vehicleParts = entryEdit ? [] : await api(`/api/parts?vehicle_id=${vehicleId}`).catch(() => []);
   const savedParts = entryEdit ? (await api(`/api/entry_parts?vehicle_id=${vehicleId}`)).filter((p) => p.entry_id === entry.id) : [];
@@ -236,7 +260,7 @@ export async function entryFormView(main, { params, entryEdit }) {
         } }, labelOf(k))),
         h("button", { class: "chip chip-edit", type: "button", onclick: async () => {
           const r = await editQuickRow(validTypes(), keys);
-          if (r === "reset") saveQuick(null); else if (Array.isArray(r) && r.length) saveQuick(r);
+          if (r === "reset") await saveQuick(null); else if (Array.isArray(r) && r.length) await saveQuick(r);
           if (r !== null) draw();
         } }, "Edit")));
   };
