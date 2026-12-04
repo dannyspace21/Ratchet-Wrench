@@ -595,3 +595,6 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 .grip .i { width: 20px; height: 20px; stroke-width: 3; }
 .pick-row.dragging { background: var(--surface-2, rgba(128,128,128,.15)); box-shadow: 0 4px 14px rgba(0,0,0,.25); border-radius: 8px; position: relative; z-index: 1; }
 .pick-row.dragging .grip { cursor: grabbing; }
+
+/* Services on the form (More Detail): selected ones are chips that unselect when pressed */
+.field .chips .chip.on { cursor: pointer; }

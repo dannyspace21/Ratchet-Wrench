@@ -59,43 +59,6 @@ async function uploadFiles(files, vehicleId, entryId) {
   return done;
 }
 
-/**
- * The service picker: search, a System filter, and type icons under their system's heading.  Tapping an icon adds or removes it (as many
- * as you like) and Done keeps the list; `single` picks one and closes.  Resolves to the chosen keys, or null when cancelled.
- */
-function pickServices({ title, types, selected, single = false, doneLabel = "Done" }) {
-  const chosen = new Set(selected);
-  const state = { system: "" };
-  const search = h("input", { class: "input type-search", type: "search", placeholder: "Search types (e.g. brake, chain, oil)…", "aria-label": "Search types" });
-  const system = h("select", { class: "input", "aria-label": "System" });
-  const cats = [...new Set(types.map((t) => t.category))];
-  system.replaceChildren(h("option", { value: "" }, "All systems"), ...cats.map((c) => h("option", { value: c }, c)));
-  system.hidden = cats.length < 2;
-  const list = h("div", { class: "pick-list" });
-  const count = h("p", { class: "muted small pick-count", "aria-live": "polite" });
-  const draw = () => {
-    const q = search.value.trim().toLowerCase();
-    const shown = types.filter((t) => (!state.system || t.category === state.system) && (!q || t.label.toLowerCase().includes(q) || t.category.toLowerCase().includes(q)));
-    const groups = [...new Set(shown.map((t) => t.category))];
-    list.replaceChildren(...groups.map((c) => h("div", { class: "pick-group" }, h("h3", {}, c),
-      h("div", { class: "type-grid pick-grid", role: "group", "aria-label": c }, shown.filter((t) => t.category === c).map((t) =>
-        h("button", { class: "type-opt", type: "button", "aria-pressed": String(chosen.has(t.key)), onclick: () => {
-          if (single) { chosen.clear(); chosen.add(t.key); document.querySelector(".modal-back .btn.primary")?.click(); return; }
-          chosen.has(t.key) ? chosen.delete(t.key) : chosen.add(t.key); draw();
-        } }, icon("t-" + t.key, "lg"), t.label))))));
-    if (!groups.length) list.replaceChildren(h("p", { class: "muted" }, "No matching types."));
-    count.textContent = single ? "" : `${chosen.size} selected`;
-    const done = document.querySelector(".modal-back .btn.primary");
-    if (done && !single) done.textContent = chosen.size ? `${doneLabel} (${chosen.size} selected)` : doneLabel;
-  };
-  search.addEventListener("input", draw);
-  system.addEventListener("change", () => { state.system = system.value; draw(); });
-  const body = h("div", { class: "stack" }, h("div", { class: "form-grid" }, system, search), list, count);
-  const result = modal({ title, body, actions: [{ label: doneLabel, primary: true, value: () => types.map((t) => t.key).filter((k) => chosen.has(k)) }] });
-  draw();
-  return result;
-}
-
 /** Edit the Quick Log row: take services off, add others from the app's own types, or go back to the usual five. */
 function editQuickRow(types, current) {
   let list = [...current];
@@ -299,29 +262,33 @@ export async function entryFormView(main, { params, entryEdit }) {
         } }, "Edit")));
   };
 
-  const servicesFull = () => h("div", { class: "field" }, h("span", {}, "Services"),
-    h("div", { class: "chips" }, slots.map((s, i) => h("span", { class: "chip on" }, s.key === "custom" && s.custom.input.value.trim() ? s.custom.input.value.trim() : labelOf(s.key),
-      entryEdit && i === 0
-        ? h("button", { class: "chip-x", type: "button", "aria-label": `Change ${labelOf(s.key)}`, onclick: async () => {
-          const r = await pickServices({ title: "Change Service", types: validTypes(), selected: [s.key], single: true });
-          if (r?.length) { s.setKey(r[0]); draw(); }
-        } }, "Change")
-        : (!entryEdit || slots.length > 1) ? h("button", { class: "chip-x", type: "button", "aria-label": `Remove ${labelOf(s.key)}`, onclick: async () => {
-          if (s.hasData() && !(await confirmBox("Remove service?", "Its parts, costs and files on this form are discarded.", "Remove"))) return;
-          removeSlot(s); draw();
-        } }, icon("u-x")) : null)),
-    ),
-    h("button", { class: "btn", type: "button", onclick: async () => {
-      const r = await pickServices({ title: "Add Service", types: validTypes().filter((t) => entryEdit ? t.key !== slots[0].key : true), selected: entryEdit ? slots.slice(1).map((s) => s.key) : slots.map((s) => s.key) });
-      if (r === null) return;
-      const keep = entryEdit ? [slots[0]] : [];
-      const have = new Map(slots.map((s) => [s.key, s]));
-      const next = [...keep];
-      for (const k of r) if (!keep.some((s) => s.key === k)) { if (have.has(k)) next.push(have.get(k)); else { const s = makeSlot(k); s.syncParts(); next.push(s); } }
-      // A service taken off in the picker is dropped (its entered data goes with it).
-      if (!next.length && entryEdit) return;
-      slots.splice(0, slots.length, ...next); draw();
-    } }, icon("u-plus"), "Add Service"));
+  // More Detail: the services of the chosen kind are on the form itself (icons under their system's heading), one tap to select and one to unselect.
+  const svcSearch = h("input", { class: "input type-search", type: "search", placeholder: "Search services (e.g. brake, chain, oil)", "aria-label": "Search services", oninput: () => draw() });
+  const servicesFull = () => {
+    const types = validTypes();
+    const q = svcSearch.value.trim().toLowerCase();
+    const selected = new Set(slots.map((s) => s.key));
+    const toggle = (k) => {
+      if (entryEdit) { slots[0].setKey(k); }                                  // editing a record changes its one service
+      else if (selected.has(k)) removeSlot(slots.find((x) => x.key === k));
+      else addSlot(k);
+      draw();
+    };
+    const tile = (t) => h("button", { class: "type-opt", type: "button", "aria-pressed": String(selected.has(t.key)), onclick: () => toggle(t.key) }, icon("t-" + t.key, "lg"), t.label);
+    const usual = q || entryEdit ? [] : resolveQuick(savedQuick(), types.map((t) => t.key)).map((k) => types.find((t) => t.key === k)).filter(Boolean);
+    const shown = types.filter((t) => !usual.includes(t) && (!q || t.label.toLowerCase().includes(q) || t.category.toLowerCase().includes(q)));   // a Quick Log service is listed once, up top
+    const groups = [];
+    if (usual.length) groups.push(["Quick Log", usual]);
+    for (const c of [...new Set(shown.map((t) => t.category))]) groups.push([c, shown.filter((t) => t.category === c)]);
+    return h("div", { class: "field" },
+      h("span", {}, slots.length ? `Services (${slots.length} selected)` : "Services"),
+      slots.length ? h("div", { class: "chips" }, slots.map((s) => h("button", { class: "chip on", type: "button", "aria-label": entryEdit ? `Selected ${labelOf(s.key)}` : `Remove ${labelOf(s.key)}`, disabled: entryEdit, onclick: () => { removeSlot(s); draw(); } },
+        s.key === "custom" && s.custom.input.value.trim() ? s.custom.input.value.trim() : labelOf(s.key), entryEdit ? null : icon("u-x")))) : null,
+      svcSearch,
+      groups.length ? h("div", { class: "pick-list" }, groups.map(([c, list]) => h("div", { class: "pick-group" }, h("h3", {}, c),
+        h("div", { class: "type-grid pick-grid", role: "group", "aria-label": c }, list.map(tile)))))
+        : h("p", { class: "muted" }, "No matching services."));
+  };
 
   const section = (id, title, summary, ...kids) => {
     const d = h("details", { class: "sec", "data-sec": id }, h("summary", {}, h("span", {}, title), summary ? h("small", {}, summary) : null), h("div", { class: "sec-body stack" }, ...kids));

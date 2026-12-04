@@ -863,3 +863,8 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - A new record opens with no service selected, on the web and the phone. A selected service can always be unselected; Save says "Select a service." until one is. Editing an existing record still keeps its one service (it can be changed, not removed). While nothing is selected, the cost field holds what was typed and moves to the first service chosen.
 - Quick Log Services: each row has a handle (new "grip" icon). Hold it and drag the row to a new place (touch, mouse or pen); the arrow keys on the web, and "Move up" / "Move down" accessibility actions on the phone, do the same. The order is saved with the row (D117).
 
+## D119 — Services are on the form in More Detail
+- The Add Service pop-up (web) and picker screen (phone) are gone. In More Detail the services of the chosen kind are icons on the form, under their system's heading, with a search box. The owner's Quick Log services are a group at the top and are not repeated below. One tap selects, one tap unselects; the selected ones are also listed above the icons. Nothing is selected when the form opens.
+- Editing a record keeps its one service: tapping another icon changes it. Changing the kind of record drops services the new kind does not offer and picks none for the owner.
+- Approved from the mock-up "Proposal, nothing selected".
+

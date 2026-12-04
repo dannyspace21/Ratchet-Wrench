@@ -160,47 +160,17 @@ private fun FormSection(id: String, title: String, summary: String, open: String
     }
 }
 
-/** The service picker, as a screen: search, a System filter and type icons under their system's heading.  Tapping adds or removes; Done keeps the list. */
+/** One service on the form: its icon and name; the border and a tick show it is selected. */
 @Composable
-private fun ServicePicker(title: String, types: List<TypeDef>, selected: List<String>, single: Boolean, onDone: (List<String>?) -> Unit) {
-    var chosen by remember { mutableStateOf(selected) }
-    var search by remember { mutableStateOf("") }
-    var system by remember { mutableStateOf("") }
-    val systems = types.map { it.category }.distinct()
-    val shown = types.filter { (system.isBlank() || it.category == system) && (search.isBlank() || it.label.contains(search, true) || it.category.contains(search, true)) }
-    Scaffold(topBar = { TopBar(title, onBack = { onDone(null) }) }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Field("Search types", search, { search = it })
-            if (systems.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(system.isBlank(), { system = "" }, label = { Text("All systems") })
-                systems.forEach { s -> FilterChip(system == s, { system = if (system == s) "" else s }, label = { Text(s) }) }
-            }
-            if (shown.isEmpty()) Text("No matching types.", color = LocalExtra.current.muted)
-            // Lazy: the list is long, and only the rows on screen are built.
-            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.map { it.category }.distinct().forEach { cat ->
-                    item(key = "h-$cat") { Text(cat.uppercase(), color = LocalExtra.current.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp)) }
-                    items(shown.filter { it.category == cat }.chunked(3), key = { row -> "r-" + row.first().key }) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { t ->
-                                val on = t.key in chosen
-                                Column(Modifier.width(96.dp).clip(RoundedCornerShape(14.dp))
-                                    .border(if (on) 2.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                                    .clickable { if (single) onDone(listOf(t.key)) else chosen = if (on) chosen - t.key else chosen + t.key }
-                                    .heightIn(min = 92.dp).padding(8.dp)
-                                    .semantics { contentDescription = "${t.label}${if (on) ", selected" else ""}" },
-                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    TypeBadge(t.key, if (on) "maintenance" else "neutral", 36.dp)
-                                    Text(t.label + if (on) " ✓" else "", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (!single) PrimaryButton(if (chosen.isEmpty()) "Done" else "Done (${chosen.size} selected)", null, Modifier.fillMaxWidth()) { onDone(types.map { it.key }.filter { it in chosen }) }
-            SecondaryButton("Cancel", null, Modifier.fillMaxWidth()) { onDone(null) }
-        }
+private fun ServiceTile(t: TypeDef, on: Boolean, onClick: () -> Unit) {
+    Column(Modifier.width(96.dp).clip(RoundedCornerShape(14.dp))
+        .border(if (on) 2.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+        .clickable { onClick() }
+        .heightIn(min = 92.dp).padding(8.dp)
+        .semantics { contentDescription = "${t.label}${if (on) ", selected" else ""}" },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TypeBadge(t.key, if (on) "maintenance" else "neutral", 36.dp)
+        Text(t.label + if (on) " ✓" else "", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -281,9 +251,10 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     var notes by rememberSaveable { mutableStateOf("") }
     val services = rememberSaveable(saver = draftSaver) { mutableStateListOf<ServiceDraft>() }
     var photoTarget by rememberSaveable { mutableStateOf(0) }
-    var picker by remember { mutableStateOf<String?>(null) }      // "add" | "change" | "quick"
+    var picker by remember { mutableStateOf<String?>(null) }      // "quick": the Quick Log row editor
     // A new entry starts with no service selected: services[0] then only holds what was typed (cost, mileage) until one is chosen.
     var chosen by rememberSaveable { mutableStateOf(entryId != null) }
+    var svcSearch by rememberSaveable { mutableStateOf("") }
     var quickKeys by remember { mutableStateOf(repo.store.quickServices) }
     var error by remember { mutableStateOf<String?>(null) }
     var removeAsk by remember { mutableStateOf<Int?>(null) }
@@ -339,6 +310,11 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     fun chooseKind(k: String) {
         kind = k
         val ok = validTypes(k).map { it.key }.toSet()
+        if (entryId == null) {
+            // Nothing is chosen for the owner: services this kind doesn't offer are dropped, and none are put in their place.
+            var i = services.size - 1
+            while (i >= 0) { if (services[i].key !in ok) unselect(i); i-- }
+        }
         var i = 0
         while (i < services.size) { if (services[i].key !in ok && services.size > 1) services.removeAt(i) else i++ }
         if (services.isNotEmpty() && services[0].key !in ok) validTypes(k).firstOrNull()?.let { services[0] = services[0].copy(key = it.key) }
@@ -390,21 +366,6 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
 
     // The pickers replace the form while they are open (the form's state is kept).
     when (picker) {
-        "add" -> { ServicePicker("Add Service", validTypes().filter { existing == null || it.key != services.firstOrNull()?.key },
-            if (existing != null) services.drop(1).map { it.key } else if (chosen) services.map { it.key } else emptyList(), false) { r ->
-            picker = null
-            if (r != null) {
-                val keepFirst = if (existing != null) listOf(services[0]) else emptyList()
-                val have = services.associateBy { it.key }
-                val next = keepFirst + r.filter { k -> keepFirst.none { it.key == k } }.map { k -> have[k] ?: ServiceDraft(key = k) }
-                if (next.isNotEmpty()) { services.clear(); services.addAll(next); chosen = true }
-                else if (existing == null && services.isNotEmpty()) { while (services.size > 1) services.removeAt(services.size - 1); unselect(0) }
-            }
-        }; return }
-        "change" -> { ServicePicker("Change Service", validTypes(), listOf(services[0].key), true) { r ->
-            picker = null
-            if (r != null && r.isNotEmpty()) services[0] = services[0].copy(key = r[0])
-        }; return }
         "quick" -> { QuickRowEditor(validTypes(), QuickLog.resolve(quickKeys, validTypes().map { it.key })) { r ->
             picker = null
             if (r != null) { repo.store.quickServices = r; repo.store.quickDirty = true; quickKeys = r; scope.launch(Dispatchers.IO) {   // best effort now; if it fails the next sync sends it
@@ -467,18 +428,34 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
                     if (usable.size < Kinds.ORDER.size)
                         Text("Inspections and Ownership expenses need an updated computer or server — update it to use them.",
                             color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                    Text("Services", fontWeight = FontWeight.Bold)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (chosen) services.forEachIndexed { i, d ->
-                            AssistChip({ if (d.existingId != null) picker = "change" else if (canRemove()) { if (d.hasData()) removeAsk = i else unselect(i) } },
-                                label = { Text(nameOf(d)) },
-                                trailingIcon = {
-                                    if (d.existingId != null) Text("Change", style = MaterialTheme.typography.labelSmall)
-                                    else if (canRemove()) UiIcon("x", Modifier.size(16.dp), description = "Remove ${nameOf(d)}")
-                                })
+                    // The services of this kind are right here: one tap selects, one tap unselects.
+                    Text(if (chosen) "Services (${services.size} selected)" else "Services", fontWeight = FontWeight.Bold)
+                    if (chosen && entryId == null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        services.forEachIndexed { i, d ->
+                            AssistChip({ if (d.hasData()) removeAsk = i else unselect(i) }, label = { Text(nameOf(d)) },
+                                trailingIcon = { UiIcon("x", Modifier.size(16.dp), description = "Remove ${nameOf(d)}") })
                         }
                     }
-                    SecondaryButton("Add Service", "plus", Modifier.fillMaxWidth()) { picker = "add" }
+                    Field("Search services", svcSearch, { svcSearch = it })
+                    val types = validTypes()
+                    val q = svcSearch.trim()
+                    val usual = if (q.isEmpty() && entryId == null) QuickLog.resolve(quickKeys, types.map { it.key }).mapNotNull { k -> types.firstOrNull { it.key == k } } else emptyList()
+                    val rest = types.filter { t -> t !in usual && (q.isEmpty() || t.label.contains(q, true) || t.category.contains(q, true)) }
+                    val groups = (if (usual.isNotEmpty()) listOf("Quick Log" to usual) else emptyList()) + rest.map { it.category }.distinct().map { c -> c to rest.filter { it.category == c } }
+                    if (groups.isEmpty()) Text("No matching services.", color = LocalExtra.current.muted)
+                    groups.forEach { (cat, list) ->
+                        Text(cat.uppercase(), color = LocalExtra.current.muted, style = MaterialTheme.typography.labelSmall)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
+                            list.forEach { t ->
+                                val on = chosen && services.any { it.key == t.key }
+                                ServiceTile(t, on) {
+                                    if (entryId != null) { if (services.isNotEmpty()) services[0] = services[0].copy(key = t.key) }   // editing changes the record's one service
+                                    else if (on) { val i = services.indexOfFirst { it.key == t.key }; if (services[i].hasData()) removeAsk = i else unselect(i) }
+                                    else selectKey(t.key)
+                                }
+                            }
+                        }
+                    }
                     customs()
                     DateField("Date", date, { date = it }, modelYear = v.year)
                     // An ownership expense isn't work done at a mileage by DIY or a shop: those fields are hidden (saved values are kept).

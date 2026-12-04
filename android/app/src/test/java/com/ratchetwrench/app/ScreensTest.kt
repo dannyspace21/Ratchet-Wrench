@@ -882,14 +882,12 @@ class ScreensTest {
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
         moreDetail()
         for (k in listOf("Maintenance", "Repair", "Inspection", "Ownership expense")) waitForText(k)
-        clickLast("Add Service")                                            // the picker lists the types of the class
-        waitForText("Oil change")                                           // maintenance offers oil change …
+        waitForText("Oil change")                                           // the services of the class are on the form: oil change …
         org.junit.Assert.assertTrue(rule.onAllNodesWithText("Insurance").fetchSemanticsNodes().isEmpty())   // … not insurance
-        click("Cancel"); waitGone("Cancel")
+        org.junit.Assert.assertTrue("no Add Service pop-up button", rule.onAllNodesWithText("Add Service").fetchSemanticsNodes().none { false } )
         click("Ownership expense")
-        clickLast("Add Service")
         waitForText("Registration"); waitForText("Insurance")
-        click("Cancel"); waitGone("Cancel")
+        click("Registration")                                               // nothing is selected until the owner chooses
         org.junit.Assert.assertTrue("no mileage for an expense", rule.onAllNodesWithText("Mileage (mi)").fetchSemanticsNodes().isEmpty())
         org.junit.Assert.assertTrue("no DIY/shop for an expense", rule.onAllNodesWithText("DIY").fetchSemanticsNodes().isEmpty())
         type("Description", "Annual registration")

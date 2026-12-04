@@ -11,10 +11,13 @@ const go = (page, url) => page.goto(url); // nosemgrep: javascript.playwright.se
 // Add Service (issue #81): opens as Quick Log; "More Detail" shows the sections; the picker chooses services.
 const moreDetail = async (page) => { await page.getByRole("button", { name: "More Detail" }).click(); await page.waitForSelector("details.sec"); };
 const openSec = async (page, name) => { const d = page.locator("details.sec", { has: page.locator("summary", { hasText: name }) }); if (!(await d.evaluate((e) => e.open))) await d.locator("summary").click(); return d; };
-const pickerNames = async (page) => { await page.getByRole("button", { name: "Add Service" }).click(); await page.waitForSelector(".pick-grid .type-opt"); const n = (await page.locator(".pick-grid .type-opt").allInnerTexts()).map((t) => t.trim()); await page.keyboard.press("Escape"); return n; };
-const onlyService = async (page, name) => { await page.getByRole("button", { name: "Add Service" }).click(); await page.waitForSelector(".pick-grid .type-opt");
-  for (const b of await page.locator(".pick-grid .type-opt[aria-pressed=true]").all()) await b.click();
-  await page.locator(".pick-grid .type-opt", { hasText: new RegExp(`^${name}( /.*)?$`) }).first().click(); await page.locator(".modal-back .btn.primary").click(); await page.waitForSelector(".modal-back", { state: "detached" }); };
+// More Detail shows the services of the chosen kind on the form itself (issue #81 follow-up): icons under their system, one tap each.
+const pickerNames = async (page) => (await page.locator("main form .pick-grid .type-opt").allInnerTexts()).map((t) => t.trim());
+const onlyService = async (page, name) => {
+  await page.waitForSelector("main form .pick-grid .type-opt");
+  while (await page.locator("main form .pick-grid .type-opt[aria-pressed=true]").count()) await page.locator("main form .pick-grid .type-opt[aria-pressed=true]").first().click();
+  await page.locator("main form .pick-grid .type-opt", { hasText: new RegExp(`^${name}( /.*)?$`) }).first().click();
+};
 const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.log((ok ? "PASS " : "FAIL ") + name + (!ok && detail ? `  -> ${detail}` : "")); };
 
 (async () => {
@@ -108,6 +111,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const kinds = await page.locator("[aria-label='Kind of record'] button").allInnerTexts();
     check("four record classes", kinds.map((k) => k.trim()).join("|") === "Maintenance|Repair|Inspection|Ownership expense", kinds.join("|"));
     const typeNames = () => pickerNames(page);
+    check("More Detail shows the service icons on the form, with no Add Service pop-up", (await typeNames()).length > 10 && (await page.getByRole("button", { name: "Add Service" }).count()) === 0);
+    check("nothing is selected in More Detail until you choose", (await page.locator("main form .pick-grid .type-opt[aria-pressed=true]").count()) === 0 || (await page.locator(".quick-line").count()) === 0);
     check("Maintenance offers Oil change, not Insurance", (await typeNames()).includes("Oil change") && !(await typeNames()).includes("Insurance"));
     await page.locator("[aria-label='Kind of record'] button", { hasText: "Ownership expense" }).click();
     const exp = await typeNames();
