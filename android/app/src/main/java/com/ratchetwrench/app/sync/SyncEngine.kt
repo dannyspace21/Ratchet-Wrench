@@ -25,6 +25,9 @@ import com.ratchetwrench.app.data.Reminder
 import com.ratchetwrench.app.data.SecureStore
 import com.ratchetwrench.app.data.ShoppingItem
 import com.ratchetwrench.app.data.VehicleRecall
+import com.ratchetwrench.app.data.ScheduleDoc
+import com.ratchetwrench.app.data.ScheduleItem
+import com.ratchetwrench.app.data.ScheduleSetting
 import com.ratchetwrench.app.data.Spec
 import com.ratchetwrench.app.data.SyncPull
 import com.ratchetwrench.app.data.Synced
@@ -66,6 +69,11 @@ class SyncEngine(private val context: Context) {
             "part_number", "spec", "quantity", "purchased", "notes"),
         "recalls" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "campaign", "component", "summary", "consequence",
             "remedy", "report_date", "park_it", "status", "done_date", "entry_id", "notes"),
+        // Service Schedule (issue #82): the computer reads documents; the phone sends the owner's review, links and answers.
+        "schedule_docs" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "in_use"),
+        "schedule_items" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "doc_id", "name", "rule", "duty", "applies",
+            "confidence", "review", "type_key", "notes"),
+        "schedule_settings" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "conditions", "answers"),
     )
 
     private fun <T> toPush(kind: String, ser: KSerializer<T>, item: T): JsonObject {
@@ -84,6 +92,7 @@ class SyncEngine(private val context: Context) {
         // those as explicit nulls (missing would mean "unchanged").
         if (kind == "shopping") for (k in listOf("vehicle_id", "reminder_id", "part_id")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
         if (kind == "recalls") for (k in listOf("done_date", "entry_id")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
+        if (kind == "schedule_items") out.putIfAbsent("type_key", kotlinx.serialization.json.JsonNull)   // "Not linked" must reach the server
         return JsonObject(out)
     }
 
@@ -125,6 +134,7 @@ class SyncEngine(private val context: Context) {
             pushEntryParts()
             pushShopping()
             kotlinx.coroutines.runBlocking { pushRecalls() }
+            kotlinx.coroutines.runBlocking { pushSchedule() }
             kotlinx.coroutines.runBlocking { pushQuickServices() }
             uploadPhotos()
             pull()
@@ -228,6 +238,23 @@ class SyncEngine(private val context: Context) {
         applyResults(results["recalls"], VehicleRecall.serializer(), { db.recalls().upsert(it) }, { db.recalls().remove(it) }, { db.recalls().get(it) }) { it.copy(dirty = false) }
     }
 
+    /** The Service Schedule, in its own request (an older computer refuses it: the changes wait on the phone). */
+    private suspend fun pushSchedule() {
+        val sd = db.schedule()
+        val docs = sd.dirtyDocs(); val items = sd.dirtyItems(); val sets = sd.dirtySettings()
+        if (docs.isEmpty() && items.isEmpty() && sets.isEmpty()) return
+        val body = JsonObject(mapOf(
+            "schedule_docs" to JsonArray(docs.map { toPush("schedule_docs", ScheduleDoc.serializer(), it) }),
+            "schedule_items" to JsonArray(items.map { toPush("schedule_items", ScheduleItem.serializer(), it) }),
+            "schedule_settings" to JsonArray(sets.map { toPush("schedule_settings", ScheduleSetting.serializer(), it) })))
+        val res = try { api.send("POST", "/api/sync", body) }
+            catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) return else throw e }
+        val results = json.parseToJsonElement(res).jsonObject["results"]!!.jsonObject
+        applyResults(results["schedule_docs"], ScheduleDoc.serializer(), { sd.upsertDoc(it) }, { sd.removeDoc(it) }, { sd.doc(it) }) { it.copy(dirty = false) }
+        applyResults(results["schedule_items"], ScheduleItem.serializer(), { sd.upsertItem(it) }, { sd.removeItem(it) }, { sd.item(it) }) { it.copy(dirty = false) }
+        applyResults(results["schedule_settings"], ScheduleSetting.serializer(), { sd.upsertSetting(it) }, { sd.removeSetting(it) }, { sd.setting(it) }) { it.copy(dirty = false) }
+    }
+
     /**
      * Store the server's answer for each pushed record:
      *  applied / kept_server_copy -> save the server's copy, clear "dirty"
@@ -316,6 +343,9 @@ class SyncEngine(private val context: Context) {
         }
         merge(data.shopping, { db.shopping().get(it) }) { db.shopping().upsert(it) }
         merge(data.recalls, { db.recalls().get(it) }) { db.recalls().upsert(it) }
+        merge(data.schedule_docs, { db.schedule().doc(it) }) { db.schedule().upsertDoc(it) }
+        merge(data.schedule_items, { db.schedule().item(it) }) { db.schedule().upsertItem(it) }
+        merge(data.schedule_settings, { db.schedule().setting(it) }) { db.schedule().upsertSetting(it) }
         data.settings?.let { s ->
             store.theme = s.theme
             store.distanceUnit = s.distance_unit

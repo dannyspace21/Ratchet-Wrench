@@ -2,6 +2,20 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.1.0",
+      "date": "2026-12-04",
+      "new": [
+        "Service Schedule: the maker's maintenance schedule for each vehicle, read from its owner's manual or from the separate maintenance guide some makers use (Lexus and Toyota, for example). Specs has Owner's Manual and Service Schedule side by side, and the Service Schedule button shows how many items are overdue or due soon.",
+        "Each item shows when it is due from your service history: Next Up first, then what is overdue and due soon, with Due, All and Done to filter. Tap an item to see the rule, the page it came from and when you last did it, then Log Service, Change Link or Doesn't Apply.",
+        "Nothing counts until you check it: Check Items shows each item with the page text it was read from, one at a time, to Accept, Edit or mark Doesn't Apply.",
+        "How You Drive adds the manual's extra items for towing, dusty roads, idling and other conditions. Set Up Schedule asks one question per screen (drivetrain, tire sizes, market) and suggests answers from your specs.",
+        "The app tells you whether a document holds the schedule, points to another guide, has part of it, or has none. A guide for a different model or year is flagged, and you can keep it for another vehicle."
+      ],
+      "improved": [
+        "Add Service opened from the Service Schedule starts with that service selected."
+      ]
+    },
+    {
       "version": "2.0.15",
       "date": "2026-12-04",
       "fixed": [

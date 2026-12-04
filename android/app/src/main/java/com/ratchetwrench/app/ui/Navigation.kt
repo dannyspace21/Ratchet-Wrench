@@ -100,9 +100,12 @@ fun AppRoot() {
                 composable("garage") { GarageScreen(nav) }
                 composable("vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("vehicle-edit/{id}") { VehicleEditScreen(nav, it.arguments!!.getString("id")!!.takeIf { id -> id != "new" }) }
-                composable("entry-edit/{vehicleId}/{entryId}") {
-                    EntryEditScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("entryId")!!.takeIf { id -> id != "new" })
+                composable("entry-edit/{vehicleId}/{entryId}?type={type}",
+                    arguments = listOf(androidx.navigation.navArgument("type") { type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null })) {
+                    EntryEditScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("entryId")!!.takeIf { id -> id != "new" },
+                        it.arguments!!.getString("type"))
                 }
+                composable("schedule/{vehicleId}") { com.ratchetwrench.app.ui.screens.ScheduleScreen(nav, it.arguments!!.getString("vehicleId")!!) }
                 composable("recall-done/{id}") { com.ratchetwrench.app.ui.screens.RecallDoneScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("suggest-feature") { com.ratchetwrench.app.ui.screens.SuggestFeatureScreen(nav) }
                 composable("report-bug") { com.ratchetwrench.app.ui.screens.BugReportScreen(nav) }

@@ -56,7 +56,7 @@ concurrency:
 env:
   RW_VERSION_CODE: ${{ github.run_number }}000
   # The git tag stays v1.0.<run number>: installed phones find updates by it (see Updater.kt) and its number is the build number.
-  # The version people see is 2.0.N, counted from the run recorded in .github/version-base (2.0.0 was that run): see the "version" step.
+  # The version people see is 2.1.N, counted from the run recorded in .github/version-base (2.1.0 was that run): see the "version" step.
   RW_TAG: v1.0.${{ github.run_number }}
 
 jobs:
@@ -68,15 +68,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Work out the version people see (2.0.N)
+      - name: Work out the version people see (2.1.N)
         id: version
         run: |
           BASE=$(tr -d '[:space:]' < .github/version-base)
           N=$(( GITHUB_RUN_NUMBER - BASE ))
-          [ "$N" -ge 0 ] || { echo "::error::Run $GITHUB_RUN_NUMBER is before the 2.0.0 run recorded in .github/version-base ($BASE)."; exit 1; }
-          echo "version=2.0.$N" >> "$GITHUB_OUTPUT"
-          echo "RW_VERSION_NAME=2.0.$N" >> "$GITHUB_ENV"
-          echo "This release is 2.0.$N (build $GITHUB_RUN_NUMBER, tag $RW_TAG)"
+          [ "$N" -ge 0 ] || { echo "::error::Run $GITHUB_RUN_NUMBER is before the 2.1.0 run recorded in .github/version-base ($BASE)."; exit 1; }
+          echo "version=2.1.$N" >> "$GITHUB_OUTPUT"
+          echo "RW_VERSION_NAME=2.1.$N" >> "$GITHUB_ENV"
+          echo "This release is 2.1.$N (build $GITHUB_RUN_NUMBER, tag $RW_TAG)"
       - name: Check this release has release notes
         # Every release needs an entry in android/app/src/main/assets/release_notes.json
         # (shown in the app after updating, and on the release page).

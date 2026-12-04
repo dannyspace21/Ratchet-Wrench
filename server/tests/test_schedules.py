@@ -234,3 +234,13 @@ def test_schedule_is_private_and_validated(client, admin):
     client.delete(f"/api/vehicles/{v['id']}", headers=admin)
     assert client.get("/api/schedule_items", headers=admin).json() == []
     assert client.get("/api/schedule_docs", headers=admin).json() == []
+
+
+def test_removing_a_document_removes_its_lines(client, admin):
+    v = make_vehicle(client, admin, year=2022, make="Lexus", model="IS 350")
+    body = _read_text(client, admin, v["id"], "lexus_mms_22is").json()
+    assert body["items"]
+    assert client.delete(f"/api/schedule_docs/{body['doc']['id']}", headers=admin).status_code == 200
+    assert client.get(f"/api/schedule_items?vehicle_id={v['id']}", headers=admin).json() == []
+    # the vehicle's answers row stays (it belongs to the vehicle, not the document)
+    assert len(client.get(f"/api/schedule_settings?vehicle_id={v['id']}", headers=admin).json()) == 1

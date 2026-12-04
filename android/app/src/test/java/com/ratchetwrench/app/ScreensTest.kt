@@ -680,6 +680,58 @@ class ScreensTest {
         }
     }
 
+    /** Issue #82: Specs → Service Schedule; Check Items one at a time; How You Drive; the item sheet's Log Service. */
+    @Test
+    fun serviceSchedule() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            val sd = repo.db.schedule()
+            sd.upsertDoc(com.ratchetwrench.app.data.ScheduleDoc(id = "d1", vehicle_id = v.id, title = "Warranty and Services Guide",
+                doc_type = "maintenance_guide", state = "included", state_page = "p. 48", conditions = "dusty,towing", fit = "ok"))
+            fun item(id: String, name: String, rule: String, type: String?, duty: String = "", conf: String = "stated", sort: Int = 0) =
+                com.ratchetwrench.app.data.ScheduleItem(id = id, vehicle_id = v.id, doc_id = "d1", name = name, rule = rule, type_key = type,
+                    duty = duty, confidence = conf, page = "p. 48", quote = "$name every so often", sort = sort)
+            sd.upsertItem(item("i1", "Replace cabin air filter", "{\"t\":\"every\",\"d\":20000,\"u\":\"mi\"}", "cabin_filter", sort = 1))
+            sd.upsertItem(item("i2", "Replace engine air filter", "{\"t\":\"every\",\"d\":30000,\"u\":\"mi\"}", "air_filter", sort = 2))
+            sd.upsertItem(item("i3", "Inspect drive belt", "{\"t\":\"every\",\"d\":5000,\"m\":6,\"u\":\"mi\"}", null, duty = "dusty", sort = 3))
+            sd.upsertItem(item("i4", "Inspect ball joints", "{\"t\":\"every\",\"d\":15000,\"u\":\"mi\"}", null, conf = "review", sort = 4))
+        }
+        click("Specs")
+        waitForText("Owner's Manual")
+        click("Service Schedule")
+        waitForText("4 items to check against the pages they came from.")
+        click("Check Items")
+        waitForText("Read As")
+        waitForText("Warranty and Services Guide · p. 48")
+        click("Accept All Stated (3)")
+        waitForText("Read with less certainty", substring = true)
+        click("Doesn't Apply")
+        waitForText("Next Up")
+        kotlinx.coroutines.runBlocking {
+            org.junit.Assert.assertEquals("accepted", repo.db.schedule().item("i1")?.review)
+            org.junit.Assert.assertEquals("not_applicable", repo.db.schedule().item("i4")?.review)
+        }
+        // How You Drive: dusty roads add the dusty-roads line.
+        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Inspect drive belt").fetchSemanticsNodes().isEmpty())
+        click("Driving: Normal")
+        click("Dusty, sandy or dirt roads")
+        // the sheet's Done (the Done filter chip is behind it)
+        rule.onAllNodes(hasText("Done") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().size.let { n ->
+            rule.onAllNodes(hasText("Done") and androidx.compose.ui.test.hasClickAction())[n - 1].performClick() }
+        rule.waitForIdle()
+        waitForText("Driving: Dusty, sandy or dirt roads")
+        click("All")
+        waitForText("Inspect drive belt")
+        // The item sheet, and Log Service opens Add Service with that service chosen.
+        click("Replace engine air filter")
+        waitForText("Linked To")
+        click("Log Service")
+        waitForText("Add Service")
+    }
+
     /** Sync problem banner: small, Resync, fix link after a failed retry, and ✕ to dismiss. */
     @Test
     fun syncBannerIsCompactAndDismissible() {

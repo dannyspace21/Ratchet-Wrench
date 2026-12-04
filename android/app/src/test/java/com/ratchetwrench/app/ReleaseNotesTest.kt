@@ -69,5 +69,7 @@ class ReleaseNotesTest {
         assertEquals(listOf("2.0.0", "1.0.94", "1.0.93", "1.0.92", "1.0.91"), ReleaseNotes.since(ctx, "2.0.0", 90000, 95).map { it.version })
         assertEquals(listOf("2.0.0"), ReleaseNotes.since(ctx, "2.0.0", 94000, 95).map { it.version })
         assertEquals("fresh install: just this one", listOf("2.0.0"), ReleaseNotes.since(ctx, "2.0.0", 0, 95).map { it.version })
+        // 2.1.0 is build 111 (issue #82): a phone that last saw 2.0.14 (build 109) also gets 2.0.15
+        assertEquals(listOf("2.1.0", "2.0.15"), ReleaseNotes.since(ctx, "2.1.0", 109000, 111).map { it.version })
     }
 }

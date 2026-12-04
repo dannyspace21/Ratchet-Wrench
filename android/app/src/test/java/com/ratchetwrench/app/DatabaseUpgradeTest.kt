@@ -93,6 +93,44 @@ class DatabaseUpgradeTest {
             assertEquals(2, db.shopping().get("s1")?.quantity)
             db.recalls().upsert(com.ratchetwrench.app.data.VehicleRecall(id = "r1", vehicle_id = "v1", campaign = "20V012000"))
             assertEquals("open", db.recalls().get("r1")?.status)
+            // Version 7 (issue #82): the Service Schedule tables are there.
+            db.schedule().upsertItem(com.ratchetwrench.app.data.ScheduleItem(id = "i1", vehicle_id = "v1", doc_id = "d1", name = "Rotate tires"))
+            assertEquals("pending", db.schedule().item("i1")?.review)
+        }
+        AppDatabase.resetForTests()
+    }
+
+    /** Issue #82: a version-6 database (release 2.0.x) gets the three Service Schedule tables, data intact. */
+    @Test fun version6DatabaseUpgradesToServiceScheduleWithoutLosingData() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        AppDatabase.resetForTests()
+        val file = ctx.getDatabasePath("ratchet-wrench.db")
+        file.parentFile?.mkdirs(); file.delete()
+        val schema = Json.parseToJsonElement(File("schemas/com.ratchetwrench.app.data.AppDatabase/6.json").readText())
+            .jsonObject["database"]!!.jsonObject
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            for (e in schema["entities"]!!.jsonArray) {
+                val table = e.jsonObject["tableName"]!!.jsonPrimitive.content
+                old.execSQL(e.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                e.jsonObject["indices"]?.jsonArray?.forEach { i ->
+                    old.execSQL(i.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { old.execSQL(it.jsonPrimitive.content) }
+            val cols = schema["entities"]!!.jsonArray.first { it.jsonObject["tableName"]!!.jsonPrimitive.content == "vehicles" }
+                .jsonObject["fields"]!!.jsonArray.map { it.jsonObject["columnName"]!!.jsonPrimitive.content }
+            val values = cols.map { c -> when (c) { "id" -> "'v1'"; "make" -> "'Lexus'"; "model" -> "'IS 350'"; "year" -> "2022"; "current_mileage" -> "21000"
+                "deleted_at", "photo_attachment_id", "purchase_price_cents", "purchase_date", "purchase_mileage" -> "NULL"; "dirty" -> "0"; else -> "''" } }
+            old.execSQL("INSERT INTO vehicles (${cols.joinToString { "`$it`" }}) VALUES (${values.joinToString()})")
+            old.version = 6
+        }
+        val db = AppDatabase.get(ctx)
+        runBlocking {
+            assertEquals("IS 350", db.vehicles().get("v1")?.model)
+            db.schedule().upsertDoc(com.ratchetwrench.app.data.ScheduleDoc(id = "d1", vehicle_id = "v1", title = "Warranty and Services Guide", state = "included"))
+            db.schedule().upsertSetting(com.ratchetwrench.app.data.ScheduleSetting(id = "s1", vehicle_id = "v1", conditions = "dusty"))
+            assertEquals("included", db.schedule().doc("d1")?.state)
+            assertEquals("dusty", db.schedule().setting("s1")?.conditions)
         }
         AppDatabase.resetForTests()
     }

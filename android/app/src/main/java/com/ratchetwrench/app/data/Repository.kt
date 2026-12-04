@@ -13,6 +13,8 @@ import android.content.Context
 import com.ratchetwrench.app.sync.SyncWorker
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonArray
 
 class Repository(private val context: Context) {
     val db = AppDatabase.get(context)
@@ -31,6 +33,9 @@ class Repository(private val context: Context) {
         // The server cascades the delete to everything that belongs to it.
         db.vehicles().upsert(v.copy(deleted_at = now, updated_at = now, dirty = true))
         for (r in db.recalls().observeFor(id).first()) db.recalls().upsert(r.copy(deleted_at = now, updated_at = now, dirty = true))
+        // Its Service Schedule goes on the server with it; hidden here at once.
+        for (d in db.schedule().docsFor(id)) db.schedule().upsertDoc(d.copy(deleted_at = now))
+        for (i in db.schedule().itemsFor(id)) db.schedule().upsertItem(i.copy(deleted_at = now))
         // Its shopping-list lines go too (the server does the same).
         for (i in db.shopping().all().filter { it.vehicle_id == id }) {
             db.shopping().upsert(i.copy(deleted_at = now, updated_at = now, dirty = true))
@@ -279,6 +284,68 @@ class Repository(private val context: Context) {
         val fresh = db.recalls().get(r.id) ?: r
         db.recalls().upsert(fresh.copy(status = "done", done_date = date, entry_id = e.id, updated_at = nowIso(), dirty = true))
         requestSync()
+    }
+
+    // ------------------------------------------------------------ Service Schedule (issue #82)
+    /** The vehicle's answers row: the same fixed id as on the server. */
+    fun scheduleSettingsId(vehicleId: String): String =
+        java.util.UUID.nameUUIDFromBytes("ratchet-wrench:schedule-settings:$vehicleId".toByteArray(Charsets.UTF_8)).toString()
+
+    suspend fun saveScheduleItem(i: ScheduleItem) {
+        db.schedule().upsertItem(i.copy(name = i.name.trim().take(255), updated_at = nowIso(), dirty = true)); requestSync()
+    }
+
+    suspend fun saveScheduleSettings(vehicleId: String, conditions: String? = null, answers: String? = null) {
+        val id = scheduleSettingsId(vehicleId)
+        val cur = db.schedule().setting(id) ?: ScheduleSetting(id = id, vehicle_id = vehicleId)
+        db.schedule().upsertSetting(cur.copy(conditions = conditions ?: cur.conditions, answers = answers ?: cur.answers,
+            deleted_at = null, updated_at = nowIso(), dirty = true))
+        requestSync()
+    }
+
+    /** Remove a document from the schedule; its items go with it (the server does the same). */
+    suspend fun removeScheduleDoc(d: ScheduleDoc) {
+        val now = nowIso()
+        db.schedule().upsertDoc(d.copy(deleted_at = now, updated_at = now, dirty = true))
+        for (i in db.schedule().itemsOf(d.id)) db.schedule().upsertItem(i.copy(deleted_at = now))
+        requestSync()
+    }
+
+    /** What the computer answered for a read or a move: the document, its items and the answers row. */
+    private suspend fun keepScheduleAnswer(body: String): ScheduleDoc {
+        val o = JsonFormat.parseToJsonElement(body).jsonObject
+        val doc = JsonFormat.decodeFromJsonElement(ScheduleDoc.serializer(), o["doc"]!!)
+        val items = o["items"]!!.jsonArray.map { JsonFormat.decodeFromJsonElement(ScheduleItem.serializer(), it) }
+        val now = nowIso()
+        // Reading again replaced the items still waiting for review: drop the old ones here too.
+        val keep = items.map { it.id }.toSet()
+        for (i in db.schedule().itemsOf(doc.id)) if (i.id !in keep && i.review == "pending" && !i.dirty) db.schedule().upsertItem(i.copy(deleted_at = now))
+        db.schedule().upsertDoc(doc)
+        items.forEach { db.schedule().upsertItem(it) }
+        o["settings"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.let { s ->
+            val st = JsonFormat.decodeFromJsonElement(ScheduleSetting.serializer(), s)
+            if (db.schedule().setting(st.id) == null) db.schedule().upsertSetting(st)
+        }
+        return doc
+    }
+
+    /** Read a maintenance document on the computer (saved manual, a PDF from this phone, or a link).  Throws with a message. */
+    suspend fun readScheduleDocument(vehicleId: String, attachmentId: String? = null, file: java.io.File? = null, url: String? = null): ScheduleDoc {
+        if (store.mode != "server") throw java.io.IOException("Reading a maintenance document needs your Ratchet Wrench computer. Connect this phone to it in Settings.")
+        val fields = buildList { attachmentId?.let { add("attachment_id" to it) }; url?.let { add("urls" to it) } }
+        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Api(store).postForm("/api/vehicles/$vehicleId/schedule/read", fields, file) }
+        return keepScheduleAnswer(body)
+    }
+
+    /** Keep a document that doesn't fit for another of the owner's vehicles (checked against that one). */
+    suspend fun moveScheduleDoc(d: ScheduleDoc, targetVehicleId: String) {
+        if (store.mode != "server") throw java.io.IOException("Moving a document needs your Ratchet Wrench computer.")
+        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            Api(store).postForm("/api/schedule_docs/${d.id}/move", listOf("vehicle_id" to targetVehicleId), null, timeoutSeconds = 60) }
+        val now = nowIso()
+        db.schedule().upsertDoc(d.copy(deleted_at = now))
+        for (i in db.schedule().itemsOf(d.id)) db.schedule().upsertItem(i.copy(deleted_at = now))
+        keepScheduleAnswer(body)
     }
 
     // ------------------------------------------------------------ shopping list

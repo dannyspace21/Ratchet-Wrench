@@ -163,11 +163,18 @@ Regression: the existing vehicles, reminders and history in the test databases a
 - A European Honda service book, if European coverage matters.
 - Real VINs for the vehicles in the garage, to test configuration matching. No VIN is generated.
 
-## 6. Coverage after the first build (to be kept in docs)
+## 6. Coverage in 2.1.0 (the first build)
 
-- Supported structures: Ford monitor-based (gasoline and diesel), Honda fixed-table markets outside Europe, Honda Maintenance Minder codes (U.S./Canada), Lexus Warranty and Services Guide charts (2022 IS).
-- Shown as "see the maker's guide": a Lexus/Toyota owner's manual until its guide is added (e.g. the LC), European Honda.
-- Not supported: third-party schedules.
+Read and tested against the real documents above (`server/tests/real_schedule_excerpts.json`):
+
+- Lexus Warranty and Services Guide charts (2022 IS, S7): 39 items, including first-then intervals (coolant), the special oil item with its 0W-20 note, footnotes (spark plugs) and dusty-roads lines.
+- Ford owner's manual (2017 F-150): 54 items. Normal schedule, "At every oil change" (with the oil change), the Intelligent Oil-Life Monitor (set by the car, with its cap), the monthly checks, and the special operating conditions (towing, idling, dusty, off-road, E85). Table rows whose interval pairing isn't certain are marked "review".
+- Honda owner's manual outside Europe (Honda UK Civic 2016): partial, with its market tables (GCC and other markets) and normal/severe lines. Dotted columns are read as "see the manual" and marked "review"; the "Visually inspect the following items" page is not read yet.
+- Lexus owner's manual that points to a separate guide (LC 500 / LC 500h, S4): "Points to Guide", with the sentence and page, and the maintenance message as the only item until the guide is added.
+
+Known limits:
+- Reading a document is done by the computer (server or desktop app). The phone shows, checks and syncs the schedule offline, but cannot read a new document in phone-only mode.
+- Not supported: third-party schedules, scanned pages without text, European Honda service books, the Kia I/R grid (no working document yet).
 
 ## 7. Plan
 

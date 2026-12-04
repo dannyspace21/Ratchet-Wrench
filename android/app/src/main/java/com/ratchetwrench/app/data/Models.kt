@@ -261,6 +261,80 @@ data class VehicleRecall(
     @Transient override val dirty: Boolean = false,
 ) : Synced
 
+/**
+ * A maker's maintenance document read for the Service Schedule (issue #82):
+ * an owner's manual or a separate guide.  Read by the computer; the phone
+ * only changes whether it is used, or removes it.
+ */
+@Serializable
+@Entity(tableName = "schedule_docs", indices = [Index("vehicle_id")])
+data class ScheduleDoc(
+    @PrimaryKey override val id: String,
+    val vehicle_id: String,
+    val attachment_id: String? = null,
+    val url: String = "",
+    val title: String = "",
+    val doc_type: String = "other",       // owners_manual | maintenance_guide | service_book | supplement | other
+    val models: String = "",
+    val years: String = "",
+    val market: String = "",
+    val edition: String = "",
+    val sha256: String = "",
+    val pages: Int = 0,
+    val state: String = "none_found",     // included | points_elsewhere | partial | none_found
+    val state_page: String = "",
+    val state_quote: String = "",
+    val points_to: String = "",
+    val fit: String = "unknown",          // ok | mismatch | unknown
+    val fit_note: String = "",            // JSON rows: field, doc, car, ok
+    val conditions: String = "",          // driving conditions the document names
+    val markets: String = "",             // market sections, one per line
+    val in_use: Boolean = true,
+    val created_at: String = nowIso(),
+    override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @Transient override val dirty: Boolean = false,
+) : Synced
+
+/** One line of a maker's schedule; nothing counts until the owner accepts it. */
+@Serializable
+@Entity(tableName = "schedule_items", indices = [Index("vehicle_id"), Index("doc_id")])
+data class ScheduleItem(
+    @PrimaryKey override val id: String,
+    val vehicle_id: String,
+    val doc_id: String,
+    val name: String = "",
+    val action: String = "other",
+    val rule: String = "{}",              // JSON, see domain/Schedule.kt
+    val duty: String = "",                // "" = normal; a driving condition otherwise
+    val applies: String = "",             // "drivetrain=awd;tires=same_size"
+    val page: String = "",
+    val quote: String = "",
+    val confidence: String = "stated",    // stated | review
+    val review: String = "pending",       // pending | accepted | not_applicable
+    val type_key: String? = null,
+    val sort: Int = 0,
+    val notes: String = "",
+    val created_at: String = nowIso(),
+    override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @Transient override val dirty: Boolean = false,
+) : Synced
+
+/** A vehicle's driving conditions and setup answers (one row per vehicle, fixed id as on the server). */
+@Serializable
+@Entity(tableName = "schedule_settings", indices = [Index("vehicle_id")])
+data class ScheduleSetting(
+    @PrimaryKey override val id: String,
+    val vehicle_id: String,
+    val conditions: String = "",
+    val answers: String = "",
+    val created_at: String = nowIso(),
+    override val updated_at: String = LOOKUP_TIME,
+    override val deleted_at: String? = null,
+    @Transient override val dirty: Boolean = false,
+) : Synced
+
 /** Edit time of rows added by a lookup (older than any real edit). */
 const val LOOKUP_TIME = "1970-01-01T00:00:00Z"
 
@@ -291,5 +365,8 @@ data class SyncPull(
     val attachments: List<Attachment> = emptyList(),
     val shopping: List<ShoppingItem> = emptyList(),
     val recalls: List<VehicleRecall> = emptyList(),
+    val schedule_docs: List<ScheduleDoc> = emptyList(),
+    val schedule_items: List<ScheduleItem> = emptyList(),
+    val schedule_settings: List<ScheduleSetting> = emptyList(),
     val settings: UserSettings? = null,
 )

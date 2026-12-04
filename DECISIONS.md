@@ -873,3 +873,19 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 ## D120 — A cost box is never rewritten while it is being typed in
 - The total used to be rewritten as "1.00" after every keystroke (web and phone), so zeros appeared behind the cursor and came back after deleting. Now only a total the form works out itself (from Parts, Labor and Other) is written into the box; a value being typed stays exactly as typed. Tests type and delete in every cost box (Total cost, Parts, Labor, Other) on both platforms.
 - The parts offered for a chosen service skip a saved part with no name, brand or part number, and drop repeats of the same part.
+
+## D121 — Service Schedule: the maker's schedule, read and checked by the owner (issue #82, release 2.1.0)
+- Built from the approved phone redesign (Specs: Owner's Manual and Service Schedule side by side) and `docs/PROPOSAL-82-OEM-SCHEDULES.md` revision 4.
+- Three new synced record kinds: `schedule_docs` (the document read, what it is, whether the schedule is in it, the fit check), `schedule_items` (one line each, with its rule, driving condition, what it applies to, page and quote) and `schedule_settings` (one row per vehicle: driving conditions and setup answers, fixed id `name_uuid("ratchet-wrench:schedule-settings:<vehicle>")`, created with the 1970 time so any answer the owner gives wins a sync). Server feature `schedules`; phone Room version 7 (tables added only).
+- The server reads a document (`server/app/schedules.py`): its identity (title, type, models, years), its state (`included`, `points_elsewhere`, `partial`, `none_found`, with the page and the sentence that says so), the fit check against the vehicle, and its lines. Only the document's own words are used: nothing is invented, and no maker's interval comes from anywhere else. A line read with less certainty is marked "review".
+- Nothing counts until the owner accepts it (Check Items, one at a time, with the page text). Reading the same document again replaces only the lines still waiting; accepted and "doesn't apply" lines stay.
+- When each line is due is decided by the same rules on the web and the phone (`web/js/schedule.js`, `domain/Schedule.kt`), checked against `catalog/schedule_tests.json`. A line linked to a service counts from its last record; with no record it counts from 0 and from the in-service date of a vehicle bought new. A line the history can't track (an inspection) is shown at its next point in the schedule, never as overdue.
+- Brackets that only say what a line applies to ("(AWD)", "(Applies to models with same size front and rear tires…)") leave the line's name; they are kept as its condition and asked about in Set Up Schedule.
+- A document for a different model or year is not used; it can be kept for another vehicle (`POST /api/schedule_docs/{id}/move`, checked again there). Removing a document removes its lines.
+- The phone shows, reviews and syncs the schedule offline, but reading a new document needs the computer (the reader is on the server). In phone-only mode Add Document says so.
+- Log Service opens Add Service with that service selected (web `?type=`, phone route `entry-edit/<vehicle>/new?type=`).
+
+## D122 — Versions move to 2.1.N
+- 2.1.0 is the first release with the Service Schedule (owner's request: a new feature is a new minor version). `.github/version-base` is now 111, the run that publishes 2.1.0, and the workflow names releases 2.1.N. The tag stays `v1.0.<build>` (D-note under the 2.0.0 restart).
+- The phone's "What's new" knows where each family starts (2.0 at build 95, 2.1 at build 111), so a phone that skips from 2.0.x to 2.1.0 still sees the 2.0.x notes it missed.
+

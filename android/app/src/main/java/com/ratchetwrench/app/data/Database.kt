@@ -282,19 +282,53 @@ interface RecallDao {
     suspend fun remove(id: String)
 }
 
+@Dao
+interface ScheduleDao {
+    @Query("UPDATE schedule_docs SET dirty = 1") suspend fun markDocsDirty()
+    @Query("UPDATE schedule_items SET dirty = 1") suspend fun markItemsDirty()
+    @Query("UPDATE schedule_settings SET dirty = 1") suspend fun markSettingsDirty()
+
+    @Query("SELECT * FROM schedule_docs WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY created_at")
+    fun observeDocs(vehicleId: String): Flow<List<ScheduleDoc>>
+    @Query("SELECT * FROM schedule_items WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY sort")
+    fun observeItems(vehicleId: String): Flow<List<ScheduleItem>>
+    @Query("SELECT * FROM schedule_settings WHERE vehicle_id = :vehicleId AND deleted_at IS NULL LIMIT 1")
+    fun observeSettings(vehicleId: String): Flow<ScheduleSetting?>
+
+    @Query("SELECT * FROM schedule_docs WHERE id = :id") suspend fun doc(id: String): ScheduleDoc?
+    @Query("SELECT * FROM schedule_items WHERE id = :id") suspend fun item(id: String): ScheduleItem?
+    @Query("SELECT * FROM schedule_settings WHERE id = :id") suspend fun setting(id: String): ScheduleSetting?
+    @Query("SELECT * FROM schedule_items WHERE doc_id = :docId AND deleted_at IS NULL") suspend fun itemsOf(docId: String): List<ScheduleItem>
+    @Query("SELECT * FROM schedule_docs WHERE vehicle_id = :vehicleId AND deleted_at IS NULL") suspend fun docsFor(vehicleId: String): List<ScheduleDoc>
+    @Query("SELECT * FROM schedule_items WHERE vehicle_id = :vehicleId AND deleted_at IS NULL") suspend fun itemsFor(vehicleId: String): List<ScheduleItem>
+
+    @Query("SELECT * FROM schedule_docs WHERE dirty = 1") suspend fun dirtyDocs(): List<ScheduleDoc>
+    @Query("SELECT * FROM schedule_items WHERE dirty = 1") suspend fun dirtyItems(): List<ScheduleItem>
+    @Query("SELECT * FROM schedule_settings WHERE dirty = 1") suspend fun dirtySettings(): List<ScheduleSetting>
+
+    @Upsert suspend fun upsertDoc(item: ScheduleDoc)
+    @Upsert suspend fun upsertItem(item: ScheduleItem)
+    @Upsert suspend fun upsertSetting(item: ScheduleSetting)
+    @Query("DELETE FROM schedule_docs WHERE id = :id") suspend fun removeDoc(id: String)
+    @Query("DELETE FROM schedule_items WHERE id = :id") suspend fun removeItem(id: String)
+    @Query("DELETE FROM schedule_settings WHERE id = :id") suspend fun removeSetting(id: String)
+}
+
+// Version 7 (issue #82): the Service Schedule's three tables — additions only.
 // Version 4 (issue #18): three optional cost columns on entries and the entry_parts table — additions only, so the
 // automatic migration never touches existing data.
 // Version 2 added the shopping list table (an automatic migration: new
 // table only, nothing existing changes, so no data is touched).
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
-        ShoppingItem::class, VehicleRecall::class, EntryPart::class],
-    version = 6,
+        ShoppingItem::class, VehicleRecall::class, EntryPart::class, ScheduleDoc::class, ScheduleItem::class, ScheduleSetting::class],
+    version = 7,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
-        androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5), androidx.room.AutoMigration(from = 5, to = 6)],
+        androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5), androidx.room.AutoMigration(from = 5, to = 6),
+        androidx.room.AutoMigration(from = 6, to = 7)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicles(): VehicleDao
@@ -307,12 +341,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun parts(): PartDao
     abstract fun shopping(): ShoppingDao
     abstract fun recalls(): RecallDao
+    abstract fun schedule(): ScheduleDao
 
     /** Before the first sync with a server, queue everything made on this
      *  phone so it is uploaded (photos taken here are queued separately). */
     suspend fun markEverythingForUpload() {
         vehicles().markAllDirty(); specs().markAllDirty(); entries().markAllDirty(); entryParts().markAllDirty(); reminders().markAllDirty()
         odometer().markAllDirty(); parts().markAllDirty(); shopping().markAllDirty(); recalls().markAllDirty()
+        schedule().markDocsDirty(); schedule().markItemsDirty(); schedule().markSettingsDirty()
     }
 
     /** Remove every record (used when you sign out). */

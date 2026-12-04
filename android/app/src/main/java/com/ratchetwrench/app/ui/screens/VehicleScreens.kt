@@ -366,11 +366,7 @@ private fun SpecsTab(nav: NavHostController, v: Vehicle) {
     val fromManual = Catalog.get(ctx).manual_specs.toSet()
     val defs = Catalog.get(ctx).specs.filter { byKey.containsKey(it.key) || (if (v.kind == "motorcycle") it.key !in carOnly else it.key !in bikeOnly) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ActionChip("Owner's manual", "book") { nav.navigate("manual/${v.id}") }
-            }
-        }
+        item { SpecsDuo(nav, v) }
         // Paint code known but no colour name: suggest one from the curated table.
         val code = byKey["paint_code"]?.value
         val colour = if (!code.isNullOrBlank() && byKey["paint_color"]?.value.isNullOrBlank())

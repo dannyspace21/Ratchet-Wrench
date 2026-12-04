@@ -234,7 +234,7 @@ private fun QuickRowEditor(types: List<TypeDef>, current: List<String>, onDone: 
 }
 
 @Composable
-fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?) {
+fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?, presetType: String? = null) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -283,6 +283,8 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?)
     fun label(key: String) = catalogData.types.firstOrNull { it.key == key }?.label ?: key
     LaunchedEffect(v.id) {
         if (entryId == null && services.isEmpty()) services.add(ServiceDraft(key = validTypes().firstOrNull()?.key ?: "custom"))
+        // Log Service from the Service Schedule (issue #82) starts with that service chosen.
+        if (entryId == null && !chosen && presetType != null && validTypes().any { it.key == presetType }) { services[0] = services[0].copy(key = presetType); chosen = true }
     }
     // New services offer the part saved for their type; a part you have started editing is never replaced.
     LaunchedEffect(savedParts, services.map { it.key }.joinToString(","), kind, chosen) {

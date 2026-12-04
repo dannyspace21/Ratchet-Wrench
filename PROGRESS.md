@@ -125,6 +125,8 @@ Build-sandbox notes: the sandbox blocks dl.google.com, api.osv.dev, semgrep.dev 
 
 - v1.0.55: issue #18 phases 0-4: migration system, four record classes (Maintenance, Repair, Inspection, Ownership expense), class-aware Add Entry, History, Metrics and report on web and phone; older-server safety net.
 
+- 2.1.0: Service Schedule (issue #82) — the maker's schedule read from the owner's manual or a separate guide, checked by the owner, with due items, driving conditions, setup questions, documents and fit check, on the web and the phone (D121, D122).
+
 ## Ideas for later (not started)
 - Code-sign the desktop app (paid Apple/Microsoft certificates) to remove first-launch warnings; add an Intel-Mac build if needed.
 - Database migrations with Alembic once the schema needs to change.

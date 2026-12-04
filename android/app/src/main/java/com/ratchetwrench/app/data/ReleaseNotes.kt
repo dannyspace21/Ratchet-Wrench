@@ -29,7 +29,7 @@ object ReleaseNotes {
             context.assets.open("release_notes.json").bufferedReader().use { it.readText() }).releases
     }.getOrDefault(emptyList()).also { cached = it }
 
-    /** The last number of a version ("1.0.N" or "2.0.N"). */
+    /** The last number of a version ("1.0.N", "2.0.N", "2.1.N"). */
     fun patch(version: String): Int = version.substringAfterLast('.').toIntOrNull() ?: -1
 
     /**
@@ -40,8 +40,11 @@ object ReleaseNotes {
     fun build(entry: String, running: String, runningBuild: Int): Int = when {
         entry.substringBeforeLast('.') == running.substringBeforeLast('.') -> runningBuild - (patch(running) - patch(entry))
         entry.startsWith("1.0.") -> patch(entry)
-        else -> -1
+        else -> FAMILY_BASE[entry.substringBeforeLast('.')]?.let { it + patch(entry) } ?: -1
     }
+
+    /** The build that published the first version of each family (.github/version-base when that family began). */
+    private val FAMILY_BASE = mapOf("2.0" to 95, "2.1" to 111)
 
     /**
      * Everything new since the version this phone last showed notes for:
