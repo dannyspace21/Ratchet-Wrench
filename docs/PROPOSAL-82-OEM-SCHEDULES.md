@@ -3,6 +3,7 @@
 Status: investigation and design only. No app code is written. Waiting for approval of the model and the screens.
 Revision 2 (2026-12-04): re-done against the issue's criteria, using the owner's manuals linked in the issue.
 Revision 3 (2026-12-04): adds S7, the Lexus 2022 IS Warranty and Services Guide supplied by the owner.
+Revision 4 (2026-12-04): how a document is identified and classified (section 3a); the schedule lives in Specs beside Owner's Manual (phone redesign).
 
 ## 1. The documents, as read
 
@@ -72,7 +73,7 @@ Every fact below was read from the document itself (PDF text, or the HTML page) 
 
 New tables on the server and phone, with a migration and sync like the others.
 
-**schedule_sources** (one per document edition): publisher, title as printed, edition or revision text as printed, publication date if printed, document type (owner's manual, maintenance guide, web edition), market text as printed, URL, retained copy (an attachment) and its SHA-256, date retrieved, status (`extracted`, `reviewed`, `verified`), and a `points_to` note when the document defers to another (Lexus, European Honda).
+**schedule_sources** (one per document edition): publisher, title as printed, edition or revision text as printed, publication date if printed, document type (owner's manual, maintenance guide, web edition), market text as printed, URL, retained copy (an attachment) and its SHA-256, date retrieved, status (`extracted`, `reviewed`, `verified`), the schedule state (`included`, `points_elsewhere`, `partial`, `none_found`; section 3a) with the page and sentence that decided it, the models, years and market printed on it, and a `points_to` note naming the other document in the manual's words (Lexus LC, European Honda).
 
 **schedule_sections** (a table or block inside a source): heading as printed, page or section reference, and applicability: market/region, model years, engine, fuel, drivetrain, transmission, equipment, as free conditions each holding the printed words ("Except European and GCC country models", "Turbo", "Four-wheel drive vehicles").
 
@@ -100,6 +101,31 @@ Existing reminders and history do not change. A reminder can be linked to a sche
 3. The owner reviews every proposed item against the page shown beside it. Nothing becomes part of the schedule without that.
 4. The owner answers the configuration questions the chosen sections need. What the VIN decodes is offered as a suggestion; the owner confirms it.
 5. No third-party schedules. If a manual points to another document (Lexus, European Honda), the app says which one is needed and computes nothing until it is added.
+
+## 3a. Identifying a document and whether it holds the schedule
+
+Some makers print the schedule in the owner's manual (Ford, Honda outside Europe); others keep it in a separate guide (Lexus, European Honda). The app must tell these apart for every document and say so.
+
+**Document type**, read from the cover and title page, kept as printed: "Owner's Manual", "Warranty and Services Guide", "Service Book", "Supplement", "Scheduled Maintenance". Model years, models and market printed on it are kept too (S7: "2022 IS 300 AWD IS 350 Warranty and Services Guide", U.S.).
+
+**Schedule state**, one per document (and per market section where a document splits by market):
+
+| State | Recognised by | Real example |
+|---|---|---|
+| `included` | Interval tables or charts with distance or time ("Every 20000 miles", "6 Months or 5,000 Miles") | S1 printed pp. 533–541; S7 pp. 44–66 |
+| `points_elsewhere` | A reference to another document ("refer to the 'Warranty and Service Guide'", "available in the book") and no interval table | S4 PDF p. 293 |
+| `partial` | Tables for some markets or models and a reference elsewhere for others | S3: GCC and "Except European and GCC" tables; European cars to the service book (printed p. 610) |
+| `none_found` | Neither | Shown as such; nothing is guessed |
+
+Each state is stored with the page and the sentence that decided it, and the owner confirms it. The named document is stored in the manual's own words.
+
+**Guide needed.** When the vehicle's documents are `points_elsewhere` (or `partial` for the vehicle's market), the Service Schedule button in Specs shows "Guide needed" and the schedule names the document with an Add Guide action (link or PDF). Rules the manual itself gives (S4: the message about 4,500 mi after reset) are kept and shown.
+
+**Fit check.** A new document is compared with the vehicle's year, model, market and confirmed configuration. A mismatch is shown with both sides ("This guide is for the 2022 IS 300 AWD / IS 350, not the LC 500") and the document is not used for that vehicle. A model list that covers the vehicle is accepted; one that is silent on a field is marked for the owner to confirm.
+
+**Several documents for one vehicle.** Every item keeps its document and page ("Owner's Manual p. 538", "Warranty and Services Guide p. 51"). If two documents give the same item different rules, both are shown and the owner chooses; they are never merged.
+
+Tests: S1 → `included`; S2 → `included`; S3 → `partial` (European market → guide needed); S4 → `points_elsewhere`; S7 → `included`; S7 added to an LC → fit-check mismatch; S7 added to a 2022 IS 350 → accepted.
 
 ## 4. Test matrix (real documents only)
 
