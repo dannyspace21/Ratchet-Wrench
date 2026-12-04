@@ -84,7 +84,7 @@ fun SuggestFeatureScreen(nav: NavHostController) {
             }
             Field("Title", title, { title = it.take(200); error = null })
             Field("Description", description, { description = it.take(4000) }, singleLine = false)
-            Field("Problem or improvement (optional)", problem, { problem = it.take(4000) }, singleLine = false)
+            Field("Problem or improvement", problem, { problem = it.take(4000) }, singleLine = false)
             Text("Suggestions are public on GitHub. Don't include personal information (names, addresses, VINs, plates).",
                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

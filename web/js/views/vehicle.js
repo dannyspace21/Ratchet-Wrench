@@ -326,7 +326,7 @@ async function reminderActions(v, r, catalog, shopCtx, label) {
 async function editReminder(v, r, catalog, shopCtx = null) {
   const types = catalog.types.filter((t) => t.applies_to === "both" || t.applies_to === v.kind);
   const type = field("What", { tag: "select", value: r?.type_key || "oil_change", options: types.map((t) => ({ value: t.key, label: t.label })) });
-  const title = field("Name (optional)", { value: r?.title || "", maxlength: 128 });
+  const title = field("Name", { value: r?.title || "", maxlength: 128 });
   const im = mileageField(`Every … ${v.mileage_unit}`, { value: r?.interval_miles ?? "" }, "Leave blank for date-only");
   const mo = field("Every … months", { inputmode: "numeric", value: r?.interval_months ?? "" }, "Leave blank for mileage-only");
   const ld = dateField("Last done (date)", { value: r?.last_done_date || "", modelYear: v.year });
@@ -457,17 +457,17 @@ export async function vehicleFormView(main, { params }) {
   const make = field("Make", { value: v.make || "", maxlength: 64, placeholder: "Pick or type, e.g. Lexus", list: "rw-make-list", autocomplete: "off" });
   const model = field("Model", { value: v.model || "", maxlength: 64, placeholder: "Pick or type, e.g. RC 350", list: "rw-model-list", autocomplete: "off" });
   const trim = field("Trim", { value: v.trim || "", maxlength: 64 });
-  const nick = field("Nickname", { value: v.nickname || "", maxlength: 64, placeholder: "Optional" });
+  const nick = field("Nickname", { value: v.nickname || "", maxlength: 64 });
   const mileage = mileageField("Current mileage", { value: v.current_mileage ?? "" });
   const unit = field("Unit", { tag: "select", value: v.mileage_unit || "mi", options: [{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometers" }] });
-  const parts = field("Parts website (optional override)", { value: v.parts_url || "", type: "url", placeholder: "https://" }, "Leave blank to use the manufacturer's official site.");
-  const owners = field("Manufacturer website (optional override)", { value: v.owners_url || "", type: "url", placeholder: "https://" });
+  const parts = field("Parts website", { value: v.parts_url || "", type: "url", placeholder: "https://" }, "Leave blank to use the manufacturer's official site.");
+  const owners = field("Manufacturer website", { value: v.owners_url || "", type: "url", placeholder: "https://" });
   const notes = field("Notes", { tag: "textarea", value: v.notes || "" });
   // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
   const centsText = (c) => (c !== null && c !== undefined && c !== "" ? (Number(c) / 100).toFixed(2) : "");
-  const buyPrice = moneyField("Purchase price", { inputmode: "decimal", value: v.purchase_price_cents_text ?? centsText(v.purchase_price_cents), placeholder: "Optional" });
+  const buyPrice = moneyField("Purchase price", { inputmode: "decimal", value: v.purchase_price_cents_text ?? centsText(v.purchase_price_cents) });
   const buyDate = dateField("Purchase date", { value: v.purchase_date || "", modelYear: parseIntOrNull(year.input.value) });
-  const buyMiles = mileageField("Mileage when bought", { value: v.purchase_mileage ?? "", placeholder: "Optional" });
+  const buyMiles = mileageField("Mileage when bought", { value: v.purchase_mileage ?? "" });
   const buyType = field("How you got it", { tag: "select", value: v.purchase_type || "", options: [{ value: "", label: "Not entered" }, { value: "new", label: "New" },
     { value: "used", label: "Used" }, { value: "leased", label: "Leased" }, { value: "gifted", label: "Gifted" }, { value: "other", label: "Other" }] });
   const photo = filePicker({ accept: "image/jpeg,image/png,image/heic,image/heif", multiple: false, label: id ? "Replace vehicle photo" : "Add a vehicle photo" });
@@ -553,7 +553,7 @@ export async function vehicleFormView(main, { params }) {
   h("label", { class: "field vin-field" }, h("span", {}, "VIN"), h("div", { class: "vin-input-row" }, vin.input, decodeBtn),
     h("span", { class: "hint" }, "17 characters. Find it on the dashboard, the door jamb or your registration.")),
   h("div", { class: "form-grid" }, year, make, model, trim, nick, mileage, unit),
-  h("h2", { class: "form-section" }, "How you got it (optional)"),
+  h("h2", { class: "form-section" }, "How you got it"),
   h("div", { class: "form-grid" }, buyPrice, buyDate, buyMiles, buyType),
   photo.el, h("div", { class: "form-grid" }, parts, owners), notes,
   h("div", { class: "btn-row" }, save,

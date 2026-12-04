@@ -1,0 +1,183 @@
+{
+ "_comment": "Shared cases for Quick Log (issue #81): next_total rules and which services the Quick Log row shows. The web (web/js/entry-details.js) and the phone (QuickLog.kt) must give the same answers.",
+ "next_total": [
+  {
+   "total": null,
+   "auto": null,
+   "sum": null,
+   "result": {
+    "total": null,
+    "auto": null
+   }
+  },
+  {
+   "total": null,
+   "auto": null,
+   "sum": 4000,
+   "result": {
+    "total": 4000,
+    "auto": 4000
+   }
+  },
+  {
+   "total": 4000,
+   "auto": 4000,
+   "sum": 5000,
+   "result": {
+    "total": 5000,
+    "auto": 5000
+   }
+  },
+  {
+   "total": 4000,
+   "auto": null,
+   "sum": 5000,
+   "result": {
+    "total": 4000,
+    "auto": null
+   }
+  },
+  {
+   "total": 4000,
+   "auto": 4000,
+   "sum": null,
+   "result": {
+    "total": null,
+    "auto": null
+   }
+  },
+  {
+   "total": 3000,
+   "auto": null,
+   "sum": null,
+   "result": {
+    "total": 3000,
+    "auto": null
+   }
+  },
+  {
+   "total": null,
+   "auto": null,
+   "sum": 0,
+   "result": {
+    "total": 0,
+    "auto": 0
+   }
+  },
+  {
+   "total": 5000,
+   "auto": 5000,
+   "sum": 5000,
+   "result": {
+    "total": 5000,
+    "auto": 5000
+   }
+  }
+ ],
+ "disagrees": [
+  {
+   "total": null,
+   "sum": null,
+   "result": false
+  },
+  {
+   "total": 100,
+   "sum": null,
+   "result": false
+  },
+  {
+   "total": null,
+   "sum": 100,
+   "result": false
+  },
+  {
+   "total": 100,
+   "sum": 100,
+   "result": false
+  },
+  {
+   "total": 100,
+   "sum": 200,
+   "result": true
+  }
+ ],
+ "default": [
+  "oil_filter",
+  "tire_rotation",
+  "air_filter",
+  "cabin_filter",
+  "washer_fluid"
+ ],
+ "resolve": [
+  {
+   "saved": null,
+   "valid": [
+    "oil_filter",
+    "tire_rotation",
+    "air_filter",
+    "cabin_filter",
+    "washer_fluid",
+    "wipers"
+   ],
+   "result": [
+    "oil_filter",
+    "tire_rotation",
+    "air_filter",
+    "cabin_filter",
+    "washer_fluid"
+   ]
+  },
+  {
+   "saved": [
+    "wipers",
+    "oil_filter",
+    "wipers"
+   ],
+   "valid": [
+    "oil_filter",
+    "wipers"
+   ],
+   "result": [
+    "wipers",
+    "oil_filter"
+   ]
+  },
+  {
+   "saved": [
+    "gone"
+   ],
+   "valid": [
+    "oil_filter",
+    "tire_rotation"
+   ],
+   "result": [
+    "oil_filter",
+    "tire_rotation"
+   ]
+  },
+  {
+   "saved": [],
+   "valid": [
+    "tire_rotation",
+    "washer_fluid"
+   ],
+   "result": [
+    "tire_rotation",
+    "washer_fluid"
+   ]
+  },
+  {
+   "saved": [
+    "cabin_filter",
+    "brake_pads"
+   ],
+   "valid": [
+    "brake_pads",
+    "oil_filter"
+   ],
+   "result": [
+    "brake_pads"
+   ]
+  }
+ ]
+}

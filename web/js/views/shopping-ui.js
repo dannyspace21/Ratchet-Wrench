@@ -21,7 +21,7 @@ const LOGOS = new Set(["amazon", "walmart", "advance_auto", "rockauto"]);
 function retailerLogo(r) {
   if (!LOGOS.has(r.key)) return icon("u-" + (r.icon || "cart"));
   return h("span", { class: "retailer-chip" + (r.key === "rockauto" ? " wide" : ""), "aria-hidden": "true" },
-    h("img", { src: `img/retailers/${r.key}.png`, alt: "", loading: "lazy" }));
+    h("img", { src: `img/retailers/${r.key}.png`, alt: "" }));
 }
 
 export function shoppingOn(catalog) {

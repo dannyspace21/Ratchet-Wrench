@@ -181,7 +181,7 @@ async function suggestFeature() {
   try { ready = (await api("/api/bug-report")).enabled; } catch { /* treat as not set up */ }
   const title = field("Title", { maxlength: 200, required: true, placeholder: "e.g. Dark mode for the phone app" });
   const description = field("Description", { tag: "textarea", maxlength: 4000, required: true, placeholder: "What would you like to see?" });
-  const problem = field("Problem or improvement (optional)", { tag: "textarea", maxlength: 4000, placeholder: "What problem would it solve, or what would it make better?" });
+  const problem = field("Problem or improvement", { tag: "textarea", maxlength: 4000, placeholder: "What problem would it solve, or what would it make better?" });
   const body = h("div", { class: "form" }, title, description, problem,
     h("p", { class: "muted small" }, "Suggestions are public on GitHub. Don't include personal information (names, addresses, VINs, plates)."),
     ready ? null : h("p", { class: "small" }, "Sending from here isn't set up on this computer yet, so this will open the suggestion on GitHub instead."));
@@ -208,7 +208,7 @@ async function reportBug(me, platform, details) {
   const summary = field("What's the problem? (one line)", { maxlength: 200, required: true, placeholder: "e.g. The Save button does nothing on the Specs tab" });
   const what = field("What happened?", { tag: "textarea", maxlength: 4000 });
   const steps = field("What were you doing? (steps)", { tag: "textarea", maxlength: 4000, placeholder: "1. Opened my car\n2. Tapped Specs\n3. …" });
-  const expected = field("What did you expect? (optional)", { tag: "textarea", maxlength: 2000 });
+  const expected = field("What did you expect?", { tag: "textarea", maxlength: 2000 });
   const include = h("input", { type: "checkbox", checked: true });
   const preview = h("pre", { class: "small muted bug-details" }, details);
   const body = h("div", { class: "form" }, summary, what, steps, expected,
@@ -271,7 +271,7 @@ async function shoppingCard() {
         "Prices and search results are the same either way, and commissions never affect what's suggested. Turn this off for ordinary links."));
   }
   return h("section", { class: "card stack" }, h("h2", {}, "Smart Shopping"),
-    h("p", { class: "muted" }, "Optional “Find Products” buttons on reminders and parts. They open a search on the retailer's own website using your vehicle's specs and part numbers. You never have to buy anything, and nothing is sent from Ratchet Wrench."),
+    h("p", { class: "muted" }, "“Find Products” buttons on reminders and parts. They open a search on the retailer's own website using your vehicle's specs and part numbers. You never have to buy anything, and nothing is sent from Ratchet Wrench."),
     h("label", { class: "row option-row" }, on, h("span", {}, "Show shopping buttons")),
     h("div", { class: "stack" }, h("strong", {}, "Retailers"), boxes), preferred, affiliate);
 }

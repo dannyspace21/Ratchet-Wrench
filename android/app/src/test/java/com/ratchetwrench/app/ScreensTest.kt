@@ -77,6 +77,15 @@ class ScreensTest {
         rule.waitForIdle()
     }
 
+    /** Add Service opens as Quick Log (issue #81): "More Detail" shows the whole form in sections. */
+    private fun moreDetail() { waitForText("Quick Log"); click("More Detail"); waitForText("Kind of record") }
+    /** The Add Service button inside the form (the screen's title has the same words). */
+    private fun clickLast(text: String) {
+        val button = hasText(text) and androidx.compose.ui.test.hasClickAction()
+        rule.waitUntil(15_000) { rule.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(button)[0].also { n -> runCatching { n.performScrollTo() } }.performClick()
+    }
+
     private fun type(label: String, text: String) {
         waitForText(label)
         rule.onAllNodes(hasText(label) and hasSetTextAction())[0].performScrollTo().performTextInput(text)
@@ -151,13 +160,14 @@ class ScreensTest {
     fun addViewEditDeleteEntry() {
         startPhoneOnlyWithVehicle()
         click("Add Service")
-        waitForText("Save entry")
+        waitForText("Save Entry")
+        moreDetail()
         type("Description", "Oil and filter")
-        type("Total cost", "89.95")
-        click("Shop")
+        click("Cost"); type("Total cost", "89.95")
+        click("DIY or Shop"); click("Shop")
         type("Shop name", "Corner Garage")
-        click("Save entry")
-        waitGone("Save entry")
+        click("Save Entry")
+        waitGone("Save Entry")
         click("History")
         waitForText("Oil and filter")
 
@@ -165,10 +175,10 @@ class ScreensTest {
         click("Oil and filter")
         waitForText("Corner Garage")
         tapIcon("Edit service")
-        waitForText("Save entry")
+        waitForText("Save Entry")
         type("Notes", "Used 0W-20")
-        click("Save entry")
-        waitGone("Save entry")
+        click("Save Entry")
+        waitGone("Save Entry")
         waitForText("Used 0W-20")
 
         // Delete it and make sure it's really gone.
@@ -246,7 +256,7 @@ class ScreensTest {
         // Edit vehicle screen.
         tapIcon("Edit vehicle")
         waitForText("Delete vehicle")
-        type("Nickname (optional)", "Daily")
+        type("Nickname", "Daily")
         click("Save vehicle")
         waitGone("Save vehicle")
         waitForText("Daily")
@@ -656,7 +666,7 @@ class ScreensTest {
         waitForText("Done Mar 1, 2019 — see the history record")   // matched by the carmaker's number SC158
         click("Mark as done")
         waitForText("Mark recall as done")
-        type("Dealer / shop (optional)", "Lexus of Town")
+        type("Dealer / shop", "Lexus of Town")
         click("Mark as done")
         waitGone("Mark recall as done")
         kotlinx.coroutines.runBlocking {
@@ -787,7 +797,7 @@ class ScreensTest {
         rule.onAllNodes(hasText("Suggest a Feature") and androidx.compose.ui.test.hasClickAction())[0].performScrollTo().performClick()
         waitForText("Title")
         waitForText("Description")
-        waitForText("Problem or improvement (optional)")
+        waitForText("Problem or improvement")
         waitForText("Continue on GitHub")  // local test build has no key
         click("Continue on GitHub")
         waitForText("Please give your idea a short title.")
@@ -810,24 +820,59 @@ class ScreensTest {
         waitForText("Lexus RC 350")
     }
 
+    /** Issue #81: Quick Log saves a service from the minimum; several services become several records; More Detail keeps what was typed. */
+    @Test
+    fun quickLogAndSeveralServices() {
+        startPhoneOnlyWithVehicle()
+        click("Add Service")
+        waitForText("Quick Log")
+        for (name in listOf("Oil filter", "Tire rotation", "Engine air filter", "Cabin air filter", "Washer fluid", "Edit")) waitForText(name)
+        for (gone in listOf("Optional", "Suggested", "Swipe sideways"))
+            org.junit.Assert.assertTrue("no \"$gone\" text", rule.onAllNodesWithText(gone, substring = true, ignoreCase = true).fetchSemanticsNodes().isEmpty())
+        click("Tire rotation")                                              // a second service
+        type("Oil filter", "18.00"); type("Tire rotation", "25.00")
+        waitForText("43.00", substring = true)                              // the total adds itself up
+        click("Shop"); type("Shop name", "Lakeside Auto")
+        click("More Detail")
+        waitForText("Kind of record")
+        waitForText("Lakeside Auto")                                        // what was typed is still there
+        click("Save Entry")
+        openHistoryTab()
+        waitForText("Oil filter"); waitForText("Tire rotation")
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            val saved = repo.db.entries().observeFor(v.id).first().filter { it.shop_name == "Lakeside Auto" }
+            org.junit.Assert.assertEquals("one record per service", setOf("oil_filter", "tire_rotation"), saved.map { it.type_key }.toSet())
+            org.junit.Assert.assertEquals(1800, saved.first { it.type_key == "oil_filter" }.cost_cents)
+            org.junit.Assert.assertEquals(2500, saved.first { it.type_key == "tire_rotation" }.cost_cents)
+            org.junit.Assert.assertEquals("shared date", 1, saved.map { it.date }.toSet().size)
+        }
+    }
+
     /** Issue #18: four record classes; the type list follows the class; an expense has no mileage or DIY/shop. */
     @Test
     fun recordClassesInAddEntry() {
         startPhoneOnlyWithVehicle()
         click("Add Service")
         // The form loads its types from the database in the background; a slow CI machine can take longer than a short wait.
-        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
+        moreDetail()
         for (k in listOf("Maintenance", "Repair", "Inspection", "Ownership expense")) waitForText(k)
+        clickLast("Add Service")                                            // the picker lists the types of the class
         waitForText("Oil change")                                           // maintenance offers oil change …
         org.junit.Assert.assertTrue(rule.onAllNodesWithText("Insurance").fetchSemanticsNodes().isEmpty())   // … not insurance
+        click("Cancel"); waitGone("Cancel")
         click("Ownership expense")
+        clickLast("Add Service")
         waitForText("Registration"); waitForText("Insurance")
+        click("Cancel"); waitGone("Cancel")
         org.junit.Assert.assertTrue("no mileage for an expense", rule.onAllNodesWithText("Mileage (mi)").fetchSemanticsNodes().isEmpty())
         org.junit.Assert.assertTrue("no DIY/shop for an expense", rule.onAllNodesWithText("DIY").fetchSemanticsNodes().isEmpty())
-        click("Registration")
         type("Description", "Annual registration")
-        type("Total cost", "145.00")
-        click("Save entry")
+        click("Cost"); type("Total cost", "145.00")
+        click("Save Entry")
         openHistoryTab()
         waitForText("Annual registration")
         waitForText("Ownership expense")                                    // its own pill on the record
@@ -839,18 +884,19 @@ class ScreensTest {
     fun itemizedCostAndInstalledParts() {
         startPhoneOnlyWithVehicle()
         click("Add Service")
-        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
+        moreDetail()
         type("Description", "Front brake job")
-        org.junit.Assert.assertTrue("the breakdown starts closed", rule.onAllNodesWithText("Labor").fetchSemanticsNodes().isEmpty())
-        click("Break down the cost (optional)")
+        org.junit.Assert.assertTrue("the Cost section starts closed", rule.onAllNodesWithText("Labor").fetchSemanticsNodes().isEmpty())
+        click("Cost")
         type("Parts", "45.00")
         type("Labor", "120.00")
         waitForText("165.00", substring = true)                              // the empty total filled itself from the breakdown
+        click("Parts Used")
         click("Add a part")
         type("Part name", "Brake pad set"); type("Brand", "Akebono"); type("Part number", "ACT1234")
         click("Aftermarket"); type("Quantity", "2"); type("Unit cost", "45.00")
-        waitForText("Parts add up to", substring = true)
-        click("Save entry")
+        click("Save Entry")
         openHistoryTab()
         click("Front brake job")
         waitForText("Cost breakdown")
@@ -871,7 +917,8 @@ class ScreensTest {
             repo.saveVehicle(v.copy(year = 2015, purchase_price_cents = 2150000, purchase_date = "2021-03-05", purchase_type = "used"))
         }
         click("Add Service")
-        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
+        moreDetail()
         // all four record kinds are in one row (they slide sideways when the screen is narrower than the row)
         for (k in listOf("Maintenance", "Repair", "Inspection", "Ownership expense")) waitForText(k)
         // a date can be typed (the dashes are added) or chosen from a calendar
@@ -896,14 +943,15 @@ class ScreensTest {
         org.junit.Assert.assertTrue("a calendar button on the date", rule.onAllNodesWithContentDescription("Choose date from a calendar").fetchSemanticsNodes().isNotEmpty())
         rule.onAllNodes(hasText("Mileage (mi)") and hasSetTextAction())[0].performScrollTo().performTextReplacement("200000")
         waitForText("200,000")
-        // the work is DIY or Shop; the cost boxes carry no example text
+        // the work is DIY or Shop; the cost boxes carry no example text and nothing says "optional"
+        click("DIY or Shop"); click("Notes, Photos and Receipts"); click("Cost")
         waitForText("DIY"); waitForText("Shop")
         for (gone in listOf("I did it (DIY)", "A shop did it", "What was done?", "e.g. 89.95", "Parts installed (optional)"))
             org.junit.Assert.assertTrue("\"$gone\" is gone", rule.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue("no optional text", rule.onAllNodesWithText("optional", substring = true, ignoreCase = true).fetchSemanticsNodes().isEmpty())
         scrollTo("Photos & Receipts")
-        // the part saved for the type is there by itself; take it off to enter another
-        type("Search types", "filter")                                  // the type grid is long: narrow it to find Oil filter
-        click("Oil filter")
+        // the part saved for the first service (Oil filter) is there by itself; take it off to enter another
+        click("Parts Used")
         waitForText("04152-YZZA1")
         waitForText("OEM"); waitForText("Aftermarket")
         snap("add-service-part")
@@ -911,7 +959,7 @@ class ScreensTest {
         click("Remove this part")
         waitGone("04152-YZZA1")
         type("Description", "Cleanup check")
-        click("Save entry")
+        click("Save Entry")
         openHistoryTab()
         waitForText("Cleanup check")
         // History has no purchase line and no totals line any more
@@ -977,10 +1025,12 @@ class ScreensTest {
     fun aPartNeedsAName() {
         startPhoneOnlyWithVehicle()
         click("Add Service")
-        rule.waitUntil(60_000) { rule.onAllNodesWithText("Kind of record").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
+        moreDetail()
+        click("Parts Used")
         click("Add a part")
         type("Brand", "NoName")
-        click("Save entry")
+        click("Save Entry")
         waitForText("Give each part a name", substring = true)
     }
 
@@ -993,7 +1043,7 @@ class ScreensTest {
         store.mode = "server"; store.serverEntryKinds = "maintenance,repair"
         try {
             click("Add Service")
-            waitForText("Kind of record")
+            moreDetail()
             waitForText("Maintenance"); waitForText("Repair")
             org.junit.Assert.assertTrue(rule.onAllNodesWithText("Ownership expense").fetchSemanticsNodes().isEmpty())
             waitForText("need an updated computer or server", substring = true)
@@ -1007,8 +1057,9 @@ class ScreensTest {
     fun reopenWithSavedData() {
         startPhoneOnlyWithVehicle()
         click("Add Service")
+        moreDetail()
         type("Description", "Brake pads")
-        click("Save entry")
+        click("Save Entry")
         openHistoryTab()
         waitForText("Brake pads")
         // Rotate / system kills the screen and restores it.

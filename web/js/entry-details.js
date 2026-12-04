@@ -31,3 +31,29 @@ export function partsTotal(parts) {
   return sumCents(...parts.filter((p) => p.unit_cost_cents !== null && p.unit_cost_cents !== undefined)
     .map((p) => p.unit_cost_cents * (p.quantity || 1)));
 }
+
+// ---- Quick Log and the automatic total (issue #81) — shared cases: catalog/quick_log_tests.json (the phone follows the same rules) ----
+
+/** The services Quick Log offers when the owner has not changed the list (catalog type keys). */
+export const DEFAULT_QUICK = ["oil_filter", "tire_rotation", "air_filter", "cabin_filter", "washer_fluid"];
+
+/** The saved Quick Log list limited to types valid here (order kept, no repeats); an empty result falls back to the defaults. */
+export function resolveQuick(saved, validKeys) {
+  const ok = (list) => [...new Set((Array.isArray(list) ? list : []).filter((k) => typeof k === "string" && validKeys.includes(k)))];
+  const mine = ok(saved);
+  return mine.length ? mine : ok(DEFAULT_QUICK);
+}
+
+/**
+ * The total after a cost line changed.  `total` is what the box holds, `auto` the last total filled in by itself, `sum` what the
+ * lines add up to now (null when none is filled).  A total typed by hand is never overwritten; one filled in by itself follows the lines.
+ * Returns {total, auto} (cents or null).
+ */
+export function nextTotal(total, auto, sum) {
+  if (sum === null) return total !== null && total === auto ? { total: null, auto: null } : { total, auto };
+  if (total === null || total === auto) return { total: sum, auto: sum };
+  return { total, auto };
+}
+
+/** True when the lines add up to something other than the total (the box shows "Use $X" then). */
+export const totalDisagrees = (total, sum) => total !== null && sum !== null && total !== sum;

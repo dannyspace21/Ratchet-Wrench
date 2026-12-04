@@ -8,6 +8,13 @@ const results = [];
 // Every navigation goes through here: BASE was checked above to be an http(s) address given on the command line
 // (this is a test driver for a server we start ourselves, not product code).
 const go = (page, url) => page.goto(url); // nosemgrep: javascript.playwright.security.audit.playwright-goto-injection.playwright-goto-injection
+// Add Service (issue #81): opens as Quick Log; "More Detail" shows the sections; the picker chooses services.
+const moreDetail = async (page) => { await page.getByRole("button", { name: "More Detail" }).click(); await page.waitForSelector("details.sec"); };
+const openSec = async (page, name) => { const d = page.locator("details.sec", { has: page.locator("summary", { hasText: name }) }); if (!(await d.evaluate((e) => e.open))) await d.locator("summary").click(); return d; };
+const pickerNames = async (page) => { await page.getByRole("button", { name: "Add Service" }).click(); await page.waitForSelector(".pick-grid .type-opt"); const n = (await page.locator(".pick-grid .type-opt").allInnerTexts()).map((t) => t.trim()); await page.keyboard.press("Escape"); return n; };
+const onlyService = async (page, name) => { await page.getByRole("button", { name: "Add Service" }).click(); await page.waitForSelector(".pick-grid .type-opt");
+  for (const b of await page.locator(".pick-grid .type-opt[aria-pressed=true]").all()) await b.click();
+  await page.locator(".pick-grid .type-opt", { hasText: new RegExp(`^${name}( /.*)?$`) }).first().click(); await page.locator(".modal-back .btn.primary").click(); await page.waitForSelector(".modal-back", { state: "detached" }); };
 const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.log((ok ? "PASS " : "FAIL ") + name + (!ok && detail ? `  -> ${detail}` : "")); };
 
 (async () => {
@@ -83,6 +90,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector(".modal, dialog, [role=dialog]", { timeout: 10000 });
     const hrefs = await page.locator("a[href^='http']").evaluateAll((a) => a.map((x) => x.href));
     check("Find Products lists RockAuto", hrefs.some((h) => h.includes("rockauto.com")), hrefs.join(" "));
+    await page.waitForFunction(() => [...document.querySelectorAll(".shop-retailer .retailer-chip img")].every((i) => i.complete), null, { timeout: 5000 }).catch(() => {});
     const logos = await page.$$eval(".shop-retailer .retailer-chip img", (ims) => ims.map((i) => ({ ok: i.complete && i.naturalWidth > 0, alt: i.alt })));
     check("every Find Products button shows its retailer's real logo, loaded, and the name stays as text (issue #56)", logos.length >= 4 && logos.every((l) => l.ok && l.alt === ""), JSON.stringify(logos));
     check("the logo is hidden from screen readers (the name beside it is read)", await page.locator(".shop-retailer .retailer-chip").first().getAttribute("aria-hidden") === "true");
@@ -95,10 +103,11 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
 
   await step("add entry: record classes", async () => {
     await go(page, `${BASE}/#/v/${vid}/entry/new`); await page.reload();
-    await page.waitForSelector("text=Kind of record");
+    await page.waitForSelector("text=Quick Log");
+    await moreDetail(page);
     const kinds = await page.locator("[aria-label='Kind of record'] button").allInnerTexts();
     check("four record classes", kinds.map((k) => k.trim()).join("|") === "Maintenance|Repair|Inspection|Ownership expense", kinds.join("|"));
-    const typeNames = async () => (await page.locator(".type-grid .type-opt").allInnerTexts()).map((t) => t.trim());
+    const typeNames = () => pickerNames(page);
     check("Maintenance offers Oil change, not Insurance", (await typeNames()).includes("Oil change") && !(await typeNames()).includes("Insurance"));
     await page.locator("[aria-label='Kind of record'] button", { hasText: "Ownership expense" }).click();
     const exp = await typeNames();
@@ -107,12 +116,13 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator("[aria-label='Kind of record'] button", { hasText: "Inspection" }).click();
     check("Inspection offers Emissions", (await typeNames()).some((x) => x.startsWith("Emissions")));
     await page.locator("[aria-label='Kind of record'] button", { hasText: "Repair" }).click();
-    check("Repair offers Recall (a recall fix is a repair)", (await typeNames()).includes("Recall") || (await page.locator(".type-opt", { hasText: "Recall" }).count()) > 0);
+    check("Repair offers Recall (a recall fix is a repair)", (await typeNames()).some((x) => x.startsWith("Recall")));
     // save an inspection for real and see it in the history with its own label
     await page.locator("[aria-label='Kind of record'] button", { hasText: "Inspection" }).click();
-    await page.locator(".type-opt", { hasText: "Emissions" }).first().click();
-    await page.fill("input[inputmode=decimal]", "25");
-    await page.getByRole("button", { name: "Save entry" }).click();
+    await onlyService(page, "Emissions test");
+    await openSec(page, "Cost");
+    await page.locator("label.field", { hasText: "Total cost" }).locator("input").fill("25");
+    await page.getByRole("button", { name: "Save Entry" }).click();
     // Wait for the app to open the saved entry (the form also contains the word "Inspection", so waiting for the text proves nothing and
     // moving on early would cancel the save request on a slow machine).
     await page.waitForURL(/#\/e\//, { timeout: 20000 });
@@ -126,9 +136,10 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   // Itemized cost and parts installed (issue #18, phases 5-6): fill them in the real form, read them back, edit, remove.
   await step("entry: itemized cost and parts", async () => {
     await go(page, `${BASE}/#/v/${vid}/entry/new`);
-    await page.waitForSelector(".breakdown", { timeout: 15000 });
-    check("cost breakdown starts closed and optional", (await page.locator("details.breakdown[open]").count()) === 0);
-    await page.locator("details.breakdown summary").click();
+    await page.waitForSelector("text=Quick Log", { timeout: 15000 });
+    await moreDetail(page);
+    check("the Cost section starts closed", (await page.locator("details.sec[data-sec=cost][open]").count()) === 0);
+    await openSec(page, "Cost");
     const total = page.locator("label.field", { hasText: "Total cost" }).locator("input");
     await page.locator("label.field", { hasText: /^Parts$/ }).locator("input").fill("45.00");
     await page.locator("label.field", { hasText: /^Labor$/ }).locator("input").fill("120.00");
@@ -137,6 +148,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator("label.field", { hasText: /^Other$/ }).locator("input").fill("5.00");
     check("a total typed by hand is not overwritten", (await total.inputValue()) === "170.00", await total.inputValue());
     await page.locator("label.field", { hasText: "Description" }).locator("input").fill("Front brake job");
+    await openSec(page, "Parts Used");
+    await page.locator(".part-row").getByRole("button", { name: "Remove this part" }).click();   // the saved Oil filter part this record does not use
     await page.getByRole("button", { name: "Add a part" }).click();
     await page.locator("label.field", { hasText: "Part name" }).locator("input").fill("Brake pad set");
     await page.locator("label.field", { hasText: "Brand" }).locator("input").fill("Akebono");
@@ -144,8 +157,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator(".part-row").getByRole("button", { name: "Aftermarket" }).click();
     await page.locator("label.field", { hasText: "Quantity" }).locator("input").fill("2");
     await page.locator("label.field", { hasText: "Unit cost" }).locator("input").fill("45.00");
-    check("the parts add up", (await page.getByText(/Parts add up to .*90\.00/).count()) === 1);
-    await page.getByRole("button", { name: "Save entry" }).click();
+    check("a Parts amount typed by hand is not overwritten by the listed parts", (await page.locator("label.field", { hasText: /^Parts$/ }).locator("input").inputValue()) === "45.00");
+    await page.getByRole("button", { name: "Save Entry" }).click();
     await page.waitForURL(/#\/e\//, { timeout: 15000 });
     await page.waitForSelector("text=Cost breakdown", { timeout: 10000 });
     const body = await page.locator("main").innerText();
@@ -159,7 +172,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator("label.field", { hasText: "Quantity" }).locator("input").fill("4");
     await page.getByRole("button", { name: "Add a part" }).click();
     await page.locator(".part-row").nth(1).locator("label.field", { hasText: "Part name" }).locator("input").fill("Brake fluid");
-    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.getByRole("button", { name: "Save Entry" }).click();
     await page.waitForURL(/#\/e\/[0-9a-f-]+$/, { timeout: 15000 });
     await page.waitForSelector("h3:has-text('Parts installed')", { timeout: 15000 });
     let txt = await page.locator("main").innerText();
@@ -167,7 +180,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.getByRole("link", { name: /Edit/ }).click();
     await page.waitForSelector(".part-row", { timeout: 10000 });
     await page.locator(".part-row").nth(0).getByRole("button", { name: /Remove this part/ }).click();
-    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.getByRole("button", { name: "Save Entry" }).click();
     await page.waitForURL(/#\/e\/[0-9a-f-]+$/, { timeout: 15000 });
     await page.waitForSelector("h3:has-text('Parts installed')", { timeout: 15000 });
     txt = await page.locator("main").innerText();
@@ -177,7 +190,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector(".part-row", { timeout: 10000 });
     await page.getByRole("button", { name: "Add a part" }).click();
     await page.locator(".part-row").nth(1).locator("label.field", { hasText: "Brand" }).locator("input").fill("NoName");
-    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.getByRole("button", { name: "Save Entry" }).click();
     await page.waitForSelector("text=Give each part a name", { timeout: 10000 });
     check("a part with no name is refused with a clear message", true);
   });
@@ -186,7 +199,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
   // Issues 41-43: dates (calendar or typed, dashes added), mileage commas, DIY / Shop, the part saved for a type, and the removed texts.
   await step("add service: dates, mileage commas, saved part, removed texts", async () => {
     await go(page, `${BASE}/#/v/${vid}/entry/new`);
-    await page.waitForSelector(".breakdown", { timeout: 15000 });
+    await page.waitForSelector("text=Quick Log", { timeout: 15000 });
     const date = page.locator("label.field", { hasText: "Date" }).locator("input[type=text]");
     await date.fill(""); await date.pressSequentially("20241015");
     check("typing 20241015 shows 2024-10-15 (the dashes are added)", (await date.inputValue()) === "2024-10-15", await date.inputValue());
@@ -205,21 +218,77 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const miles = page.locator("label.field", { hasText: /^Mileage/ }).locator("input");
     await miles.fill(""); await miles.pressSequentially("200000");
     check("mileage shows commas as you type (200,000)", (await miles.inputValue()) === "200,000", await miles.inputValue());
+    await moreDetail(page);
+    await openSec(page, "Parts Used"); await openSec(page, "DIY or Shop"); await openSec(page, "Notes, Photos and Receipts");
     const form = await page.locator("main form").innerText();
     check("the work is DIY / Shop", form.includes("DIY") && form.includes("Shop") && !form.includes("I did it (DIY)") && !form.includes("A shop did it"));
     check("Photos & Receipts is capitalised", form.includes("Photos & Receipts") && !form.includes("Photos & receipts"));
-    check("Parts installed carries no (optional) and no helper paragraph", form.includes("Parts installed") && !form.includes("Parts installed (optional)") && !form.includes("still works for a quick note"));
+    check("Parts Used carries no optional text and no helper paragraph", form.includes("Parts Used") && !/optional/i.test(form) && !form.includes("still works for a quick note"));
     check("no example text in the cost, description and parts boxes", (await page.locator("main form input[placeholder='0.00'], main form input[placeholder='What was done?'], main form textarea[placeholder]").count()) === 0);
     // the part saved for a type is already there when that type is chosen, and can be taken off
-    await page.locator(".type-opt", { hasText: /^Oil filter$/ }).click();
+    await onlyService(page, "Oil filter");
     await page.waitForSelector(".part-row", { timeout: 5000 });
     check("the saved part for Oil filter appears by itself", (await page.locator(".part-row").count()) === 1 && (await page.locator(".part-row label.field", { hasText: "Part number" }).locator("input").inputValue()) === "04152-YZZA1");
     const partRow = await page.locator(".part-row").innerText();
     check("a part row has OEM / Aftermarket only (no Not sure) and no Notes box", partRow.includes("OEM") && partRow.includes("Aftermarket") && !partRow.includes("Not sure") && !partRow.includes("Notes"));
     await page.locator(".part-row").getByRole("button", { name: "Remove this part" }).click();
     check("the pre-filled part can be removed", (await page.locator(".part-row").count()) === 0);
-    await page.locator(".type-opt", { hasText: /^Oil change$/ }).click();
+    await onlyService(page, "Oil change");
     check("choosing a type with no saved part adds none", (await page.locator(".part-row").count()) === 0);
+  });
+
+  // Quick Log and several services in one visit (issue #81).
+  await step("add service: Quick Log, several services, a photo for one of them", async () => {
+    await go(page, `${BASE}/#/v/${vid}/entry/new`); await page.reload();
+    await page.waitForSelector("text=Quick Log", { timeout: 15000 });
+    const chips = (await page.locator(".quick-line .chip").allInnerTexts()).map((t) => t.replace("✓", "").trim());
+    check("Quick Log offers the five usual services and Edit", chips.join("|") === "Oil filter|Tire rotation|Engine air filter|Cabin air filter|Washer fluid|Edit", chips.join("|"));
+    const quickText = await page.locator("main form").innerText();
+    check("Quick Log shows no optional, suggested or swipe text", !/optional|suggested|swipe/i.test(quickText), quickText.slice(0, 200));
+    await page.locator(".quick-line .chip", { hasText: "Tire rotation" }).click();
+    check("several services can be selected", (await page.locator(".quick-line .chip[aria-pressed=true]").count()) === 2);
+    await page.locator("label.field", { hasText: /^Oil filter/ }).locator("input").fill("18");
+    await page.locator("label.field", { hasText: /^Tire rotation/ }).locator("input").fill("25");
+    check("the total of the services adds itself up", /43\.00/.test(await page.locator(".total-line").innerText()), await page.locator(".total-line").innerText());
+    const miles2 = page.locator("label.field", { hasText: /^Mileage/ }).locator("input");
+    await miles2.fill(""); await miles2.pressSequentially("48300");
+    await page.getByRole("button", { name: "Shop", exact: true }).click();
+    await page.locator("label.field", { hasText: "Shop name" }).locator("input").fill("Lakeside Auto");
+    await moreDetail(page);
+    check("More Detail keeps what was typed (mileage, services, shop)", (await page.locator("label.field", { hasText: /^Mileage/ }).locator("input").inputValue()) === "48,300"
+      && (await page.locator("details[data-sec=basic] .chips .chip").count()) === 2 && (await page.locator("label.field", { hasText: "Shop name" }).locator("input").inputValue()) === "Lakeside Auto");
+    await openSec(page, "Cost");
+    check("each service has its own cost and the total adds up", (await page.locator("details[data-sec=cost] .slot").count()) === 2 && /43\.00/.test(await page.locator("details[data-sec=cost] .total-line").innerText()));
+    await openSec(page, "Parts Used");
+    check("Parts Used has one group per service", (await page.locator("details[data-sec=parts] .slot").count()) === 2);
+    await openSec(page, "Notes, Photos and Receipts");
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await page.locator("details[data-sec=notes] input[type=file]").nth(1).setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: png });
+    await page.getByRole("button", { name: "Save Entry" }).click();
+    await page.waitForURL(/#\/v\/[0-9a-f-]+\/history/, { timeout: 20000 });
+    const saved = await page.evaluate(async (vehicle) => {
+      const es = (await (await fetch(`/api/entries?vehicle_id=${vehicle}`)).json()).filter((e) => e.mileage === 48300);
+      const at = await (await fetch(`/api/attachments?vehicle_id=${vehicle}`)).json();
+      return es.map((e) => ({ t: e.type_key, c: e.cost_cents, by: e.performed_by, shop: e.shop_name, d: e.date, files: at.filter((a) => a.entry_id === e.id).length }));
+    }, vid);
+    check("each service is its own record with the shared date, mileage and shop", saved.length === 2 && saved.every((e) => e.by === "shop" && e.shop === "Lakeside Auto" && e.d === saved[0].d), JSON.stringify(saved));
+    check("each record has its own cost", saved.some((e) => e.t === "oil_filter" && e.c === 1800) && saved.some((e) => e.t === "tire_rotation" && e.c === 2500), JSON.stringify(saved));
+    check("the photo went to its own service only", saved.find((e) => e.t === "tire_rotation")?.files === 1 && saved.find((e) => e.t === "oil_filter")?.files === 0, JSON.stringify(saved));
+    // the Quick Log row: take one off, add another from the app's own types, keep it next time, then reset
+    await go(page, `${BASE}/#/v/${vid}/entry/new`); await page.waitForSelector("text=Quick Log", { timeout: 15000 });
+    await page.locator(".quick-line .chip-edit").click();
+    await page.getByRole("button", { name: "Remove Washer fluid" }).click();
+    await page.locator(".modal input[type=search]").fill("wiper");
+    await page.getByRole("button", { name: "Add Wiper blades" }).click();
+    await page.locator(".modal-back .btn.primary").click();
+    await page.waitForSelector(".modal-back", { state: "detached" });
+    await page.reload(); await page.waitForSelector("text=Quick Log", { timeout: 15000 });
+    const mine = (await page.locator(".quick-line .chip").allInnerTexts()).map((t) => t.replace("✓", "").trim());
+    check("the Quick Log row keeps the owner's changes", mine.includes("Wiper blades") && !mine.includes("Washer fluid"), mine.join("|"));
+    await page.locator(".quick-line .chip-edit").click();
+    await page.getByRole("button", { name: "Reset" }).click();
+    await page.waitForSelector(".modal-back", { state: "detached" });
+    check("Reset brings the usual five back", (await page.locator(".quick-line .chip").allInnerTexts()).map((t) => t.replace("✓", "").trim()).includes("Washer fluid"));
   });
 
   await step("review my old entries", async () => {
@@ -596,7 +665,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("without purchase information it offers to add it", none.includes("Add what you paid"));
     // the vehicle form carries the optional fields and keeps them
     await go(page, `${BASE}/#/v/${ids.a}/edit`); await page.reload();
-    await page.waitForSelector("text=How you got it (optional)", { timeout: 10000 });
+    await page.waitForSelector("text=How you got it", { timeout: 10000 });
     check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21500.00" && (await page.locator('label.field:has-text("Purchase date") input[type=text]').inputValue()) === "2021-03-05");
   });
 
@@ -724,7 +793,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("both rows with their descriptions", (await page.getByText("Something isn't working as expected? Let us know.").count()) === 1 && (await page.getByText("Have an idea for a new feature or improvement?").count()) === 1);
     check("rows are real buttons (keyboard accessible)", (await page.locator("button.support-row").count()) === 2);
     await page.locator("button.support-row", { hasText: "Suggest a Feature" }).click();
-    await page.waitForSelector("text=Problem or improvement (optional)");
+    await page.waitForSelector("text=Problem or improvement");
     check("Suggest a Feature form opens", true);
     await page.getByRole("button", { name: "Cancel" }).click();
     await page.locator("button.support-row", { hasText: "Report a Bug" }).click();

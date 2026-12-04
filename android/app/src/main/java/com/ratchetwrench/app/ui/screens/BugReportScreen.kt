@@ -82,7 +82,7 @@ fun BugReportScreen(nav: NavHostController) {
             Field("What's the problem? (one line)", summary, { summary = it.take(200); error = null })
             Field("What happened?", what, { what = it.take(4000) }, singleLine = false)
             Field("What were you doing? (steps)", steps, { steps = it.take(4000) }, singleLine = false)
-            Field("What did you expect? (optional)", expected, { expected = it.take(2000) }, singleLine = false)
+            Field("What did you expect?", expected, { expected = it.take(2000) }, singleLine = false)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Include these technical details", Modifier.weight(1f))
                 Switch(include, { include = it })

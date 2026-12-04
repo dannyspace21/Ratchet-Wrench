@@ -725,12 +725,12 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             com.ratchetwrench.app.ui.SuggestField("Model", model, { model = it }, models,
                 hint = if (make.isNotBlank() && models.isEmpty()) "Type the model (suggestions need the internet)" else null)
             Field("Trim", trim, { trim = it })
-            Field("Nickname (optional)", nick, { nick = it })
+            Field("Nickname", nick, { nick = it })
             Field("Current mileage", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
             Segmented(listOf("mi" to "Miles", "km" to "Kilometers"), unit) { unit = it }
-            Text("How you got it (optional)", fontWeight = FontWeight.Bold)
-            Field("Purchase price", buyPrice, { buyPrice = it }, numeric = false, hint = "Optional, e.g. 21500.00", prefix = moneySymbol)
-            DateField("Purchase date", buyDate, { buyDate = it }, hint = "Optional", modelYear = year.toIntOrNull())
+            Text("How you got it", fontWeight = FontWeight.Bold)
+            Field("Purchase price", buyPrice, { buyPrice = it }, numeric = false, hint = "e.g. 21500.00", prefix = moneySymbol)
+            DateField("Purchase date", buyDate, { buyDate = it }, modelYear = year.toIntOrNull())
             Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true, hint = "Optional")
             Segmented(listOf("" to "Not entered", "new" to "New", "used" to "Used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Other"), buyType) { buyType = it }
             // Vehicle photo: taking or choosing one never clears anything you typed.

@@ -143,6 +143,11 @@ class SecureStore(context: Context) {
         get() = prefs.getBoolean("shop_affiliate", true)
         set(v) = prefs.edit().putBoolean("shop_affiliate", v).apply()
 
+    /** The services on Add Service's Quick Log row (catalog type keys, comma separated); empty means the usual five (issue #81). */
+    var quickServices: List<String>
+        get() = (prefs.getString("quick_services", "") ?: "").split(',').filter { it.isNotBlank() }
+        set(v) = prefs.edit().putString("quick_services", v.joinToString(",")).apply()
+
     var shoppingPreferred: String?
         get() = prefs.getString("shop_preferred", null)
         set(v) = prefs.edit().putString("shop_preferred", v).apply()
