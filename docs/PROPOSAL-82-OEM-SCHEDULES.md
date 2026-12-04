@@ -2,6 +2,7 @@
 
 Status: investigation and design only. No app code is written. Waiting for approval of the model and the screens.
 Revision 2 (2026-12-04): re-done against the issue's criteria, using the owner's manuals linked in the issue.
+Revision 3 (2026-12-04): adds S7, the Lexus 2022 IS Warranty and Services Guide supplied by the owner.
 
 ## 1. The documents, as read
 
@@ -15,6 +16,7 @@ Every fact below was read from the document itself (PDF text, or the HTML page) 
 | S4 | Lexus owner's manual, code "LC500_LC500h_OM_OM11533U_(U)" | LC 500 and LC 500h (hybrid), U.S. | PDF, 456 pages | 2026-12-04 | sha256 `9a046349…4f12e` |
 | S5 | Kia "2014 YD OM2" (kiatechinfo.com) | — | — | 2026-12-04 | **Not readable: the link answers 404 with an empty body.** |
 | S6 | Honda "2023 Accord" owner's manual, Maintenance Minder page (from revision 1) | 2023 Accord, U.S. and Canada | HTML | 2026-12-04 | URL |
+| S7 | Lexus "2022 IS 300 AWD IS 350 Warranty and Services Guide", code 21-TCS-15650, "Printed 7/21" (assets.sipb.toyota.com, L-MMS-22IS300350) | 2022 IS 300 AWD and IS 350, U.S. | PDF, 82 pages | 2026-12-04 | sha256 `ae91083b…8cfa92` |
 
 ### What each one actually says
 
@@ -44,12 +46,24 @@ Every fact below was read from the document itself (PDF text, or the HTML page) 
 - "Maintenance Required Soon … The message is shown approximately 4500 miles (7200 km) after the message has been reset." (PDF p. 357). "Oil Maintenance Required Soon" only on the LC500h (PDF p. 357).
 - Break-in: "For the first 621 miles (1000 km): Do not drive at extremely high speeds…" and "For the first 186 miles (300 km): Avoid sudden stops." (PDF p. 139). Hybrid only: "Maintenance Required for Traction battery Cooling Parts" (PDF p. 357).
 
+**S7 Lexus 2022 IS Warranty and Services Guide (printed page numbers)**
+- Base rule: "Your vehicle requires maintenance every six months or 5,000 miles, whichever comes first." (p. 1). "Lexus recommends obtaining scheduled maintenance for your vehicle every six months or 5,000 miles, whichever occurs first", with the manual's own two examples (less than 5,000 mi at six months; 5,000 mi in less than six months) (p. 44).
+- Special operating conditions (p. 44): dirt or dusty roads; "Repeated trips of less than five miles in temperatures below 32° F or 0° C"; extensive idling or low-speed driving "such as police, taxi or door-to-door delivery use"; towing ("Not all vehicles are designed for towing"). "If you drive primarily under any of the conditions noted, you should replace the engine oil and oil filter every six months or 5,000 miles — even when the oil maintenance reminder does not appear." "If you drive only occasionally … it is not necessary" (p. 45).
+- Structure is a **chart per point**, every 6 months / 5,000 mi up to "180 Months or 150,000 Miles" (pp. 46–66), each a checklist with a date and mileage line. The 6 mo / 5,000 mi and 12 mo / 10,000 mi services are complimentary at a dealer (p. 48 footnotes).
+- Oil: "Replace engine oil with 0W-20 oil; replace oil filter" appears on the 10,000 mi charts. The 5,000 mi charts make it conditional: "If 0W-20 oil was not used at last oil change, or if you drive primarily under [special conditions]". Explanation: "If SAE 0W-20 is not available, SAE 5W-20 may be used; however, it must be replaced with SAE 0W-20 at the next oil change" (p. 70).
+- Dusty-roads extra items are listed per chart and differ between charts (e.g. p. 48: inspect axle shaft boots, ball joints, engine air filter, steering linkage; tighten nuts and bolts on chassis).
+- 30,000 mi / 36 mo (p. 51): replace cabin air filter, brake fluid, engine air filter, Smart Key battery (Smart Key battery also at 15,000 mi), plus an inspection list.
+- 60,000 mi / 72 mo (p. 55): "Replace spark plugs" with footnote 1 "Required under the terms of the Emission Control Warranty"; again at 120,000 mi.
+- Coolant: "Replace engine coolant (see page 69)" at 100,000 mi / 120 mo (p. 60) and 150,000 mi / 180 mo (p. 66); "Inspect engine coolant" on other charts. Explanation: "Initial replacement is at 120 months/100,000 miles. Replace every 60 months/50,000 miles thereafter." (p. 69).
+- Applicability inside one chart: "Rotate tires (Applies to models with same size front and rear tires and wheels.)" (equipment); "Add EFI fuel tank additive (Hawaii and Puerto Rico only)" (region); "Front differential oil (AWD)", "Transfer case … (AWD)" (drivetrain).
+- This is the kind of document S4 points to ("Warranty and Service Guide"). It is for the IS, not the LC, so S4 stays `see_other` until the LC guide is added.
+
 ### What the documents tell us
 
-1. **Four different schedule structures** were read, not one: (a) a monitor decides with a time/distance cap and fixed items keyed to it (Ford, Honda turbo); (b) fixed intervals and dotted columns (Honda non-turbo); (c) a code system with a separate calculation (Honda Accord Maintenance Minder; Honda UK day counter); (d) a manual that only points to another document (Lexus).
+1. **Four different schedule structures** were read, not one: (a) a monitor decides with a time/distance cap and fixed items keyed to it (Ford, Honda turbo); (b) fixed intervals and dotted columns (Honda non-turbo); (c) a code system with a separate calculation (Honda Accord Maintenance Minder; Honda UK day counter); (d) a manual that only points to another document (Lexus LC); (e) a separate guide with one checklist per 5,000 mi / 6 month point (Lexus IS).
 2. **Three measures, not two:** distance, time, and **engine hours** (Ford diesel). "Whichever comes first" can join any two or three.
 3. **Severity is maker-defined:** Ford has Normal / Severe / Extreme bands (guideline only) and a separate list of special conditions that apply only when "primarily" driven that way; Honda has severe codes A–E mapped to particular items.
-4. **Applicability below the model:** engine (turbo / non-turbo, gasoline / diesel), drivetrain (4WD lines), fuel (flex fuel E85), equipment ("if equipped with dipstick", "(If equipped)"), fluid fill ("if the rear axle is filled with non-synthetic fluid"), region ("GCC", "Except European and GCC", California, hot-climate regions).
+4. **Applicability below the model:** engine (turbo / non-turbo, gasoline / diesel), drivetrain (4WD lines), fuel (flex fuel E85), equipment ("if equipped with dipstick", "(If equipped)"), fluid fill ("if the rear axle is filled with non-synthetic fluid"), region ("GCC", "Except European and GCC", California, hot-climate regions, "Hawaii and Puerto Rico only"), wheel and tire setup ("same size front and rear tires and wheels").
 5. **Revisions differ:** the Ford printed 2016 edition and the current web edition give different numbers for the same truck. Both must be kept as separate sources with their own dates.
 6. **Some documents cannot be used alone:** European Honda and Lexus point to a service book or guide we do not have. The app must say so, not fill the gap.
 7. **Not every line is machine-readable:** dotted columns lose their positions in text extraction. Those lines must stay "Needs review" until a person checks them against the page.
@@ -104,6 +118,12 @@ Existing reminders and history do not change. A reminder can be linked to a sche
 | Honda severe codes | S3 printed p. 615 | severe conditions A–E mapped to items |
 | Honda day-based reminder | S3 printed p. 603 | `monitor` measured in days |
 | Lexus manual defers | S4 PDF p. 293, 357 | `see_other`; the 4,500 mi message; hybrid-only items |
+| Lexus chart per point | S7 pp. 46–66 | `points` every 5,000 mi / 6 months to 150,000 mi / 180 months; each chart's items imported and checked against its page |
+| Lexus first then repeat | S7 p. 60, 66, 69 | coolant at 120 months / 100,000 mi, then every 60 months / 50,000 mi; the charts and the explanation page must agree |
+| Lexus oil condition | S7 p. 48, 70 | `condition` on the 5,000 mi oil change: only if 0W-20 was not used last time, or under special conditions "primarily" |
+| Lexus special conditions | S7 pp. 44–45 | four conditions; dusty-roads extra items that differ per chart; "occasionally" means no extra items |
+| Lexus applicability | S7 charts | tire rotation only with same-size tires; EFI additive only Hawaii and Puerto Rico; AWD-only inspections hidden on a RWD IS 350 |
+| Lexus footnotes | S7 p. 55 | "Required under the terms of the Emission Control Warranty" kept with the spark plug item |
 | Honda Accord codes | S6 | `monitor` with code system (A, B, 1–7), U.S. vs Canada |
 
 Each fixture keeps the URL, the SHA-256, the page, and the quote, so anyone can check the result against the same document.
@@ -113,19 +133,19 @@ Regression: the existing vehicles, reminders and history in the test databases a
 ## 5. Still needed from the owner
 
 - A working Kia link: the one in the issue answers 404 (empty). Any Kia maintenance chapter would add the classic inspect/replace (I/R) grid.
-- The Lexus "Warranty and Service Guide" / "Scheduled Maintenance" for the LC (or the guide for the vehicles in the garage) so S4 has intervals to test.
+- The Lexus "Warranty and Service Guide" for the LC, if S4 should have intervals too. S7 covers the 2022 IS.
 - A European Honda service book, if European coverage matters.
 - Real VINs for the vehicles in the garage, to test configuration matching. No VIN is generated.
 
 ## 6. Coverage after the first build (to be kept in docs)
 
-- Supported structures: Ford monitor-based (gasoline and diesel), Honda fixed-table markets outside Europe, Honda Maintenance Minder codes (U.S./Canada).
-- Shown as "see the maker's guide": Lexus/Toyota until the guide is added, European Honda.
+- Supported structures: Ford monitor-based (gasoline and diesel), Honda fixed-table markets outside Europe, Honda Maintenance Minder codes (U.S./Canada), Lexus Warranty and Services Guide charts (2022 IS).
+- Shown as "see the maker's guide": a Lexus/Toyota owner's manual until its guide is added (e.g. the LC), European Honda.
 - Not supported: third-party schedules.
 
 ## 7. Plan
 
 1. Data model, migration, sync; fixtures and tests from the matrix above.
 2. Review screen and vehicle Schedule screen (phone and web), per the approved mock-up.
-3. Reader for owner-supplied PDFs, starting with the Ford and Honda layouts above.
+3. Reader for owner-supplied PDFs, starting with the Ford, Honda and Lexus guide layouts above.
 4. Linking to existing reminders and history; coverage document.
