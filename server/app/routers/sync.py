@@ -32,7 +32,8 @@ from .auth import get_or_create_settings
 router = APIRouter(prefix="/api/sync", tags=["sync"])
 
 # Push order matters: parents (vehicles) before children (entries...).
-PUSH_ORDER = ["vehicles", "entries", "entry_parts", "specs", "reminders", "odometer", "parts", "attachments", "shopping", "recalls"]
+PUSH_ORDER = ["vehicles", "entries", "entry_parts", "specs", "reminders", "odometer", "parts", "attachments", "shopping", "recalls",
+              "schedule_docs", "schedule_items", "schedule_settings"]
 OVERLAP = timedelta(seconds=5)
 
 

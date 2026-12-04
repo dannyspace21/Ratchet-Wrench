@@ -211,21 +211,15 @@ def sticker_apply(vehicle_id: str, body: schemas.StickerApplyIn, user: User = De
 # ---------------------------------------------------------------------------
 # Owner's manual -> fluid specs
 # ---------------------------------------------------------------------------
-@router.post("/vehicles/{vehicle_id}/manual/scan")
-async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), file: UploadFile | None = File(None),
-                      urls: str | None = Form(None, max_length=8000), text: list[str] | None = Form(None),
-                      user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    """Read the owner's manual and PROPOSE fluid specs and capacities, each
-    with where it was found.  The manual can be: a PDF saved on the vehicle
-    (attachment_id), a new PDF (file; saved), links pasted by the owner
-    (urls, one per line: PDFs are saved, web pages are read), or text pasted
-    by the owner.  Nothing is saved to Specs until /manual/apply."""
+async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachment_id: str | None, file: UploadFile | None,
+                            urls: str | None, text: list[str] | None, label: str = "Owner's manual"):
+    """The pages of a manual the owner chose: a PDF saved on the vehicle, a new
+    PDF (saved), links (PDFs saved, web pages read) or pasted text.  Shared by
+    Specs (fluids) and the Service Schedule.  Returns (pages, where, titles, saved)."""
     from ..manual_fetch import LinkError, parse_links, read_link
-    from ..manual_specs import find_specs
     from ..uploads import store_bytes
     from .attachments import manual_caption
 
-    vehicle = get_owned(db, Vehicle, vehicle_id, user)
     settings = get_settings()
     pages: list[str] = []
     where: list[str] = []      # where each page came from, for the review screen
@@ -258,7 +252,7 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
         if sniff_type(data[:16]) != "application/pdf":
             raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Please choose the owner's manual as a PDF.")
         stored = await asyncio.to_thread(store_bytes, data, True, False)
-        saved.append(save_pdf(stored, "Owner's manual", "Owner's manual.pdf"))
+        saved.append(save_pdf(stored, label, f"{label}.pdf"))
         await read_pdf(data, "")
     elif attachment_id:
         att = get_owned(db, Attachment, attachment_id, user)
@@ -303,6 +297,22 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     else:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose the owner's manual: a PDF, links to it, or pasted text.")
 
+    return pages, where, titles, saved
+
+
+@router.post("/vehicles/{vehicle_id}/manual/scan")
+async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), file: UploadFile | None = File(None),
+                      urls: str | None = Form(None, max_length=8000), text: list[str] | None = Form(None),
+                      user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+    """Read the owner's manual and PROPOSE fluid specs and capacities, each
+    with where it was found.  The manual can be: a PDF saved on the vehicle
+    (attachment_id), a new PDF (file; saved), links pasted by the owner
+    (urls, one per line: PDFs are saved, web pages are read), or text pasted
+    by the owner.  Nothing is saved to Specs until /manual/apply."""
+    from ..manual_specs import find_specs
+
+    vehicle = get_owned(db, Vehicle, vehicle_id, user)
+    pages, where, titles, saved = await read_manual_pages(db, user, vehicle, attachment_id, file, urls, text)
     rows = db.scalars(select(VehicleSpec).where(
         VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
     current = {s.key: s for s in rows}

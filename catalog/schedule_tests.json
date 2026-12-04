@@ -1,0 +1,593 @@
+{
+ "_comment": "Service Schedule rules (issue #82): which lines show and when each is due. The web app (web/js/schedule.js) and Android (domain/Schedule.kt) must both give exactly these results. Items are shaped like the server's schedule_items; rules come from real documents (Ford 2017 F-150, Lexus 2022 IS guide, Honda UK Civic). The vehicle, history and today are sample values.",
+ "cases": [
+  {
+   "today": "2026-12-04",
+   "vehicle": {
+    "current_mileage": 41200,
+    "mileage_unit": "mi",
+    "purchase_type": "new",
+    "purchase_date": "2017-03-01"
+   },
+   "history": [
+    {
+     "type_key": "cabin_filter",
+     "date": "2025-06-01",
+     "mileage": 26000
+    },
+    {
+     "type_key": "cabin_filter",
+     "date": "2023-01-10",
+     "mileage": 9000
+    },
+    {
+     "type_key": "air_filter",
+     "date": "2024-02-01",
+     "mileage": 12000
+    },
+    {
+     "type_key": "oil_change",
+     "date": "2025-10-01",
+     "mileage": 30000
+    },
+    {
+     "type_key": "transfer_case_fluid",
+     "date": "2022-05-01",
+     "mileage": 29800
+    },
+    {
+     "type_key": "oil_filter",
+     "date": "2026-05-01",
+     "mileage": 40000
+    },
+    {
+     "type_key": "brake_fluid",
+     "date": "2024-01-15",
+     "mileage": 20000,
+     "deleted_at": "2024-02-01T00:00:00Z"
+    }
+   ],
+   "settings": {
+    "conditions": "dusty",
+    "answers": "drivetrain=2wd;market=gcc_country_models"
+   },
+   "items": [
+    {
+     "id": "cabin",
+     "name": "Replace cabin air filter",
+     "rule": "{\"t\":\"every\",\"d\":20000,\"u\":\"mi\"}",
+     "type_key": "cabin_filter",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 1
+    },
+    {
+     "id": "air",
+     "name": "Replace engine air filter",
+     "rule": "{\"t\":\"every\",\"d\":30000,\"u\":\"mi\"}",
+     "type_key": "air_filter",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 2
+    },
+    {
+     "id": "coolant",
+     "name": "Change engine coolant",
+     "rule": "{\"t\":\"every\",\"d\":50000,\"m\":36,\"u\":\"mi\",\"fd\":100000,\"fm\":72}",
+     "type_key": "coolant",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 3
+    },
+    {
+     "id": "wipers_inspect",
+     "name": "Inspect wiper blades",
+     "rule": "{\"t\":\"every\",\"d\":5000,\"m\":6,\"u\":\"mi\"}",
+     "type_key": null,
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 4
+    },
+    {
+     "id": "oil_monitor",
+     "name": "Change engine oil and filter",
+     "rule": "{\"t\":\"monitor\",\"d\":10000,\"m\":12,\"u\":\"mi\"}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 5
+    },
+    {
+     "id": "message",
+     "name": "Maintenance message",
+     "rule": "{\"t\":\"monitor\",\"d\":4500,\"u\":\"mi\"}",
+     "type_key": null,
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 6
+    },
+    {
+     "id": "rotate",
+     "name": "Rotate tires, inspect tire wear and measure tread depth",
+     "rule": "{\"t\":\"with\",\"a\":\"oil\"}",
+     "type_key": "tire_rotation",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 7
+    },
+    {
+     "id": "axle_note",
+     "name": "Replace engine air filter",
+     "rule": "{\"t\":\"note\"}",
+     "type_key": "air_filter",
+     "review": "accepted",
+     "duty": "dusty",
+     "applies": "",
+     "sort": 8
+    },
+    {
+     "id": "plugs",
+     "name": "Replace spark plugs",
+     "rule": "{\"t\":\"points\",\"d\":[60000,120000],\"m\":[72,144],\"u\":\"mi\"}",
+     "type_key": "spark_plugs",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 9
+    },
+    {
+     "id": "coolant_inspect",
+     "name": "Inspect engine coolant",
+     "rule": "{\"t\":\"points\",\"d\":[15000,30000,45000,60000],\"m\":[18,36,54,72],\"u\":\"mi\"}",
+     "type_key": null,
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 10
+    },
+    {
+     "id": "tcase",
+     "name": "Change transfer case fluid",
+     "rule": "{\"t\":\"points\",\"d\":[30000],\"m\":[],\"u\":\"mi\"}",
+     "type_key": "transfer_case_fluid",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 11
+    },
+    {
+     "id": "oil_filter_km",
+     "name": "Replace engine oil filter",
+     "rule": "{\"t\":\"every\",\"d\":10000,\"u\":\"km\"}",
+     "type_key": "oil_filter",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 12
+    },
+    {
+     "id": "special_oil",
+     "name": "Replace engine oil and oil filter",
+     "rule": "{\"t\":\"every\",\"d\":5000,\"m\":6,\"u\":\"mi\"}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "special",
+     "applies": "",
+     "sort": 13
+    },
+    {
+     "id": "towing_plugs",
+     "name": "Replace spark plugs",
+     "rule": "{\"t\":\"every\",\"d\":60000,\"u\":\"mi\"}",
+     "type_key": "spark_plugs",
+     "review": "accepted",
+     "duty": "towing",
+     "applies": "",
+     "sort": 14
+    },
+    {
+     "id": "awd_diff",
+     "name": "Inspect front differential oil (AWD) for signs of leakage",
+     "rule": "{\"t\":\"every\",\"d\":15000,\"m\":18,\"u\":\"mi\"}",
+     "type_key": null,
+     "review": "accepted",
+     "duty": "",
+     "applies": "drivetrain=awd",
+     "sort": 15
+    },
+    {
+     "id": "rotate_same",
+     "name": "Rotate tires (Applies to models with same size front and rear tires and wheels.)",
+     "rule": "{\"t\":\"every\",\"d\":5000,\"m\":6,\"u\":\"mi\"}",
+     "type_key": "tire_rotation",
+     "review": "accepted",
+     "duty": "",
+     "applies": "tires=same_size",
+     "sort": 16
+    },
+    {
+     "id": "gcc_oil",
+     "name": "Replace engine oil",
+     "rule": "{\"t\":\"every\",\"d\":10000,\"u\":\"km\",\"m\":12}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "sort": 17
+    },
+    {
+     "id": "other_oil",
+     "name": "Replace engine oil",
+     "rule": "{\"t\":\"every\",\"d\":10000,\"u\":\"km\",\"m\":12}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models;turbo=no",
+     "sort": 18
+    },
+    {
+     "id": "pending",
+     "name": "Replace brake fluid",
+     "rule": "{\"t\":\"every\",\"m\":36}",
+     "type_key": "brake_fluid",
+     "review": "pending",
+     "duty": "",
+     "applies": "",
+     "sort": 19
+    },
+    {
+     "id": "not_applicable",
+     "name": "Program Lexus Personalized Settings, if requested",
+     "rule": "{\"t\":\"points\",\"d\":[5000],\"m\":[6],\"u\":\"mi\"}",
+     "type_key": null,
+     "review": "not_applicable",
+     "duty": "",
+     "applies": "",
+     "sort": 20
+    },
+    {
+     "id": "brake_fluid",
+     "name": "Replace brake fluid",
+     "rule": "{\"t\":\"every\",\"m\":36}",
+     "type_key": "brake_fluid",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 21
+    },
+    {
+     "id": "bad_rule",
+     "name": "Something odd",
+     "rule": "not json",
+     "type_key": null,
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 22
+    }
+   ],
+   "name": "F-150 style: every, first-then, monitor, with oil, points, km rule, conditions, answers",
+   "expect": [
+    {
+     "id": "brake_fluid",
+     "state": "overdue",
+     "due_d": null,
+     "due_date": "2020-03-01",
+     "left_d": null,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "rotate_same",
+     "state": "overdue",
+     "due_d": 5000,
+     "due_date": "2017-09-01",
+     "left_d": -36200,
+     "check": true,
+     "last": null
+    },
+    {
+     "id": "special_oil",
+     "state": "overdue",
+     "due_d": 35000,
+     "due_date": "2026-04-01",
+     "left_d": -6200,
+     "check": false,
+     "last": "2025-10-01"
+    },
+    {
+     "id": "gcc_oil",
+     "state": "overdue",
+     "due_d": 36214,
+     "due_date": "2026-10-01",
+     "left_d": -4986,
+     "check": false,
+     "last": "2025-10-01"
+    },
+    {
+     "id": "oil_monitor",
+     "state": "overdue",
+     "due_d": 40000,
+     "due_date": "2026-10-01",
+     "left_d": -1200,
+     "check": false,
+     "last": "2025-10-01"
+    },
+    {
+     "id": "plugs",
+     "state": "overdue",
+     "due_d": 60000,
+     "due_date": "2023-03-01",
+     "left_d": 18800,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "coolant",
+     "state": "overdue",
+     "due_d": 100000,
+     "due_date": "2023-03-01",
+     "left_d": 58800,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "air",
+     "state": "soon",
+     "due_d": 42000,
+     "due_date": null,
+     "left_d": 800,
+     "check": false,
+     "last": "2024-02-01"
+    },
+    {
+     "id": "message",
+     "state": "car",
+     "due_d": null,
+     "due_date": null,
+     "left_d": null,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "rotate",
+     "state": "oil",
+     "due_d": null,
+     "due_date": null,
+     "left_d": null,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "wipers_inspect",
+     "state": "ok",
+     "due_d": 45000,
+     "due_date": "2027-03-01",
+     "left_d": 3800,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "coolant_inspect",
+     "state": "ok",
+     "due_d": 45000,
+     "due_date": null,
+     "left_d": 3800,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "cabin",
+     "state": "ok",
+     "due_d": 46000,
+     "due_date": null,
+     "left_d": 4800,
+     "check": false,
+     "last": "2025-06-01"
+    },
+    {
+     "id": "oil_filter_km",
+     "state": "ok",
+     "due_d": 46214,
+     "due_date": null,
+     "left_d": 5014,
+     "check": false,
+     "last": "2026-05-01"
+    },
+    {
+     "id": "axle_note",
+     "state": "manual",
+     "due_d": null,
+     "due_date": null,
+     "left_d": null,
+     "check": false,
+     "last": "2024-02-01"
+    },
+    {
+     "id": "bad_rule",
+     "state": "manual",
+     "due_d": null,
+     "due_date": null,
+     "left_d": null,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "tcase",
+     "state": "done",
+     "due_d": null,
+     "due_date": null,
+     "left_d": null,
+     "check": false,
+     "last": "2022-05-01"
+    }
+   ],
+   "questions": [
+    {
+     "key": "drivetrain",
+     "answer": "2wd"
+    },
+    {
+     "key": "tires",
+     "answer": null
+    },
+    {
+     "key": "turbo",
+     "answer": null
+    },
+    {
+     "key": "market",
+     "answer": "gcc_country_models"
+    }
+   ]
+  },
+  {
+   "name": "Honda style: severe conditions replace the normal line; km vehicle; unanswered market keeps both, marked",
+   "today": "2026-12-04",
+   "vehicle": {
+    "current_mileage": 61000,
+    "mileage_unit": "km",
+    "purchase_type": "used",
+    "purchase_date": "2020-05-01"
+   },
+   "history": [
+    {
+     "type_key": "oil_change",
+     "date": "2026-08-01",
+     "mileage": 57000
+    }
+   ],
+   "settings": {
+    "conditions": "severe",
+    "answers": "turbo=no"
+   },
+   "items": [
+    {
+     "id": "gcc_normal",
+     "name": "Replace engine oil",
+     "rule": "{\"t\":\"every\",\"d\":10000,\"u\":\"km\",\"m\":12}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "",
+     "applies": "market=gcc_country_models",
+     "sort": 1
+    },
+    {
+     "id": "gcc_severe",
+     "name": "Replace engine oil",
+     "rule": "{\"t\":\"every\",\"d\":5000,\"u\":\"km\",\"m\":6}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "severe",
+     "applies": "market=gcc_country_models",
+     "sort": 2
+    },
+    {
+     "id": "other_normal",
+     "name": "Replace engine oil",
+     "rule": "{\"t\":\"every\",\"d\":10000,\"u\":\"km\",\"m\":12}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models;turbo=no",
+     "sort": 3
+    },
+    {
+     "id": "other_turbo",
+     "name": "Replace engine oil",
+     "rule": "{\"t\":\"monitor\",\"m\":12}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "",
+     "applies": "market=except_european_and_gcc_country_models;turbo=yes",
+     "sort": 4
+    },
+    {
+     "id": "coolant_km",
+     "name": "Replace engine coolant",
+     "rule": "{\"t\":\"every\",\"d\":100000,\"m\":60,\"u\":\"km\",\"fd\":200000,\"fm\":120}",
+     "type_key": "coolant",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 5
+    },
+    {
+     "id": "plugs_mi",
+     "name": "Replace spark plugs",
+     "rule": "{\"t\":\"every\",\"d\":60000,\"u\":\"mi\"}",
+     "type_key": "spark_plugs",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 6
+    },
+    {
+     "id": "special_off",
+     "name": "Replace engine oil and oil filter",
+     "rule": "{\"t\":\"every\",\"d\":5000,\"m\":6,\"u\":\"mi\"}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "special",
+     "applies": "",
+     "sort": 7
+    }
+   ],
+   "expect": [
+    {
+     "id": "gcc_severe",
+     "state": "soon",
+     "due_d": 62000,
+     "due_date": "2027-02-01",
+     "left_d": 1000,
+     "check": true,
+     "last": "2026-08-01"
+    },
+    {
+     "id": "other_normal",
+     "state": "ok",
+     "due_d": 67000,
+     "due_date": "2027-08-01",
+     "left_d": 6000,
+     "check": true,
+     "last": "2026-08-01"
+    },
+    {
+     "id": "plugs_mi",
+     "state": "ok",
+     "due_d": 96561,
+     "due_date": null,
+     "left_d": 35561,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "coolant_km",
+     "state": "ok",
+     "due_d": 200000,
+     "due_date": null,
+     "left_d": 139000,
+     "check": false,
+     "last": null
+    }
+   ],
+   "questions": [
+    {
+     "key": "turbo",
+     "answer": "no"
+    },
+    {
+     "key": "market",
+     "answer": null
+    }
+   ]
+  }
+ ]
+}

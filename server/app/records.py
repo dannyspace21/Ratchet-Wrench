@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import schemas
-from .models import Attachment, Entry, EntryPart, OdometerReading, Part, Reminder, ShoppingItem, User, Vehicle, VehicleRecall, VehicleSpec, utcnow
+from .models import Attachment, Entry, EntryPart, OdometerReading, Part, Reminder, ScheduleDoc, ScheduleItem, ScheduleSetting, ShoppingItem, User, Vehicle, VehicleRecall, VehicleSpec, utcnow
 from .reminders import mark_done_from_entry
 from .spec_parts import apply_spec
 from .uploads import delete_stored
@@ -45,6 +45,9 @@ ENTITIES: dict[str, tuple[type, type[BaseModel]]] = {
     "attachments": (Attachment, schemas.AttachmentIn),
     "shopping": (ShoppingItem, schemas.ShoppingItemIn),
     "recalls": (VehicleRecall, schemas.RecallIn),
+    "schedule_docs": (ScheduleDoc, schemas.ScheduleDocIn),
+    "schedule_items": (ScheduleItem, schemas.ScheduleItemIn),
+    "schedule_settings": (ScheduleSetting, schemas.ScheduleSettingIn),
 }
 
 # Columns never sent to clients (internal bookkeeping / storage details).
@@ -60,6 +63,9 @@ REQUIRED_ON_CREATE = {
     "parts": ("vehicle_id",),
     "shopping": ("description",),
     "recalls": ("vehicle_id", "campaign"),
+    "schedule_docs": ("vehicle_id",),
+    "schedule_items": ("vehicle_id", "doc_id", "name"),
+    "schedule_settings": ("vehicle_id",),
 }
 
 
@@ -120,7 +126,8 @@ def soft_delete(db: Session, obj, when: datetime | None = None) -> None:
     obj.server_modified_at = now
     children = []
     if isinstance(obj, Vehicle):
-        for model in (VehicleSpec, Entry, EntryPart, Reminder, OdometerReading, Part, Attachment, ShoppingItem, VehicleRecall):
+        for model in (VehicleSpec, Entry, EntryPart, Reminder, OdometerReading, Part, Attachment, ShoppingItem, VehicleRecall,
+                      ScheduleDoc, ScheduleItem, ScheduleSetting):
             children += db.scalars(select(model).where(model.vehicle_id == obj.id, model.deleted_at.is_(None))).all()
     elif isinstance(obj, VehicleSpec):
         apply_spec(db, obj)  # its auto part goes too
@@ -238,6 +245,10 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
         _check_vehicle_ref(db, user, values["vehicle_id"])
         if existing is not None and kind not in ("attachments", "shopping") and values["vehicle_id"] != existing.vehicle_id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Records can't be moved to another vehicle.")
+    if kind == "schedule_items" and values.get("doc_id"):
+        doc = db.get(ScheduleDoc, values["doc_id"])
+        if doc is None or doc.owner_id != user.id:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "That schedule document doesn't exist.")
     if kind == "recalls" and values.get("entry_id"):
         row = db.get(Entry, values["entry_id"])
         if row is None or row.owner_id != user.id:

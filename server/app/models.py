@@ -350,3 +350,74 @@ class VehicleRecall(SyncMixin, Base):
     done_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     entry_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # the history record of the repair
     notes: Mapped[str] = mapped_column(Text, default="")
+
+
+# ---------------------------------------------------------------------------
+# Manufacturer maintenance schedules (issue #82)
+# ---------------------------------------------------------------------------
+class ScheduleDoc(SyncMixin, Base):
+    """A document the owner added to a vehicle's Service Schedule (an owner's
+    manual, a warranty and services guide, a service book), what it says it
+    is, and whether the maintenance schedule is in it.
+
+    Everything here was read from the document itself (see schedules.py):
+    the title and models as printed, the page and sentence that decided the
+    state, and the other document it points to in the manual's own words."""
+
+    __tablename__ = "schedule_docs"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    attachment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    url: Mapped[str] = mapped_column(String(1000), default="")
+    title: Mapped[str] = mapped_column(String(255), default="")        # as printed, e.g. "Warranty and Services Guide"
+    doc_type: Mapped[str] = mapped_column(String(32), default="other")  # owners_manual | maintenance_guide | service_book | supplement | other
+    models: Mapped[str] = mapped_column(String(255), default="")       # as printed, e.g. "IS 300 AWD, IS 350"
+    years: Mapped[str] = mapped_column(String(64), default="")         # e.g. "2022"
+    market: Mapped[str] = mapped_column(String(128), default="")
+    edition: Mapped[str] = mapped_column(String(128), default="")
+    sha256: Mapped[str] = mapped_column(String(64), default="")
+    pages: Mapped[int] = mapped_column(Integer, default=0)
+    state: Mapped[str] = mapped_column(String(20), default="none_found")  # included | points_elsewhere | partial | none_found
+    state_page: Mapped[str] = mapped_column(String(32), default="")
+    state_quote: Mapped[str] = mapped_column(Text, default="")
+    points_to: Mapped[str] = mapped_column(String(255), default="")
+    fit: Mapped[str] = mapped_column(String(16), default="unknown")   # ok | mismatch | unknown
+    fit_note: Mapped[str] = mapped_column(Text, default="")            # JSON: [{"field","doc","car","ok"}]
+    conditions: Mapped[str] = mapped_column(String(255), default="")  # driving conditions the document names: "towing,dusty"
+    markets: Mapped[str] = mapped_column(Text, default="")            # market sections as printed, one per line
+    in_use: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ScheduleItem(SyncMixin, Base):
+    """One maintenance line read from a schedule document, with the rule as
+    data (schedules.py, catalog/schedule_tests.json), where it was printed,
+    and what the owner decided about it."""
+
+    __tablename__ = "schedule_items"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    doc_id: Mapped[str] = mapped_column(String(36), index=True)
+    name: Mapped[str] = mapped_column(String(255), default="")       # as printed
+    action: Mapped[str] = mapped_column(String(16), default="other")
+    rule: Mapped[str] = mapped_column(Text, default="{}")            # JSON, see schedules.py
+    duty: Mapped[str] = mapped_column(String(32), default="")        # "" = normal; a condition key otherwise
+    applies: Mapped[str] = mapped_column(String(255), default="")    # "drivetrain=awd;tires=same_size"
+    page: Mapped[str] = mapped_column(String(32), default="")
+    quote: Mapped[str] = mapped_column(Text, default="")
+    confidence: Mapped[str] = mapped_column(String(16), default="stated")  # stated | review
+    review: Mapped[str] = mapped_column(String(16), default="pending")     # pending | accepted | not_applicable
+    type_key: Mapped[str | None] = mapped_column(String(64), nullable=True)  # the app service it counts as
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class ScheduleSetting(SyncMixin, Base):
+    """A vehicle's answers for its schedule: how it is driven (conditions
+    that apply "primarily") and the configuration questions the documents
+    ask (drivetrain, market...).  One row per vehicle, with a fixed id."""
+
+    __tablename__ = "schedule_settings"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    conditions: Mapped[str] = mapped_column(String(255), default="")  # "towing,dusty"
+    answers: Mapped[str] = mapped_column(Text, default="")             # "drivetrain=awd;tires=same_size"

@@ -34,7 +34,7 @@ from .config import asset_path, get_settings
 from .database import get_db, init_db, session_scope
 from .schemas import ENTRY_KINDS
 from .models import User
-from .routers import attachments, auth, bugs, items, sync, vehicles
+from .routers import attachments, auth, bugs, items, schedule, sync, vehicles
 from .security import current_user, hash_password, user_from_cookie
 
 log = logging.getLogger("ratchetwrench")
@@ -192,7 +192,8 @@ def create_app() -> FastAPI:
                        upload_max_bytes=(max(settings.max_image_mb * 6, settings.max_pdf_mb) + 2) * 1024 * 1024)
 
     # --- API routes ------------------------------------------------------
-    for r in (auth.router, attachments.router, vehicles.router, sync.router, items.router, bugs.router, bugs.feature_router):
+    for r in (auth.router, attachments.router, vehicles.router, schedule.router, sync.router, items.router, bugs.router,
+              bugs.feature_router):
         app.include_router(r)
 
     @app.get("/api/health", tags=["meta"])
@@ -202,7 +203,7 @@ def create_app() -> FastAPI:
         # Ownership expense) before it sends them; older servers don't list it.
         # features: newer record details this server understands (itemized costs, parts per entry); older servers don't list it,
         # so an app can tell and never sends what an older server would refuse.
-        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS), "features": ["itemized_costs", "entry_parts", "purchase_info", "kind_confirmed", "quick_services"]}
+        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS), "features": ["itemized_costs", "entry_parts", "purchase_info", "kind_confirmed", "quick_services", "schedules"]}
 
     @app.get("/api/catalog", tags=["meta"])
     def catalog() -> dict:

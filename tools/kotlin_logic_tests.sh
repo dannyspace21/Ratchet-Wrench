@@ -12,4 +12,4 @@ for n in junit-4.13.2.jar hamcrest-core-1.3.jar "kotlinx-serialization-json-jvm-
 done
 cd app
 java -cp "$(echo "$CP" | sed 's#app/build#build#g')" org.junit.runner.JUnitCore \
-  com.ratchetwrench.app.AlphaTest com.ratchetwrench.app.AlphaPhase2Test com.ratchetwrench.app.AlphaPhase3Test com.ratchetwrench.app.AlphaPhase4Test com.ratchetwrench.app.AlphaPhase5Test com.ratchetwrench.app.InputFormatTest com.ratchetwrench.app.AlphaGraphSimTest com.ratchetwrench.app.AlphaGraphLabelsTest com.ratchetwrench.app.AlphaCurvesTest com.ratchetwrench.app.QuickLogTest
+  com.ratchetwrench.app.AlphaTest com.ratchetwrench.app.AlphaPhase2Test com.ratchetwrench.app.AlphaPhase3Test com.ratchetwrench.app.AlphaPhase4Test com.ratchetwrench.app.AlphaPhase5Test com.ratchetwrench.app.InputFormatTest com.ratchetwrench.app.AlphaGraphSimTest com.ratchetwrench.app.AlphaGraphLabelsTest com.ratchetwrench.app.AlphaCurvesTest com.ratchetwrench.app.QuickLogTest com.ratchetwrench.app.ScheduleTest

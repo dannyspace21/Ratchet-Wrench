@@ -285,6 +285,64 @@ class AttachmentIn(SyncFields):
     caption: Annotated[str, Field(max_length=255)] | None = None
 
 
+class ScheduleDocIn(SyncFields):
+    """A schedule document. Clients change only in_use (and delete); the rest is set by the server's reader."""
+
+    vehicle_id: UUIDStr | None = None
+    attachment_id: UUIDStr | None = None
+    url: Annotated[str, Field(max_length=1000)] | None = None
+    title: Annotated[str, Field(max_length=255)] | None = None
+    doc_type: Literal["owners_manual", "maintenance_guide", "service_book", "supplement", "other"] | None = None
+    models: Annotated[str, Field(max_length=255)] | None = None
+    years: Annotated[str, Field(max_length=64)] | None = None
+    market: Annotated[str, Field(max_length=128)] | None = None
+    edition: Annotated[str, Field(max_length=128)] | None = None
+    sha256: Annotated[str, Field(max_length=64)] | None = None
+    pages: Annotated[int, Field(ge=0, le=100000)] | None = None
+    state: Literal["included", "points_elsewhere", "partial", "none_found"] | None = None
+    state_page: Annotated[str, Field(max_length=32)] | None = None
+    state_quote: Text | None = None
+    points_to: Annotated[str, Field(max_length=255)] | None = None
+    fit: Literal["ok", "mismatch", "unknown"] | None = None
+    fit_note: Text | None = None
+    conditions: Annotated[str, Field(pattern=r"^[a-z0-9_,]{0,255}$")] | None = None
+    markets: Text | None = None
+    in_use: bool | None = None
+
+
+class ScheduleItemIn(SyncFields):
+    """One schedule line: the owner reviews it, links it to a service, or says it doesn't apply."""
+
+    vehicle_id: UUIDStr | None = None
+    doc_id: UUIDStr | None = None
+    name: Annotated[str, Field(min_length=1, max_length=255)] | None = None
+    action: Annotated[str, Field(pattern=r"^[a-z_]{1,16}$")] | None = None
+    rule: Annotated[str, Field(max_length=2000)] | None = None
+    duty: Annotated[str, Field(pattern=r"^[a-z0-9_]{0,32}$")] | None = None
+    applies: Annotated[str, Field(pattern=r"^[a-z0-9_=;]{0,255}$")] | None = None
+    page: Annotated[str, Field(max_length=32)] | None = None
+    quote: Text | None = None
+    confidence: Literal["stated", "review"] | None = None
+    review: Literal["pending", "accepted", "not_applicable"] | None = None
+    type_key: Annotated[str, Field(pattern=r"^[a-z0-9_]{1,64}$")] | None = None
+    sort: Annotated[int, Field(ge=0, le=1000000)] | None = None
+    notes: Text | None = None
+
+    @field_validator("rule")
+    @classmethod
+    def rule_is_json(cls, v):
+        if v is not None:
+            from .schedules import check_rule
+            check_rule(v)
+        return v
+
+
+class ScheduleSettingIn(SyncFields):
+    vehicle_id: UUIDStr | None = None
+    conditions: Annotated[str, Field(pattern=r"^[a-z0-9_,]{0,255}$")] | None = None
+    answers: Annotated[str, Field(pattern=r"^[a-z0-9_=;]{0,1000}$")] | None = None
+
+
 class SyncPushIn(Strict):
     """A batch of changes from the phone.  Max 500 records per kind per call."""
 
@@ -298,6 +356,9 @@ class SyncPushIn(Strict):
     attachments: Annotated[list[AttachmentIn], Field(max_length=500)] = []
     shopping: Annotated[list[ShoppingItemIn], Field(max_length=500)] = []
     recalls: Annotated[list[RecallIn], Field(max_length=500)] = []
+    schedule_docs: Annotated[list[ScheduleDocIn], Field(max_length=500)] = []
+    schedule_items: Annotated[list[ScheduleItemIn], Field(max_length=2000)] = []
+    schedule_settings: Annotated[list[ScheduleSettingIn], Field(max_length=500)] = []
 
 
 class StickerFieldIn(Strict):
