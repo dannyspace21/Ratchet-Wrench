@@ -3,6 +3,7 @@
 // private storage and uploaded by the background sync later.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.moneyInputText
 import com.ratchetwrench.app.ui.dateBlock
 import com.ratchetwrench.app.ui.safeBack
 import android.content.Context
@@ -178,6 +179,6 @@ data class PartDraft(
     companion object {
         fun decode(s: String): PartDraft = s.split("\u001F").let { PartDraft(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it.getOrNull(8) == "1") }
         fun of(p: com.ratchetwrench.app.data.EntryPart) = PartDraft(p.id, p.name, p.brand, p.part_number, p.origin, p.quantity.toString(),
-            p.unit_cost_cents?.let { "%.2f".format(it / 100.0) } ?: "", p.notes)
+            moneyInputText(p.unit_cost_cents), p.notes)
     }
 }

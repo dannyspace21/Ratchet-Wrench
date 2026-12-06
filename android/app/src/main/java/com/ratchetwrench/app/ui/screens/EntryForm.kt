@@ -73,8 +73,10 @@ import com.ratchetwrench.app.domain.EntryDetails
 import com.ratchetwrench.app.domain.Kinds
 import com.ratchetwrench.app.domain.QuickLog
 import com.ratchetwrench.app.domain.TypeDef
+import com.ratchetwrench.app.ui.moneyInputText
 import com.ratchetwrench.app.ui.DateField
 import com.ratchetwrench.app.ui.Field
+import com.ratchetwrench.app.ui.PageTransition
 import com.ratchetwrench.app.ui.LocalExtra
 import com.ratchetwrench.app.ui.LocalRepo
 import com.ratchetwrench.app.ui.PhotoThumb
@@ -112,7 +114,7 @@ data class ServiceDraft(
     val existingId: String? = null,
 ) {
     private fun cents(s: String) = parseMoney(s)
-    private fun fmt(c: Int?) = c?.let { "%.2f".format(it / 100.0) } ?: ""
+    private fun fmt(c: Int?) = moneyInputText(c)
     fun lines() = EntryDetails.sum(cents(parts), cents(labor), cents(other))
     fun total() = cents(cost)
 
@@ -182,6 +184,7 @@ private fun QuickRowEditor(types: List<TypeDef>, current: List<String>, onDone: 
     var search by remember { mutableStateOf("") }
     fun label(k: String) = types.firstOrNull { it.key == k }?.label ?: k
     val found = if (search.isBlank()) emptyList() else types.filter { it.key !in list && (it.label.contains(search, true) || it.category.contains(search, true)) }.take(8)
+    androidx.activity.compose.BackHandler { onDone(null) }
     Scaffold(topBar = { TopBar("Quick Log Services", onBack = { onDone(null) }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Shown in this order. Hold the handle and drag to move a service.", color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
@@ -266,7 +269,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
         if (entryId != null && existing == null) repo.db.entries().get(entryId)?.let { e ->
             existing = e; kind = e.kind; date = e.date; mileage = e.mileage?.toString() ?: ""
             desc = e.description; legacyParts = e.parts_used; by = e.performed_by; shop = e.shop_name; notes = e.notes
-            fun c(v: Int?) = v?.let { "%.2f".format(it / 100.0) } ?: ""
+            fun c(v: Int?) = moneyInputText(v)
             if (services.isEmpty()) services.add(ServiceDraft(key = e.type_key, custom = e.custom_type, cost = c(e.cost_cents), parts = c(e.parts_cost_cents),
                 labor = c(e.labor_cost_cents), other = c(e.other_cost_cents), rows = repo.db.entryParts().forEntry(e.id).map { PartDraft.of(it) }, existingId = e.id, autoFor = e.type_key))
         } else if (entryId == null && mileage.isEmpty()) mileage = repo.db.vehicles().get(vehicleId)?.current_mileage?.toString() ?: ""
@@ -331,14 +334,14 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
     @Composable fun CostFields(i: Int, withLines: Boolean, title: String) {
         val d = services[i]
         val sum = d.lines()
-        Field(title, d.cost, { s -> services[i] = d.copy(cost = s, autoTotal = if (parseMoney(s) != parseMoney(d.autoTotal)) "" else d.autoTotal).withLines() }, numeric = false, prefix = moneySymbol)
+        Field(title, d.cost, { s -> services[i] = d.copy(cost = s, autoTotal = if (parseMoney(s) != parseMoney(d.autoTotal)) "" else d.autoTotal).withLines() }, money = moneySymbol)
         if (withLines) {
-            Field("Parts", d.parts, { services[i] = d.copy(parts = it, autoParts = "").withLines() }, numeric = false, prefix = moneySymbol)
-            Field("Labor", d.labor, { services[i] = d.copy(labor = it).withLines() }, numeric = false, prefix = moneySymbol)
-            Field("Other", d.other, { services[i] = d.copy(other = it).withLines() }, numeric = false, prefix = moneySymbol)
+            Field("Parts", d.parts, { services[i] = d.copy(parts = it, autoParts = "").withLines() }, money = moneySymbol)
+            Field("Labor", d.labor, { services[i] = d.copy(labor = it).withLines() }, money = moneySymbol)
+            Field("Other", d.other, { services[i] = d.copy(other = it).withLines() }, money = moneySymbol)
             if (QuickLog.disagrees(d.total(), sum)) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("The lines add up to ${money(sum!!, repo.store.currency)}. ", color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                TextButton({ services[i] = d.copy(cost = "%.2f".format(sum / 100.0), autoTotal = "%.2f".format(sum / 100.0)) }) { Text("Use ${money(sum, repo.store.currency)}") }
+                TextButton({ services[i] = d.copy(cost = moneyInputText(sum), autoTotal = moneyInputText(sum)) }) { Text("Use ${money(sum, repo.store.currency)}") }
             }
         }
     }
@@ -370,8 +373,10 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
     }
 
     // The pickers replace the form while they are open (the form's state is kept).
-    when (picker) {
-        "quick" -> { QuickRowEditor(validTypes(), QuickLog.resolve(quickKeys, validTypes().map { it.key })) { r ->
+    // The Quick Log picker is a page inside this screen: it slides in and out like a screen (Motion.kt).
+    PageTransition(if (picker == "quick") "quick" else "form", depth = { if (it == "form") 0 else 1 }) { page ->
+    if (page == "quick") {
+        run { QuickRowEditor(validTypes(), QuickLog.resolve(quickKeys, validTypes().map { it.key })) { r ->
             picker = null
             if (r != null) { repo.store.quickServices = r; repo.store.quickDirty = true; quickKeys = r; scope.launch(Dispatchers.IO) {   // best effort now; if it fails the next sync sends it
                 runCatching {
@@ -381,8 +386,8 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                     }
                 }
             } }   // an empty list is Reset: the usual five
-        }; return }
-    }
+        } }
+    } else {
 
     Scaffold(topBar = { TopBar(if (entryId == null) "Add Service" else "Edit Service", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -481,7 +486,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                                     // OEM or aftermarket; neither highlighted = not recorded
                                     Segmented(listOf("oem" to "OEM", "aftermarket" to "Aftermarket"), p.origin) { set(p.copy(origin = it)) }
                                     Field("Quantity", p.qty, { set(p.copy(qty = it.filter { c -> c.isDigit() }), true) }, numeric = true)
-                                    Field("Unit cost", p.unit, { set(p.copy(unit = it), true) }, numeric = false, prefix = moneySymbol)
+                                    Field("Unit cost", p.unit, { set(p.copy(unit = it), true) }, money = moneySymbol)
                                     SecondaryButton("Remove this part", "trash", Modifier.fillMaxWidth()) { services[i] = d.copy(rows = d.rows.toMutableList().also { it.removeAt(r) }).withParts() }
                                 }
                             }
@@ -535,5 +540,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
         AlertDialog(onDismissRequest = { removeAsk = null }, title = { Text("Remove service?") }, text = { Text("Its parts, costs and files on this form are discarded.") },
             confirmButton = { TextButton({ unselect(i); removeAsk = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton({ removeAsk = null }) { Text("Cancel") } })
+    }
+    }
     }
 }

@@ -532,8 +532,6 @@ ul.plain { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
 /* issue #17: purchase information */
 .form-section { font-size: 1rem; margin: 6px 0 -6px; }
 
-/* the symbol in a cost box only appears once something is typed (the box shows no example) */
-.money-input:has(.input:placeholder-shown)::before { visibility: hidden; }
 /* date box: type it, or open the calendar */
 .date-input { position: relative; display: flex; align-items: center; }
 .date-input .input { width: 100%; box-sizing: border-box; padding-right: 2.6em; }

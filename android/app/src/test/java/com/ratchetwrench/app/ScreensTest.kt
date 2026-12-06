@@ -908,6 +908,33 @@ class ScreensTest {
         }
     }
 
+    /** Adding a car: the purchase price always shows the $ sign and its commas (21,500), and is written with cents when left. */
+    @Test
+    fun purchasePriceShowsDollarSignAndCommas() {
+        click("Start on this phone")
+        waitForText("No vehicles yet")
+        click("Add vehicle")
+        waitForText("Save vehicle")
+        fun box(label: String) = rule.onAllNodes(hasText(label) and hasSetTextAction())[0]
+        fun shown(label: String) = box(label).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
+        box("Purchase price").performScrollTo()
+        org.junit.Assert.assertTrue("the $ is there before anything is typed", rule.onAllNodesWithText("\$").fetchSemanticsNodes().isNotEmpty())
+        box("Purchase price").performClick()
+        box("Purchase price").performTextInput("21500")
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals("21,500", shown("Purchase price"))
+        // Leaving the box writes the cents.
+        type("Make", "Lexus")
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals("21,500.00", shown("Purchase price"))
+        type("Model", "RC 350")
+        click("Save vehicle")
+        waitGone("Save vehicle")
+        val repo = com.ratchetwrench.app.data.Repository(ApplicationProvider.getApplicationContext<Context>())
+        val v = kotlinx.coroutines.runBlocking { repo.db.vehicles().observeAll().first().first() }
+        org.junit.Assert.assertEquals(2150000, v.purchase_price_cents)
+    }
+
     /** A cost box keeps exactly what is typed or deleted: no zeros appear behind the cursor (it used to turn 1 into 1.00). */
     @Test
     fun costBoxesLeaveTypingAndDeletingAlone() {

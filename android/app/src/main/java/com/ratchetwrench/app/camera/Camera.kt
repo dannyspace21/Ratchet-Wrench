@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.core.ImageAnalysis
@@ -89,6 +90,8 @@ import com.ratchetwrench.app.ui.SecondaryButton
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -132,23 +135,64 @@ internal fun OverlayButton(text: String, icon: String? = null, onClick: () -> Un
     }
 }
 
+/** One of the phone's cameras that can be chosen (each back lens the phone exposes, and the front camera for photos). */
+class Lens(val label: String, val selector: CameraSelector, val front: Boolean)
+
+/** The cameras this phone exposes, named by their zoom (Ultra-wide 0.6x, Main 1x, Telephoto 3x), widest first. */
 @Composable
-private fun CameraPreview(modifier: Modifier, analysis: ImageAnalysis? = null, capture: ImageCapture? = null,
-                          onCamera: (Camera) -> Unit = {}) {
+fun rememberLenses(includeFront: Boolean): List<Lens> {
     val ctx = LocalContext.current
-    val owner = LocalLifecycleOwner.current
-    val view = remember { PreviewView(ctx).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    var lenses by remember { mutableStateOf<List<Lens>>(emptyList()) }
     DisposableEffect(Unit) {
         val future = ProcessCameraProvider.getInstance(ctx)
         future.addListener({
+            lenses = runCatching {
+                val infos = future.get().availableCameraInfos
+                val back = infos.filter { it.lensFacing == CameraSelector.LENS_FACING_BACK }.sortedBy { it.intrinsicZoomRatio }
+                val names = CameraLenses.backNames(back.map { it.intrinsicZoomRatio })
+                back.mapIndexed { i, info -> Lens(names[i], info.cameraSelector, false) } +
+                    if (includeFront) infos.filter { it.lensFacing == CameraSelector.LENS_FACING_FRONT }.take(1)
+                        .map { Lens("Front", it.cameraSelector, true) } else emptyList()
+            }.getOrDefault(emptyList())
+        }, ContextCompat.getMainExecutor(ctx))
+        onDispose { }
+    }
+    return lenses
+}
+
+@Composable
+private fun CameraPreview(modifier: Modifier, analysis: ImageAnalysis? = null, capture: ImageCapture? = null,
+                          selector: CameraSelector = CameraSelector.DEFAULT_BACK_CAMERA, onCamera: (Camera) -> Unit = {}) {
+    val ctx = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val view = remember { PreviewView(ctx).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    // Re-bound when another lens is chosen.
+    DisposableEffect(selector) {
+        val future = ProcessCameraProvider.getInstance(ctx)
+        future.addListener({
             val provider = future.get()
-            val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
+            // The same 16:9 shape as the picture being read, so the scan box on screen is the part that is read.
+            val preview = Preview.Builder().setResolutionSelector(ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build()).build()
+                .also { it.surfaceProvider = view.surfaceProvider }
             provider.unbindAll()
-            val camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, *listOfNotNull(preview, analysis, capture).toTypedArray())
+            val uses = listOfNotNull(preview, analysis, capture).toTypedArray()
+            // A lens that can't be opened with the others falls back to the phone's main back camera.
+            val camera = runCatching { provider.bindToLifecycle(owner, selector, *uses) }.getOrElse {
+                provider.unbindAll(); provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, *uses)
+            }
             onCamera(camera)
-            // Tap to focus (and meter light) on the tapped spot.
+            // Pinch to zoom; tap to focus (and meter light) on the tapped spot.
+            val pinch = android.view.ScaleGestureDetector(ctx, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(d: android.view.ScaleGestureDetector): Boolean {
+                    val z = camera.cameraInfo.zoomState.value ?: return false
+                    camera.cameraControl.setZoomRatio((z.zoomRatio * d.scaleFactor).coerceIn(z.minZoomRatio, z.maxZoomRatio))
+                    return true
+                }
+            })
             view.setOnTouchListener { v, e ->
-                if (e.action == MotionEvent.ACTION_UP) {
+                pinch.onTouchEvent(e)
+                if (e.action == MotionEvent.ACTION_UP && !pinch.isInProgress && e.pointerCount == 1) {
                     val point = view.meteringPointFactory.createPoint(e.x, e.y)
                     camera.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
                     v.performClick()
@@ -159,6 +203,66 @@ private fun CameraPreview(modifier: Modifier, analysis: ImageAnalysis? = null, c
         onDispose { runCatching { future.get().unbindAll() } }
     }
     AndroidView({ view }, modifier)
+}
+
+/** A choice on the camera screens: white outline; filled when it's the one in use. */
+@Composable
+internal fun OverlayChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.OutlinedButton(onClick,
+        modifier = Modifier.heightIn(min = 40.dp),
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White.copy(alpha = if (selected) 1f else 0.6f)),
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+            containerColor = if (selected) Color.White else Color.White.copy(alpha = 0.10f),
+            contentColor = if (selected) Color.Black else Color.White)) {
+        Text(text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/**
+ * What the phone's camera offers, on the camera screens: the lens (each one the phone exposes), zoom stops
+ * (0.5x on phones with an ultra-wide, 1x, 2x...), and — under "More" — exact zoom and brightness (exposure).
+ * Photos also get the flash setting (Off, Auto, On).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CameraOptions(camera: Camera?, lenses: List<Lens>, lens: Int, onLens: (Int) -> Unit,
+                           flash: String? = null, onFlash: (String) -> Unit = {}) {
+    var zoom by remember(camera) { mutableStateOf(camera?.cameraInfo?.zoomState?.value?.zoomRatio ?: 1f) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    val z = camera?.cameraInfo?.zoomState?.value
+    val stops = if (z != null) CameraLenses.zoomStops(z.minZoomRatio, z.maxZoomRatio) else emptyList()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (lenses.size > 1) lenses.forEachIndexed { i, l -> OverlayChip(l.label, i == lens) { onLens(i) } }
+            if (lenses.getOrNull(lens)?.front != true) for (s in stops) {
+                OverlayChip(CameraLenses.ratioText(s), abs(zoom - s) < 0.05f) { zoom = s; camera?.cameraControl?.setZoomRatio(s) }
+            }
+            if (flash != null && camera?.cameraInfo?.hasFlashUnit() == true) {
+                OverlayChip("Flash: " + flash.replaceFirstChar { it.uppercase() }, flash != "off") { onFlash(CameraLenses.nextFlash(flash)) }
+            }
+            OverlayChip(if (more) "Less" else "More", more) { more = !more }
+        }
+        if (more && camera != null && z != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Zoom ${CameraLenses.ratioText(zoom)}", color = Color.White, modifier = Modifier.width(92.dp))
+                Slider(value = zoom.coerceIn(z.minZoomRatio, z.maxZoomRatio), valueRange = z.minZoomRatio..z.maxZoomRatio,
+                    onValueChange = { v -> zoom = v; camera.cameraControl.setZoomRatio(v) }, modifier = Modifier.weight(1f))
+            }
+            val ex = camera.cameraInfo.exposureState
+            if (ex.isExposureCompensationSupported && ex.exposureCompensationRange.upper > ex.exposureCompensationRange.lower) {
+                var ev by remember(camera) { mutableStateOf(ex.exposureCompensationIndex.toFloat()) }
+                val r = ex.exposureCompensationRange
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Brightness", color = Color.White, modifier = Modifier.width(92.dp))
+                    Slider(value = ev, valueRange = r.lower.toFloat()..r.upper.toFloat(), steps = (r.upper - r.lower - 1).coerceAtLeast(0),
+                        onValueChange = { v -> ev = v; camera.cameraControl.setExposureCompensationIndex(v.roundToInt()) }, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -214,6 +318,9 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
         val done = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
         val paused = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
         val textHits = remember { java.util.concurrent.ConcurrentHashMap<String, Int>() }
+        val votes = remember { VinFinder.Votes() }
+        val lenses = rememberLenses(includeFront = false)
+        var lens by rememberSaveable { mutableStateOf(-1) }
         val executor = remember { Executors.newSingleThreadExecutor() }
         val scanner = remember {
             BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(
@@ -228,8 +335,9 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
         val main = remember { ContextCompat.getMainExecutor(ctx) }
         val analysis = remember {
             ImageAnalysis.Builder()
-                .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(
-                    ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build())
+                .setResolutionSelector(ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                    .setResolutionStrategy(ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build())
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build().also { a ->
                 a.setAnalyzer(executor) { proxy ->
                     val media = proxy.image
@@ -255,9 +363,26 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
                         // 2) Printed text — only lines inside the box.
                         reader.process(image).addOnSuccessListener { text ->
                             val inside = text.textBlocks.flatMap { it.lines }.filter { ScanRegion.contains(region, it.boundingBox) }
-                            for (vin in VinFinder.fromText(inside.joinToString("\n") { it.text })) {
+                            val lines = inside.map { it.text }
+                            // a) A VIN read right (or one or two look-alike characters off) in two frames.
+                            for (vin in VinFinder.fromText(lines.joinToString("\n"))) {
                                 val n = textHits.merge(vin, 1, Int::plus) ?: 1
                                 if (n >= 2 && !done.get() && paused.compareAndSet(false, true)) main.execute { proposed = vin }
+                            }
+                            // b) Frames combined, character by character, for a VIN no single frame reads right.
+                            val runs = lines.flatMap { VinFinder.runs(it) }
+                            val voted = votes.add(runs)
+                            if (voted != null && !done.get() && paused.compareAndSet(false, true)) main.execute { proposed = voted }
+                            // Say what is being read, so it's clear the printed VIN is being looked at.
+                            val seen = votes.best()
+                            val longest = lines.maxByOrNull { l -> l.count { it.isLetterOrDigit() } }
+                            main.execute {
+                                if (proposed == null) status = when {
+                                    seen != null -> "Reading the printed VIN: ${seen.chunked(4).joinToString(" ")} — hold steady"
+                                    longest != null && longest.count { it.isLetterOrDigit() } >= 8 ->
+                                        "Text seen: “${longest.take(30)}” — fit the whole VIN (17 characters) inside the box"
+                                    else -> status
+                                }
                             }
                         }.addOnCompleteListener { proxy.close() }
                     }
@@ -267,7 +392,10 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
         DisposableEffect(Unit) { onDispose { scanner.close(); reader.close(); executor.shutdown() } }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             var viewSize by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
-            CameraPreview(Modifier.fillMaxSize().onGloballyPositioned { viewSize = it.size.toSize() }, analysis = analysis, onCamera = { cam ->
+            val mainLens = lenses.indexOfFirst { it.label.startsWith("Main") || it.label == "Back" }.coerceAtLeast(0)
+            val chosen = if (lens in lenses.indices) lens else mainLens
+            CameraPreview(Modifier.fillMaxSize().onGloballyPositioned { viewSize = it.size.toSize() }, analysis = analysis,
+                selector = lenses.getOrNull(chosen)?.selector ?: CameraSelector.DEFAULT_BACK_CAMERA, onCamera = { cam ->
                 camera = cam
                 // Focus on the box straight away.
                 runCatching {
@@ -286,13 +414,7 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
                 Text("Point at the VIN barcode or the printed VIN", color = Color.White, fontWeight = FontWeight.Bold)
                 Text(status ?: "Fit the barcode (or printed VIN) inside the orange box — only what's in the box is read. Tap the picture to focus. Turning the phone sideways helps with long barcodes.",
                     color = Color.White, style = MaterialTheme.typography.bodySmall)
-                camera?.let { cam ->
-                    val zoomState = remember(cam) { SliderState(value = 0f) }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Zoom", color = Color.White)
-                        Slider(zoomState, onValueChange = { v -> zoomState.value = v; cam.cameraControl.setLinearZoom(v) }, modifier = Modifier.weight(1f))
-                    }
-                }
+                CameraOptions(camera, lenses, chosen, onLens = { lens = it; votes.clear(); textHits.clear() })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (camera?.cameraInfo?.hasFlashUnit() == true) {
                         OverlayButton(if (torch) "Light off" else "Flashlight", "sun") {
@@ -305,11 +427,11 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
         }
         // A VIN read from printed text: show it so it can be checked first.
         proposed?.let { vin ->
-            AlertDialog(onDismissRequest = { proposed = null; textHits.clear(); paused.set(false) },
+            AlertDialog(onDismissRequest = { proposed = null; textHits.clear(); votes.clear(); paused.set(false) },
                 title = { Text("Is this the VIN?") },
                 text = { Text(vin.chunked(4).joinToString(" "), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
                 confirmButton = { TextButton({ done.set(true); proposed = null; onResult(vin) }) { Text("Use this VIN") } },
-                dismissButton = { TextButton({ proposed = null; textHits.clear(); paused.set(false) }) { Text("Keep scanning") } })
+                dismissButton = { TextButton({ proposed = null; textHits.clear(); votes.clear(); paused.set(false) }) { Text("Keep scanning") } })
         }
     }
 }
@@ -373,6 +495,13 @@ fun CaptureScreen(onDone: (List<String>) -> Unit, onCancel: () -> Unit) {
         }
         var busy by remember { mutableStateOf(false) }
         val capture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build() }
+        val lenses = rememberLenses(includeFront = true)
+        var lens by rememberSaveable { mutableStateOf(-1) }
+        var camera by remember { mutableStateOf<Camera?>(null) }
+        var flash by rememberSaveable { mutableStateOf("off") }
+        LaunchedEffect(flash) {
+            capture.flashMode = when (flash) { "on" -> ImageCapture.FLASH_MODE_ON; "auto" -> ImageCapture.FLASH_MODE_AUTO; else -> ImageCapture.FLASH_MODE_OFF }
+        }
 
         // Tell the camera how the phone is physically held (works even with
         // auto-rotate off), so sideways shots are saved sideways and upright
@@ -394,10 +523,14 @@ fun CaptureScreen(onDone: (List<String>) -> Unit, onCancel: () -> Unit) {
         }
 
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            CameraPreview(Modifier.fillMaxSize(), capture = capture)
+            val mainLens = lenses.indexOfFirst { it.label.startsWith("Main") || it.label == "Back" }.coerceAtLeast(0)
+            val chosen = if (lens in lenses.indices) lens else mainLens
+            CameraPreview(Modifier.fillMaxSize(), capture = capture,
+                selector = lenses.getOrNull(chosen)?.selector ?: CameraSelector.DEFAULT_BACK_CAMERA, onCamera = { camera = it })
             Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp).background(Color(0xCC000000), RoundedCornerShape(16.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(if (shots.isEmpty()) "Take one or more photos" else "${shots.size} photo(s) taken", color = Color.White, fontWeight = FontWeight.Bold)
+                CameraOptions(camera, lenses, chosen, onLens = { lens = it }, flash = flash, onFlash = { flash = it })
                 // Small previews of the photos taken so far (newest first).
                 if (shots.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     shots.reversed().forEach { PhotoThumb(Attachment(id = it, localPath = it), 64.dp) }

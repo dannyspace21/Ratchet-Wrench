@@ -79,7 +79,10 @@ fun AppRoot() {
             androidx.compose.runtime.LaunchedEffect(shared) {
                 if (shared != null && repo.store.mode.isNotEmpty()) nav.navigate("share-manual") { launchSingleTop = true }
             }
-            NavHost(nav, startDestination = start) {
+            // Every screen moves the same way: in from the right going forward, back out to the right (Motion.kt).
+            NavHost(nav, startDestination = start,
+                enterTransition = { Motion.enter(true) }, exitTransition = { Motion.exit(true) },
+                popEnterTransition = { Motion.enter(false) }, popExitTransition = { Motion.exit(false) }) {
                 composable("welcome") {
                     WelcomeScreen(
                         onPhoneOnly = { repo.store.mode = "local"; nav.navigate("garage") { popUpTo(0) } },

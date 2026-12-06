@@ -2,6 +2,21 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.1.2",
+      "date": "2026-12-06",
+      "new": [
+        "The camera lets you choose a lens: the phone's ultra-wide, main and telephoto lenses (and the front camera for photos), plus zoom stops like 0.5x, 1x and 2x, as in the phone's own camera app. Pinch to zoom, and More gives exact zoom and brightness. Photos have a flash setting: Off, Auto or On."
+      ],
+      "improved": [
+        "Moving between screens is smooth everywhere: a new screen slides in from the right, and Back slides it away. Set Up Schedule, Check Items and Quick Log Services now slide too, and the phone's Back button steps back through them.",
+        "Every cost box shows the $ sign, even before you type, and puts in the commas as you type ($21,500). Leaving the box adds the cents ($21,500.00). This includes the purchase price when adding a car."
+      ],
+      "fixed": [
+        "The VIN scanner reads a printed VIN, not just the barcode. It shows what it is reading as it goes, reads a VIN with a label next to it (“Vehicle Identification No.”) or printed in groups, fixes up to two misread characters, and combines several camera frames. You check the VIN before it's used.",
+        "On phones set to another language, a cost could be read 100 times too large when editing a record (12,50 read as 1,250). Amounts are now always written the same way."
+      ]
+    },
+    {
       "version": "2.1.1",
       "date": "2026-12-04",
       "new": [

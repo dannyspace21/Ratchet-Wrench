@@ -5,6 +5,10 @@ import com.ratchetwrench.app.ui.dateProblem
 import com.ratchetwrench.app.ui.earliestDate
 import com.ratchetwrench.app.ui.formatDateDigits
 import com.ratchetwrench.app.ui.groupThousands
+import com.ratchetwrench.app.ui.groupMoney
+import com.ratchetwrench.app.ui.moneyDigits
+import com.ratchetwrench.app.ui.moneyFinal
+import com.ratchetwrench.app.ui.moneyInputText
 import com.ratchetwrench.app.ui.validDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -37,6 +41,17 @@ class InputFormatTest {
     }
     @Test fun mileageGetsThousandsSeparators() {
         for (c in t["thousands"]!!.jsonArray.map { it.jsonObject }) assertEquals(s(c, "text"), s(c, "out"), groupThousands(s(c, "text")))
+        for (c in t["money_typing"]!!.jsonArray.map { it.jsonObject }) {
+            assertEquals(s(c, "text"), s(c, "out"), moneyDigits(s(c, "text")))
+            assertEquals(s(c, "text"), s(c, "shown"), groupMoney(s(c, "text")))
+        }
+        for (c in t["money_final"]!!.jsonArray.map { it.jsonObject }) assertEquals(s(c, "text"), s(c, "out"), moneyFinal(s(c, "text")))
+        // Amounts put into a box are the same whatever the phone's language (never "21500,00").
+        val was = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals("21500.00", moneyInputText(2150000)); assertEquals("0.05", moneyInputText(5)); assertEquals("", moneyInputText(null))
+        } finally { java.util.Locale.setDefault(was) }
     }
     @Test fun theCursorStaysAfterTheDigitJustTyped() {
         for (c in t["date_caret"]!!.jsonArray.map { it.jsonObject }) {

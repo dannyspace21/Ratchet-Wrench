@@ -9,6 +9,7 @@
 import { api, getCatalog, getMe, refreshMe } from "../api.js";
 import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
 import { nextTotal, partsTotal, resolveQuick, sumCents, totalDisagrees } from "../entry-details.js";
+import { groupMoney } from "../inputs.js";
 import {
   h, mount, icon, money, today, vehicleName, field, moneyField, dateField, mileageField, segmented, confirmBox, modal,
   toast, showError, parseMoney, parseIntOrNull, filePicker,
@@ -42,7 +43,7 @@ async function storeQuick(list) {
 }
 const saveQuick = storeQuick;
 
-const cents = (c) => (c !== null && c !== undefined ? (c / 100).toFixed(2) : "");
+const cents = (c) => (c !== null && c !== undefined ? groupMoney((c / 100).toFixed(2)) : "");
 const ORIGINS = [{ value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }];   // neither pressed = not recorded
 
 /** Upload chosen files one by one, attached to an entry. */

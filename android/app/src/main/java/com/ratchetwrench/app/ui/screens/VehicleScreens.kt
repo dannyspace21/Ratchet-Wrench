@@ -1,6 +1,7 @@
 // VehicleScreens.kt — one vehicle (tabs) and the add/edit vehicle form.
 package com.ratchetwrench.app.ui.screens
 
+import com.ratchetwrench.app.ui.moneyInputText
 import com.ratchetwrench.app.ui.dateBlock
 import com.ratchetwrench.app.ui.safeBack
 import android.content.ContentValues
@@ -652,7 +653,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             repo.db.vehicles().get(id)?.let { v ->
                 base = v; kind = v.kind; vin = v.vin; year = v.year?.toString() ?: ""; make = v.make; model = v.model; trim = v.trim
                 nick = v.nickname; mileage = v.current_mileage?.toString() ?: ""; unit = v.mileage_unit
-                buyPrice = v.purchase_price_cents?.let { "%d.%02d".format(it / 100, it % 100) } ?: ""; buyDate = v.purchase_date ?: ""
+                buyPrice = moneyInputText(v.purchase_price_cents); buyDate = v.purchase_date ?: ""
                 buyMiles = v.purchase_mileage?.toString() ?: ""; buyType = v.purchase_type
             }
             loaded = true
@@ -725,7 +726,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             Field("Current mileage", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
             Segmented(listOf("mi" to "Miles", "km" to "Kilometers"), unit) { unit = it }
             Text("How you got it", fontWeight = FontWeight.Bold)
-            Field("Purchase price", buyPrice, { buyPrice = it }, numeric = false, hint = "e.g. 21500.00", prefix = moneySymbol)
+            Field("Purchase price", buyPrice, { buyPrice = it }, hint = "e.g. 21,500.00", money = moneySymbol)
             DateField("Purchase date", buyDate, { buyDate = it }, modelYear = year.toIntOrNull())
             Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true, hint = "Optional")
             Segmented(listOf("" to "Not entered", "new" to "New", "used" to "Used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Other"), buyType) { buyType = it }

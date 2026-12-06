@@ -155,15 +155,29 @@ fun IconOnlyButton(icon: String, description: String, modifier: Modifier = Modif
 /** Labelled text field with a large touch area. */
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, numeric: Boolean = false,
-          singleLine: Boolean = true, hint: String? = null, password: Boolean = false, prefix: String? = null, thousands: Boolean = false) {
-    OutlinedTextField(value, onChange, modifier = modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine,
+          singleLine: Boolean = true, hint: String? = null, password: Boolean = false, prefix: String? = null, thousands: Boolean = false,
+          money: String? = null) {
+    // A money box (money = the currency symbol): the symbol is always shown, the amount is shown as 21,500.00 while the
+    // box keeps 21500.00, only digits and one point (two decimals) can be typed, and it is written with cents when left.
+    var hadFocus by remember { mutableStateOf(false) }
+    val change: (String) -> Unit = if (money != null) { s -> onChange(moneyDigits(s)) } else onChange
+    OutlinedTextField(value, change, modifier = modifier.fillMaxWidth().then(if (money == null) Modifier else Modifier.onFocusChanged { f ->
+            if (f.isFocused) hadFocus = true
+            else if (hadFocus) { hadFocus = false; val done = moneyFinal(value); if (done != value) onChange(done) }
+        }), label = { Text(label) }, singleLine = singleLine,
         // the symbol (for a cost box) appears once something is typed, not before
-        prefix = if (value.isNotEmpty()) prefix?.let { { Text(it) } } else null,
+        prefix = if (money == null && value.isNotEmpty()) prefix?.let { { Text(it) } } else null,
+        leadingIcon = money?.let { sym -> { Text(sym, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) } },
         minLines = if (singleLine) 1 else 3,
         supportingText = hint?.let { { Text(it) } },
         // a mileage box shows thousands separators (200,000) and keeps only the digits
-        visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else if (thousands) ThousandsTransformation else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = when { numeric -> KeyboardType.Number; password -> KeyboardType.Password; else -> KeyboardType.Text }),
+        visualTransformation = when {
+            password -> androidx.compose.ui.text.input.PasswordVisualTransformation()
+            money != null -> MoneyTransformation
+            thousands -> ThousandsTransformation
+            else -> androidx.compose.ui.text.input.VisualTransformation.None
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = when { money != null -> KeyboardType.Decimal; numeric -> KeyboardType.Number; password -> KeyboardType.Password; else -> KeyboardType.Text }),
         shape = RoundedCornerShape(14.dp))
 }
 

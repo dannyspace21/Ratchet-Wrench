@@ -92,3 +92,63 @@ object ThousandsTransformation : VisualTransformation {
         return TransformedText(AnnotatedString(shown), map)
     }
 }
+
+/**
+ * A money box as typed: digits and one decimal point, at most two decimals, no leading zeros ("$1,234.567" -> "1234.56").
+ * Shared cases with the web app: catalog/input_format_tests.json (money_typing).
+ */
+fun moneyDigits(text: String): String {
+    val b = StringBuilder(); var dot = false; var decimals = 0
+    for (ch in text) when {
+        ch == '.' && !dot -> { dot = true; b.append('.') }
+        ch.isDigit() && !dot -> b.append(ch)
+        ch.isDigit() && dot && decimals < 2 -> { b.append(ch); decimals++ }
+    }
+    val s = b.toString()
+    // No leading zeros on the whole part: "007" -> "7", "00.5" -> "0.5", "0" stays.
+    val whole = s.substringBefore('.')
+    val trimmed = whole.trimStart('0').ifEmpty { if (whole.isNotEmpty()) "0" else "" }
+    return if (dot) trimmed + "." + s.substringAfter('.') else trimmed
+}
+
+/** An amount shown with thousands separators: "21500.5" -> "21,500.5" (money_typing "shown"). */
+fun groupMoney(text: String): String {
+    val raw = moneyDigits(text)
+    val grouped = groupThousands(raw.substringBefore('.'))
+    return if ('.' in raw) grouped + "." + raw.substringAfter('.') else grouped
+}
+
+/** When a money box is left: two decimals ("21500" -> "21500.00", "." -> ""), money_final in the shared cases. */
+fun moneyFinal(text: String): String {
+    val raw = moneyDigits(text)
+    if (raw.isEmpty() || raw == ".") return ""
+    val whole = raw.substringBefore('.').ifEmpty { "0" }
+    val dec = (if ('.' in raw) raw.substringAfter('.') else "").padEnd(2, '0')
+    return "$whole.$dec"
+}
+
+/** Shows a money box's digits with thousands separators (21,500.00); the box itself keeps only digits and the point. */
+object MoneyTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        // Only an amount as the box keeps it is grouped; anything else is shown as it is (the offsets must stay exact).
+        if (!Regex("""^\d*\.?\d*$""").matches(raw) || moneyDigits(raw) != raw) return TransformedText(text, OffsetMapping.Identity)
+        val shown = groupMoney(raw)
+        // where each character of the box lands in what is shown (commas are only ever added)
+        val toShown = IntArray(raw.length + 1); var j = 0
+        for (i in raw.indices) { while (shown[j] != raw[i]) j++; toShown[i] = j; j++ }
+        toShown[raw.length] = shown.length
+        val map = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = toShown[offset.coerceIn(0, raw.length)]
+            override fun transformedToOriginal(offset: Int): Int {
+                var best = 0
+                for (i in 0..raw.length) if (toShown[i] <= offset) best = i
+                return best
+            }
+        }
+        return TransformedText(AnnotatedString(shown), map)
+    }
+}
+
+/** Cents as a money box keeps them ("2150000" cents -> "21500.00"), the same in every language setting (never "21500,00"). */
+fun moneyInputText(cents: Int?): String = cents?.let { java.math.BigDecimal(it).movePointLeft(2).setScale(2).toPlainString() } ?: ""

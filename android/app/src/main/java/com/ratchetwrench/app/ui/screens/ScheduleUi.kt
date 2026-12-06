@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.ratchetwrench.app.domain.Catalog
 import com.ratchetwrench.app.data.Api
+import com.ratchetwrench.app.ui.PageTransition
 import com.ratchetwrench.app.data.PdfText
 import com.ratchetwrench.app.data.ScheduleDoc
 import com.ratchetwrench.app.data.ScheduleItem
@@ -214,10 +215,15 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
         }
     }
 
-    if (mode == "setup" && qs.isNotEmpty()) { SetUpSchedule(v, qs, inUse, onDone = { mode = "list" }); return }
-    if (mode == "check" && pending.isNotEmpty()) { CheckItems(pending, docs, onDone = { mode = "list" }); return }
-
-    Scaffold(topBar = { TopBar("Service Schedule", onBack = { nav.safeBack() }) }) { pad ->
+    // Set Up Schedule and Check Items are pages inside this screen: they slide in and out like screens do,
+    // and the phone's Back button steps back through them (Motion.kt).
+    val page = when { mode == "setup" && qs.isNotEmpty() -> "setup"; mode == "check" && pending.isNotEmpty() -> "check"; else -> "list" }
+    PageTransition(page, depth = { if (it == "list") 0 else 1 }) { p ->
+        when (p) {
+        // (a page sliding away can be drawn once more after its last item is gone, so each one checks it has something)
+        "setup" -> if (qs.isNotEmpty()) SetUpSchedule(v, qs, inUse, onDone = { mode = "list" })
+        "check" -> if (pending.isNotEmpty()) CheckItems(pending, docs, onDone = { mode = "list" })
+        else -> Scaffold(topBar = { TopBar("Service Schedule", onBack = { nav.safeBack() }) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             busy?.let { b -> item { SectionCard { Text(b); LinearProgressIndicator(Modifier.fillMaxWidth()) } } }
             error?.let { e -> item { SectionCard { Text(e, color = LocalExtra.current.repair) } } }
@@ -294,6 +300,8 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                     TextButton({ sheet = "docs" }) { Text("Source") }
                 }
             }
+        }
+    }
         }
     }
 
@@ -449,6 +457,7 @@ private fun SetUpSchedule(v: Vehicle, qs: List<Pair<String, String?>>, inUse: Li
     val map = Schedule.parsePairs(answers)
     var pick by remember(key) { mutableStateOf(map[key] ?: hint ?: "") }
     fun finish() { scope.launch { repo.saveScheduleSettings(v.id, answers = answers) }; onDone() }
+    androidx.activity.compose.BackHandler { if (i > 0) i-- else onDone() }
     Scaffold(topBar = { TopBar("Set Up Schedule", onBack = { if (i > 0) i-- else onDone() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LinearProgressIndicator(progress = { (i + 1f) / qs.size }, modifier = Modifier.fillMaxWidth())
@@ -490,6 +499,7 @@ private fun CheckItems(pending: List<ScheduleItem>, docs: List<ScheduleDoc>, onD
     val total = remember { pending.size }
     val stated = pending.filter { p -> p.confidence == "stated" }
     var editing by remember(it.id) { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler { onDone() }
     Scaffold(topBar = { TopBar("Check Items", onBack = onDone) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LinearProgressIndicator(progress = { (total - pending.size + 1f) / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())

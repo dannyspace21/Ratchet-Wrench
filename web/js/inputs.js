@@ -61,3 +61,34 @@ export function groupThousands(text) {
   const digits = String(text ?? "").replace(/\D/g, "");
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
+
+/**
+ * A money box as typed: digits and one decimal point, at most two decimals, no leading zeros ("$1,234.567" -> "1234.56").
+ * Same cases as the phone (catalog/input_format_tests.json, money_typing).
+ */
+export function moneyDigits(text) {
+  let out = "", dot = false, decimals = 0;
+  for (const ch of String(text ?? "")) {
+    if (ch === "." && !dot) { dot = true; out += "."; }
+    else if (/\d/.test(ch) && !dot) out += ch;
+    else if (/\d/.test(ch) && dot && decimals < 2) { out += ch; decimals++; }
+  }
+  const whole = out.split(".")[0];
+  const trimmed = whole.replace(/^0+/, "") || (whole ? "0" : "");
+  return dot ? `${trimmed}.${out.split(".")[1]}` : trimmed;
+}
+
+/** An amount shown with thousands separators: "21500.5" -> "21,500.5" (money_typing "shown"). */
+export function groupMoney(text) {
+  const raw = moneyDigits(text);
+  const [whole, dec] = raw.split(".");
+  return groupThousands(whole) + (raw.includes(".") ? `.${dec}` : "");
+}
+
+/** When a money box is left: two decimals ("21500" -> "21500.00", "." -> ""), money_final in the shared cases. */
+export function moneyFinal(text) {
+  const raw = moneyDigits(text);
+  if (!raw || raw === ".") return "";
+  const [whole, dec = ""] = raw.split(".");
+  return `${whole || "0"}.${dec.padEnd(2, "0")}`;
+}

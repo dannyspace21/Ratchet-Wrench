@@ -6,7 +6,7 @@
 // turn into code in the page (this prevents "cross-site scripting").
 
 import { kindClass, kindLabel } from "./kinds.js";
-import { formatDateDigits, dateCaret, validDate, groupThousands, earliestDate, dateProblem } from "./inputs.js";
+import { formatDateDigits, dateCaret, validDate, groupThousands, earliestDate, dateProblem, groupMoney, moneyFinal } from "./inputs.js";
 
 const SPRITE = "/icons/sprite.svg";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -204,10 +204,27 @@ export function currencySymbol() {
 }
 /** A text field for an amount of money, with the currency symbol in front of what you type. */
 export function moneyField(label, attrs = {}, hint = "") {
-  // A blank placeholder (no example text): it lets the stylesheet show the symbol only once something is typed.
-  const f = field(label, { ...attrs, placeholder: attrs.placeholder || " " }, hint);
+  // The symbol is always shown; the amount is shown as 21,500.00 (only digits and one point, two decimals, can be typed),
+  // and it is written with cents when the box is left.  parseMoney() reads it back with or without the commas.
+  const f = field(label, { inputmode: "decimal", ...attrs, value: attrs.value ? groupMoney(attrs.value) : "" }, hint);
   const box = h("span", { class: "money-input", "data-symbol": currencySymbol() });   // the symbol is drawn by CSS, so it is not part of the label's text
   f.input.replaceWith(box); box.append(f.input);
+  const input = f.input;
+  input.addEventListener("input", () => {
+    const raw = input.value, sel = input.selectionStart ?? raw.length;
+    const next = groupMoney(raw);
+    if (next === raw) return;
+    // Keep the cursor after the same digits (commas come and go around it).
+    const kept = raw.slice(0, sel).replace(/[^0-9.]/g, "").length;
+    input.value = next;
+    let pos = 0, seen = 0;
+    while (pos < next.length && seen < kept) { if (next[pos] !== ",") seen++; pos++; }
+    try { input.setSelectionRange(pos, pos); } catch { /* not supported while hidden */ }
+  });
+  input.addEventListener("blur", () => {
+    const done = groupMoney(moneyFinal(input.value));
+    if (done !== input.value) { input.value = done; input.dispatchEvent(new Event("input", { bubbles: true })); }
+  });
   return f;
 }
 

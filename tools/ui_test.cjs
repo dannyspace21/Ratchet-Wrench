@@ -737,7 +737,19 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     // the vehicle form carries the optional fields and keeps them
     await go(page, `${BASE}/#/v/${ids.a}/edit`); await page.reload();
     await page.waitForSelector("text=How you got it", { timeout: 10000 });
-    check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21500.00" && (await page.locator('label.field:has-text("Purchase date") input[type=text]').inputValue()) === "2021-03-05");
+    check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21,500.00" && (await page.locator('label.field:has-text("Purchase date") input[type=text]').inputValue()) === "2021-03-05");
+    {
+      // A cost box always shows the $ sign, puts the commas in as you type, and writes the cents when left.
+      const price = page.locator('label.field:has-text("Purchase price") input');
+      await price.fill("");
+      const symbolShown = await page.locator('label.field:has-text("Purchase price") .money-input').evaluate((el) => getComputedStyle(el, "::before").visibility === "visible" && getComputedStyle(el, "::before").content.includes("$"));
+      check("an empty cost box still shows the $ sign", symbolShown);
+      await price.pressSequentially("1234567");
+      check("a cost box puts the commas in as you type", (await price.inputValue()) === "1,234,567", await price.inputValue());
+      await price.blur();
+      check("a cost box writes the cents when it is left", (await price.inputValue()) === "1,234,567.00", await price.inputValue());
+      await price.fill("21500"); await price.blur();
+    }
   });
 
   await step("text changes: Metrics, Specs, links, Garage basket (issues 47, 53, 54, 57)", async () => {
