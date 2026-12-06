@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -185,6 +186,7 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
     var mode by rememberSaveable { mutableStateOf("list") }          // list | setup | check
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
+    var reading by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     if (v == null) return
     val unit = v.mileage_unit
@@ -199,7 +201,8 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
     /** Read a document on this phone: [load] gets its text (a PDF, a saved manual, a link or pasted text). */
     fun read(load: suspend () -> com.ratchetwrench.app.data.ScheduleIntake.Source) {
         busy = "Reading the document…"; error = null; sheet = null
-        scope.launch {
+        reading?.cancel()
+        reading = scope.launch {
             try {
                 val d = repo.readScheduleDocument(vehicleId, load())
                 val n = repo.db.schedule().itemsOf(d.id).count { it.review == "pending" }
@@ -211,7 +214,12 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                     else -> null
                 }
                 if (n > 0 && d.fit != "mismatch") mode = "check"
-            } catch (e: Exception) { busy = null; error = e.message ?: "The document couldn't be read." }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                busy = null; throw e
+            } catch (e: Throwable) {
+                // Anything that goes wrong is said on the screen; it never closes the app (issue #89).
+                busy = null; error = e.message?.takeIf { it.isNotBlank() } ?: "The document couldn't be read."
+            } finally { reading = null }
         }
     }
 
@@ -225,7 +233,11 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
         "check" -> if (pending.isNotEmpty()) CheckItems(pending, docs, onDone = { mode = "list" })
         else -> Scaffold(topBar = { TopBar("Service Schedule", onBack = { nav.safeBack() }) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            busy?.let { b -> item { SectionCard { Text(b); LinearProgressIndicator(Modifier.fillMaxWidth()) } } }
+            busy?.let { b -> item { SectionCard {
+                Text(b); LinearProgressIndicator(Modifier.fillMaxWidth())
+                // A long read can be stopped (leaving the screen stops it too).
+                if (reading != null) TextButton({ reading?.cancel(); reading = null; busy = null }) { Text("Cancel") }
+            } } }
             error?.let { e -> item { SectionCard { Text(e, color = LocalExtra.current.repair) } } }
             if (docs.isEmpty()) {
                 item {
@@ -677,7 +689,7 @@ private fun AddDocumentSheet(vehicleId: String, onClose: () -> Unit, onRead: (su
         }
     }
     ModalBottomSheet(onDismissRequest = onClose) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.imePadding().padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Add Document", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("The owner's manual, or the separate maintenance or warranty guide some makers use. It's read on this phone, so no computer is needed.", color = LocalExtra.current.muted)
             for (a in saved) SecondaryButton(a.caption.ifBlank { "Owner's Manual" }, "book", Modifier.fillMaxWidth()) {
@@ -703,7 +715,8 @@ private fun AddDocumentSheet(vehicleId: String, onClose: () -> Unit, onRead: (su
                     com.ratchetwrench.app.data.ScheduleIntake.fromLinks(link.trim(), ctx.cacheDir, prefer)
                 }
             }
-            Field("Or paste the schedule text", pasted, { pasted = it }, singleLine = false, hint = "Copy the maintenance table from the document")
+            Field("Or paste the schedule text", pasted, { pasted = it.take(com.ratchetwrench.app.data.ScheduleIntake.MAX_PASTE) }, singleLine = false,
+                maxLines = 8, hint = "Copy the maintenance table from the document")
             SecondaryButton("Read Pasted Text", "report", Modifier.fillMaxWidth(), enabled = pasted.isNotBlank()) {
                 onRead { com.ratchetwrench.app.data.ScheduleIntake.fromText(pasted) }
             }

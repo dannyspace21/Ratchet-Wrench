@@ -30,6 +30,10 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -905,6 +909,58 @@ class ScreensTest {
             org.junit.Assert.assertEquals(1800, saved.first { it.type_key == "oil_filter" }.cost_cents)
             org.junit.Assert.assertEquals(2500, saved.first { it.type_key == "tire_rotation" }.cost_cents)
             org.junit.Assert.assertEquals("shared date", 1, saved.map { it.date }.toSet().size)
+        }
+    }
+
+    /**
+     * Issue #89: Service Schedule with no saved manuals and with several.  An unreachable link gives a message (it
+     * used to close the app), pasted text is read without the screen freezing, and the phone's Back button steps
+     * back through Check Items and then leaves the screen.
+     */
+    @Test fun serviceScheduleReadsWithNoManuals() = serviceScheduleReads(manuals = 0)
+    @Test fun serviceScheduleReadsWithManualsSaved() = serviceScheduleReads(manuals = 2)
+
+    private fun serviceScheduleReads(manuals: Int) {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            repo.saveVehicle(v.copy(make = "Ford", model = "F-150", year = 2017))
+            repeat(manuals) { n ->
+                val f = java.io.File(ctx.filesDir, "manuals/manual-$n.pdf").apply { parentFile!!.mkdirs(); writeBytes("%PDF-1.4 test".toByteArray()) }
+                repo.addPhoto(v.id, null, "manual", f.path, "application/pdf", "Saved manual ${n + 1}")
+            }
+        }
+        val pages = Json.parseToJsonElement(java.io.File(generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .first { java.io.File(it, "server/tests/real_schedule_excerpts.json").isFile }, "server/tests/real_schedule_excerpts.json").readText())
+            .jsonObject["docs"]!!.jsonObject["ford_f150_2017"]!!.jsonObject["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
+        click("Specs")
+        click("Service Schedule")
+        click("Add Document")
+        waitForText("Read Link")
+        for (n in 1..manuals) waitForText("Saved manual $n")
+        // A link that can't be reached: a message, and the app is still here.
+        type("Link to the document", "https://ratchet-wrench-test.invalid/schedule.pdf")
+        click("Read Link")
+        rule.waitUntil(30_000) { rule.onAllNodesWithText("Link 1:", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Service Schedule")
+        // Pasted text is read on the phone, and its items wait to be checked.
+        click("Add Document")
+        waitForText("Read Pasted Text")
+        rule.onAllNodes(hasText("Or paste the schedule text") and hasSetTextAction())[0].performScrollTo().performTextInput(pages.joinToString("\n"))
+        click("Read Pasted Text")
+        rule.waitUntil(30_000) { rule.onAllNodesWithText("Read As").fetchSemanticsNodes().isNotEmpty() }
+        // Back steps out of Check Items to the schedule, then leaves the screen.
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Check Items")
+        waitGone("Read As")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Owner's Manual")
+        kotlinx.coroutines.runBlocking {
+            val v = repo.db.vehicles().observeAll().first().first()
+            org.junit.Assert.assertEquals(54, repo.db.schedule().observeItems(v.id).first().count { it.review == "pending" })
+            org.junit.Assert.assertEquals(manuals, repo.db.attachments().observeForVehicle(v.id).first().count { it.category == "manual" })
         }
     }
 

@@ -6,6 +6,7 @@ package com.ratchetwrench.app.data
 import com.ratchetwrench.app.domain.ManualFiles
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -18,7 +19,7 @@ object ScheduleIntake {
 
     /** A PDF on this phone (Android 15+ reads its text here; older phones get a LinkError saying what to do instead). */
     suspend fun fromPdf(file: File, onPage: ((done: Int, total: Int) -> Unit)? = null): Source {
-        val pages = withContext(Dispatchers.IO) { PdfText.pages(file, onPage) }
+        val pages = pdfPages(file, onPage)
         return Source(pages, pdf = file)
     }
 
@@ -40,7 +41,7 @@ object ScheduleIntake {
                 if (url.isEmpty()) url = g.url
                 if (g.kind == "pdf") {
                     val f = withContext(Dispatchers.IO) { g.file ?: File(cacheDir, "schedule-link.pdf").also { it.writeBytes(g.data) } }
-                    pages += withContext(Dispatchers.IO) { PdfText.pages(f) }
+                    pages += pdfPages(f)
                     // Keep the first PDF with the vehicle's documents, captioned with its link.
                     if (pdf == null) {
                         pdf = f
@@ -56,9 +57,19 @@ object ScheduleIntake {
 
     /** A saved manual whose file is on this phone (or was downloaded from the computer to a temp file for this read). */
     suspend fun fromSaved(file: File, caption: String): Source {
-        val pages = withContext(Dispatchers.IO) { PdfText.pages(file) }
+        val pages = pdfPages(file)
         return Source(pages, pdf = null, caption = caption)
     }
+
+    /** A PDF's pages, read in the background; stops between pages when the read is cancelled (the screen was left). */
+    private suspend fun pdfPages(file: File, onPage: ((done: Int, total: Int) -> Unit)? = null): List<String> =
+        withContext(Dispatchers.IO) {
+            val job = coroutineContext[kotlinx.coroutines.Job]
+            PdfText.pages(file) { done, total -> job?.ensureActive(); onPage?.invoke(done, total) }
+        }
+
+    /** The most text the paste box takes (a whole manual pasted at once made the box too slow to use). */
+    const val MAX_PASTE = 200_000
 
     /** Text pasted into the box. */
     fun fromText(text: String): Source = Source(listOf(text.trim()))

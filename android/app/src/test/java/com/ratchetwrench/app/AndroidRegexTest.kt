@@ -16,9 +16,10 @@ class AndroidRegexTest {
         val root = File("src/main/java")
         assertTrue("run from the app module", root.isDirectory)
         val offenders = root.walkTopDown().filter { it.extension == "kt" && it.name != "UnicodeRegex.kt" }
-            .filter { f -> f.readLines().any { l -> l.contains("(?U)") && !l.trimStart().startsWith("//") } }
+            .filter { f -> f.readLines().any { l -> (l.contains("(?U)") || l.contains("UNICODE_CHARACTER_CLASS")) && !l.trimStart().startsWith("//") && !l.trimStart().startsWith("*") } }
             .map { it.name }.toList()
-        assertEquals("these files use the (?U) flag, which crashes on Android — use uRegex(): $offenders", emptyList<String>(), offenders)
+        // The 2.1.1 crash (issue #89) was Pattern.UNICODE_CHARACTER_CLASS — the same flag written another way.
+        assertEquals("these files use the (?U) / UNICODE_CHARACTER_CLASS flag, which crashes on Android — use uRegex(): $offenders", emptyList<String>(), offenders)
     }
 
     @Test fun recallLookupAcceptsEveryRealisticMakeAndModelName() {   // issue #70: a name with a slash, bracket or accent was thought "missing"

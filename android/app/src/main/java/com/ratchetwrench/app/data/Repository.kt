@@ -339,10 +339,13 @@ class Repository(private val context: Context) {
     suspend fun readScheduleDocument(vehicleId: String, source: com.ratchetwrench.app.data.ScheduleIntake.Source): ScheduleDoc {
         if (source.pages.none { it.isNotBlank() }) throw java.io.IOException("No readable text was found (it may be a scan of paper pages). Try “Paste text” or a link.")
         val vehicle = db.vehicles().get(vehicleId) ?: throw java.io.IOException("That vehicle isn't on this phone.")
-        val info = com.ratchetwrench.app.domain.ScheduleReader.readDocument(source.pages)
+        // Reading a whole manual takes seconds on a phone: never on the screen's thread (issue #89: the app froze).
+        val info = withContext(Dispatchers.Default) { com.ratchetwrench.app.domain.ScheduleReader.readDocument(source.pages) }
         // Same id rule as the server: the file's bytes for a PDF, otherwise the text of the pages.
-        val sha = source.pdf?.let { com.ratchetwrench.app.domain.ScheduleReader.sha256Hex(it.readBytes()) }
-            ?: com.ratchetwrench.app.domain.ScheduleReader.sha256Hex(source.pages.joinToString("\u000c").toByteArray(Charsets.UTF_8))
+        val sha = withContext(Dispatchers.IO) {
+            source.pdf?.let { com.ratchetwrench.app.domain.ScheduleReader.sha256Hex(it) }
+                ?: com.ratchetwrench.app.domain.ScheduleReader.sha256Hex(source.pages.joinToString("\u000c").toByteArray(Charsets.UTF_8))
+        }
         val now = nowIso()
         val prev = db.schedule().docsFor(vehicleId).firstOrNull { it.sha256 == sha }
         val attachmentId = source.pdf?.let { keepPdf(vehicleId, it, source.caption) }

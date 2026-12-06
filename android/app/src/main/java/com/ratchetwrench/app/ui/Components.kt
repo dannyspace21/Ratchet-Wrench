@@ -156,7 +156,7 @@ fun IconOnlyButton(icon: String, description: String, modifier: Modifier = Modif
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, numeric: Boolean = false,
           singleLine: Boolean = true, hint: String? = null, password: Boolean = false, prefix: String? = null, thousands: Boolean = false,
-          money: String? = null) {
+          money: String? = null, maxLines: Int = Int.MAX_VALUE) {
     // A money box (money = the currency symbol): the symbol is always shown, the amount is shown as 21,500.00 while the
     // box keeps 21500.00, only digits and one point (two decimals) can be typed, and it is written with cents when left.
     var hadFocus by remember { mutableStateOf(false) }
@@ -168,7 +168,7 @@ fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Mo
         // the symbol (for a cost box) appears once something is typed, not before
         prefix = if (money == null && value.isNotEmpty()) prefix?.let { { Text(it) } } else null,
         leadingIcon = money?.let { sym -> { Text(sym, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) } },
-        minLines = if (singleLine) 1 else 3,
+        minLines = if (singleLine) 1 else 3, maxLines = if (singleLine) 1 else maxLines,
         supportingText = hint?.let { { Text(it) } },
         // a mileage box shows thousands separators (200,000) and keeps only the digits
         visualTransformation = when {

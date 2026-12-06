@@ -15,7 +15,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.security.MessageDigest
-import java.util.regex.Pattern
 
 object ScheduleReader {
     // ---------------------------------------------------------------- results
@@ -62,12 +61,12 @@ object ScheduleReader {
     )
 
     // ---------------------------------------------------------------- helpers
-    /** Python 3 str regexes: \\s \\w \\d \\b are Unicode-aware, so the Java flag matches that. */
-    private fun rx(p: String, ci: Boolean = false): Regex {
-        var flags = Pattern.UNICODE_CHARACTER_CLASS
-        if (ci) flags = flags or Pattern.CASE_INSENSITIVE
-        return Pattern.compile(p, flags).toRegex()
-    }
+    /**
+     * Python 3 str regexes: \\s \\w \\d \\b are Unicode-aware.  uRegex() gives the same on the JVM (tests) and on
+     * Android (ICU is Unicode-aware already).  Never use Pattern.UNICODE_CHARACTER_CLASS or "(?U)" directly:
+     * Android rejects both, and this object then fails to load — the 2.1.1 crash on Read Link (issue #89).
+     */
+    private fun rx(p: String, ci: Boolean = false): Regex = uRegex(p, ci)
     /** Python's re.match: the pattern must match at the start (patterns here start with ^). */
     private fun at(r: Regex, s: String): MatchResult? = r.find(s)?.takeIf { it.range.first == 0 }
     private fun g(m: MatchResult, i: Int): String = m.groups[i]?.value ?: ""
@@ -897,5 +896,17 @@ object ScheduleReader {
     fun hasText(pages: List<String>): Boolean = pages.any { it.isNotBlank() }
 
     /** The SHA-256 of the file's bytes, in hex (the same id the server gives a saved file). */
-    fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    fun sha256Hex(bytes: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(bytes))
+
+    /** The SHA-256 of a file, read a piece at a time (a manual can be 50 MB: it is never loaded whole). */
+    fun sha256Hex(file: java.io.File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(1 shl 16)
+            while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+        }
+        return hex(md.digest())
+    }
+
+    private fun hex(b: ByteArray): String = buildString { for (x in b) { val v = x.toInt() and 0xff; append("0123456789abcdef"[v shr 4]); append("0123456789abcdef"[v and 15]) } }
 }
