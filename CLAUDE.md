@@ -1,0 +1,64 @@
+# CLAUDE.md — how to work on Ratchet Wrench
+
+This file is the working agreement between Daniel and Claude. Read it first, then work from it. It exists to keep sessions short and token use low.
+
+## What the app is
+Ratchet Wrench tracks vehicles: service history, specs, reminders, recalls, schedules and costs. It runs as a desktop/web app (`server/`, `web/`, `desktop/`) and an Android app (`android/`). It is Daniel's business tool and his basis for sales, so **quality and user experience come first**.
+
+## Working rules
+- **Be efficient.** Make the change, test it, deploy it. Don't narrate options you won't pursue. Don't re-read files you already have in context.
+- **Finish the task in one turn.** Don't stop to ask permission for work the request already covers. Ask only when the answer changes what gets built, or when an action is hard to reverse.
+- **Ask when a decision is his.** Example: a conflict between two sources of data. Put the question in one message with the options listed.
+- **Say what you verified.** Report test results with numbers. If something could not be run (for example on a real phone), say so plainly. Never claim a fix works on a device it hasn't run on.
+- **Be direct when something is wrong.** If a previous claim was wrong, say so first, then fix it.
+- **Don't claim success you haven't confirmed.** Check the release and the branch before saying it is deployed.
+
+## Quality bar (non-negotiable)
+- **Money:** every cost field shows the `$` sign, commas as you type (`21,500`), and cents when you leave the box (`21,500.00`). Apply this to every new cost field on the phone *and* the web.
+- **Transitions:** screens and in-screen pages move the same way: forward slides in from the right, back slides out. Use `ui/Motion.kt` (Android) and the shared styles (web). No hard cuts.
+- **Camera:** let the user pick any lens the phone exposes, with zoom stops. Never fix the camera to the default lens.
+- **Scanning:** the VIN scanner must read printed text as well as barcodes, and show what it is reading.
+- **Offline:** the phone works without the computer, and syncs when they are connected. Nothing on the phone may require the server to read, add or move a document.
+- **Never freeze the screen:** long work (reading a manual, hashing a file) runs in the background, can be cancelled, and reports errors as messages. An error must never close the app.
+
+## Platform gotchas (already burned us)
+- **Android regex:** never write `(?U)` or `Pattern.UNICODE_CHARACTER_CLASS`. Use `uRegex()` (`domain/UnicodeRegex.kt`). Desktop unit tests accept these flags and Android does not, so unit tests cannot catch it. `AndroidRegexTest` guards the source.
+- **Android PDF text:** only available on Android 15 (SDK 35) and newer. Older phones get a link or pasted text, and the app must say so.
+- **Locale:** never format amounts with the device locale (`"%.2f"` can write `12,50`). Use `moneyInputText()`.
+
+## Testing
+Run what applies before you commit. Report the counts.
+- Server: `cd server && python -m pytest -q` (Windows CI runs this too).
+- Web unit: `node --test web/tests/*.test.mjs`.
+- Web browser checks: `tools/ui_test.cjs` against a locally running app (see `.github/workflows/system-test.yml`). Known pre-existing failure: the Recalls "Check for New" check (Loading… stuck); it fails on `main` too.
+- Android unit: `cd android && ./gradlew -I /tmp/s/mirror.gradle --offline :app:testDebugUnitTest` (the mirror file lets Gradle run offline here; recreate it if `/tmp` was cleared).
+- Shared JVM logic: `tools/kotlin_logic_tests.sh`.
+- Any rule with a shared case file (`catalog/*.json`) must pass on **both** web and phone. Add the case to the shared file, not just one platform.
+
+## Deploying
+- Work on the designated dev branch `claude/ratchet-wrench-tracker-q1olt9`, commit, and push it.
+- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.1.N`, where N comes from the CI run number; see D122).
+- Before a release: add release notes at the **top** of `android/app/src/main/assets/release_notes.json` for the exact version, then run `python3 android/release_notes.py check <version>`. CI refuses to publish without it.
+- Record each user-visible decision in `DECISIONS.md` (next number after the last one).
+- After the release run finishes, verify it succeeded and that `main` and the dev branch point at the same commit (`git ls-remote origin main claude/ratchet-wrench-tracker-q1olt9`).
+- Pushing to `main` is approved for deploys Daniel asks for. Don't push to `main` for anything else.
+
+## Issues (GitHub)
+- Use `gh api` (REST). `gh pr` / `gh issue` / GraphQL are refused here.
+- Bugs and features: one issue each. Give the severity and steps to reproduce for bugs, and acceptance criteria for features.
+- **Don't close an issue on your own.** Close it only after Daniel confirms, and comment "Done and deployed in release X." with the footer.
+- Don't create a PR unless Daniel asks.
+
+## Commits
+- Write the subject as the user-visible change. Put the issue number and release in it when there is one.
+- Use the attribution lines from the session's system reminder (Co-Authored-By and Claude-Session).
+
+## Communication
+- Keep replies short. Lead with what changed, what was verified, and what is still open.
+- Use plain language. Avoid jargon when a plain word works.
+- When something was missed or wrong, say so directly, then fix it.
+- Don't add long status summaries mid-work. Report at the end.
+
+## Open items to remember
+- Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
+- The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.
