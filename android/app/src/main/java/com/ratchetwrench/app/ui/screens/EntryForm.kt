@@ -368,7 +368,11 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                 repo.saveEntry(e, isNew = d.existingId == null, parts = listed?.map { it.toPart(v.id, e.id) })
                 for (p in d.photos) repo.addPhoto(v.id, e.id, if (mimeFor(p) == "application/pdf") "receipt" else "photo", p, mimeFor(p), File(p).nameWithoutExtension.take(40))
             }
-            com.ratchetwrench.app.ui.onMain { nav.safeBack() }
+            // A new record: tell the vehicle screen to open History on this kind, so the record is in view (issue #87).
+            com.ratchetwrench.app.ui.onMain {
+                if (entryId == null) nav.previousBackStackEntry?.savedStateHandle?.set("savedKind", kind)
+                nav.safeBack()
+            }
         }
     }
 
