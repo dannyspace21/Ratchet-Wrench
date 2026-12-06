@@ -908,3 +908,6 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Reading a whole manual takes about 0.75 s per 600 pages on a desktop and several seconds on a phone, and it ran on the main thread, together with loading the whole PDF to hash it: the screen froze. Reading now runs on a background thread, the PDF is hashed a piece at a time, a read stops when the screen is left or Cancel is tapped (checked between PDF pages), and any failure, including an Error, is shown as a message instead of closing the app.
 - The paste box shows at most 8 lines and takes at most 200,000 characters; the Add Document sheet moves above the keyboard.
 - Screen tests cover the read flow with no saved manuals and with two: an unreachable link gives a message, pasted text reaches Check Items, and Back steps out of Check Items and then off the screen.
+
+## D126 — Add Service returns to History on the kind just saved (issue #87, release 2.1.4)
+- Saving a new record used to go back to whatever tab and category the vehicle screen was on, so a new entry could be out of view ("History did not move"). Now a new record opens the vehicle's History tab with the saved kind selected. Editing a record is unchanged.
