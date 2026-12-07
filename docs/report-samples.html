@@ -22,22 +22,22 @@ table{border-collapse:collapse;width:100%;margin:6px 0}th,td{text-align:left;pad
 <h1>Report samples for issue #86</h1>
 <div class="note"><b>What is real and what is not.</b> The vehicle identity and specs (2015 Lexus RC 350, VIN <code>JTHSE5BC0F5002615</code>) are the real answer from NHTSA. <b>Every service record, cost, mileage and photo below is made-up sample data for layout only</b> — I have no access to your real vehicle history (it is on your phone/computer). Once the layout is approved I will test with data from the app's own test fixtures, labelled as such.</div>
 
-<h2>1. Where the buttons go (nothing mandatory)</h2>
+<h2>1. One button: Generate Report</h2>
 <div class="ui">
 <div class="phone"><b>2015 Lexus RC 350</b><div class="src">Vehicle screen — actions</div><p>
-<span class="chip">Add Service</span><span class="chip">Quick Log</span><span class="chip on">Generate Report</span><span class="chip">Customize report</span></p>
-<div class="src">Tap <b>Generate Report</b>: the full report downloads right away, exactly as today. <b>Customize report</b> is optional.</div></div>
-<div class="web"><b>Vehicle page (web)</b><br><span class="btn p">Generate Report</span><span class="btn">Customize report</span>
-<div class="src">Generate Report stays a one-click download. Customize opens the screen below.</div></div></div>
+<span class="chip">Add Service</span><span class="chip">Quick Log</span><span class="chip on">Generate Report</span></p>
+<div class="src"><b>Generate Report</b> opens the report choices below. It starts on <b>Complete Vehicle History</b>, so tapping <b>Generate</b> straight away gives the same full report as today.</div></div>
+<div class="web"><b>Vehicle page (web)</b><br><span class="btn p">Generate Report</span>
+<div class="src">Same on the web: one button, opens the same choices, same starting point.</div></div></div>
 
-<h2>2. Customize report screen</h2>
-<div class="ui"><div class="phone"><b>Customize report</b>
+<h2>2. Report choices (opened by Generate Report)</h2>
+<div class="ui"><div class="phone"><b>Generate Report</b>
 <p class="src">Start from</p><span class="chip on">Complete Vehicle History</span><span class="chip">For Sale / Buyer Summary</span><span class="chip">Maintenance History</span><span class="chip">Costs &amp; Metrics</span><span class="chip">Custom</span>
 <p class="src">Sections (only ones with records are listed)</p>
 <div class="row">Vehicle overview &amp; specs<span>On</span></div><div class="row">Maintenance (14)<span>On</span></div><div class="row">Repairs (3)<span>On</span></div><div class="row">Inspections (2)<span>On</span></div><div class="row">Parts replaced<span>On</span></div><div class="row">Ownership expenses (4)<span>On</span></div><div class="row">Carfax history (imported)<span>On</span></div><div class="row">Upcoming maintenance<span>Off</span></div><div class="row">Metrics &amp; charts<span>On</span></div>
 <p class="src">Dates</p><span class="chip on">All history</span><span class="chip">Last 12 months</span><span class="chip">Custom range</span>
 <p class="src">Photos</p><span class="chip">None</span><span class="chip">Choose…</span><span class="chip on">All eligible</span>
-<p class="src">Privacy</p><div class="row">Mask VIN<span>Off</span></div><div class="row">Leave out my notes<span>Off</span></div>
+<p class="src">Privacy</p><div class="row">Leave out my notes<span>Off</span></div>
 <span class="btn p">Generate</span></div>
 <div class="web"><b>Choosing photos (grouped by record)</b><p class="src">Oct 3, 2024 — Brake pads &amp; rotors (Repair)</p><div class="photos"><span></span><span></span><span></span></div><p class="src">Mar 12, 2025 — Oil change (Maintenance)</p><div class="photos"><span></span></div>
 <p class="src">Each thumbnail has a checkbox. Documents (receipts, invoices, Carfax PDF) get the same list with three choices each: <i>leave out</i>, <i>list as a reference</i>, or <i>attach as an exhibit</i> (with a page limit and a size warning).</p></div></div>
@@ -50,11 +50,13 @@ table{border-collapse:collapse;width:100%;margin:6px 0}th,td{text-align:left;pad
 <footer><span>Ratchet Wrench</span><span>Page 1</span></footer></div>
 
 <h2>4. For Sale / Buyer Summary</h2>
-<div class="page"><span class="logo">RATCHET WRENCH</span><div class="band"></div><h3>Vehicle Records Summary</h3><div class="sub">2015 Lexus RC 350 · VIN ending …002615 (masked) · Dec 7, 2026 · All history</div>
-<div class="cards"><div class="card">Records<b>19</b></div><div class="card">First record<b>Jun 2019</b></div><div class="card">Last record<b>Nov 2026</b></div></div>
-<h4>Highlights</h4><table><tr><td><span class="tag r">Repair</span> Oct 2024</td><td>Brake pads &amp; rotors, 61,210 mi <span class="src">Owner-entered</span></td></tr><tr><td><span class="tag m">Maintenance</span> Aug 2026</td><td>Coolant service, 67,800 mi <span class="src">Owner-entered</span></td></tr><tr><td><span class="tag i">Inspection</span></td><td>Pre-purchase inspection, Jun 2019 <span class="src">Imported (Carfax)</span></td></tr></table>
+<div class="page"><span class="logo">RATCHET WRENCH</span><div class="band"></div><h3>Vehicle Records Summary</h3><div class="sub">2015 Lexus RC 350 · Dec 7, 2026 · All history</div>
+<table><tr><th>VIN</th><td>JTHSE5BC0F5002615</td><th>Mileage</th><td>68,420 mi</td></tr><tr><th>Engine</th><td>3.5L V6 (2GR-FSE) <span class="src">From VIN</span></td><th>Body</th><td>Coupe</td></tr></table>
+<div class="cards"><div class="card">Records<b>19</b></div><div class="card">Years covered<b>2019–2026</b></div><div class="card">Last service<b>Aug 2026</b></div></div>
+<h4>Major work</h4><table><tr><td><span class="tag r">Repair</span> Oct 2024 · 61,210 mi</td><td>Brake pads &amp; rotors · $612.40</td></tr><tr><td><span class="tag i">Inspection</span> Jun 2019</td><td>Pre-purchase inspection <span class="src">Imported (Carfax)</span></td></tr></table>
+<h4>Maintenance &amp; repair history</h4><table><tr><th>Date</th><th>Mileage</th><th>Work</th><th>Cost</th></tr><tr><td>Mar 12, 2025</td><td>63,900</td><td>Oil change</td><td class="unk">not recorded</td></tr><tr><td>Aug 20, 2025</td><td>65,100</td><td>Tire rotation</td><td>$0.00</td></tr><tr><td>Aug 4, 2026</td><td>67,800</td><td>Coolant service</td><td>$84.00</td></tr><tr><td colspan="4" class="src">… every record in the chosen dates</td></tr></table>
 <h4>Selected photos</h4><div class="photos"><span></span><span></span><span></span></div>
-<div class="lim"><b>About this report.</b> A summary of records the owner entered or imported. It is not an inspection, certification or guarantee of condition. Costs shown only where recorded. Personal notes left out.</div><footer><span>Records summary</span><span>Page 1 of 2</span></footer></div>
+<div class="lim"><b>About this report.</b> A summary of records the owner entered or imported. Not an inspection, certification or guarantee of condition. Your personal notes are left out unless you turn them on.</div><footer><span>Records summary</span><span>Page 1 of 3</span></footer></div>
 
 <h2>5. Maintenance History</h2>
 <div class="page"><span class="logo">RATCHET WRENCH</span><div class="band"></div><h3>Maintenance History</h3><div class="sub">2015 Lexus RC 350 · Jan 1, 2025 – Dec 7, 2026</div>
@@ -71,6 +73,65 @@ table{border-collapse:collapse;width:100%;margin:6px 0}th,td{text-align:left;pad
 <h4>Calculated values</h4><table><tr><td>Cost per mile</td><td>$0.05 <span class="src">Calculated: $3,550.40 ÷ 68,420 mi driven since first record. Needs reliable mileage and cost coverage.</span></td></tr><tr><td>Average per year</td><td class="unk">not shown — records cover under 12 months with costs in this range</td></tr></table>
 <div class="lim">Parts and labor are never added on top of a service total. Missing costs are not counted as $0.00.</div><footer><span>Costs &amp; metrics</span><span>Page 1</span></footer></div>
 
-<h2>Decisions I need from you</h2>
-<ol><li>Is the buyer summary the right level of detail, and is "masked VIN" showing the last 6 right?</li><li>Cost per mile uses mileage <i>since first record</i>, not total odometer. OK?</li><li>Anything to add or remove on the Customize screen?</li></ol>
+
+<h2>7. "Building your report" animation — pick one</h2>
+<div class="note">Each runs while the phone builds the PDF. The bolt/needle/nuts follow the <b>real progress</b> (here simulated), the line below says what it is doing, and <b>Cancel</b> stops it. Phones set to "reduce motion" get the same picture without movement.</div>
+<style>
+.lw{display:flex;flex-wrap:wrap;gap:16px}.lc{background:#fff;border:2px solid #334155;border-radius:18px;width:250px;padding:14px;text-align:center}
+.lc h4{margin:0 0 4px}.lc .src{min-height:28px}.lc svg{width:180px;height:180px}.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--brand);width:0}
+.cancel{border:1px solid var(--muted);border-radius:6px;padding:4px 14px;color:var(--muted);display:inline-block;margin-top:4px}
+@keyframes wr{0%{transform:rotate(0)}45%{transform:rotate(60deg)}55%{transform:rotate(60deg)}100%{transform:rotate(0)}}
+@keyframes bl{0%{transform:rotate(0)}45%,100%{transform:rotate(60deg)}}
+@keyframes ck{0%,55%{opacity:0}62%{opacity:1}85%,100%{opacity:0}}
+.a-wr{transform-origin:100px 100px;animation:wr 1.1s ease-in-out infinite}.a-bl{transform-origin:100px 100px;animation:bl 1.1s ease-in-out infinite}.a-ck{animation:ck 1.1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}.a-sp{animation:sp .8s linear infinite}
+@media (prefers-reduced-motion:reduce){.a-wr,.a-bl,.a-ck,.a-sp{animation:none}}
+</style>
+<div class="lw">
+<div class="lc"><h4>A · Ratchet</h4><svg viewBox="0 0 200 200">
+<g class="a-wr"><rect x="100" y="88" width="90" height="24" rx="12" fill="#475569"/><circle cx="100" cy="100" r="34" fill="#64748b"/><circle cx="100" cy="100" r="24" fill="#fff"/></g>
+<polygon class="a-bl" points="120,100 110,117.3 90,117.3 80,100 90,82.7 110,82.7" fill="#ea580c"/><circle cx="100" cy="100" r="6" fill="#fff7ed"/>
+<text class="a-ck" x="40" y="45" font-size="16" font-weight="700" fill="#ea580c">click</text></svg>
+<div class="src" data-stage>Getting records…</div><div class="bar"><i></i></div><span class="cancel">Cancel</span></div>
+
+<div class="lc"><h4>B · Bolt seats</h4><svg viewBox="0 0 200 200">
+<rect x="30" y="130" width="140" height="50" fill="#cbd5e1"/><rect x="92" y="130" width="16" height="50" fill="#94a3b8"/>
+<g data-bolt><rect x="94" y="60" width="12" height="74" fill="#94a3b8"/><g stroke="#64748b" stroke-width="2">
+<line x1="94" y1="80" x2="106" y2="84"/><line x1="94" y1="90" x2="106" y2="94"/><line x1="94" y1="100" x2="106" y2="104"/><line x1="94" y1="110" x2="106" y2="114"/><line x1="94" y1="120" x2="106" y2="124"/></g>
+<rect x="78" y="44" width="44" height="18" rx="3" fill="#ea580c"/><rect x="90" y="44" width="2" height="18" fill="#fff7ed" class="a-sp" style="transform-origin:100px 53px;transform-box:view-box"/></g>
+<text data-done x="100" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#0d9488" opacity="0">Snug ✓</text></svg>
+<div class="src" data-stage>Getting records…</div><div class="bar"><i></i></div><span class="cancel">Cancel</span></div>
+
+<div class="lc"><h4>C · Torque wrench</h4><svg viewBox="0 0 200 200">
+<path d="M30 130 A70 70 0 0 1 170 130" fill="none" stroke="#e2e8f0" stroke-width="14"/><path data-arc d="M30 130 A70 70 0 0 1 170 130" fill="none" stroke="#ea580c" stroke-width="14" pathLength="100" stroke-dasharray="0 100"/>
+<g data-needle style="transform-origin:100px 130px"><line x1="100" y1="130" x2="100" y2="72" stroke="#111827" stroke-width="4" stroke-linecap="round"/></g><circle cx="100" cy="130" r="8" fill="#111827"/>
+<rect x="40" y="150" width="120" height="16" rx="8" fill="#475569"/><text data-pct x="100" y="192" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">0 ft-lb</text></svg>
+<div class="src" data-stage>Getting records…</div><div class="bar"><i></i></div><span class="cancel">Cancel</span></div>
+
+<div class="lc"><h4>D · Lug nuts, star order</h4><svg viewBox="0 0 200 200">
+<circle cx="100" cy="100" r="80" fill="#e2e8f0"/><circle cx="100" cy="100" r="22" fill="#cbd5e1"/><g data-nuts></g></svg>
+<div class="src" data-stage>Getting records…</div><div class="bar"><i></i></div><span class="cancel">Cancel</span></div>
+</div>
+<script>
+(function(){
+ const stages=["Getting records…","Adding specs…","Adding history (12 of 19)…","Adding photos (4 of 9)…","Laying out pages…","Report ready"];
+ const nuts=document.querySelector("[data-nuts]"),order=[0,2,4,1,3],pos=[];
+ for(let i=0;i<5;i++){const a=(-90+i*72)*Math.PI/180,x=100+50*Math.cos(a),y=100+50*Math.sin(a);pos.push([x,y]);
+  const g=document.createElementNS("http://www.w3.org/2000/svg","g");
+  g.innerHTML=`<polygon points="${[0,1,2,3,4,5].map(k=>{const b=k*Math.PI/3;return (x+12*Math.cos(b))+","+(y+12*Math.sin(b))}).join(" ")}" fill="#94a3b8"/><circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#ea580c" stroke-width="4" stroke-dasharray="14 8" opacity="0" class="a-sp" style="transform-origin:${x}px ${y}px"/>`;
+  nuts.appendChild(g)}
+ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let t0=performance.now();
+ function frame(t){let p=((t-t0)/7000)%1.25;if(p>1)p=1;
+  document.querySelectorAll(".lc").forEach(c=>{c.querySelector(".bar i").style.width=(p*100)+"%";c.querySelector("[data-stage]").textContent=stages[Math.min(5,Math.floor(p*5.999))]});
+  const bolt=document.querySelector("[data-bolt]");bolt.setAttribute("transform",`translate(0 ${p*60})`);document.querySelector("[data-done]").setAttribute("opacity",p>=1?1:0);
+  document.querySelector("[data-needle]").style.transform=`rotate(${-90+180*p}deg)`;document.querySelector("[data-arc]").setAttribute("stroke-dasharray",`${p*100} 100`);
+  document.querySelector("[data-pct]").textContent=p>=1?"Click! ✓":Math.round(p*80)+" ft-lb";
+  const n=Math.floor(p*5);[...nuts.children].forEach((g,i)=>{const r=order.indexOf(i);g.children[0].setAttribute("fill",r<n?"#ea580c":"#94a3b8");g.children[1].setAttribute("opacity",r===n&&p<1?1:0)});
+  if(!reduce)requestAnimationFrame(frame)}
+ requestAnimationFrame(frame);
+})();
+</script>
+
+<h2>Status</h2>
+<p>Approved: one Generate Report button, full VIN on every report, the rest of the layout. Open: which progress animation (below).</p>
 </main></body></html>
