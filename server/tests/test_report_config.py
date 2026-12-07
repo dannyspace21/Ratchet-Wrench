@@ -27,6 +27,10 @@ def test_shared_report_choice_cases():
         assert (cfg.date_to.isoformat() if cfg.date_to else None) == c["to"], c["name"]
         assert list(cfg.sections) == c["sections"], c["name"]
         assert cfg.photos == c["photos"] and cfg.notes == c["notes"], c["name"]
+        photos = [ph["id"] for ph in CASES["photos"] if ph["entry"] in got and cfg.photo_ok(ph["id"])]
+        assert photos == c["photo_ids"], c["name"]
+        plan = cfg.plan_documents([(d["id"], d["pages"]) for d in CASES["documents"]])
+        assert [{"id": i, "mode": m, "pages": n} for i, m, n in plan] == c["docs"], c["name"]
 
 
 def _text(content: bytes) -> str:
@@ -77,3 +81,68 @@ def test_dates_and_sections_limit_the_records(client, admin):
     assert "Oil" in t and "REPAIR" not in t and "Specifications" not in t
     empty = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf?sections=inspection", headers=admin).content)
     assert "No records match these choices." in empty
+
+
+def _upload(client, admin, v, name, data, ctype, category, entry_id=None, caption=""):
+    form = {"vehicle_id": v["id"], "category": category, "caption": caption}
+    if entry_id:
+        form["entry_id"] = entry_id
+    r = client.post("/api/attachments", headers=admin, data=form, files={"file": (name, data, ctype)})
+    assert r.status_code in (200, 201), r.text
+    return r.json()
+
+
+def _pdf_bytes(pages: int, label: str) -> bytes:
+    from fpdf import FPDF
+
+    p = FPDF()
+    for i in range(pages):
+        p.add_page()
+        p.set_font("Helvetica", "", 14)
+        p.cell(0, 10, f"{label} page {i + 1}")
+    return bytes(p.output())
+
+
+def _jpeg() -> bytes:
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 30), (200, 80, 20)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+def test_chosen_photos_and_attached_documents(client, admin):
+    """Made-up records and files.  Only ticked photos go in; documents are listed or attached (capped)."""
+    v = make_vehicle(client, admin, vin="JTHSE5BC0F5002615", year=2015)
+    e = client.post("/api/entries", headers=admin, json={"vehicle_id": v["id"], "kind": "repair", "type_key": "brake_pads",
+                                                          "date": "2024-10-03", "mileage": 61210}).json()
+    keep = _upload(client, admin, v, "a.jpg", _jpeg(), "image/jpeg", "photo", e["id"], "Pads before")
+    drop = _upload(client, admin, v, "b.jpg", _jpeg(), "image/jpeg", "photo", e["id"], "Pads after")
+    receipt = _upload(client, admin, v, "receipt.pdf", _pdf_bytes(2, "Receipt"), "application/pdf", "receipt", caption="Brake receipt")
+    manual = _upload(client, admin, v, "manual.pdf", _pdf_bytes(25, "Manual"), "application/pdf", "manual", caption="Owner's manual")
+    listed = _upload(client, admin, v, "carfax.pdf", _pdf_bytes(3, "Carfax"), "application/pdf", "carfax", caption="Carfax report")
+    url = f"/api/vehicles/{v['id']}/report.pdf"
+
+    base = PdfReader(io.BytesIO(client.get(url, headers=admin).content))
+    assert len(base.pages) >= 1 and "Supporting documents" not in _text(client.get(url, headers=admin).content)
+
+    q = f"?photos=selected&photo_ids={keep['id']}&docs=att:{receipt['id']},att:{manual['id']},ref:{listed['id']}"
+    r = client.get(url + q, headers=admin)
+    assert r.status_code == 200
+    doc = PdfReader(io.BytesIO(r.content))
+    t = "\n".join(p.extract_text() for p in doc.pages)
+    assert "Supporting documents" in t and "Brake receipt" in t and "Carfax report" in t
+    assert "Attached as Exhibit 1 (2 pages)" in t
+    assert "Attached as Exhibit 2 (first 20 of 25 pages; the rest is kept in Ratchet Wrench)" in t
+    assert "Listed only: kept in Ratchet Wrench" in t
+    assert "Receipt page 2" in t and "Manual page 20" in t and "Manual page 21" not in t and "Carfax page 1" not in t
+    # The receipt's pages come right after its Exhibit page, then the manual's.
+    order = [p.extract_text() for p in doc.pages]
+    ex1 = next(i for i, x in enumerate(order) if x.startswith("Exhibit 1"))
+    assert "Receipt page 1" in order[ex1 + 1] and "Receipt page 2" in order[ex1 + 2] and order[ex1 + 3].startswith("Exhibit 2")
+    # One photo was ticked: the report has one image fewer than with all photos.
+    def images(content):
+        return sum(len(p.images) for p in PdfReader(io.BytesIO(content)).pages)
+    all_photos = images(client.get(url, headers=admin).content)
+    chosen = images(client.get(url + f"?photos=selected&photo_ids={keep['id']}", headers=admin).content)
+    assert chosen == all_photos - 1 and drop["id"]

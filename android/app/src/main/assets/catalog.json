@@ -2563,6 +2563,15 @@
         "key": "custom",
         "label": "Choose dates"
       }
-    ]
+    ],
+    "documents": {
+      "categories": {
+        "receipt": "Receipt",
+        "manual": "Manual or document",
+        "carfax": "Carfax report"
+      },
+      "pages_per_document": 20,
+      "pages_total": 60
+    }
   }
 }

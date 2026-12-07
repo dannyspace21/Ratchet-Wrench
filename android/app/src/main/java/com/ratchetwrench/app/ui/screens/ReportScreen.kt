@@ -14,7 +14,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,6 +80,16 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
     var range by rememberSaveable { mutableStateOf("all") }
     var from by rememberSaveable { mutableStateOf("") }
     var to by rememberSaveable { mutableStateOf("") }
+    // Chosen photos (ids, comma-separated; empty until "Choose photos" is picked = all ticked) and documents ("id:mode,...").
+    var photoIds by rememberSaveable { mutableStateOf<String?>(null) }
+    var docChoices by rememberSaveable { mutableStateOf("") }
+    val files by repo.db.attachments().observeForVehicle(vehicleId).collectAsState(initial = emptyList())
+    val records by repo.db.entries().observeFor(vehicleId).collectAsState(initial = emptyList())
+    val docRules = remember { Catalog.get(ctx).report.documents }
+    val pics = files.filter { it.entry_id != null && it.deleted_at == null && it.content_type.startsWith("image/") }
+    val docs = files.filter { it.deleted_at == null && it.category in docRules.categories }.sortedWith(compareBy({ it.created_at }, { it.id }))
+    val ticked = photoIds?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: pics.map { it.id }.toSet()
+    val docMode = docChoices.split(",").filter { ":" in it }.associate { it.substringBefore(":") to it.substringAfter(":") }
     var job by remember { mutableStateOf<Job?>(null) }
     // The animation shows while this is true.  Cancel clears it at once: the work stops in the background
     // and nothing is saved or opened after Cancel.
@@ -82,7 +100,8 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
 
     fun start() {
         val v = vehicle ?: return
-        val q = ReportConfig.query(preset, chosen, photos, notes, range, from, to, cat)
+        val q = ReportConfig.query(preset, chosen, photos, notes, range, from, to, cat,
+            photoIds = pics.map { it.id }.filter { it in ticked }, docs = docs.mapNotNull { d -> docMode[d.id]?.let { d.id to it } })
         val cfg = ReportConfig.fromQuery(q, cat)
         val onPhone: suspend () -> String = {
             LocalReport.createAndSave(ctx, v, repo.store.currency, cfg) { n, total -> done = n to total }
@@ -129,7 +148,46 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
                 DateField("To (empty = today)", to, { to = it }, Modifier.fillMaxWidth())
             }
             Text("Photos", fontWeight = FontWeight.Bold)
-            Segmented(listOf("all" to "All photos", "none" to "No photos"), photos) { photos = it }
+            Segmented(listOfNotNull("all" to "All", if (pics.isNotEmpty()) "selected" to "Choose" else null, "none" to "None"), photos) { photos = it }
+            if (photos == "selected") {
+                // Thumbnails grouped by the record they belong to; tap to tick or untick.
+                for (e in records.filter { r -> pics.any { it.entry_id == r.id } }) {
+                    Text("${com.ratchetwrench.app.ui.prettyDate(e.date)} · ${e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }}",
+                        style = MaterialTheme.typography.bodySmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (a in pics.filter { it.entry_id == e.id }) {
+                            val on = a.id in ticked
+                            androidx.compose.foundation.layout.Box(Modifier
+                                .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(8.dp))
+                                .alpha(if (on) 1f else 0.45f)
+                                .toggleable(on, role = Role.Checkbox) { now ->
+                                    photoIds = pics.map { it.id }.filter { if (it == a.id) now else it in ticked }.joinToString(",")
+                                }
+                                .semantics { contentDescription = (if (on) "Included: " else "Left out: ") + a.caption.ifBlank { "photo" } }) {
+                                com.ratchetwrench.app.ui.PhotoThumb(a, size = 84.dp, showPending = false)
+                            }
+                        }
+                    }
+                }
+            }
+            if (docs.isNotEmpty()) {
+                Text("Supporting documents", fontWeight = FontWeight.Bold)
+                Text("Attached pages: up to ${docRules.pages_per_document} per document and ${docRules.pages_total} in all.",
+                    style = MaterialTheme.typography.bodySmall)
+                for (d in docs) {
+                    Text(d.caption.ifBlank { d.original_name }.ifBlank { docRules.categories[d.category] ?: "Document" } +
+                        "  ·  ${docRules.categories[d.category]}" + (d.page_count?.let { "  ·  $it page${if (it == 1) "" else "s"}" } ?: ""))
+                    val mode = docMode[d.id] ?: ""
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((value, label) in listOf("" to "Leave out", "ref" to "List it", "att" to "Attach pages")) {
+                            FilterChip(mode == value, {
+                                docChoices = (docMode + (d.id to value)).filterValues { it.isNotEmpty() }.entries.joinToString(",") { "${it.key}:${it.value}" }
+                            }, label = { Text(label) })
+                        }
+                    }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(notes, { notes = it })
                 Text("Include my notes")

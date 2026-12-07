@@ -804,6 +804,44 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       await page.waitForSelector(".wrench-loader", { state: "detached", timeout: 3000 }).catch(() => {});
       check("Cancel closes the animation right away (issue #86)", (await page.locator(".wrench-loader").count()) === 0 && Date.now() - t0 < 1000, Date.now() - t0);
       await page.unroute("**/report.pdf*");
+      // Stage 2: choose photos and supporting documents (made-up test files).
+      try {
+        const up = await page.evaluate(async (vid) => {
+          const csrf = (document.cookie.match(/rw_csrf=([^;]+)/) || [])[1] || "";
+          const entries = await (await fetch(`/api/entries?vehicle_id=${vid}`)).json();
+          const c = document.createElement("canvas"); c.width = 40; c.height = 30; c.getContext("2d").fillRect(0, 0, 40, 30);
+          const jpg = await new Promise((r) => c.toBlob(r, "image/jpeg"));
+          const pdf = Uint8Array.from(atob("JVBERi0xLjMKJenr8b8KMSAwIG9iago8PAovQ291bnQgMQovS2lkcyBbMyAwIFJdCi9NZWRpYUJveCBbMCAwIDU5NS4yOCA4NDEuODldCi9UeXBlIC9QYWdlcwo+PgplbmRvYmoKMiAwIG9iago8PAovT3BlbkFjdGlvbiBbMyAwIFIgL0ZpdEggbnVsbF0KL1BhZ2VMYXlvdXQgL09uZUNvbHVtbgovUGFnZXMgMSAwIFIKL1R5cGUgL0NhdGFsb2cKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL0NvbnRlbnRzIDQgMCBSCi9QYXJlbnQgMSAwIFIKL1Jlc291cmNlcyA2IDAgUgovVHlwZSAvUGFnZQo+PgplbmRvYmoKNCAwIG9iago8PAovRmlsdGVyIC9GbGF0ZURlY29kZQovTGVuZ3RoIDg2Cj4+CnN0cmVhbQp4nDNS8OIy0DM1VyjncgpR0HczVDA00TMwUAhJU3ANAQkZG+oZWiiYW5rqGZorhKQoaISkFpcoFKUmp2YWlCjEaOQmpqTqlhbEaGoqhGSB9AAABQsUkgplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EKL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcKL1N1YnR5cGUgL1R5cGUxCi9UeXBlIC9Gb250Cj4+CmVuZG9iago2IDAgb2JqCjw8Ci9Gb250IDw8L0YxIDUgMCBSPj4KL1Byb2NTZXQgWy9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUldCj4+CmVuZG9iago3IDAgb2JqCjw8Ci9DcmVhdGlvbkRhdGUgKEQ6MjAyNjEyMDcxNjUyMDFaKQo+PgplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAxMDIgMDAwMDAgbiAKMDAwMDAwMDIwNSAwMDAwMCBuIAowMDAwMDAwMjg1IDAwMDAwIG4gCjAwMDAwMDA0NDIgMDAwMDAgbiAKMDAwMDAwMDUzOSAwMDAwMCBuIAowMDAwMDAwNjI2IDAwMDAwIG4gCnRyYWlsZXIKPDwKL1NpemUgOAovUm9vdCAyIDAgUgovSW5mbyA3IDAgUgovSUQgWzw3NzYxOEJCRTU1QkZCMDc1RDNFQjMxRjFBNUNGM0ZGMz48Nzc2MThCQkU1NUJGQjA3NUQzRUIzMUYxQTVDRjNGRjM+XQo+PgpzdGFydHhyZWYKNjgxCiUlRU9GCg=="), (ch) => ch.charCodeAt(0)); // a one-page made-up receipt
+          const send = async (file, name, category, entry, caption) => {
+            const fd = new FormData(); fd.append("file", file, name); fd.append("vehicle_id", vid); fd.append("category", category); fd.append("caption", caption);
+            if (entry) fd.append("entry_id", entry);
+            return (await fetch("/api/attachments", { method: "POST", body: fd, headers: { "X-CSRF-Token": csrf } })).status;
+          };
+          return [await send(jpg, "p.jpg", "photo", entries[0] && entries[0].id, "Test photo"), await send(new Blob([pdf], { type: "application/pdf" }), "r.pdf", "receipt", null, "Test receipt")];
+        }, vid);
+        check("test photo and receipt uploaded for the report check", up.every((x) => x === 201 || x === 200), up);
+        await page.reload(); await page.waitForSelector("text=Generate Report", { timeout: 15000 }).catch(() => {});
+        await page.locator("main button", { hasText: "Generate Report" }).click();
+        const dlg2 = page.locator(".modal", { hasText: "Start from" });
+        await dlg2.waitFor({ timeout: 10000 }).catch(() => {});
+        await dlg2.locator("label", { hasText: "Choose photos" }).click().catch(() => {});
+        check("Choose photos shows the photos grouped by record (issue #86)", (await dlg2.locator(".photo-group img").count()) >= 1 && await dlg2.locator(".photo-picker").isVisible());
+        const docRow = dlg2.locator(".doc-pick", { hasText: "Test receipt" });
+        check("Supporting documents lists the receipt, left out by default (issue #86)", (await docRow.count()) === 1 && (await docRow.locator("select").inputValue()) === "");
+        if ((await docRow.count()) !== 1) throw new Error("no receipt row in Supporting documents");
+        await docRow.locator("select").selectOption("att");
+        await dlg2.locator(".photo-pick input").first().uncheck();
+        let sent = "";
+        const onReq = (r) => { if (r.url().includes("/report.pdf")) sent = r.url(); };
+        page.on("request", onReq);
+        const [dl2] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }).catch(() => null), dlg2.locator("button", { hasText: "Generate" }).last().click()]);
+        page.off("request", onReq);
+        check("the report asks for the chosen photos and the attached receipt, and downloads (issue #86)",
+          !!dl2 && /photos=selected/.test(sent) && /docs=att%3A/.test(sent), sent);
+      } catch (e) {
+        check("report photos and documents (issue #86)", false, e.message);
+        await page.keyboard.press("Escape").catch(() => {});
+      }
     }
     check("Manufacturer Website uses the factory icon (issue #80)", await page.locator("main a", { hasText: "Manufacturer Website" }).locator("use").evaluate((u) => u.getAttribute("href").endsWith("#u-factory")));
     const tabIcon = (name) => page.locator("nav.tabs a", { hasText: name }).locator("use").evaluate((u) => u.getAttribute("href").split("#")[1]);

@@ -16,6 +16,7 @@ images (already stripped of metadata on upload) are embedded.
 
 from __future__ import annotations
 
+import base64
 import io
 import re
 from datetime import date
@@ -29,7 +30,8 @@ from .catalog import load_catalog, spec_label, type_label
 from .config import asset_path
 from .report_config import ReportConfig, from_query
 from .models import Attachment, Entry, EntryPart, User, Vehicle, VehicleSpec
-from .uploads import file_path
+from .report_config import presets
+from .uploads import file_path, run_pdf_worker
 
 BRAND = (234, 88, 12)  # orange
 INK = (17, 24, 39)
@@ -109,7 +111,11 @@ class HistoryPDF(FPDF):
 
     vehicle_title = ""
 
+    placeholders: set[int] = set()  # pages that become pages of an attached document
+
     def footer(self) -> None:
+        if self.page_no() in self.placeholders:
+            return
         self.set_y(-12)
         self.set_font("Helvetica", "", 8)
         self.set_text_color(*MUTED)
@@ -136,7 +142,7 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     for att in db.scalars(
         select(Attachment).where(Attachment.vehicle_id == vehicle.id, Attachment.deleted_at.is_(None), Attachment.has_file.is_(True))
     ).all():
-        if cfg.photos == "all" and att.entry_id and att.content_type in ("image/jpeg", "image/png"):
+        if att.entry_id and att.content_type in ("image/jpeg", "image/png") and cfg.photo_ok(att.id):
             photos.setdefault(att.entry_id, []).append(att)
 
     installed: dict[str, list[EntryPart]] = {}
@@ -149,6 +155,7 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     full_name = " ".join(str(x) for x in (vehicle.year, vehicle.make, vehicle.model, vehicle.trim) if x)
 
     pdf = HistoryPDF(format="Letter")
+    pdf.placeholders = set()
     pdf.vehicle_title = title
     pdf.set_auto_page_break(True, margin=18)
     pdf.set_margins(16, 16, 16)
@@ -231,8 +238,138 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
         if progress:
             progress(n + 1, len(entries))
 
-    out = pdf.output()
-    return bytes(out)
+    exhibits = _documents(db, pdf, vehicle, cfg, width) if cfg.docs else {}
+
+    out = bytes(pdf.output())
+    return _insert_exhibits(out, exhibits) if exhibits else out
+
+
+DOC_LIMIT_PAGES = 5000  # a document this long is still listed; its first pages can be attached
+
+
+def _documents(db: Session, pdf: "HistoryPDF", vehicle: Vehicle, cfg: ReportConfig, width: float) -> dict[int, bytes]:
+    """Supporting documents (issue #86): a list of the chosen ones, then each attached one as an exhibit.
+    Returns {first placeholder page number: PDF bytes of the pages that go there}."""
+    rules = presets()["documents"]
+    labels = rules["categories"]
+    docs = db.scalars(select(Attachment).where(
+        Attachment.vehicle_id == vehicle.id, Attachment.deleted_at.is_(None), Attachment.has_file.is_(True),
+        Attachment.category.in_(list(labels))).order_by(Attachment.created_at, Attachment.id)).all()
+    by_id = {d.id: d for d in docs}
+    plan = cfg.plan_documents([(d.id, 1 if d.content_type.startswith("image/") else d.page_count) for d in docs])
+    if not plan:
+        return {}
+    # Read the attached PDFs first (in the sandboxed helper), so the list says what really went in.
+    pages: dict[str, bytes] = {}
+    got: dict[str, int] = {}
+    for doc_id, mode, n in plan:
+        d = by_id[doc_id]
+        if mode != "att" or d.content_type != "application/pdf":
+            continue
+        try:
+            res = run_pdf_worker(file_path(d.stored_name).read_bytes(), "pages", DOC_LIMIT_PAGES, keep=n)
+            pages[doc_id] = base64.b64decode(res["pdf"])
+            got[doc_id] = int(res["kept"])
+        except Exception:
+            got[doc_id] = 0  # can't be read: listed only
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 8, "Supporting documents", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(width, 5, "Documents the owner chose to include. Attached ones follow this list as exhibits; listed ones are kept in Ratchet Wrench.",
+                   new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    exhibit = 0
+    rows = []
+    for doc_id, mode, n in plan:
+        d = by_id[doc_id]
+        name = d.caption or d.original_name or labels.get(d.category, "Document")
+        total = 1 if d.content_type.startswith("image/") else d.page_count
+        if mode == "att" and d.content_type.startswith("image/"):
+            exhibit += 1
+            how = f"Attached as Exhibit {exhibit}"
+        elif mode == "att" and got.get(doc_id):
+            exhibit += 1
+            k = got[doc_id]
+            how = (f"Attached as Exhibit {exhibit} ({k} page{'s' if k != 1 else ''})" if not total or k >= total
+                   else f"Attached as Exhibit {exhibit} (first {k} of {total} pages; the rest is kept in Ratchet Wrench)")
+        elif mode == "att":
+            how = "Listed only: the file couldn't be read, so it isn't attached"
+        else:
+            how = "Listed only: kept in Ratchet Wrench"
+        rows.append((d, name, total, how, exhibit if how.startswith("Attached") else None))
+    for d, name, total, how, _ in rows:
+        if pdf.get_y() > pdf.h - 40:
+            pdf.add_page()
+        pdf.set_draw_color(*LINE)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + width, pdf.get_y())
+        pdf.ln(2)
+        pdf.set_font("Helvetica", "B", 10)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(width, 5, safe(name), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 9)
+        pdf.set_text_color(*MUTED)
+        added = d.created_at.strftime("%b %d, %Y") if d.created_at else ""
+        size = "image" if d.content_type.startswith("image/") else (f"{total} page{'s' if total != 1 else ''}" if total else "PDF")
+        pdf.multi_cell(width, 5, safe("   |   ".join(x for x in (labels.get(d.category, "Document"), f"added {added}" if added else "", size) if x)),
+                       new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(width, 5, safe(how), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2)
+    # The exhibits: a title page for each; an image goes on it, a PDF's pages follow it.
+    inserts: dict[int, bytes] = {}
+    for d, name, _total, _how, number in rows:
+        if number is None:
+            continue
+        pdf.add_page()
+        pdf.set_font("Helvetica", "B", 16)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 9, f"Exhibit {number}", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        pdf.set_text_color(*MUTED)
+        pdf.multi_cell(width, 6, safe(name), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(4)
+        if d.content_type.startswith("image/"):
+            ratio = (d.height / d.width) if d.width and d.height else 1.3
+            w = width
+            h = min(w * ratio, pdf.h - pdf.get_y() - 20)
+            try:
+                pdf.image(str(file_path(d.stored_name)), x=pdf.l_margin, y=pdf.get_y(), w=h / ratio, h=h)
+            except Exception:
+                pdf.cell(0, 7, "The image couldn't be read.", new_x="LMARGIN", new_y="NEXT")
+        else:
+            pdf.cell(0, 7, f"{got[d.id]} page{'s' if got[d.id] != 1 else ''} follow.", new_x="LMARGIN", new_y="NEXT")
+            first = pdf.page_no() + 1
+            for _ in range(got[d.id]):
+                pdf.add_page()
+                pdf.placeholders.add(pdf.page_no())
+            inserts[first] = pages[d.id]
+    return inserts
+
+
+def _insert_exhibits(report: bytes, inserts: dict[int, bytes]) -> bytes:
+    """Put each attached document's pages in place of its blank placeholder pages."""
+    from pypdf import PdfReader, PdfWriter
+
+    main = PdfReader(io.BytesIO(report))
+    writer = PdfWriter()
+    skip = 0
+    for number, page in enumerate(main.pages, start=1):
+        if number in inserts:
+            doc = PdfReader(io.BytesIO(inserts[number]))
+            for p in doc.pages:
+                writer.add_page(p)
+            skip = len(doc.pages) - 1
+            continue
+        if skip:
+            skip -= 1
+            continue
+        writer.add_page(page)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
 
 
 def _specs(pdf, specs, sources, order, width) -> None:

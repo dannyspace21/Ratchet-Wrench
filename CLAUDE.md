@@ -61,6 +61,6 @@ Run what applies before you commit. Report the counts.
 - Don't add long status summaries mid-work. Report at the end.
 
 ## Open items to remember
-- Issue #86 (report choices) ships in stages. Stage 1 (choices, presets, dates, photos all/none, notes, loader) is done. Next: pick individual photos and documents, then metrics, source labels, cover/contents page. Build on the dev branch; release each stage only after Daniel reviews it.
+- Issue #86 (report choices) ships in stages. Stage 1 (choices, presets, dates, photos all/none, notes, loader) is released. Stage 2 (choose photos, supporting documents as list or exhibits) is built. Next: metrics, source labels, cover/contents page. Build on the dev branch; release each stage only after Daniel reviews it.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

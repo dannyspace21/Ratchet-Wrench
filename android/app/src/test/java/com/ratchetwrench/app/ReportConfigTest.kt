@@ -38,6 +38,14 @@ class ReportConfigTest {
             assertEquals(name, c["sections"]!!.jsonArray.map { it.jsonPrimitive.content }, cfg.sections)
             assertEquals(name, c["photos"]!!.jsonPrimitive.content, cfg.photos)
             assertEquals(name, c["notes"]!!.jsonPrimitive.boolean, cfg.notes)
+            // Chosen photos and documents: same as the computer.
+            val photoIds = doc["photos"]!!.jsonArray.map { it.jsonObject }
+                .filter { it["entry"]!!.jsonPrimitive.content in ids && cfg.photoOk(it["id"]!!.jsonPrimitive.content) }.map { it["id"]!!.jsonPrimitive.content }
+            assertEquals(name, c["photo_ids"]!!.jsonArray.map { it.jsonPrimitive.content }, photoIds)
+            val plan = cfg.planDocuments(doc["documents"]!!.jsonArray.map { it.jsonObject }
+                .map { it["id"]!!.jsonPrimitive.content to it["pages"]!!.jsonPrimitive.contentOrNull?.toInt() }, cat.documents)
+            assertEquals(name, c["docs"]!!.jsonArray.map { it.jsonObject }.map { com.ratchetwrench.app.domain.DocPlan(
+                it["id"]!!.jsonPrimitive.content, it["mode"]!!.jsonPrimitive.content, it["pages"]!!.jsonPrimitive.content.toInt()) }, plan)
         }
     }
 
@@ -49,6 +57,13 @@ class ReportConfigTest {
         // What the screen sends reads back as the same choices.
         val back = ReportConfig.fromQuery(sale, cat)
         assertEquals(listOf("summary", "specs", "maintenance", "repair", "inspection", "parts"), back.sections)
+        // Chosen photos and documents are sent, and read back the same.
+        val full2 = cat.presets.first { it.key == "complete" }
+        val withDocs = ReportConfig.query("complete", full2.sections, "selected", true, "all", "", "", cat, listOf("p1"), listOf("d1" to "att", "d2" to "ref", "d3" to ""))
+        assertEquals("p1", withDocs["photo_ids"]); assertEquals("att:d1,ref:d2", withDocs["docs"])
+        val read = ReportConfig.fromQuery(withDocs, cat)
+        assertTrue(read.photoOk("p1") && !read.photoOk("p2"))
+        assertEquals(listOf("d1" to "att", "d2" to "ref"), read.docs)
     }
 
     @Test fun wrenchMotionMatchesTheWebTiming() {

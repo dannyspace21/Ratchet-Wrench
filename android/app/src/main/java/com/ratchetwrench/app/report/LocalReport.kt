@@ -18,6 +18,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.text.Layout
 import android.text.StaticLayout
@@ -126,8 +128,8 @@ object LocalReport {
         val entries = db.entries().observeFor(v.id).first().sortedWith(compareBy({ it.date }, { it.mileage ?: 0 }))
             .filter { cfg.includes(it.kind, it.date) }
         val specs = db.specs().observeFor(v.id).first().filter { it.value.isNotBlank() }
-        val photos = if (cfg.photos != "all") emptyMap() else db.attachments().observeForVehicle(v.id).first()
-            .filter { it.entry_id != null && it.content_type.startsWith("image/") }.groupBy { it.entry_id!! }
+        val allFiles = db.attachments().observeForVehicle(v.id).first()
+        val photos = allFiles.filter { it.entry_id != null && it.content_type.startsWith("image/") && cfg.photoOk(it.id) }.groupBy { it.entry_id!! }
         val installed = db.entryParts().observeForVehicle(v.id).first().groupBy { it.entry_id }
         val catalog = Catalog.get(context)
         val order = catalog.specs.mapIndexed { i, s -> s.key to i }.toMap()
@@ -239,12 +241,115 @@ object LocalReport {
             drawPhotos(pen, photos[e.id].orEmpty(), tx, tw)
             pen.y += 8
         }
+        if (cfg.docs.isNotEmpty()) documents(pen, allFiles, cfg, catalog.report.documents)
         onProgress?.invoke(entries.size, entries.size)
         pen.finish()
         val out = ByteArrayOutputStream()
         doc.writeTo(out)
         doc.close()
         return out.toByteArray()
+    }
+
+    /** Supporting documents (issue #86): the chosen ones listed, then each attached one as an exhibit.
+     *  Same list, caps and wording as the computer's report.  Only files kept on this phone can be attached. */
+    private suspend fun documents(pen: Pen, files: List<Attachment>, cfg: ReportConfig, rules: com.ratchetwrench.app.domain.ReportDocs) {
+        val docs = files.filter { it.category in rules.categories && it.deleted_at == null }.sortedWith(compareBy({ it.created_at }, { it.id }))
+        val byId = docs.associateBy { it.id }
+        val plan = cfg.planDocuments(docs.map { it.id to (if (it.content_type.startsWith("image/")) 1 else it.page_count) }, rules)
+        if (plan.isEmpty()) return
+        fun local(a: Attachment) = a.localPath?.let { File(it) }?.takeIf { it.isFile }
+        // How many pages each attached PDF really gives (0 = not on this phone or can't be read).
+        val got = plan.filter { it.mode == "att" && byId.getValue(it.id).content_type == "application/pdf" }.associate { p ->
+            p.id to (local(byId.getValue(p.id))?.let { f -> runCatching { pdfPageCount(f) }.getOrDefault(0) }?.let { minOf(it, p.pages) } ?: 0)
+        }
+        pen.newPage()
+        pen.text("Supporting documents", 13f, INK, bold = true)
+        pen.text("Documents the owner chose to include. Attached ones follow this list as exhibits; listed ones are kept in Ratchet Wrench.", 9f, MUTED)
+        pen.y += 6
+        var exhibit = 0
+        val rows = plan.map { p ->
+            val a = byId.getValue(p.id)
+            val image = a.content_type.startsWith("image/")
+            val total = if (image) 1 else a.page_count
+            val k = got[p.id] ?: 0
+            val how = when {
+                p.mode == "att" && image && local(a) != null -> "Attached as Exhibit ${++exhibit}"
+                p.mode == "att" && !image && k > 0 -> "Attached as Exhibit ${++exhibit} " +
+                    if (total == null || k >= total) "($k page${if (k != 1) "s" else ""})" else "(first $k of $total pages; the rest is kept in Ratchet Wrench)"
+                p.mode == "att" && local(a) == null -> "Listed only: the file isn't on this phone, so it isn't attached"
+                p.mode == "att" -> "Listed only: the file couldn't be read, so it isn't attached"
+                else -> "Listed only: kept in Ratchet Wrench"
+            }
+            Triple(a, how, if (how.startsWith("Attached")) exhibit else null)
+        }
+        for ((a, how, _) in rows) {
+            pen.ensure(50f)
+            pen.canvas.drawRect(M, pen.y, W - M, pen.y + 0.6f, Paint().apply { color = LINE })
+            pen.y += 5
+            pen.text(docName(a, rules), 10f, INK, bold = true)
+            val image = a.content_type.startsWith("image/")
+            val size = if (image) "image" else a.page_count?.let { "$it page${if (it != 1) "s" else ""}" } ?: "PDF"
+            val added = runCatching { prettyDate(a.created_at.take(10)) }.getOrDefault("")
+            pen.text(listOf(rules.categories[a.category] ?: "Document", if (added.isNotBlank()) "added $added" else "", size).filter { it.isNotBlank() }.joinToString("   |   "), 9f, MUTED)
+            pen.text(how, 9f, INK)
+            pen.y += 4
+        }
+        for ((a, _, number) in rows) {
+            if (number == null) continue
+            currentCoroutineContext().ensureActive()
+            pen.newPage()
+            pen.text("Exhibit $number", 16f, INK, bold = true)
+            pen.text(docName(a, rules), 10f, MUTED)
+            pen.y += 8
+            val f = local(a) ?: continue
+            if (a.content_type.startsWith("image/")) {
+                decodeScaled(f, 1600)?.let { bmp -> drawFit(pen, bmp, pen.y); bmp.recycle() }
+            } else {
+                val k = got[a.id] ?: 0
+                pen.text("$k page${if (k != 1) "s" else ""} follow.", 10f, INK)
+                renderPdfPages(f, k) { bmp ->
+                    pen.newPage()
+                    drawFit(pen, bmp, M)
+                }
+            }
+        }
+    }
+
+    private fun docName(a: Attachment, rules: com.ratchetwrench.app.domain.ReportDocs) =
+        a.caption.ifBlank { a.original_name }.ifBlank { rules.categories[a.category] ?: "Document" }
+
+    /** Draw a picture as large as fits between [top] and the footer, keeping its shape. */
+    private fun drawFit(pen: Pen, bmp: Bitmap, top: Float) {
+        val boxW = W - 2 * M
+        val boxH = H - 50f - top
+        val s = minOf(boxW / bmp.width, boxH / bmp.height)
+        val w = bmp.width * s; val h = bmp.height * s
+        val x = M + (boxW - w) / 2
+        pen.canvas.drawBitmap(bmp, null, RectF(x, top, x + w, top + h), Paint(Paint.FILTER_BITMAP_FLAG))
+        pen.y = top + h
+    }
+
+    private fun pdfPageCount(file: File): Int =
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { it.pageCount } }
+
+    /** The first [n] pages of a PDF on this phone as pictures (one at a time, to keep memory low). */
+    private suspend fun renderPdfPages(file: File, n: Int, onPage: (Bitmap) -> Unit) {
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { r ->
+                for (i in 0 until minOf(n, r.pageCount)) {
+                    currentCoroutineContext().ensureActive()
+                    val page = r.openPage(i)
+                    try {
+                        val scale = minOf(2f, 1700f / maxOf(page.width, page.height))
+                        val bmp = Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                        bmp.eraseColor(Color.WHITE)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        onPage(bmp)
+                        bmp.recycle()
+                    } finally { page.close() }
+                }
+            }
+        }
     }
 
     /** Photos two per row, scaled to fit (only photos stored on this phone). */

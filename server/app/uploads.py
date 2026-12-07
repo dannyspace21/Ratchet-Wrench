@@ -193,7 +193,7 @@ def minimal_env(**extra: str) -> dict[str, str]:
     return env
 
 
-def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None = None) -> dict:
+def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None = None, keep: int | None = None) -> dict:
     """Ask the sandboxed helper to read a PDF.
 
     mode "info" returns {"pages": N}; mode "text" also returns the text of
@@ -207,8 +207,10 @@ def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None =
         argv = [sys.executable, "--pdf-worker", mode, str(max_pages)]
     else:
         argv = [sys.executable, "-I", str(worker), mode, str(max_pages)]
+    if keep is not None:
+        argv.append(str(int(keep)))
     try:
-        # Reviewed: fixed argument list (our own script + two numbers we
+        # Reviewed: fixed argument list (our own script + numbers we
         # generate), no shell, isolated interpreter (-I), empty environment.
         proc = subprocess.run(  # noqa: S603  # nosemgrep
             argv,

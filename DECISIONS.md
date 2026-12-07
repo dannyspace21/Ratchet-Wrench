@@ -927,3 +927,10 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - The "working" animation is the app's wrench icon tightening a bolt: it sits on the bolt, turns it, slides up and goes back. It shows only while the report builds. Saved for reuse: `brand/wrench-loader.svg`, `web/js/wrench-loader.js`, `android ui/WrenchLoader.kt` (same drawing and timing). With motion turned off it stays still.
 - Later stages: choosing individual photos and documents, metrics and charts, source labels, and the cover/contents page.
 - (2.1.7) The progress line always reads "Generating your report…" on the phone and the web; it never names the computer. Cancel closes the animation at once; the download is interrupted, and a report that finishes after Cancel is not saved or opened.
+
+## D129 — Report photos and supporting documents (issue #86 stage 2, release 2.1.8)
+- Photos: All (as before), Choose, or None. Choose shows the photos grouped by service record; only ticked photos from records already in the report go in. Sent as `photos=selected&photo_ids=...`.
+- Documents (receipts, manuals, Carfax reports): each one is left out (default), listed, or attached. Sent as `docs=ref:<id>,att:<id>`. A "Supporting documents" page lists the chosen ones with type, date added, size and how each was included; attached ones follow as Exhibit 1, 2… each with its own title page.
+- Attached pages are capped at 20 per document and 60 per report (`catalog/report_presets.json`), in the order the documents were added; a longer document says "first 20 of 45 pages; the rest is kept in Ratchet Wrench". Same rule on the computer and the phone (`catalog/report_filter_tests.json`).
+- On the computer, attached PDFs are opened only in the sandboxed PDF helper (as uploads are), and links and page actions are dropped: only what is printed on the page is kept. Page numbers count the attached pages.
+- On the phone, attached PDFs are drawn page by page; only files kept on the phone can be attached, and the list says so when a file isn't on the phone.

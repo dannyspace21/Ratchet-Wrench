@@ -10,8 +10,12 @@ import java.time.LocalDate
 @Serializable data class ReportPreset(val key: String, val label: String, val title: String, val sections: List<String>,
                                       val photos: String = "all", val notes: Boolean = true)
 @Serializable data class ReportRange(val key: String, val label: String)
+@Serializable data class ReportDocs(val categories: Map<String, String> = emptyMap(), val pages_per_document: Int = 20, val pages_total: Int = 60)
 @Serializable data class ReportCatalog(val sections: List<ReportSection> = emptyList(), val presets: List<ReportPreset> = emptyList(),
-                                       val ranges: List<ReportRange> = emptyList())
+                                       val ranges: List<ReportRange> = emptyList(), val documents: ReportDocs = ReportDocs())
+
+/** One chosen document: listed ("ref") or its first [pages] pages attached ("att"). */
+data class DocPlan(val id: String, val mode: String, val pages: Int)
 
 data class ReportConfig(
     val preset: String,
@@ -21,8 +25,26 @@ data class ReportConfig(
     val notes: Boolean,
     val from: LocalDate?,
     val to: LocalDate?,
+    val photoIds: Set<String> = emptySet(),
+    /** (attachment id, "ref" | "att") in the order chosen. */
+    val docs: List<Pair<String, String>> = emptyList(),
 ) {
     fun has(section: String) = section in sections
+
+    /** Does this photo (of a record already in the report) go in? */
+    fun photoOk(attachmentId: String) = photos == "all" || (photos == "selected" && attachmentId in photoIds)
+
+    /** [documents] = (id, page count or null) in the order they were added; same caps as the server. */
+    fun planDocuments(documents: List<Pair<String, Int?>>, rules: ReportDocs): List<DocPlan> {
+        val chosen = docs.toMap()
+        var left = rules.pages_total
+        return documents.mapNotNull { (id, pages) ->
+            val mode = chosen[id] ?: return@mapNotNull null
+            var n = 0
+            if (mode == "att") { n = minOf(pages ?: rules.pages_per_document, rules.pages_per_document, left); left -= n }
+            DocPlan(id, mode, n)
+        }
+    }
 
     /** Is a record of this kind on this day ("YYYY-MM-DD") in the report? */
     fun includes(kind: String, day: String): Boolean {
@@ -39,7 +61,13 @@ data class ReportConfig(
             val known = cat.sections.map { it.key }
             val asked = q["sections"]?.takeIf { it.isNotBlank() }?.split(",")?.map { it.trim() }?.toSet()
             val sections = known.filter { if (asked != null) it in asked else it in preset.sections }
-            val photos = q["photos"]?.takeIf { it == "all" || it == "none" } ?: preset.photos
+            val photos = q["photos"]?.takeIf { it == "all" || it == "none" || it == "selected" } ?: preset.photos
+            val photoIds = q["photo_ids"].orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+            val docs = mutableListOf<Pair<String, String>>()
+            for (part in q["docs"].orEmpty().split(",")) {
+                val mode = part.trim().substringBefore(":", ""); val id = part.trim().substringAfter(":", "")
+                if ((mode == "ref" || mode == "att") && id.isNotEmpty() && docs.none { it.first == id }) docs += id to mode
+            }
             val notes = q["notes"]?.takeIf { it.isNotEmpty() }?.lowercase()?.let { it == "1" || it == "true" || it == "yes" } ?: preset.notes
             var lo: LocalDate? = null
             var hi: LocalDate? = null
@@ -54,19 +82,24 @@ data class ReportConfig(
                     }
                 }
             }
-            return ReportConfig(preset.key, preset.title, sections, photos, notes, lo, hi)
+            return ReportConfig(preset.key, preset.title, sections, photos, notes, lo, hi, photoIds, docs)
         }
 
         /** The query for a choice made on the report screen; empty for the unchanged complete report. */
-        fun query(preset: String, sections: List<String>, photos: String, notes: Boolean, range: String, from: String, to: String, cat: ReportCatalog): Map<String, String> {
+        fun query(preset: String, sections: List<String>, photos: String, notes: Boolean, range: String, from: String, to: String, cat: ReportCatalog,
+                  photoIds: List<String> = emptyList(), docs: List<Pair<String, String>> = emptyList()): Map<String, String> {
             val base = cat.presets.firstOrNull { it.key == preset } ?: return emptyMap()
             val known = cat.sections.map { it.key }
             val ordered = known.filter { it in sections }
-            if (preset == "complete" && range == "all" && photos == base.photos && notes == base.notes && ordered == known.filter { it in base.sections }) return emptyMap()
+            val chosenDocs = docs.filter { it.second == "ref" || it.second == "att" }
+            if (preset == "complete" && range == "all" && photos == base.photos && notes == base.notes && ordered == known.filter { it in base.sections }
+                && chosenDocs.isEmpty()) return emptyMap()
             return buildMap {
                 put("preset", preset); put("sections", ordered.joinToString(",")); put("photos", photos)
                 put("notes", if (notes) "1" else "0"); put("range", range)
                 if (range == "custom") { if (from.isNotBlank()) put("from", from); if (to.isNotBlank()) put("to", to) }
+                if (photos == "selected") put("photo_ids", photoIds.joinToString(","))
+                if (chosenDocs.isNotEmpty()) put("docs", chosenDocs.joinToString(",") { "${it.second}:${it.first}" })
             }
         }
     }

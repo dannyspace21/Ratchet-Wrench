@@ -6,7 +6,8 @@ memory, CPU and time limits.  If a malicious PDF makes the parser misbehave,
 only this throw-away process is affected — never the main server.
 
 Input : the PDF bytes on standard input.
-Args  : mode ("info", "text" or "layout") and the maximum allowed page count.
+Args  : mode ("info", "text", "layout" or "pages") and the maximum allowed page count;
+        "pages" also takes how many pages to keep.
 Output: one JSON object on standard output, e.g. {"pages": 3, "text": [...]}.
         "layout" also returns where each piece of text sits on the page
         ({"w": page width, "items": [[x, y, text], ...]}), which is needed
@@ -79,6 +80,24 @@ def main() -> int:
             layouts = [_page_layout(page) for page in reader.pages]
             result["text"] = [lay.pop("text") for lay in layouts]
             result["layout"] = layouts
+        elif mode == "pages":
+            # The first N pages as a new PDF, for a report exhibit (issue #86).  Links and other page
+            # actions are dropped: only what is printed on the page is kept.
+            import base64
+
+            from pypdf import PdfWriter
+
+            keep = max(1, min(int(sys.argv[3]) if len(sys.argv) > 3 else 1, pages))
+            writer = PdfWriter()
+            for page in reader.pages[:keep]:
+                added = writer.add_page(page)
+                for key in ("/Annots", "/AA"):
+                    if key in added:
+                        del added[key]
+            out = io.BytesIO()
+            writer.write(out)
+            result["kept"] = keep
+            result["pdf"] = base64.b64encode(out.getvalue()).decode("ascii")
         print(json.dumps(result))
         return 0
     except Exception:

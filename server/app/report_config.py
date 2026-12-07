@@ -26,10 +26,35 @@ class ReportConfig:
     preset: str
     title: str
     sections: tuple[str, ...]
-    photos: str  # "all" or "none"
+    photos: str  # "all", "none" or "selected"
     notes: bool
     date_from: date | None
     date_to: date | None
+    photo_ids: frozenset[str] = frozenset()  # the ticked photos when photos == "selected"
+    docs: tuple[tuple[str, str], ...] = ()  # (attachment id, "ref" = listed | "att" = pages attached)
+
+    def photo_ok(self, attachment_id: str) -> bool:
+        """Does this photo (of a record already in the report) go in?"""
+        return self.photos == "all" or (self.photos == "selected" and attachment_id in self.photo_ids)
+
+    def plan_documents(self, documents: list[tuple[str, int | None]]) -> list[tuple[str, str, int]]:
+        """documents = (id, page count or None) in the order they were added.  Returns, for each chosen one,
+        (id, mode, pages attached): at most pages_per_document each and pages_total in all; an unknown
+        page count counts as the most a document can add."""
+        rules = presets()["documents"]
+        chosen = dict(self.docs)
+        left = rules["pages_total"]
+        out = []
+        for doc_id, pages in documents:
+            mode = chosen.get(doc_id)
+            if mode is None:
+                continue
+            n = 0
+            if mode == "att":
+                n = min(pages if pages is not None else rules["pages_per_document"], rules["pages_per_document"], left)
+                left -= n
+            out.append((doc_id, mode, n))
+        return out
 
     def has(self, section: str) -> bool:
         return section in self.sections
@@ -62,7 +87,13 @@ def from_query(q: dict, today: date | None = None) -> ReportConfig:
         sections = tuple(k for k in known if k in asked)
     else:
         sections = tuple(k for k in known if k in preset["sections"])
-    photos = q.get("photos") if q.get("photos") in ("all", "none") else preset["photos"]
+    photos = q.get("photos") if q.get("photos") in ("all", "none", "selected") else preset["photos"]
+    photo_ids = frozenset(x.strip() for x in str(q.get("photo_ids") or "").split(",") if x.strip())
+    docs = []
+    for part in str(q.get("docs") or "").split(","):
+        mode, _, doc_id = part.strip().partition(":")
+        if mode in ("ref", "att") and doc_id and doc_id not in dict(docs):
+            docs.append((doc_id, mode))
     notes = preset["notes"] if q.get("notes") in (None, "") else str(q["notes"]).lower() in ("1", "true", "yes")
     rng = q.get("range") or "all"
     lo = hi = None
@@ -78,4 +109,4 @@ def from_query(q: dict, today: date | None = None) -> ReportConfig:
             hi = hi or today
             if lo and lo > hi:
                 lo, hi = hi, lo
-    return ReportConfig(preset["key"], preset["title"], sections, photos, notes, lo, hi)
+    return ReportConfig(preset["key"], preset["title"], sections, photos, notes, lo, hi, photo_ids, tuple(docs))
