@@ -52,6 +52,7 @@ import com.ratchetwrench.app.ui.safeBack
 import com.ratchetwrench.app.ui.validDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -72,7 +73,9 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
     var from by rememberSaveable { mutableStateOf("") }
     var to by rememberSaveable { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
-    var stage by remember { mutableStateOf("") }
+    // The animation shows while this is true.  Cancel clears it at once: the work stops in the background
+    // and nothing is saved or opened after Cancel.
+    var building by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val chosen = sections.split(",").filter { it.isNotBlank() }
     val datesOk = range != "custom" || ((from.isBlank() || validDate(from)) && (to.isBlank() || validDate(to)))
@@ -82,26 +85,29 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
         val q = ReportConfig.query(preset, chosen, photos, notes, range, from, to, cat)
         val cfg = ReportConfig.fromQuery(q, cat)
         val onPhone: suspend () -> String = {
-            LocalReport.createAndSave(ctx, v, repo.store.currency, cfg) { n, total ->
-                done = n to total
-                stage = if (n < total) "Adding records (${n + 1} of $total)…" else "Saving the PDF…"
-            }
+            LocalReport.createAndSave(ctx, v, repo.store.currency, cfg) { n, total -> done = n to total }
         }
-        stage = "Getting your records…"; done = null
+        done = null
+        job?.cancel()
+        building = true
         job = scope.launch {
             val msg = try {
                 if (repo.store.mode == "server") {
-                    stage = "Building on your computer…"
                     try { downloadReport(ctx, v, q) }
-                    catch (e: java.io.IOException) { onPhone() + " (made on this phone — your computer wasn't reachable)" }
+                    catch (e: java.io.IOException) {
+                        ensureActive()  // a cancelled download is not "computer unreachable"
+                        onPhone() + " (made on this phone — your computer wasn't reachable)"
+                    }
                 } else onPhone()
             } catch (e: CancellationException) { throw e
             } catch (e: Throwable) { "Could not create the report: ${e.message ?: e.javaClass.simpleName}" }
+            building = false
             snack.showSnackbar(msg)
-        }.also { it.invokeOnCompletion { job = null } }
+        }
     }
+    fun cancel() { building = false; job?.cancel(); job = null }
 
-    Scaffold(topBar = { TopBar("Generate Report", onBack = { job?.cancel(); nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
+    Scaffold(topBar = { TopBar("Generate Report", onBack = { cancel(); nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Start from", fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -128,23 +134,23 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
                 Checkbox(notes, { notes = it })
                 Text("Include my notes")
             }
-            PrimaryButton("Generate", "download", Modifier.fillMaxWidth(), enabled = vehicle != null && datesOk && job == null) { start() }
+            PrimaryButton("Generate", "download", Modifier.fillMaxWidth(), enabled = vehicle != null && datesOk && !building) { start() }
         }
     }
 
     // Shown only while the report builds; it goes away when the report is done, fails or is cancelled.
-    if (job != null) {
+    if (building) {
         AlertDialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-            title = { Text("Building your report") },
+            title = { Text("Generating your report") },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    WrenchLoader(contentDescription = "Building your report")
-                    Text(stage, style = MaterialTheme.typography.bodyMedium)
+                    WrenchLoader(contentDescription = "Generating your report")
+                    Text("Generating your report…", style = MaterialTheme.typography.bodyMedium)
                     val d = done
                     if (d != null && d.second > 0) LinearProgressIndicator({ d.first.toFloat() / d.second }, Modifier.fillMaxWidth())
                     else LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             },
-            confirmButton = { TextButton({ job?.cancel() }) { Text("Cancel") } })
+            confirmButton = { TextButton({ cancel() }) { Text("Cancel") } })
     }
 }

@@ -792,6 +792,18 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       check("Generate downloads the PDF (issue #86)", !!dl && /\.pdf$/.test(dl.suggestedFilename()), dl && dl.suggestedFilename());
       await page.waitForTimeout(300);
       check("the wrench animation is gone once the report is done (issue #86)", (await page.locator(".wrench-loader").count()) === 0);
+      // Cancel closes the animation at once, even while the computer is still building the report.
+      await page.route("**/report.pdf*", async (r) => { await new Promise((x) => setTimeout(x, 5000)); await r.continue().catch(() => {}); });
+      await page.locator("main button", { hasText: "Generate Report" }).click();
+      await page.locator(".modal button", { hasText: "Generate" }).last().click();
+      await page.waitForSelector(".wrench-loader", { timeout: 5000 }).catch(() => {});
+      const says = await page.locator(".report-progress").innerText().catch(() => "");
+      check("the animation says 'Generating your report' (issue #86)", says.includes("Generating your report") && !/building|computer/i.test(says), says);
+      const t0 = Date.now();
+      await page.locator(".report-progress button", { hasText: "Cancel" }).click();
+      await page.waitForSelector(".wrench-loader", { state: "detached", timeout: 3000 }).catch(() => {});
+      check("Cancel closes the animation right away (issue #86)", (await page.locator(".wrench-loader").count()) === 0 && Date.now() - t0 < 1000, Date.now() - t0);
+      await page.unroute("**/report.pdf*");
     }
     check("Manufacturer Website uses the factory icon (issue #80)", await page.locator("main a", { hasText: "Manufacturer Website" }).locator("use").evaluate((u) => u.getAttribute("href").endsWith("#u-factory")));
     const tabIcon = (name) => page.locator("nav.tabs a", { hasText: name }).locator("use").evaluate((u) => u.getAttribute("href").split("#")[1]);

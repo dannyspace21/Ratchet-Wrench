@@ -87,6 +87,7 @@ import com.ratchetwrench.app.ui.money
 import com.ratchetwrench.app.ui.prettyDate
 import com.ratchetwrench.app.ui.takeResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
@@ -111,7 +112,9 @@ fun openLink(context: Context, url: String) {
 suspend fun downloadReport(context: Context, v: Vehicle, query: Map<String, String> = emptyMap()): String = withContext(Dispatchers.IO) {
     // The report choices (issue #86) go as query parameters; none = the complete report.
     val q = query.entries.joinToString("&") { (k, x) -> "$k=" + java.net.URLEncoder.encode(x, "UTF-8") }
-    val bytes = Api(com.ratchetwrench.app.data.SecureStore(context)).bytes("/api/vehicles/${v.id}/report.pdf" + (if (q.isEmpty()) "" else "?$q"))
+    // Interruptible: Cancel on the report screen stops the download right away.
+    val bytes = kotlinx.coroutines.runInterruptible { Api(com.ratchetwrench.app.data.SecureStore(context)).bytes("/api/vehicles/${v.id}/report.pdf" + (if (q.isEmpty()) "" else "?$q")) }
+    coroutineContext.ensureActive()  // cancelled: nothing is saved or opened
     val name = (v.fullName().ifBlank { v.displayName() }).replace(Regex("[^A-Za-z0-9]+"), "-") + "-history.pdf"
     val values = ContentValues().apply {
         put(MediaStore.Downloads.DISPLAY_NAME, name)

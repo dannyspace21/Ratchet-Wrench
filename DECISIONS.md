@@ -926,3 +926,4 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Totals in the summary count only the records in the report. Stage 1 keeps the existing cost rules; the "unknown cost is not $0" rule comes with the metrics stage.
 - The "working" animation is the app's wrench icon tightening a bolt: it sits on the bolt, turns it, slides up and goes back. It shows only while the report builds. Saved for reuse: `brand/wrench-loader.svg`, `web/js/wrench-loader.js`, `android ui/WrenchLoader.kt` (same drawing and timing). With motion turned off it stays still.
 - Later stages: choosing individual photos and documents, metrics and charts, source labels, and the cover/contents page.
+- (2.1.7) The progress line always reads "Generating your report…" on the phone and the web; it never names the computer. Cancel closes the animation at once; the download is interrupted, and a report that finishes after Cancel is not saved or opened.

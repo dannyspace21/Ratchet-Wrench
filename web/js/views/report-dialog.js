@@ -64,9 +64,9 @@ function chooseReport(report) {
 /** Fetch the PDF while the wrench turns; Cancel stops it.  The animation shows only while it builds. */
 async function buildReport(vehicleId, query) {
   const ctrl = new AbortController();
-  const cancel = h("button", { class: "btn", type: "button", onclick: () => ctrl.abort() }, "Cancel");
-  const back = h("div", { class: "modal-back" }, h("div", { class: "modal report-progress", role: "dialog", "aria-modal": "true", "aria-label": "Building your report" },
-    wrenchLoader("Building your report"), h("p", {}, "Building your report…"), h("div", { class: "actions" }, cancel)));
+  const cancel = h("button", { class: "btn", type: "button", onclick: () => { ctrl.abort(); back.remove(); } }, "Cancel");
+  const back = h("div", { class: "modal-back" }, h("div", { class: "modal report-progress", role: "dialog", "aria-modal": "true", "aria-label": "Generating your report" },
+    wrenchLoader("Generating your report"), h("p", {}, "Generating your report…"), h("div", { class: "actions" }, cancel)));
   document.body.append(back);
   cancel.focus();
   try {

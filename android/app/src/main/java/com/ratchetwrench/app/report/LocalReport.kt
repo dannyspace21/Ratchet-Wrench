@@ -62,6 +62,7 @@ object LocalReport {
     suspend fun createAndSave(context: Context, vehicle: Vehicle, currency: String, config: ReportConfig? = null,
                               onProgress: ((Int, Int) -> Unit)? = null): String = withContext(Dispatchers.IO) {
         val bytes = build(context, vehicle, currency, config ?: ReportConfig.fromQuery(emptyMap(), Catalog.get(context).report), onProgress)
+        currentCoroutineContext().ensureActive()  // cancelled: nothing is saved or opened
         val name = (vehicle.fullName().ifBlank { vehicle.displayName() }).replace(Regex("[^A-Za-z0-9]+"), "-") + "-history.pdf"
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
