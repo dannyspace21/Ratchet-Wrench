@@ -77,6 +77,13 @@ def _quick_services(conn: Connection) -> None:
     add_column(conn, "user_settings", "quick_services", "VARCHAR(600) NOT NULL DEFAULT ''")
 
 
+def _report_name(conn: Connection) -> None:
+    """Issue #86: the name printed as "Prepared by" on the complete report's cover, shared by the web app and the phone."""
+    if not conn.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_settings'").first():
+        return
+    add_column(conn, "user_settings", "report_name", "VARCHAR(120) NOT NULL DEFAULT ''")
+
+
 # (target version, description, function).  Append only; never edit a released step.
 MIGRATIONS: list[tuple[int, str, Step]] = [
     (2, "itemized costs on entries (parts / labor / other)", _itemized_costs),
@@ -84,6 +91,7 @@ MIGRATIONS: list[tuple[int, str, Step]] = [
     (4, "how a vehicle was acquired (price, date, mileage, type)", _purchase_info),
     (5, "owner kept a record's category (entries.kind_confirmed)", _kind_confirmed),
     (6, "Quick Log services shared between devices (user_settings.quick_services)", _quick_services),
+    (7, "Prepared-by name on the report cover (user_settings.report_name)", _report_name),
 ]
 
 

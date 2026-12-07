@@ -38,6 +38,8 @@ class ReportConfigTest {
             assertEquals(name, c["sections"]!!.jsonArray.map { it.jsonPrimitive.content }, cfg.sections)
             assertEquals(name, c["photos"]!!.jsonPrimitive.content, cfg.photos)
             assertEquals(name, c["notes"]!!.jsonPrimitive.boolean, cfg.notes)
+            assertEquals(name, c["front_matter"]!!.jsonPrimitive.boolean, cfg.frontMatter)
+            assertEquals(name, c["cover"]!!.jsonPrimitive.contentOrNull, if (cfg.frontMatter) cfg.cover else null)
             // Chosen photos and documents: same as the computer.
             val photoIds = doc["photos"]!!.jsonArray.map { it.jsonObject }
                 .filter { it["entry"]!!.jsonPrimitive.content in ids && cfg.photoOk(it["id"]!!.jsonPrimitive.content) }.map { it["id"]!!.jsonPrimitive.content }

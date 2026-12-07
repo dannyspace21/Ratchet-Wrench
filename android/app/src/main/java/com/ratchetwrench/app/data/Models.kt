@@ -348,6 +348,7 @@ data class UserSettings(
     val ntfy_topic: String = "",
     /** The Quick Log row on Add Service: catalog type keys, comma separated; empty means the usual five. */
     val quick_services: String = "",
+    val report_name: String = "",
 )
 
 /** The server's answer to GET /api/sync. */

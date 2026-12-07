@@ -249,6 +249,12 @@ class ScreensTest {
         // Generate Report opens the report choices on Complete Vehicle History (issue #86), and goes back.
         click("Generate Report")
         waitForText("Start from"); waitForText("Complete Vehicle History"); waitForText("For Sale / Buyer Summary"); waitForText("Include my notes")
+        // The complete report's cover: pick a photo, take one, upload one, and an optional Prepared by (issue #86); other reports have none.
+        waitForText("Cover"); waitForText("No photo"); waitForText("Take a picture"); waitForText("Upload a picture"); waitForText("Prepared by")
+        click("For Sale / Buyer Summary")
+        rule.waitUntil(5000) { rule.onAllNodesWithText("Take a picture").fetchSemanticsNodes().isEmpty() }
+        click("Complete Vehicle History")
+        waitForText("Take a picture")
         tapIcon("Back")
         waitForText("Door Sticker")
         // Door sticker screen opens and goes back.

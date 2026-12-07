@@ -135,7 +135,7 @@ class SyncEngine(private val context: Context) {
             pushShopping()
             kotlinx.coroutines.runBlocking { pushRecalls() }
             kotlinx.coroutines.runBlocking { pushSchedule() }
-            kotlinx.coroutines.runBlocking { pushQuickServices() }
+            kotlinx.coroutines.runBlocking { pushQuickServices(); pushReportName() }
             uploadPhotos()
             pull()
         } catch (e: Exception) {
@@ -225,6 +225,14 @@ class SyncEngine(private val context: Context) {
         val body = JsonObject(mapOf("quick_services" to kotlinx.serialization.json.JsonPrimitive(store.quickServices.joinToString(","))))
         try { api.send("PUT", "/api/auth/settings", body); store.quickDirty = false }
         catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) store.quickDirty = false else throw e }
+    }
+
+    /** The report's "Prepared by" name, when it was changed on this phone. */
+    private suspend fun pushReportName() {
+        if (!store.reportNameDirty || !store.serverHas("report_name")) return
+        val body = JsonObject(mapOf("report_name" to kotlinx.serialization.json.JsonPrimitive(store.reportName)))
+        try { api.send("PUT", "/api/auth/settings", body); store.reportNameDirty = false }
+        catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) store.reportNameDirty = false else throw e }
     }
 
     /** Recalls, also in their own request (an older computer refuses them: they wait on the phone). */
@@ -351,6 +359,7 @@ class SyncEngine(private val context: Context) {
             store.distanceUnit = s.distance_unit
             store.currency = s.currency
             if (!store.quickDirty && store.serverHas("quick_services")) store.quickServices = s.quick_services.split(',').filter { it.isNotBlank() }
+            if (!store.reportNameDirty && store.serverHas("report_name")) store.reportName = s.report_name
         }
         store.lastSince = data.next_since
     }

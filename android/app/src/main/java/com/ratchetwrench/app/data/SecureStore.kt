@@ -153,6 +153,16 @@ class SecureStore(context: Context) {
         get() = prefs.getBoolean("quick_services_dirty", false)
         set(v) = prefs.edit().putBoolean("quick_services_dirty", v).apply()
 
+    /** "Prepared by" on the complete report's cover; empty = the line is left out (issue #86). Shared with the account. */
+    var reportName: String
+        get() = prefs.getString("report_name", "") ?: ""
+        set(v) = prefs.edit().putString("report_name", v).apply()
+
+    /** The name was changed here and the computer hasn't been told yet. */
+    var reportNameDirty: Boolean
+        get() = prefs.getBoolean("report_name_dirty", false)
+        set(v) = prefs.edit().putBoolean("report_name_dirty", v).apply()
+
     var shoppingPreferred: String?
         get() = prefs.getString("shop_preferred", null)
         set(v) = prefs.edit().putString("shop_preferred", v).apply()

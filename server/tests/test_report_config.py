@@ -31,6 +31,8 @@ def test_shared_report_choice_cases():
         assert photos == c["photo_ids"], c["name"]
         plan = cfg.plan_documents([(d["id"], d["pages"]) for d in CASES["documents"]])
         assert [{"id": i, "mode": m, "pages": n} for i, m, n in plan] == c["docs"], c["name"]
+        assert cfg.front_matter == c["front_matter"], c["name"]
+        assert (cfg.cover if cfg.front_matter else None) == c["cover"], c["name"]
 
 
 def _text(content: bytes) -> str:
@@ -75,7 +77,7 @@ def test_seller_report_keeps_the_vin_and_leaves_out_notes_and_expenses(client, a
 
 def test_dates_and_sections_limit_the_records(client, admin):
     v = _vehicle(client, admin)
-    t = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf?sections=maintenance,repair&range=custom&from=2025-01-01&to=2025-12-31",
+    t = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf?preset=custom&sections=maintenance,repair&range=custom&from=2025-01-01&to=2025-12-31",
                          headers=admin).content)
     assert "January 01, 2025 to December 31, 2025" in t
     assert "Oil" in t and "REPAIR" not in t and "Specifications" not in t
@@ -162,7 +164,7 @@ def test_costs_and_metrics_page(client, admin):
     v = _vehicle(client, admin)
     _add(client, admin, v, "repair", "2025-06-01", type_key="brake_pads", cost=None)
     plain = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf", headers=admin).content)
-    assert "Costs & metrics" not in plain  # the complete report is unchanged
+    assert "Calculated from the" not in plain  # no metrics page in the complete report
     r = client.get(f"/api/vehicles/{v['id']}/report.pdf?preset=costs", headers=admin)
     assert r.status_code == 200, r.text
     t = _text(r.content)
@@ -181,3 +183,39 @@ def test_record_lines_label_missing_costs_and_carfax(client, admin):
     assert r.status_code in (200, 201), r.text
     t = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf", headers=admin).content)
     assert "cost not recorded" in t and "Imported from Carfax" in t
+
+
+def _upload_cover(client, admin, v):
+    return _upload(client, admin, v, "car.jpg", _jpeg(), "image/jpeg", "photo", caption="Front")
+
+
+def test_complete_report_has_cover_contents_and_about(client, admin):
+    v = _vehicle(client, admin)
+    pic = _upload_cover(client, admin, v)
+    r = client.get(f"/api/vehicles/{v['id']}/report.pdf?cover={pic['id']}", headers=admin)
+    pages = [p.extract_text() for p in PdfReader(io.BytesIO(r.content)).pages]
+    assert "VIN  JTHSE5BC0F5002615" in pages[0] and "Records" in pages[0] and "Page 1 of" not in pages[0]
+    assert "Prepared by" not in pages[0]  # no name set: the line isn't there at all
+    assert pages[1].startswith("Contents") or "Contents" in pages[1]
+    for name in ("Summary", "Specifications", "Service history", "About this report"):
+        assert name in pages[1], name
+    assert "Report choices" in pages[1] and "Started from:" in pages[1]
+    assert "About this report" in pages[-1] and "not a warranty, inspection or" in pages[-1]
+    # bookmarks match the contents, and "About this report" is the last page
+    reader = PdfReader(io.BytesIO(r.content))
+    assert [o.title for o in reader.outline if not isinstance(o, list)][:2] == ["Summary", "Specifications"]
+    assert reader.get_destination_page_number([o for o in reader.outline if not isinstance(o, list) and o.title == "About this report"][0]) == len(pages) - 1
+    assert any(reader.pages[0].images)  # the chosen cover photo
+
+
+def test_prepared_by_name_and_other_reports_have_no_cover(client, admin):
+    v = _vehicle(client, admin)
+    r = client.put("/api/auth/settings", headers=admin, json={"report_name": "  Daniel   Sample  "})
+    assert r.status_code == 200 and r.json()["report_name"] == "Daniel Sample"
+    assert client.get("/api/sync", headers=admin).json()["settings"]["report_name"] == "Daniel Sample"
+    first = PdfReader(io.BytesIO(client.get(f"/api/vehicles/{v['id']}/report.pdf?cover=none", headers=admin).content)).pages[0]
+    assert "Prepared by Daniel Sample" in first.extract_text() and not any(first.images)
+    for preset in ("sale", "maintenance", "costs", "custom"):
+        t = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf?preset={preset}", headers=admin).content)
+        assert "Contents" not in t and "About this report" not in t and "Prepared by" not in t, preset
+    assert client.put("/api/auth/settings", headers=admin, json={"report_name": "x" * 121}).status_code == 422

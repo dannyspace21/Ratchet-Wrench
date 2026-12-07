@@ -1,5 +1,5 @@
 {
- "_comment": "Made-up test records (not real history). Both the server (test_report_config.py) and the phone (ReportConfigTest.kt) must pick the same records, title and dates for each set of report choices. 'query' is exactly what the app sends to /api/vehicles/{id}/report.pdf. 'photos' and 'documents' are made-up too: photo ids with the record they belong to, documents in the order they were added with their page count (null = not known).",
+ "_comment": "Made-up test records (not real history). Both the server (test_report_config.py) and the phone (ReportConfigTest.kt) must pick the same records, title and dates for each set of report choices. 'query' is exactly what the app sends to /api/vehicles/{id}/report.pdf. 'photos' and 'documents' are made-up too: photo ids with the record they belong to, documents in the order they were added with their page count (null = not known). 'front_matter': the report starts with a cover and contents and ends with About this report (complete report only); 'cover': the chosen cover photo (null = the vehicle's own photo; ignored outside the complete report).",
  "today": "2026-12-07",
  "entries": [
   {
@@ -71,7 +71,9 @@
     "p3",
     "p4"
    ],
-   "docs": []
+   "docs": [],
+   "front_matter": true,
+   "cover": null
   },
   {
    "name": "seller preset leaves out expenses and notes",
@@ -104,7 +106,9 @@
     "p2",
     "p3"
    ],
-   "docs": []
+   "docs": [],
+   "front_matter": false,
+   "cover": null
   },
   {
    "name": "maintenance preset: maintenance and inspections, no photos",
@@ -130,7 +134,9 @@
    "photos": "none",
    "notes": true,
    "photo_ids": [],
-   "docs": []
+   "docs": [],
+   "front_matter": false,
+   "cover": null
   },
   {
    "name": "last 12 months starts the same day a year ago (inclusive)",
@@ -160,7 +166,9 @@
    "photo_ids": [
     "p4"
    ],
-   "docs": []
+   "docs": [],
+   "front_matter": true,
+   "cover": null
   },
   {
    "name": "chosen sections and dates override the preset",
@@ -187,7 +195,9 @@
    "photos": "none",
    "notes": true,
    "photo_ids": [],
-   "docs": []
+   "docs": [],
+   "front_matter": false,
+   "cover": null
   },
   {
    "name": "unknown values fall back safely; dates the wrong way round are swapped",
@@ -213,7 +223,9 @@
    "photo_ids": [
     "p3"
    ],
-   "docs": []
+   "docs": [],
+   "front_matter": true,
+   "cover": null
   },
   {
    "name": "custom range with only a start date runs to today",
@@ -242,7 +254,9 @@
    "photo_ids": [
     "p4"
    ],
-   "docs": []
+   "docs": [],
+   "front_matter": true,
+   "cover": null
   },
   {
    "name": "chosen photos: only the ticked ones, and only from records in the report",
@@ -276,7 +290,9 @@
     "p1",
     "p3"
    ],
-   "docs": []
+   "docs": [],
+   "front_matter": false,
+   "cover": null
   },
   {
    "name": "choose photos with none ticked = no photos",
@@ -307,7 +323,9 @@
    "photos": "selected",
    "notes": true,
    "photo_ids": [],
-   "docs": []
+   "docs": [],
+   "front_matter": true,
+   "cover": null
   },
   {
    "name": "documents: listed or attached, at most 20 pages each and 60 in all, in the order they were added",
@@ -369,7 +387,9 @@
      "mode": "att",
      "pages": 8
     }
-   ]
+   ],
+   "front_matter": true,
+   "cover": null
   },
   {
    "name": "a document whose page count isn't known counts as the most a document can add",
@@ -416,7 +436,113 @@
      "mode": "att",
      "pages": 20
     }
-   ]
+   ],
+   "front_matter": true,
+   "cover": null
+  },
+  {
+   "name": "complete report with a chosen cover photo",
+   "query": {
+    "cover": "p2"
+   },
+   "ids": [
+    "m1",
+    "r1",
+    "m3",
+    "m2",
+    "i1",
+    "e1",
+    "m4"
+   ],
+   "title": "Vehicle History Report",
+   "from": null,
+   "to": null,
+   "sections": [
+    "summary",
+    "specs",
+    "maintenance",
+    "repair",
+    "inspection",
+    "expense",
+    "parts"
+   ],
+   "photos": "all",
+   "notes": true,
+   "photo_ids": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+   ],
+   "docs": [],
+   "front_matter": true,
+   "cover": "p2"
+  },
+  {
+   "name": "complete report with no cover photo",
+   "query": {
+    "preset": "complete",
+    "sections": "summary,maintenance",
+    "cover": "none"
+   },
+   "ids": [
+    "m1",
+    "m3",
+    "m2",
+    "m4"
+   ],
+   "title": "Vehicle History Report",
+   "from": null,
+   "to": null,
+   "sections": [
+    "summary",
+    "maintenance"
+   ],
+   "photos": "all",
+   "notes": true,
+   "photo_ids": [
+    "p1",
+    "p2"
+   ],
+   "docs": [],
+   "front_matter": true,
+   "cover": "none"
+  },
+  {
+   "name": "a cover photo is ignored outside the complete report",
+   "query": {
+    "preset": "sale",
+    "cover": "p2"
+   },
+   "ids": [
+    "m1",
+    "r1",
+    "m3",
+    "m2",
+    "i1",
+    "m4"
+   ],
+   "title": "Vehicle Records Summary",
+   "from": null,
+   "to": null,
+   "sections": [
+    "summary",
+    "specs",
+    "maintenance",
+    "repair",
+    "inspection",
+    "parts"
+   ],
+   "photos": "all",
+   "notes": false,
+   "photo_ids": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "docs": [],
+   "front_matter": false,
+   "cover": null
   }
  ],
  "photos": [

@@ -132,6 +132,8 @@ class UserSettings(Base):
     ntfy_topic: Mapped[str] = mapped_column(String(64), default="")
     # The services on Add Service's Quick Log row (catalog type keys, comma separated); empty = the usual five (issue #81).
     quick_services: Mapped[str] = mapped_column(String(600), default="")
+    # "Prepared by" on the complete report's cover (issue #86); empty = the line is left out.
+    report_name: Mapped[str] = mapped_column(String(120), default="")
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     server_modified_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 

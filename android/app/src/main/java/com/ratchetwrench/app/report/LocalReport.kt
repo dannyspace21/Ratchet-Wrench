@@ -63,8 +63,11 @@ object LocalReport {
     /** Build the PDF and save it to Downloads.  Returns a message for the user.
      *  No [config] = the complete report.  [onProgress] gets (records done, records in the report). */
     suspend fun createAndSave(context: Context, vehicle: Vehicle, currency: String, config: ReportConfig? = null,
-                              onProgress: ((Int, Int) -> Unit)? = null): String = withContext(Dispatchers.IO) {
-        val bytes = build(context, vehicle, currency, config ?: ReportConfig.fromQuery(emptyMap(), Catalog.get(context).report), onProgress)
+                              preparedBy: String = "", onProgress: ((Int, Int) -> Unit)? = null): String = withContext(Dispatchers.IO) {
+        val cfg = config ?: ReportConfig.fromQuery(emptyMap(), Catalog.get(context).report)
+        // The complete report's contents page needs page numbers: a quick first pass (no pictures decoded) finds them.
+        val toc = if (cfg.frontMatter) render(context, vehicle, currency, cfg, preparedBy, null, measure = true, toc = emptyList()).second else emptyList()
+        val bytes = render(context, vehicle, currency, cfg, preparedBy, onProgress, measure = false, toc = toc).first
         currentCoroutineContext().ensureActive()  // cancelled: nothing is saved or opened
         val name = (vehicle.fullName().ifBlank { vehicle.displayName() }).replace(Regex("[^A-Za-z0-9]+"), "-") + "-history.pdf"
         val values = ContentValues().apply {
@@ -87,7 +90,11 @@ object LocalReport {
     }
 
     /** A tiny page "pen" that moves down the page and starts new pages. */
-    private class Pen(val doc: PdfDocument, val title: String) {
+    /** A section of the report and the page it starts on (contents page, issue #86). */
+    data class Sec(val name: String, val level: Int, val page: Int)
+
+    private class Pen(val doc: PdfDocument, val title: String, val measure: Boolean = false, val front: Boolean = false) {
+        val sections = mutableListOf<Sec>()
         var pageNo = 0
         lateinit var page: PdfDocument.Page
         lateinit var canvas: Canvas
@@ -101,7 +108,15 @@ object LocalReport {
             y = M
         }
 
+        /** Mark where a section starts (complete report only): a heading never sits alone at the bottom of a page. */
+        fun section(name: String, level: Int = 0) {
+            if (!front) return
+            if (level == 0) ensure(110f)
+            sections += Sec(name, level, pageNo)
+        }
+
         fun finish() {
+            if (front && pageNo == 1) { doc.finishPage(page); return }  // the cover has no footer
             val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8f; color = MUTED }
             canvas.drawText("Ratchet Wrench - $title", M, H - 22f, p)
             val right = "Page $pageNo"
@@ -124,7 +139,8 @@ object LocalReport {
         }
     }
 
-    private suspend fun build(context: Context, v: Vehicle, currency: String, cfg: ReportConfig, onProgress: ((Int, Int) -> Unit)?): ByteArray {
+    private suspend fun render(context: Context, v: Vehicle, currency: String, cfg: ReportConfig, preparedBy: String,
+                               onProgress: ((Int, Int) -> Unit)?, measure: Boolean, toc: List<Sec>): Pair<ByteArray, List<Sec>> {
         val db = AppDatabase.get(context)
         val entries = db.entries().observeFor(v.id).first().sortedWith(compareBy({ it.date }, { it.mileage ?: 0 }))
             .filter { cfg.includes(it.kind, it.date) }
@@ -138,7 +154,14 @@ object LocalReport {
         val title = v.displayName()
 
         val doc = PdfDocument()
-        val pen = Pen(doc, title)
+        val pen = Pen(doc, title, measure, cfg.frontMatter)
+        if (cfg.frontMatter) {
+            val nPhotos = entries.sumOf { e -> photos[e.id]?.count { a -> a.localPath?.let { File(it).isFile } == true } ?: 0 }
+            pen.newPage()
+            if (!measure) cover(context, pen, v, cfg, entries, allFiles, preparedBy, currency, unit, nPhotos)
+            pen.newPage()
+            if (!measure) contents(pen, toc, cfg, entries, specs.size, nPhotos, catalog.report.sections.map { it.key to it.label })
+        }
         pen.newPage()
         val c = { pen.canvas }
 
@@ -162,6 +185,7 @@ object LocalReport {
         val cost = Kinds.ORDER.associateWith { k -> entries.filter { it.kind == k }.sumOf { it.cost_cents ?: 0 } }
         val count = Kinds.ORDER.associateWith { k -> entries.count { it.kind == k } }
         val shown = Kinds.ORDER.filter { cfg.has(it) }
+        pen.section("Summary")
         pen.text("Summary", 13f, INK, bold = true); pen.y += 4
         val rows = listOf(
             "Vehicle" to v.fullName().ifBlank { "-" }, "Nickname" to v.nickname.ifBlank { "-" },
@@ -194,6 +218,7 @@ object LocalReport {
 
         // ---- Specs ------------------------------------------------------------
         if (cfg.has("specs")) {
+        pen.section("Specifications")
         pen.text("Specifications", 13f, INK, bold = true); pen.y += 4
         if (specs.isEmpty()) pen.text("No specs recorded yet.", 10f, MUTED)
         specs.sortedBy { order[it.key] ?: 999 }.forEachIndexed { i, s ->
@@ -209,12 +234,13 @@ object LocalReport {
         }
 
         // ---- Entries ----------------------------------------------------------
+        pen.section("Service history")
         pen.text("Service history", 13f, INK, bold = true); pen.y += 4
         val full = cfg.to == null && Kinds.ORDER.all { cfg.has(it) }
         if (entries.isEmpty()) pen.text(if (full) "No records yet." else "No records match these choices.", 10f, MUTED)
         for ((n, e) in entries.withIndex()) {
             currentCoroutineContext().ensureActive()  // Cancel on the report screen stops here
-            onProgress?.invoke(n, entries.size)
+            if (!measure) onProgress?.invoke(n, entries.size)
             pen.ensure(70f)
             c().drawRect(M, pen.y, W - M, pen.y + 0.6f, Paint().apply { color = LINE })
             pen.y += 8
@@ -247,12 +273,14 @@ object LocalReport {
             pen.y += 8
         }
         if (cfg.docs.isNotEmpty()) documents(pen, allFiles, cfg, catalog.report.documents)
-        onProgress?.invoke(entries.size, entries.size)
+        if (cfg.frontMatter) about(pen, cfg, catalog.report.documents)
+        if (!measure) onProgress?.invoke(entries.size, entries.size)
         pen.finish()
+        if (measure) { doc.close(); return ByteArray(0) to pen.sections.toList() }
         val out = ByteArrayOutputStream()
         doc.writeTo(out)
         doc.close()
-        return out.toByteArray()
+        return out.toByteArray() to pen.sections.toList()
     }
 
     /** Supporting documents (issue #86): the chosen ones listed, then each attached one as an exhibit.
@@ -268,6 +296,7 @@ object LocalReport {
         fun day(d: LocalDate) = d.format(DateTimeFormatter.ofPattern("MMMM dd, yyyy", us))
         fun plural(n: Int) = if (n == 1) "record" else "records"
         pen.ensure(140f)
+        pen.section("Costs & metrics")
         pen.text("Costs & metrics", 13f, INK, bold = true); pen.y += 2
         val span = if (m.first != null && m.last != null) " from ${day(m.first)} to ${day(m.last)}" else ""
         pen.text("Calculated from the ${m.service.count} service ${plural(m.service.count)} in this report$span. Totals count only records " +
@@ -406,6 +435,7 @@ object LocalReport {
             p.id to (local(byId.getValue(p.id))?.let { f -> runCatching { pdfPageCount(f) }.getOrDefault(0) }?.let { minOf(it, p.pages) } ?: 0)
         }
         pen.newPage()
+        pen.section("Supporting documents")
         pen.text("Supporting documents", 13f, INK, bold = true)
         pen.text("Documents the owner chose to include. Attached ones follow this list as exhibits; listed ones are kept in Ratchet Wrench.", 9f, MUTED)
         pen.y += 6
@@ -441,10 +471,15 @@ object LocalReport {
             if (number == null) continue
             currentCoroutineContext().ensureActive()
             pen.newPage()
+            pen.section("Exhibit $number - ${docName(a, rules)}", level = 1)
             pen.text("Exhibit $number", 16f, INK, bold = true)
             pen.text(docName(a, rules), 10f, MUTED)
             pen.y += 8
             val f = local(a) ?: continue
+            if (pen.measure) {  // first pass: only the page count matters
+                if (!a.content_type.startsWith("image/")) repeat(got[a.id] ?: 0) { pen.newPage() }
+                continue
+            }
             if (a.content_type.startsWith("image/")) {
                 decodeScaled(f, 1600)?.let { bmp -> drawFit(pen, bmp, pen.y); bmp.recycle() }
             } else {
@@ -503,19 +538,185 @@ object LocalReport {
         val gap = 8f
         val cellW = (width - gap) / 2
         files.chunked(2).forEach { row ->
-            val bitmaps = row.mapNotNull { decodeScaled(it, 900) }
-            if (bitmaps.isEmpty()) return@forEach
-            val rowH = bitmaps.maxOf { minOf(cellW * it.height / it.width, 190f) }
+            // The layout comes from each file's size (right way up), so the quick first pass places them exactly as the real one.
+            val sizes = row.mapNotNull { f -> uprightSize(f)?.let { f to it } }
+            if (sizes.isEmpty()) return@forEach
+            val rowH = sizes.maxOf { (_, d) -> minOf(cellW * d.second / d.first, 190f) }
             pen.ensure(rowH + 6)
-            bitmaps.forEachIndexed { i, bmp ->
-                val h = minOf(cellW * bmp.height / bmp.width, 190f)
-                val w = h * bmp.width / bmp.height
+            sizes.forEachIndexed { i, (f, d) ->
+                val h = minOf(cellW * d.second / d.first, 190f)
+                val w = h * d.first / d.second
                 val x = x0 + i * (cellW + gap)
-                pen.canvas.drawBitmap(bmp, null, RectF(x, pen.y, x + w, pen.y + h), Paint(Paint.FILTER_BITMAP_FLAG))
-                bmp.recycle()
+                if (!pen.measure) decodeScaled(f, 900)?.let { bmp ->
+                    pen.canvas.drawBitmap(bmp, null, RectF(x, pen.y, x + w, pen.y + h), Paint(Paint.FILTER_BITMAP_FLAG))
+                    bmp.recycle()
+                }
             }
             pen.y += rowH + 6
         }
+    }
+
+    /** An image file's width and height the right way up, without decoding it. */
+    private fun uprightSize(file: File): Pair<Float, Float>? = try {
+        val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, b)
+        if (b.outWidth <= 0 || b.outHeight <= 0) null
+        else if (com.ratchetwrench.app.camera.Photos.orientationOf(file) in 5..8) b.outHeight.toFloat() to b.outWidth.toFloat()
+        else b.outWidth.toFloat() to b.outHeight.toFloat()
+    } catch (e: Exception) { null }
+
+    // ---- Cover, contents and "About this report" (issue #86): the complete report only; same wording as the computer ----
+
+    private fun span(entries: List<com.ratchetwrench.app.data.Entry>): String {
+        val days = entries.mapNotNull { runCatching { LocalDate.parse(it.date.take(10)) }.getOrNull() }
+        if (days.isEmpty()) return ""
+        val f = DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale.US)
+        val lo = days.min(); val hi = days.max()
+        return if (lo.year == hi.year && lo.month == hi.month) lo.format(f) else "${lo.format(f)} - ${hi.format(f)}"
+    }
+
+    private val LONG_DAY = DateTimeFormatter.ofPattern("MMMM dd, yyyy", java.util.Locale.US)
+
+    private fun datesText(cfg: ReportConfig) =
+        if (cfg.to == null) "all records" else "${cfg.from?.format(LONG_DAY) ?: "the first record"} to ${cfg.to.format(LONG_DAY)}"
+
+    private fun coversLine(cfg: ReportConfig, nPhotos: Int): String {
+        val parts = mutableListOf<String>()
+        if (cfg.has("specs")) parts += "specifications"
+        parts += "service history"
+        if (nPhotos > 0) parts += "photos"
+        if (cfg.has("metrics")) parts += "costs & metrics"
+        if (cfg.docs.isNotEmpty()) parts += "${cfg.docs.size} supporting document${if (cfg.docs.size != 1) "s" else ""}"
+        val covers = if (cfg.to == null) "Covers all records." else "Covers ${datesText(cfg)}."
+        return "$covers Includes ${if (parts.size > 1) parts.dropLast(1).joinToString(", ") + " and " + parts.last() else parts.first()}."
+    }
+
+    private fun cover(context: Context, pen: Pen, v: Vehicle, cfg: ReportConfig, entries: List<com.ratchetwrench.app.data.Entry>,
+                      files: List<Attachment>, preparedBy: String, currency: String, unit: String, nPhotos: Int) {
+        val c = pen.canvas
+        val brand = Paint().apply { color = BRAND }
+        c.drawRect(0f, 0f, W.toFloat(), 17f, brand)
+        c.drawRoundRect(RectF(M, 62f, M + 50, 112f), 11f, 11f, brand)
+        ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)?.let { d ->
+            d.setBounds((M - 12).toInt(), 50, (M + 62).toInt(), 124); d.draw(c)
+        }
+        pen.y = 68f; pen.text("Ratchet Wrench", 12f, INK, bold = true, x = M + 62)
+        pen.text("Vehicle records report", 9f, MUTED, x = M + 62)
+        pen.y = 165f
+        pen.text(cfg.title.uppercase(), 11f, BRAND)
+        pen.text(v.fullName().ifBlank { v.displayName() }, 28f, INK, bold = true)
+        if (v.vin.isNotBlank()) pen.text("VIN  ${v.vin}", 12f, MUTED)
+        val name = preparedBy.trim().replace(Regex("\\s+"), " ")
+        if (name.isNotEmpty()) { pen.y += 2; pen.text("Prepared by $name", 10.5f, MUTED) }  // left out entirely when no name is set
+        var y = pen.y + 22
+        // The chosen cover photo, else the vehicle's own photo; "none" = no photo.  Only photos kept on this phone.
+        val id = if (cfg.cover == "none") null else (cfg.cover ?: v.photo_attachment_id)
+        val file = files.firstOrNull { it.id == id && it.deleted_at == null && it.content_type.startsWith("image/") }
+            ?.localPath?.let { File(it) }?.takeIf { it.isFile }
+        val bmp = file?.let { decodeScaled(it, 1600) }
+        if (bmp != null) {
+            val boxW = W - 2 * M; val boxH = H - 230f - y
+            val s = minOf(boxW / bmp.width, boxH / bmp.height)
+            val w = bmp.width * s; val h = bmp.height * s
+            val x = M + (boxW - w) / 2
+            c.drawBitmap(bmp, null, RectF(x, y, x + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG))
+            bmp.recycle()
+            y += h + 22
+        } else y += 16
+        val known = entries.mapNotNull { it.cost_cents }
+        val facts = listOf(
+            "Current mileage" to miles(v.current_mileage, unit),
+            "Records" to "${entries.size}" + (span(entries).takeIf { it.isNotEmpty() }?.let { ", $it" } ?: ""),
+            "Recorded spending" to (if (known.isEmpty()) "No costs recorded" else money(known.sum(), currency)),
+            "Report date" to LocalDate.now().format(LONG_DAY),
+        )
+        val shares = listOf(0.22f, 0.32f, 0.22f, 0.24f)
+        var x = M
+        facts.forEachIndexed { i, (label, value) ->
+            val cw = (W - 2 * M) * shares[i]
+            pen.y = y; pen.text(label, 8.5f, MUTED, x = x, width = cw - 4)
+            pen.y = y + 16; pen.text(value, 12f, INK, bold = true, x = x, width = cw - 4)
+            x += cw
+        }
+        c.drawRect(M, y + 50, W - M, y + 50.6f, Paint().apply { color = LINE })
+        pen.y = y + 58
+        pen.text(coversLine(cfg, nPhotos), 8.5f, MUTED)
+        pen.y = H - 70f
+        pen.text("Kept by the owner in Ratchet Wrench. Please read \"About this report\" at the end for what the records are based on and what they don't show.", 8f, MUTED)
+    }
+
+    private fun contents(pen: Pen, toc: List<Sec>, cfg: ReportConfig, entries: List<com.ratchetwrench.app.data.Entry>, nSpecs: Int, nPhotos: Int,
+                         sectionLabels: List<Pair<String, String>>) {
+        val c = pen.canvas
+        pen.y = 56f
+        pen.text("Contents", 18f, INK, bold = true)
+        c.drawRect(M, pen.y + 3, W - M, pen.y + 5, Paint().apply { color = BRAND })
+        pen.y += 22
+        val count = Kinds.ORDER.associateWith { k -> entries.count { it.kind == k } }
+        val kinds = Kinds.ORDER.filter { count.getValue(it) > 0 }.joinToString(", ") { "${count.getValue(it)} ${Kinds.LABEL.getValue(it).lowercase().removePrefix("ownership ")}" }
+        val notes = mapOf(
+            "Summary" to "Vehicle, mileage and cost totals",
+            "Costs & metrics" to "Spending by type, category and year; cost per mile",
+            "Specifications" to "$nSpecs value${if (nSpecs != 1) "s" else ""}, each with where it came from",
+            "Service history" to "${entries.size} record${if (entries.size != 1) "s" else ""}" + (if (kinds.isNotEmpty()) ": $kinds" else ""),
+            "Supporting documents" to "${cfg.docs.size} document${if (cfg.docs.size != 1) "s" else ""}",
+            "About this report" to "What the records are based on and what they don't show",
+        )
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f; color = LINE }
+        val num = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = INK; typeface = Typeface.DEFAULT_BOLD }
+        for (sec in toc) {
+            if (pen.y > H - 200f) break  // one page; every exhibit is also on the Supporting documents page
+            val indent = if (sec.level > 0) 22f else 0f
+            val top = pen.y
+            val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = if (sec.level > 0) 10.5f else 12f; color = INK
+                typeface = if (sec.level > 0) Typeface.DEFAULT else Typeface.DEFAULT_BOLD }
+            val maxW = W - 2 * M - indent - 60
+            val label = android.text.TextUtils.ellipsize(sec.name, head, maxW, android.text.TextUtils.TruncateAt.END).toString()
+            c.drawText(label, M + indent, top + 13, head)
+            val pageText = sec.page.toString()
+            val right = W - M - num.measureText(pageText)
+            var dx = M + indent + head.measureText(label) + 6
+            while (dx < right - 10) { c.drawText(".", dx, top + 13, dot); dx += 5f }
+            c.drawText(pageText, right, top + 13, num)
+            pen.y = top + 18
+            notes[sec.name]?.let { pen.text(it, 8.5f, MUTED, x = M + indent) }
+            pen.y += 8
+        }
+        // How the report was set up.
+        val leftOut = sectionLabels.filter { !cfg.has(it.first) }.map { it.second }
+        val photoText = when (cfg.photos) { "none" -> "none"; "selected" -> "$nPhotos chosen"; else -> if (nPhotos > 0) "all ($nPhotos)" else "all" }
+        pen.y += 10
+        val top = pen.y
+        pen.y += 8
+        pen.text("Report choices", 9.5f, INK, bold = true, x = M + 10, width = W - 2 * M - 20)
+        pen.text("Started from: ${cfg.title}.  Dates: ${datesText(cfg)}.  Photos: $photoText.  Owner's notes: ${if (cfg.notes) "included" else "left out"}.\n" +
+            "Left out: ${if (leftOut.isEmpty()) "nothing" else leftOut.joinToString(", ")}.", 8.5f, MUTED, x = M + 10, width = W - 2 * M - 20)
+        pen.y += 8
+        c.drawRect(M, top, W - M, pen.y, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LINE; style = Paint.Style.STROKE; strokeWidth = 0.8f })
+    }
+
+    private fun about(pen: Pen, cfg: ReportConfig, rules: com.ratchetwrench.app.domain.ReportDocs) {
+        pen.newPage()
+        pen.section("About this report")
+        pen.text("About this report", 18f, INK, bold = true)
+        pen.canvas.drawRect(M, pen.y + 3, W - M, pen.y + 5, Paint().apply { color = BRAND })
+        pen.y += 22
+        val paras = listOf(
+            "Where the records come from" to "The records were entered by the owner in Ratchet Wrench, or imported from a Carfax report (marked \"Imported from Carfax\"). Ratchet Wrench has not inspected the vehicle and does not check that the work was done as described.",
+            "Specifications" to "Each value says where it came from: the VIN (decoded by the U.S. NHTSA), the door sticker, the owner's manual, or the owner. Values from the VIN describe the model as built, not this vehicle's current state.",
+            "Costs" to "Amounts are as entered. A record with no cost says \"cost not recorded\" and is not counted as $0.00. Parts listed on a record are part of its total and are not added again.",
+            "Calculated figures" to "Cost per mile and average cost per year are worked out from the records in this report only. Each figure shows how it was calculated; it is left out when there are too few records to give a fair number.",
+            "What this report doesn't show" to "Work that was never recorded, accidents or damage not entered by the owner, open recalls after the report date, and anything outside the dates chosen for this report (${datesText(cfg)}).",
+            "Supporting documents" to "Attached pages are copies of the owner's files; at most ${rules.pages_per_document} pages per document and ${rules.pages_total} in all. Links and form fields in attached files are removed.",
+        )
+        for ((head, body) in paras) {
+            if (head == "Supporting documents" && cfg.docs.isEmpty()) continue
+            pen.text(head, 10.5f, INK, bold = true); pen.y += 2
+            pen.text(body, 9.5f, Color.rgb(55, 65, 81)); pen.y += 9
+        }
+        pen.canvas.drawRect(M, pen.y, W - M, pen.y + 0.6f, Paint().apply { color = LINE })
+        pen.y += 8
+        pen.text("Generated by Ratchet Wrench on ${LocalDate.now().format(LONG_DAY)}. This report is information from the owner's records, not a warranty, inspection or appraisal.", 8.5f, MUTED)
     }
 
     /** Decode an image file at a reduced size (keeps memory low). */

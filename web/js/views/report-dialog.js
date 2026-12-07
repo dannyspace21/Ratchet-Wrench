@@ -10,26 +10,75 @@ import { wrenchLoader } from "../wrench-loader.js";
 export function reportQuery(choice, presets) {
   const base = presets.find((p) => p.key === choice.preset) || presets[0];
   const docs = Object.entries(choice.docs || {}).filter(([, m]) => m === "ref" || m === "att");
+  const cover = choice.preset === "complete" && choice.cover ? choice.cover : "";  // "" = the vehicle's own photo
   const same = choice.preset === "complete" && choice.range === "all" && choice.photos === base.photos
     && choice.notes === base.notes && choice.sections.join(",") === base.sections.join(",") && !docs.length;
-  if (same) return "";
+  if (same) return cover ? "?" + new URLSearchParams({ cover }).toString() : "";
   const q = new URLSearchParams({ preset: choice.preset, sections: choice.sections.join(","), photos: choice.photos,
     notes: choice.notes ? "1" : "0", range: choice.range });
   if (choice.range === "custom") { if (choice.from) q.set("from", choice.from); if (choice.to) q.set("to", choice.to); }
   if (choice.photos === "selected") q.set("photo_ids", (choice.photoIds || []).join(","));
   if (docs.length) q.set("docs", docs.map(([id, m]) => `${m}:${id}`).join(","));
+  if (cover) q.set("cover", cover);
   return "?" + q.toString();
 }
 
 export async function generateReport(vehicleId) {
-  const [catalog, atts, entries] = await Promise.all([getCatalog(), api(`/api/attachments?vehicle_id=${vehicleId}`).catch(() => []),
-    api(`/api/entries?vehicle_id=${vehicleId}`).catch(() => [])]);
-  const choice = await chooseReport(catalog, atts, entries);
+  const [catalog, atts, entries, vehicle, me] = await Promise.all([getCatalog(), api(`/api/attachments?vehicle_id=${vehicleId}`).catch(() => []),
+    api(`/api/entries?vehicle_id=${vehicleId}`).catch(() => []), api(`/api/vehicles/${vehicleId}`).catch(() => ({})),
+    api("/api/auth/me").catch(() => ({}))]);
+  const choice = await chooseReport(catalog, atts, entries, { vehicleId, vehicle, name: me?.settings?.report_name ?? null });
   if (!choice) return;
+  if (choice.name !== null && choice.name !== undefined) {  // "Prepared by" is kept for next time, on every device
+    await api("/api/auth/settings", { method: "PUT", body: { report_name: choice.name } }).catch(() => {});
+  }
   await buildReport(vehicleId, reportQuery(choice, catalog.report.presets));
 }
 
-function chooseReport(catalog, atts, entries) {
+/** Cover (complete report only, issue #86): pick one of the vehicle's photos, take one, upload one, or none;
+ *  and the optional "Prepared by" name (left off the cover when empty). */
+function coverChoices({ vehicleId, vehicle, name }, atts) {
+  const own = vehicle?.photo_attachment_id || "";
+  const imgs = atts.filter((a) => a.has_file && /^image\/(jpeg|png)$/.test(a.content_type)
+    && !["receipt", "manual", "carfax", "sticker"].includes(a.category));
+  imgs.sort((a, b) => (a.id === own ? -1 : b.id === own ? 1 : 0));
+  let chosen = own && imgs.some((a) => a.id === own) ? own : "none";
+  const grid = h("div", { class: "cover-grid", role: "radiogroup", "aria-label": "Cover photo" });
+  const tile = (id, content, label) => h("button", { type: "button", class: "cover-tile", role: "radio", "data-id": id, "aria-label": label,
+    onclick: () => { chosen = id; mark(); } }, content);
+  const mark = () => { for (const b of grid.querySelectorAll(".cover-tile")) b.setAttribute("aria-checked", String(b.dataset.id === chosen)); };
+  const photoTile = (a) => tile(a.id, h("img", { src: `/api/attachments/${a.id}/thumb`, alt: "", loading: "lazy" }),
+    a.id === own ? "Vehicle photo" : (a.caption || "Photo"));
+  grid.append(tile("none", h("span", {}, "No photo"), "No cover photo"), ...imgs.map(photoTile));
+  const status = h("p", { class: "muted small", "aria-live": "polite" });
+  const add = async (input) => {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    status.textContent = "Adding the photo…";
+    try {
+      const fd = new FormData();
+      fd.append("vehicle_id", vehicleId); fd.append("category", "photo"); fd.append("caption", "Report cover"); fd.append("file", file);
+      const a = await api("/api/attachments", { method: "POST", body: fd });
+      grid.append(photoTile(a));
+      chosen = a.id; mark();
+      status.textContent = "";
+    } catch (e) { status.textContent = ""; showError(e); }
+  };
+  const take = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, onchange: () => add(take) });
+  const upload = h("input", { type: "file", accept: "image/jpeg,image/png", hidden: true, onchange: () => add(upload) });
+  const nameBox = h("input", { class: "input", maxlength: 120, value: name || "", placeholder: "Your name or business (optional)", "aria-label": "Prepared by" });
+  mark();
+  const box = h("fieldset", { class: "cover-choices" }, h("legend", {}, "Cover"),
+    h("p", { class: "muted small" }, "The complete report starts with a cover, a contents page and \"About this report\" at the end."),
+    grid,
+    h("div", { class: "row" }, h("button", { type: "button", class: "btn small", onclick: () => take.click() }, "Take a picture"),
+      h("button", { type: "button", class: "btn small", onclick: () => upload.click() }, "Upload a picture"), take, upload), status,
+    h("label", { class: "stack" }, h("span", {}, "Prepared by"), nameBox));
+  return { box, get cover() { return chosen === own ? "" : chosen; }, get name() { return name === null ? null : nameBox.value.trim(); } };
+}
+
+function chooseReport(catalog, atts, entries, ctx = { vehicle: {}, name: null }) {
   const report = catalog.report;
   const typeName = (e) => e.custom_type || (catalog.types.find((t) => t.key === e.type_key) || {}).label || "Record";
   const state = { preset: "complete", sections: [], photos: "all", notes: true, range: "all", from: "", to: "" };
@@ -72,11 +121,14 @@ function chooseReport(catalog, atts, entries) {
     showPicker();
     notes.checked = p.notes;
     for (const b of presetBtns) { const on = b.dataset.key === p.key; b.classList.toggle("primary", on); b.setAttribute("aria-pressed", String(on)); }
+    cover.box.hidden = p.key !== "complete";
   }
+  const cover = coverChoices(ctx, atts);
   apply(report.presets[0]);
   showDates();
   const body = h("div", { class: "report-choices stack" },
     h("fieldset", {}, h("legend", {}, "Start from"), h("div", { class: "presets" }, presetBtns)),
+    cover.box,
     h("fieldset", {}, h("legend", {}, "Include"), boxes.map((b) => h("label", { class: "check" }, b.box, h("span", {}, b.label)))),
     h("fieldset", {}, h("legend", {}, "Dates"), ranges.map((r) => h("label", { class: "check" }, r.box, h("span", {}, r.label))), dates),
     h("fieldset", {}, h("legend", {}, "Photos"),
@@ -90,7 +142,8 @@ function chooseReport(catalog, atts, entries) {
   return modal({ title: "Generate Report", body, actions: [{ label: "Cancel", value: null }, { label: "Generate", primary: true, value: () => ({
     ...state, sections: boxes.filter((b) => b.box.checked).map((b) => b.key), photos: photoNone.checked ? "none" : (photoPick.checked ? "selected" : "all"),
     photoIds: picBoxes.filter((b) => b.box.checked).map((b) => b.id), docs: Object.fromEntries(docs.map((d) => [d.a.id, d.sel.value])),
-    notes: notes.checked, range: range.value, from: from.value, to: to.value }) }] });
+    notes: notes.checked, range: range.value, from: from.value, to: to.value,
+    cover: state.preset === "complete" ? cover.cover : "", name: state.preset === "complete" ? cover.name : null }) }] });
 }
 
 /** Fetch the PDF while the wrench turns; Cancel stops it.  The animation shows only while it builds. */

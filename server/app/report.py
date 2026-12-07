@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from .catalog import load_catalog, spec_label, type_label
 from .config import asset_path
 from .report_config import ReportConfig, from_query
-from .models import Attachment, Entry, EntryPart, User, Vehicle, VehicleSpec
+from .models import Attachment, Entry, EntryPart, User, UserSettings, Vehicle, VehicleSpec
 from .report_config import presets
 from .uploads import file_path, run_pdf_worker
 
@@ -112,9 +112,11 @@ class HistoryPDF(FPDF):
     vehicle_title = ""
 
     placeholders: set[int] = set()  # pages that become pages of an attached document
+    front = False  # the complete report starts with a cover (no footer) and a contents page (issue #86)
+    toc_notes: dict[str, str] = {}  # contents page: the line under each section
 
     def footer(self) -> None:
-        if self.page_no() in self.placeholders:
+        if self.page_no() in self.placeholders or (self.front and self.page_no() == 1):
             return
         self.set_y(-12)
         self.set_font("Helvetica", "", 8)
@@ -156,12 +158,23 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
 
     pdf = HistoryPDF(format="Letter")
     pdf.placeholders = set()
+    pdf.toc_notes = {}
+    pdf.front = cfg.front_matter
     pdf.vehicle_title = title
     pdf.set_auto_page_break(True, margin=18)
     pdf.set_margins(16, 16, 16)
     pdf.alias_nb_pages()
-    pdf.add_page()
     width = pdf.w - pdf.l_margin - pdf.r_margin
+    if pdf.front:
+        settings = db.get(UserSettings, user.id)
+        prepared = " ".join((settings.report_name if settings else "").split())
+        n_photos = sum(len(photos.get(e.id, [])) for e in entries)
+        _cover(pdf, db, vehicle, cfg, entries, full_name, prepared, currency, unit, width, n_photos)
+        pdf.add_page()
+        pdf.insert_toc_placeholder(lambda p, outline: _contents(p, outline, cfg, width, n_photos), pages=1, reset_page_indices=False)
+        _notes_for_contents(pdf, cfg, entries, specs, photos)
+    else:
+        pdf.add_page()
 
     # ---- 1. Header ------------------------------------------------------
     logo = _repo_dir("brand") / "logo-mark.svg"
@@ -182,6 +195,7 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     pdf.ln(5)
 
     # ---- 2. Summary -----------------------------------------------------
+    _section(pdf, "Summary")
     cost = {k: sum(e.cost_cents or 0 for e in entries if e.kind == k) for k in KIND_LABEL}
     count = {k: sum(e.kind == k for e in entries) for k in KIND_LABEL}
     shown = [k for k in KIND_LABEL if cfg.has(k)]
@@ -233,9 +247,11 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     sources = load_catalog()["spec_sources"]
     order = {s["key"]: i for i, s in enumerate(load_catalog()["specs"])}
     if specs is not None:
+        _section(pdf, "Specifications")
         _specs(pdf, specs, sources, order, width)
 
     # ---- 4. Entries -----------------------------------------------------
+    _section(pdf, "Service history")
     pdf.set_font("Helvetica", "B", 13)
     pdf.set_text_color(*INK)
     pdf.cell(0, 8, "Service history", new_x="LMARGIN", new_y="NEXT")
@@ -251,6 +267,8 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
             progress(n + 1, len(entries))
 
     exhibits = _documents(db, pdf, vehicle, cfg, width) if cfg.docs else {}
+    if pdf.front:
+        _about(pdf, cfg, width)
 
     out = bytes(pdf.output())
     return _insert_exhibits(out, exhibits) if exhibits else out
@@ -285,6 +303,7 @@ def _documents(db: Session, pdf: "HistoryPDF", vehicle: Vehicle, cfg: ReportConf
         except Exception:
             got[doc_id] = 0  # can't be read: listed only
     pdf.add_page()
+    _section(pdf, "Supporting documents")
     pdf.set_font("Helvetica", "B", 13)
     pdf.set_text_color(*INK)
     pdf.cell(0, 8, "Supporting documents", new_x="LMARGIN", new_y="NEXT")
@@ -336,6 +355,7 @@ def _documents(db: Session, pdf: "HistoryPDF", vehicle: Vehicle, cfg: ReportConf
         if number is None:
             continue
         pdf.add_page()
+        _section(pdf, f"Exhibit {number} - {name}", level=1)
         pdf.set_font("Helvetica", "B", 16)
         pdf.set_text_color(*INK)
         pdf.cell(0, 9, f"Exhibit {number}", new_x="LMARGIN", new_y="NEXT")
@@ -384,6 +404,258 @@ def _insert_exhibits(report: bytes, inserts: dict[int, bytes]) -> bytes:
     return out.getvalue()
 
 
+# ---- Cover, contents and "About this report" (issue #86): the complete report only ----------
+
+def _section(pdf, name: str, level: int = 0) -> None:
+    """Mark where a section starts, for the contents page (and the PDF's bookmarks)."""
+    if not pdf.front:
+        return
+    if level == 0 and pdf.get_y() > pdf.h - 40:
+        pdf.add_page()
+    pdf.start_section(safe(name)[:120], level)
+
+
+def _cover_photo(db, vehicle, cfg) -> Path | None:
+    """The chosen cover photo, else the vehicle's own photo; "none" = no photo."""
+    if cfg.cover == "none":
+        return None
+    att = db.get(Attachment, cfg.cover or vehicle.photo_attachment_id or "")
+    if (att is None or att.vehicle_id != vehicle.id or att.deleted_at is not None or not att.has_file
+            or att.content_type not in ("image/jpeg", "image/png")):
+        return None
+    path = file_path(att.stored_name)
+    return path if path.is_file() else None
+
+
+def _span(entries) -> str:
+    if not entries:
+        return ""
+    lo, hi = min(e.date for e in entries), max(e.date for e in entries)
+    return lo.strftime("%b %Y") if (lo.year, lo.month) == (hi.year, hi.month) else f"{lo.strftime('%b %Y')} - {hi.strftime('%b %Y')}"
+
+
+def _cover(pdf, db, vehicle, cfg, entries, full_name, prepared, currency, unit, width, n_photos) -> None:
+    pdf.add_page()
+    pdf.set_auto_page_break(False)
+    left = pdf.l_margin
+    pdf.set_fill_color(*BRAND)
+    pdf.rect(0, 0, pdf.w, 6, style="F")
+    logo = _repo_dir("brand") / "logo-mark.svg"
+    if logo.is_file():
+        pdf.image(str(logo), x=left, y=22, w=18, h=18)
+    pdf.set_xy(left + 22, 24)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 6, "Ratchet Wrench")
+    pdf.set_xy(left + 22, 30)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_text_color(*MUTED)
+    pdf.cell(0, 5, "Vehicle records report")
+    pdf.set_xy(left, 58)
+    pdf.set_font("Helvetica", "", 11)
+    pdf.set_text_color(*BRAND)
+    pdf.cell(0, 6, safe(cfg.title.upper()), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "B", 28)
+    pdf.set_text_color(*INK)
+    pdf.multi_cell(width, 13, safe(full_name or vehicle.nickname or "Vehicle"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 12)
+    pdf.set_text_color(*MUTED)
+    if vehicle.vin:
+        pdf.cell(0, 7, safe(f"VIN  {vehicle.vin}"), new_x="LMARGIN", new_y="NEXT")
+    if prepared:  # left out entirely when no name is set
+        pdf.set_font("Helvetica", "", 10.5)
+        pdf.cell(0, 7, safe(f"Prepared by {prepared}"), new_x="LMARGIN", new_y="NEXT")
+    y = pdf.get_y() + 8
+    photo = _cover_photo(db, vehicle, cfg)
+    if photo is not None:
+        box_h = pdf.h - 80 - y
+        try:
+            pdf.image(str(photo), x=left, y=y, w=width, h=box_h, keep_aspect_ratio=True)
+            y += box_h + 8
+        except Exception:
+            pass
+    else:
+        y += 6
+    known = [e.cost_cents for e in entries if e.cost_cents is not None]
+    facts = [
+        ("Current mileage", f"{vehicle.current_mileage:,} {unit}" if vehicle.current_mileage is not None else "-"),
+        ("Records", f"{len(entries)}" + (f", {_span(entries)}" if entries else "")),
+        ("Recorded spending", money(sum(known), currency) if known else "No costs recorded"),
+        ("Report date", date.today().strftime("%B %d, %Y")),
+    ]
+    shares = (0.22, 0.32, 0.22, 0.24)
+    x = left
+    for (label, value), share in zip(facts, shares, strict=True):
+        pdf.set_xy(x, y)
+        pdf.set_font("Helvetica", "", 8.5)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(width * share, 5, label)
+        pdf.set_xy(x, y + 6)
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.set_text_color(*INK)
+        pdf.cell(width * share, 6, safe(value))
+        x += width * share
+    pdf.set_draw_color(*LINE)
+    pdf.set_line_width(0.2)
+    pdf.line(left, y + 17, left + width, y + 17)
+    pdf.set_xy(left, y + 20)
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(width, 4.5, safe(_covers_line(cfg, n_photos)), align="L", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_xy(left, pdf.h - 24)
+    pdf.multi_cell(width, 4.2, "Kept by the owner in Ratchet Wrench. Please read \"About this report\" at the end for what the records "
+                   "are based on and what they don't show.", align="L")
+    pdf.set_auto_page_break(True, margin=18)
+
+
+def _dates_text(cfg) -> str:
+    if not cfg.date_to:
+        return "all records"
+    return f"{_day(cfg.date_from) if cfg.date_from else 'the first record'} to {_day(cfg.date_to)}"
+
+
+def _covers_line(cfg, n_photos) -> str:
+    parts = []
+    if cfg.has("specs"):
+        parts.append("specifications")
+    parts.append("service history")
+    if n_photos:
+        parts.append("photos")
+    if cfg.has("metrics"):
+        parts.append("costs & metrics")
+    if cfg.docs:
+        parts.append(f"{len(cfg.docs)} supporting document{'s' if len(cfg.docs) != 1 else ''}")
+    covers = "Covers all records." if not cfg.date_to else f"Covers {_dates_text(cfg)}."
+    return f"{covers} Includes {', '.join(parts[:-1]) + ' and ' + parts[-1] if len(parts) > 1 else parts[0]}."
+
+
+def _notes_for_contents(pdf, cfg, entries, specs, photos) -> None:
+    count = {k: sum(e.kind == k for e in entries) for k in KIND_LABEL}
+    kinds = ", ".join(f"{count[k]} {KIND_LABEL[k].lower().replace('ownership ', '')}" for k in KIND_LABEL if count[k])
+    pdf.toc_notes = {
+        "Summary": "Vehicle, mileage and cost totals",
+        "Costs & metrics": "Spending by type, category and year; cost per mile",
+        "Specifications": f"{len(specs)} value{'s' if len(specs) != 1 else ''}, each with where it came from",
+        "Service history": f"{len(entries)} record{'s' if len(entries) != 1 else ''}" + (f": {kinds}" if kinds else ""),
+        "Supporting documents": f"{len(cfg.docs)} document{'s' if len(cfg.docs) != 1 else ''}",
+        "About this report": "What the records are based on and what they don't show",
+    }
+
+
+def _contents(pdf, outline, cfg, width, n_photos) -> None:
+    pdf.set_auto_page_break(False)
+    pdf.set_xy(pdf.l_margin, 20)
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 10, "Contents", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_fill_color(*BRAND)
+    pdf.rect(pdf.l_margin, pdf.get_y() + 1, width, 0.8, style="F")
+    pdf.ln(7)
+    shown = 0
+    for sec in outline:
+        if pdf.get_y() > pdf.h - 70:
+            break  # one page; a very long exhibit list stops here (every exhibit is also on the Supporting documents page)
+        sub = sec.level > 0
+        name = sec.name
+        indent = 8 if sub else 0
+        pdf.set_x(pdf.l_margin + indent)
+        pdf.set_font("Helvetica", "" if sub else "B", 10.5 if sub else 12)
+        pdf.set_text_color(*INK)
+        tw = min(pdf.get_string_width(name), width - indent - 30)
+        pdf.cell(tw, 8, name)
+        pdf.set_font("Helvetica", "", 10)
+        pdf.set_text_color(*LINE)
+        room = width - indent - tw - 14
+        dots = max(0, int(room / pdf.get_string_width(". ")))
+        pdf.cell(room + 2, 8, ". " * dots)
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.set_text_color(*INK)
+        pdf.cell(12, 8, str(sec.page_number), align="R", new_x="LMARGIN", new_y="NEXT")
+        note = pdf.toc_notes.get(name)
+        if note:
+            pdf.set_x(pdf.l_margin + indent)
+            pdf.set_font("Helvetica", "", 8.5)
+            pdf.set_text_color(*MUTED)
+            pdf.cell(0, 4.5, safe(note), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2.5)
+        shown += 1
+    # How the report was set up.
+    labels = {s["key"]: s["label"] for s in presets()["sections"]}
+    left_out = [labels[k] for k in labels if not cfg.has(k)]
+    photos = {"all": f"all ({n_photos})" if n_photos else "all", "none": "none", "selected": f"{n_photos} chosen"}[cfg.photos]
+    text = (f"Started from: {cfg.title}.  Dates: {_dates_text(cfg)}.  Photos: {photos}.  Owner's notes: "
+            f"{'included' if cfg.notes else 'left out'}.\nLeft out: {', '.join(left_out) if left_out else 'nothing'}.")
+    pdf.ln(5)
+    y = pdf.get_y()
+    pdf.set_fill_color(248, 250, 252)
+    pdf.set_draw_color(*LINE)
+    pdf.set_line_width(0.2)
+    pdf.set_xy(pdf.l_margin + 4, y + 3)
+    pdf.set_font("Helvetica", "B", 9.5)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 5, "Report choices", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_x(pdf.l_margin + 4)
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(width - 8, 4.6, safe(text), align="L", new_x="LMARGIN", new_y="NEXT")
+    pdf.rect(pdf.l_margin, y, width, pdf.get_y() - y + 3)
+    pdf.set_auto_page_break(True, margin=18)
+
+
+ABOUT = [
+    ("Where the records come from",
+     "The records were entered by the owner in Ratchet Wrench, or imported from a Carfax report (marked \"Imported from Carfax\"). "
+     "Ratchet Wrench has not inspected the vehicle and does not check that the work was done as described."),
+    ("Specifications",
+     "Each value says where it came from: the VIN (decoded by the U.S. NHTSA), the door sticker, the owner's manual, or the owner. "
+     "Values from the VIN describe the model as built, not this vehicle's current state."),
+    ("Costs",
+     "Amounts are as entered. A record with no cost says \"cost not recorded\" and is not counted as $0.00. Parts listed on a record "
+     "are part of its total and are not added again."),
+    ("Calculated figures",
+     "Cost per mile and average cost per year are worked out from the records in this report only. Each figure shows how it was "
+     "calculated; it is left out when there are too few records to give a fair number."),
+    ("What this report doesn't show",
+     "Work that was never recorded, accidents or damage not entered by the owner, open recalls after the report date, and anything "
+     "outside the dates chosen for this report ({dates})."),
+    ("Supporting documents",
+     "Attached pages are copies of the owner's files; at most {per} pages per document and {total} in all. Links and form fields in "
+     "attached files are removed."),
+]
+
+
+def _about(pdf, cfg, width) -> None:
+    """The limitations statement: the last page of the complete report."""
+    pdf.add_page()
+    _section(pdf, "About this report")
+    pdf.set_font("Helvetica", "B", 18)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 10, "About this report", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_fill_color(*BRAND)
+    pdf.rect(pdf.l_margin, pdf.get_y() + 1, width, 0.8, style="F")
+    pdf.ln(7)
+    rules = presets()["documents"]
+    for head, body in ABOUT:
+        if head == "Supporting documents" and not cfg.docs:
+            continue
+        pdf.set_font("Helvetica", "B", 10.5)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 6, head, new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 9.5)
+        pdf.set_text_color(55, 65, 81)
+        pdf.multi_cell(width, 5, safe(body.format(dates=_dates_text(cfg), per=rules["pages_per_document"], total=rules["pages_total"])),
+                       align="L", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(3)
+    pdf.set_draw_color(*LINE)
+    pdf.set_line_width(0.2)
+    pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + width, pdf.get_y())
+    pdf.ln(3)
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_text_color(*MUTED)
+    pdf.multi_cell(width, 4.5, f"Generated by Ratchet Wrench on {date.today().strftime('%B %d, %Y')}. This report is information from the "
+                   "owner's records, not a warranty, inspection or appraisal.", align="L")
+
+
 REASONS = {
     "none": "no service records in this report",
     "miles": "needs at least two mileage readings {min_miles:,} {unit} apart",
@@ -401,6 +673,7 @@ def _metrics(pdf, entries, installed, currency, unit, width) -> None:
     m = compute([Rec(e.kind, e.type_key, e.date, e.mileage, e.cost_cents) for e in entries], catalog)
     if pdf.get_y() > pdf.h - 90:
         pdf.add_page()
+    _section(pdf, "Costs & metrics")
     pdf.set_font("Helvetica", "B", 13)
     pdf.set_text_color(*INK)
     pdf.cell(0, 8, "Costs & metrics", new_x="LMARGIN", new_y="NEXT")

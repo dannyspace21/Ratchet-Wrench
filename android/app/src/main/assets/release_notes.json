@@ -2,6 +2,14 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.1.10",
+      "date": "2026-12-07",
+      "new": [
+        "Generate Report: the Complete Vehicle History now starts with a cover page and a contents page with page numbers, and ends with \"About this report\", which explains what the records are based on and what they don't show (issue #86).",
+        "Pick the cover photo from the vehicle's photos, take a new picture, or upload one. Add your name or business as \"Prepared by\"; leave it empty and the line isn't shown."
+      ]
+    },
+    {
       "version": "2.1.9",
       "date": "2026-12-07",
       "new": [

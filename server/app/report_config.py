@@ -32,6 +32,12 @@ class ReportConfig:
     date_to: date | None
     photo_ids: frozenset[str] = frozenset()  # the ticked photos when photos == "selected"
     docs: tuple[tuple[str, str], ...] = ()  # (attachment id, "ref" = listed | "att" = pages attached)
+    cover: str | None = None  # cover photo: an attachment id, "none", or None = the vehicle's photo
+
+    @property
+    def front_matter(self) -> bool:
+        """Cover, contents and "About this report": the complete report only."""
+        return self.preset == "complete"
 
     def photo_ok(self, attachment_id: str) -> bool:
         """Does this photo (of a record already in the report) go in?"""
@@ -109,4 +115,5 @@ def from_query(q: dict, today: date | None = None) -> ReportConfig:
             hi = hi or today
             if lo and lo > hi:
                 lo, hi = hi, lo
-    return ReportConfig(preset["key"], preset["title"], sections, photos, notes, lo, hi, photo_ids, tuple(docs))
+    cover = str(q.get("cover") or "").strip() or None
+    return ReportConfig(preset["key"], preset["title"], sections, photos, notes, lo, hi, photo_ids, tuple(docs), cover)

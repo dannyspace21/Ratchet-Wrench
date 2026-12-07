@@ -203,7 +203,7 @@ def create_app() -> FastAPI:
         # Ownership expense) before it sends them; older servers don't list it.
         # features: newer record details this server understands (itemized costs, parts per entry); older servers don't list it,
         # so an app can tell and never sends what an older server would refuse.
-        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS), "features": ["itemized_costs", "entry_parts", "purchase_info", "kind_confirmed", "quick_services", "schedules"]}
+        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS), "features": ["itemized_costs", "entry_parts", "purchase_info", "kind_confirmed", "quick_services", "schedules", "report_name"]}
 
     @app.get("/api/catalog", tags=["meta"])
     def catalog() -> dict:

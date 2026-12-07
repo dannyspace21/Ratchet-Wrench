@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.draw.alpha
@@ -51,6 +53,9 @@ import com.ratchetwrench.app.domain.Catalog
 import com.ratchetwrench.app.domain.ReportConfig
 import com.ratchetwrench.app.report.LocalReport
 import com.ratchetwrench.app.ui.DateField
+import com.ratchetwrench.app.ui.Field
+import com.ratchetwrench.app.ui.SecondaryButton
+import com.ratchetwrench.app.ui.takeResult
 import com.ratchetwrench.app.ui.LocalRepo
 import com.ratchetwrench.app.ui.PrimaryButton
 import com.ratchetwrench.app.ui.Segmented
@@ -90,6 +95,25 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
     val docs = files.filter { it.deleted_at == null && it.category in docRules.categories }.sortedWith(compareBy({ it.created_at }, { it.id }))
     val ticked = photoIds?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: pics.map { it.id }.toSet()
     val docMode = docChoices.split(",").filter { ":" in it }.associate { it.substringBefore(":") to it.substringAfter(":") }
+    // Cover (complete report only): one of the vehicle's photos, a new one (camera or gallery), or none.
+    // null = the vehicle's own photo.  "Prepared by" is kept for next time and shared with the account.
+    var coverChoice by rememberSaveable { mutableStateOf<String?>(null) }
+    var preparedBy by rememberSaveable { mutableStateOf(repo.store.reportName) }
+    val coverPics = files.filter { it.deleted_at == null && it.content_type.startsWith("image/") && it.category !in setOf("receipt", "manual", "carfax", "sticker") }
+        .sortedBy { if (it.id == vehicle?.photo_attachment_id) 0 else 1 }
+    val own = vehicle?.photo_attachment_id?.takeIf { id -> coverPics.any { it.id == id } }
+    val coverPicked = coverChoice ?: own ?: "none"
+    fun addCover(path: String) = scope.launch {
+        coverChoice = repo.addPhoto(vehicleId, null, "photo", path, mimeFor(path), "Report cover")
+    }
+    nav.takeResult<ArrayList<String>>("photos")?.firstOrNull()?.let { addCover(it) }
+    val pickCover = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { copyIntoApp(ctx, uri) }?.let { addCover(it) }
+                ?: snack.showSnackbar("Could not add that picture.")
+        }
+    }
     var job by remember { mutableStateOf<Job?>(null) }
     // The animation shows while this is true.  Cancel clears it at once: the work stops in the background
     // and nothing is saved or opened after Cancel.
@@ -101,10 +125,15 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
     fun start() {
         val v = vehicle ?: return
         val q = ReportConfig.query(preset, chosen, photos, notes, range, from, to, cat,
-            photoIds = pics.map { it.id }.filter { it in ticked }, docs = docs.mapNotNull { d -> docMode[d.id]?.let { d.id to it } })
+            photoIds = pics.map { it.id }.filter { it in ticked }, docs = docs.mapNotNull { d -> docMode[d.id]?.let { d.id to it } },
+            cover = if (preset == "complete" && coverPicked != (own ?: "none")) coverPicked else "")
         val cfg = ReportConfig.fromQuery(q, cat)
+        if (preset == "complete") {
+            val name = preparedBy.trim().replace(Regex("\\s+"), " ").take(120)
+            if (name != repo.store.reportName) { repo.store.reportName = name; repo.store.reportNameDirty = true }
+        }
         val onPhone: suspend () -> String = {
-            LocalReport.createAndSave(ctx, v, repo.store.currency, cfg) { n, total -> done = n to total }
+            LocalReport.createAndSave(ctx, v, repo.store.currency, cfg, preparedBy = repo.store.reportName) { n, total -> done = n to total }
         }
         done = null
         job?.cancel()
@@ -133,6 +162,25 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
                 for (p in cat.presets) FilterChip(preset == p.key, {
                     preset = p.key; sections = p.sections.joinToString(","); photos = p.photos; notes = p.notes
                 }, label = { Text(p.label) })
+            }
+            if (preset == "complete") {
+                Text("Cover", fontWeight = FontWeight.Bold)
+                Text("The complete report starts with a cover, a contents page and \"About this report\" at the end.", style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CoverTile(coverPicked == "none", "no photo", { coverChoice = "none" }) {
+                        androidx.compose.foundation.layout.Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) { Text("No photo") }
+                    }
+                    for (a in coverPics) CoverTile(coverPicked == a.id, if (a.id == own) "vehicle photo" else a.caption.ifBlank { "photo" }, { coverChoice = a.id }) {
+                        com.ratchetwrench.app.ui.PhotoThumb(a, size = 84.dp, showPending = false)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton("Take a picture", "camera") { nav.navigate("capture") }
+                    SecondaryButton("Upload a picture", "image") {
+                        pickCover.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
+                Field("Prepared by", preparedBy, { preparedBy = it.take(120) }, Modifier.fillMaxWidth(), hint = "Your name or business (optional)")
             }
             Text("Include", fontWeight = FontWeight.Bold)
             for (s in cat.sections) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,4 +259,15 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
             },
             confirmButton = { TextButton({ cancel() }) { Text("Cancel") } })
     }
+}
+
+/** One cover choice: a photo (or "No photo"); the picked one has the brand-coloured border. */
+@Composable
+private fun CoverTile(on: Boolean, label: String, onPick: () -> Unit, content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(Modifier
+        .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+        .clip(RoundedCornerShape(8.dp))
+        .selectable(on, role = Role.RadioButton, onClick = onPick)
+        .semantics { contentDescription = (if (on) "Cover: " else "Use as cover: ") + label },
+        contentAlignment = Alignment.Center) { content() }
 }

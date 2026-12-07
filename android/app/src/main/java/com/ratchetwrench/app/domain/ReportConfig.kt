@@ -30,8 +30,13 @@ data class ReportConfig(
     val photoIds: Set<String> = emptySet(),
     /** (attachment id, "ref" | "att") in the order chosen. */
     val docs: List<Pair<String, String>> = emptyList(),
+    /** Cover photo: an attachment id, "none", or null = the vehicle's own photo. */
+    val cover: String? = null,
 ) {
     fun has(section: String) = section in sections
+
+    /** Cover, contents and "About this report": the complete report only (issue #86). */
+    val frontMatter: Boolean get() = preset == "complete"
 
     /** Does this photo (of a record already in the report) go in? */
     fun photoOk(attachmentId: String) = photos == "all" || (photos == "selected" && attachmentId in photoIds)
@@ -84,24 +89,25 @@ data class ReportConfig(
                     }
                 }
             }
-            return ReportConfig(preset.key, preset.title, sections, photos, notes, lo, hi, photoIds, docs)
+            return ReportConfig(preset.key, preset.title, sections, photos, notes, lo, hi, photoIds, docs, q["cover"]?.trim()?.ifEmpty { null })
         }
 
         /** The query for a choice made on the report screen; empty for the unchanged complete report. */
         fun query(preset: String, sections: List<String>, photos: String, notes: Boolean, range: String, from: String, to: String, cat: ReportCatalog,
-                  photoIds: List<String> = emptyList(), docs: List<Pair<String, String>> = emptyList()): Map<String, String> {
+                  photoIds: List<String> = emptyList(), docs: List<Pair<String, String>> = emptyList(), cover: String = ""): Map<String, String> {
             val base = cat.presets.firstOrNull { it.key == preset } ?: return emptyMap()
             val known = cat.sections.map { it.key }
             val ordered = known.filter { it in sections }
             val chosenDocs = docs.filter { it.second == "ref" || it.second == "att" }
             if (preset == "complete" && range == "all" && photos == base.photos && notes == base.notes && ordered == known.filter { it in base.sections }
-                && chosenDocs.isEmpty()) return emptyMap()
+                && chosenDocs.isEmpty()) return if (cover.isNotEmpty()) mapOf("cover" to cover) else emptyMap()
             return buildMap {
                 put("preset", preset); put("sections", ordered.joinToString(",")); put("photos", photos)
                 put("notes", if (notes) "1" else "0"); put("range", range)
                 if (range == "custom") { if (from.isNotBlank()) put("from", from); if (to.isNotBlank()) put("to", to) }
                 if (photos == "selected") put("photo_ids", photoIds.joinToString(","))
                 if (chosenDocs.isNotEmpty()) put("docs", chosenDocs.joinToString(",") { "${it.second}:${it.first}" })
+                if (preset == "complete" && cover.isNotEmpty()) put("cover", cover)
             }
         }
     }

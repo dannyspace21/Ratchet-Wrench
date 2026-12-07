@@ -847,6 +847,40 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
         check("report photos and documents (issue #86)", false, e.message);
         await page.keyboard.press("Escape").catch(() => {});
       }
+      // Stage 4: the complete report's cover — pick, take or upload a photo, and an optional "Prepared by".
+      try {
+        await page.locator("main button", { hasText: "Generate Report" }).click();
+        const dlg3 = page.locator(".modal", { hasText: "Start from" });
+        await dlg3.waitFor({ timeout: 10000 });
+        const coverBox = dlg3.locator(".cover-choices");
+        check("the complete report shows the cover choices: photos, Take a picture, Upload a picture, Prepared by (issue #86)",
+          await coverBox.isVisible() && (await coverBox.locator('.cover-tile[data-id="none"]').count()) === 1
+          && (await coverBox.locator("button", { hasText: "Take a picture" }).count()) === 1 && (await coverBox.locator("button", { hasText: "Upload a picture" }).count()) === 1
+          && (await coverBox.locator('input[aria-label="Prepared by"]').count()) === 1);
+        const c = await page.evaluate(async () => { const cv = document.createElement("canvas"); cv.width = 60; cv.height = 40; cv.getContext("2d").fillRect(0, 0, 60, 40);
+          return Array.from(new Uint8Array(await (await new Promise((r) => cv.toBlob(r, "image/jpeg"))).arrayBuffer())); });
+        const tiles0 = await coverBox.locator(".cover-tile").count();
+        await coverBox.locator('input[type=file]:not([capture])').setInputFiles({ name: "cover.jpg", mimeType: "image/jpeg", buffer: Buffer.from(c) });
+        await page.waitForFunction((n) => document.querySelectorAll(".cover-choices .cover-tile").length > n, tiles0, { timeout: 10000 }).catch(() => {});
+        const picked = coverBox.locator('.cover-tile[aria-checked="true"]');
+        const pickedId = await picked.getAttribute("data-id").catch(() => "");
+        check("an uploaded picture is added and picked as the cover (issue #86)", (await coverBox.locator(".cover-tile").count()) === tiles0 + 1 && !!pickedId && pickedId !== "none");
+        await coverBox.locator('input[aria-label="Prepared by"]').fill("Test Owner");
+        await dlg3.locator('button[data-key="sale"]').click();
+        check("other reports have no cover choices (issue #86)", !(await coverBox.isVisible()));
+        await dlg3.locator('button[data-key="complete"]').click();
+        let sent3 = "";
+        const onReq3 = (r) => { if (r.url().includes("/report.pdf")) sent3 = r.url(); };
+        page.on("request", onReq3);
+        const [dl3] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }).catch(() => null), dlg3.locator("button", { hasText: "Generate" }).last().click()]);
+        page.off("request", onReq3);
+        const saved = await page.evaluate(async () => (await (await fetch("/api/auth/me")).json()).settings.report_name);
+        check("the report asks for the chosen cover and keeps the Prepared by name (issue #86)",
+          !!dl3 && sent3.includes(`cover=${pickedId}`) && saved === "Test Owner", `${sent3} ${saved}`);
+      } catch (e) {
+        check("report cover choices (issue #86)", false, e.message);
+        await page.keyboard.press("Escape").catch(() => {});
+      }
     }
     check("Manufacturer Website uses the factory icon (issue #80)", await page.locator("main a", { hasText: "Manufacturer Website" }).locator("use").evaluate((u) => u.getAttribute("href").endsWith("#u-factory")));
     const tabIcon = (name) => page.locator("nav.tabs a", { hasText: name }).locator("use").evaluate((u) => u.getAttribute("href").split("#")[1]);
