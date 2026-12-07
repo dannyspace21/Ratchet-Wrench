@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report samples (issue #86)</title>
+<style>
+:root{--brand:#ea580c;--ink:#111827;--muted:#64748b;--line:#e2e8f0;--maint:#0d9488;--repair:#dc2626;--insp:#2563eb;--exp:#7c3aed;--bg:#f1f5f9}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:900px;margin:0 auto;padding:16px}h1{font-size:22px}h2{font-size:18px;margin:32px 0 6px}
+.note{background:#fff7ed;border-left:4px solid var(--brand);padding:8px 12px;margin:10px 0;font-size:14px}
+.page{background:#fff;border:1px solid var(--line);box-shadow:0 1px 4px #0002;padding:28px;margin:14px 0;aspect-ratio:8.5/11;max-width:640px;overflow:hidden;position:relative;font-size:12px}
+.page h3{margin:0 0 4px;font-size:20px}.page .sub{color:var(--muted)}.page footer{position:absolute;bottom:10px;left:28px;right:28px;display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
+.logo{color:var(--brand);font-weight:800;letter-spacing:.5px}.band{height:6px;background:var(--brand);margin:8px 0 14px}
+table{border-collapse:collapse;width:100%;margin:6px 0}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:11px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.card{border:1px solid var(--line);padding:8px;border-radius:6px}.card b{display:block;font-size:17px}
+.tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:10px;color:#fff}.m{background:var(--maint)}.r{background:var(--repair)}.i{background:var(--insp)}.e{background:var(--exp)}
+.src{color:var(--muted);font-size:10px}.unk{color:var(--muted);font-style:italic}.bars div{height:12px;background:var(--brand);margin:3px 0;border-radius:2px}
+.photos{display:flex;gap:6px}.photos span{width:70px;height:48px;background:repeating-linear-gradient(45deg,#e2e8f0,#e2e8f0 6px,#f1f5f9 6px,#f1f5f9 12px);border:1px solid var(--line)}
+.lim{border-top:1px solid var(--line);margin-top:10px;padding-top:6px;color:var(--muted);font-size:10px}
+.ui{display:flex;gap:16px;flex-wrap:wrap}.phone{width:300px;background:#fff;border:2px solid #334155;border-radius:18px;padding:14px;font-size:13px}.web{flex:1;min-width:300px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:14px;padding:3px 10px;margin:2px;font-size:12px}.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn{display:inline-block;border:1px solid var(--brand);color:var(--brand);border-radius:6px;padding:5px 12px;margin:4px 4px 4px 0;font-weight:600}.btn.p{background:var(--brand);color:#fff}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}
+</style></head><body><main>
+<h1>Report samples for issue #86</h1>
+<div class="note"><b>What is real and what is not.</b> The vehicle identity and specs (2015 Lexus RC 350, VIN <code>JTHSE5BC0F5002615</code>) are the real answer from NHTSA. <b>Every service record, cost, mileage and photo below is made-up sample data for layout only</b> — I have no access to your real vehicle history (it is on your phone/computer). Once the layout is approved I will test with data from the app's own test fixtures, labelled as such.</div>
+
+<h2>1. Where the buttons go (nothing mandatory)</h2>
+<div class="ui">
+<div class="phone"><b>2015 Lexus RC 350</b><div class="src">Vehicle screen — actions</div><p>
+<span class="chip">Add Service</span><span class="chip">Quick Log</span><span class="chip on">Generate Report</span><span class="chip">Customize report</span></p>
+<div class="src">Tap <b>Generate Report</b>: the full report downloads right away, exactly as today. <b>Customize report</b> is optional.</div></div>
+<div class="web"><b>Vehicle page (web)</b><br><span class="btn p">Generate Report</span><span class="btn">Customize report</span>
+<div class="src">Generate Report stays a one-click download. Customize opens the screen below.</div></div></div>
+
+<h2>2. Customize report screen</h2>
+<div class="ui"><div class="phone"><b>Customize report</b>
+<p class="src">Start from</p><span class="chip on">Complete Vehicle History</span><span class="chip">For Sale / Buyer Summary</span><span class="chip">Maintenance History</span><span class="chip">Costs &amp; Metrics</span><span class="chip">Custom</span>
+<p class="src">Sections (only ones with records are listed)</p>
+<div class="row">Vehicle overview &amp; specs<span>On</span></div><div class="row">Maintenance (14)<span>On</span></div><div class="row">Repairs (3)<span>On</span></div><div class="row">Inspections (2)<span>On</span></div><div class="row">Parts replaced<span>On</span></div><div class="row">Ownership expenses (4)<span>On</span></div><div class="row">Carfax history (imported)<span>On</span></div><div class="row">Upcoming maintenance<span>Off</span></div><div class="row">Metrics &amp; charts<span>On</span></div>
+<p class="src">Dates</p><span class="chip on">All history</span><span class="chip">Last 12 months</span><span class="chip">Custom range</span>
+<p class="src">Photos</p><span class="chip">None</span><span class="chip">Choose…</span><span class="chip on">All eligible</span>
+<p class="src">Privacy</p><div class="row">Mask VIN<span>Off</span></div><div class="row">Leave out my notes<span>Off</span></div>
+<span class="btn p">Generate</span></div>
+<div class="web"><b>Choosing photos (grouped by record)</b><p class="src">Oct 3, 2024 — Brake pads &amp; rotors (Repair)</p><div class="photos"><span></span><span></span><span></span></div><p class="src">Mar 12, 2025 — Oil change (Maintenance)</p><div class="photos"><span></span></div>
+<p class="src">Each thumbnail has a checkbox. Documents (receipts, invoices, Carfax PDF) get the same list with three choices each: <i>leave out</i>, <i>list as a reference</i>, or <i>attach as an exhibit</i> (with a page limit and a size warning).</p></div></div>
+
+<h2>3. Complete Vehicle History (same as today)</h2>
+<div class="page"><span class="logo">RATCHET WRENCH</span><div class="band"></div><h3>Vehicle History Report</h3><div class="sub">2015 Lexus RC 350 · Generated Dec 7, 2026</div>
+<table><tr><th>VIN</th><td>JTHSE5BC0F5002615</td><th>Mileage</th><td>68,420 mi</td></tr></table>
+<h4>Specifications</h4><table><tr><td>Engine</td><td>3.5L V6 (2GR-FSE) <span class="src">From VIN</span></td></tr><tr><td>Body</td><td>Coupe <span class="src">From VIN</span></td></tr><tr><td>Plant</td><td>Tahara, Aichi, Japan <span class="src">From VIN</span></td></tr></table>
+<h4>History</h4><table><tr><td><span class="tag r">Repair</span> Oct 3, 2024 · 61,210 mi</td><td>Brake pads &amp; rotors · $612.40</td></tr><tr><td><span class="tag m">Maintenance</span> Mar 12, 2025 · 63,900 mi</td><td>Oil change · <span class="unk">cost not recorded</span></td></tr></table><div class="photos"><span></span><span></span></div>
+<footer><span>Ratchet Wrench</span><span>Page 1</span></footer></div>
+
+<h2>4. For Sale / Buyer Summary</h2>
+<div class="page"><span class="logo">RATCHET WRENCH</span><div class="band"></div><h3>Vehicle Records Summary</h3><div class="sub">2015 Lexus RC 350 · VIN ending …002615 (masked) · Dec 7, 2026 · All history</div>
+<div class="cards"><div class="card">Records<b>19</b></div><div class="card">First record<b>Jun 2019</b></div><div class="card">Last record<b>Nov 2026</b></div></div>
+<h4>Highlights</h4><table><tr><td><span class="tag r">Repair</span> Oct 2024</td><td>Brake pads &amp; rotors, 61,210 mi <span class="src">Owner-entered</span></td></tr><tr><td><span class="tag m">Maintenance</span> Aug 2026</td><td>Coolant service, 67,800 mi <span class="src">Owner-entered</span></td></tr><tr><td><span class="tag i">Inspection</span></td><td>Pre-purchase inspection, Jun 2019 <span class="src">Imported (Carfax)</span></td></tr></table>
+<h4>Selected photos</h4><div class="photos"><span></span><span></span><span></span></div>
+<div class="lim"><b>About this report.</b> A summary of records the owner entered or imported. It is not an inspection, certification or guarantee of condition. Costs shown only where recorded. Personal notes left out.</div><footer><span>Records summary</span><span>Page 1 of 2</span></footer></div>
+
+<h2>5. Maintenance History</h2>
+<div class="page"><span class="logo">RATCHET WRENCH</span><div class="band"></div><h3>Maintenance History</h3><div class="sub">2015 Lexus RC 350 · Jan 1, 2025 – Dec 7, 2026</div>
+<table><tr><th>Date</th><th>Mileage</th><th>Service</th><th>Parts</th><th>Cost</th></tr>
+<tr><td>Mar 12, 2025</td><td>63,900</td><td>Oil change</td><td>0W-20, filter</td><td class="unk">not recorded</td></tr>
+<tr><td>Aug 20, 2025</td><td>65,100</td><td>Tire rotation</td><td>—</td><td>$0.00 <span class="src">(recorded free)</span></td></tr>
+<tr><td>Aug 4, 2026</td><td>67,800</td><td>Coolant service</td><td>Toyota Pink coolant</td><td>$84.00</td></tr></table>
+<div class="lim"><b>Coverage:</b> 3 records, 1 without a cost. Total shown covers only the 2 records with a cost: $84.00.</div><footer><span>Maintenance history</span><span>Page 1</span></footer></div>
+
+<h2>6. Costs &amp; Metrics</h2>
+<div class="page"><span class="logo">RATCHET WRENCH</span><div class="band"></div><h3>Costs &amp; Metrics</h3><div class="sub">2015 Lexus RC 350 · Jun 2019 – Dec 2026 · covers 17 of 19 records (2 have no cost)</div>
+<div class="cards"><div class="card">Maintenance<b>$1,240.00</b><span class="src">14 records, 12 with cost</span></div><div class="card">Repairs<b>$2,310.40</b><span class="src">3 records</span></div><div class="card">Other expenses<b>$590.00</b><span class="src">tracked separately</span></div></div>
+<h4>Spending by category</h4><div class="bars"><div style="width:70%"></div><div style="width:38%"></div><div style="width:15%"></div></div><span class="src">Repairs · Maintenance · Other</span>
+<h4>Calculated values</h4><table><tr><td>Cost per mile</td><td>$0.05 <span class="src">Calculated: $3,550.40 ÷ 68,420 mi driven since first record. Needs reliable mileage and cost coverage.</span></td></tr><tr><td>Average per year</td><td class="unk">not shown — records cover under 12 months with costs in this range</td></tr></table>
+<div class="lim">Parts and labor are never added on top of a service total. Missing costs are not counted as $0.00.</div><footer><span>Costs &amp; metrics</span><span>Page 1</span></footer></div>
+
+<h2>Decisions I need from you</h2>
+<ol><li>Is the buyer summary the right level of detail, and is "masked VIN" showing the last 6 right?</li><li>Cost per mile uses mileage <i>since first record</i>, not total odometer. OK?</li><li>Anything to add or remove on the Customize screen?</li></ol>
+</main></body></html>
