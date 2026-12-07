@@ -773,10 +773,26 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("the Specs tab loaded", /\d+ of \d+ fields filled/.test(specs));
     check("Specs has no explanatory paragraph and no Fill from door sticker button (issue #53)", !specs.includes("Specs are never guessed") && !specs.includes("Fill from door sticker") && specs.includes("Owner's Manual") && !specs.includes("Fill from owner's manual"), specs.slice(0, 300));
     await go(page, `${BASE}/#/v/${vid}`); await page.reload();
-    await page.waitForSelector("text=Generate History Report", { timeout: 15000 }).catch(() => {});
+    await page.waitForSelector("text=Generate Report", { timeout: 15000 }).catch(() => {});
     const head = await page.locator("main").innerText();
-    check("the vehicle header says Door Sticker, Generate History Report and Manufacturer Website (issues #75, #78, #80)", head.includes("Door Sticker") && head.includes("Generate History Report") && head.includes("Manufacturer Website")
+    check("the vehicle header says Door Sticker, Generate Report and Manufacturer Website (issues #75, #78, #80, #86)", head.includes("Door Sticker") && head.includes("Generate Report") && !head.includes("Generate History Report") && head.includes("Manufacturer Website")
       && !head.includes("Scan door sticker") && !head.includes("History report (PDF)") && !/owner portal/i.test(head), head.slice(0, 400));
+    {
+      // #86: Generate Report opens the report choices on Complete Vehicle History; Generate downloads the PDF while the wrench turns.
+      await page.locator("main button", { hasText: "Generate Report" }).click();
+      const dlg = page.locator(".modal", { hasText: "Start from" });
+      await dlg.waitFor({ timeout: 10000 }).catch(() => {});
+      const txt = await dlg.innerText().catch(() => "");
+      check("Generate Report opens the report choices, starting on Complete Vehicle History (issue #86)", txt.includes("Complete Vehicle History") && txt.includes("For Sale / Buyer Summary")
+        && (await dlg.locator('button[data-key="complete"]').getAttribute("aria-pressed")) === "true" && (await dlg.locator("input[type=checkbox]:checked").count()) >= 7, txt.slice(0, 300));
+      await dlg.locator("button", { hasText: "For Sale / Buyer Summary" }).click();
+      check("the seller preset unticks ownership expenses and my notes (issue #86)", !(await dlg.locator("label", { hasText: "Ownership expenses" }).locator("input").isChecked())
+        && !(await dlg.locator("label", { hasText: "Include my notes" }).locator("input").isChecked()));
+      const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }).catch(() => null), dlg.locator("button", { hasText: "Generate" }).last().click()]);
+      check("Generate downloads the PDF (issue #86)", !!dl && /\.pdf$/.test(dl.suggestedFilename()), dl && dl.suggestedFilename());
+      await page.waitForTimeout(300);
+      check("the wrench animation is gone once the report is done (issue #86)", (await page.locator(".wrench-loader").count()) === 0);
+    }
     check("Manufacturer Website uses the factory icon (issue #80)", await page.locator("main a", { hasText: "Manufacturer Website" }).locator("use").evaluate((u) => u.getAttribute("href").endsWith("#u-factory")));
     const tabIcon = (name) => page.locator("nav.tabs a", { hasText: name }).locator("use").evaluate((u) => u.getAttribute("href").split("#")[1]);
     check("Sauron has its own icon (scan-eye), different from Metrics (issue #73)", (await tabIcon("Sauron")) === "u-scan_eye" && (await tabIcon("Metrics")) !== (await tabIcon("Sauron")));

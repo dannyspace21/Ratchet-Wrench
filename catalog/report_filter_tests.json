@@ -1,0 +1,36 @@
+{
+ "_comment": "Made-up test records (not real history). Both the server (test_report_config.py) and the phone (ReportConfigTest.kt) must pick the same records, title and dates for each set of report choices. 'query' is exactly what the app sends to /api/vehicles/{id}/report.pdf.",
+ "today": "2026-12-07",
+ "entries": [
+  {"id": "m1", "kind": "maintenance", "date": "2019-06-10"},
+  {"id": "r1", "kind": "repair", "date": "2024-10-03"},
+  {"id": "m2", "kind": "maintenance", "date": "2025-12-07"},
+  {"id": "m3", "kind": "maintenance", "date": "2025-12-06"},
+  {"id": "i1", "kind": "inspection", "date": "2026-03-01"},
+  {"id": "e1", "kind": "expense", "date": "2026-05-15"},
+  {"id": "m4", "kind": "maintenance", "date": "2026-12-07"}
+ ],
+ "cases": [
+  {"name": "no choices = complete report, every record", "query": {},
+   "ids": ["m1", "r1", "m3", "m2", "i1", "e1", "m4"], "title": "Vehicle History Report", "from": null, "to": null,
+   "sections": ["summary", "specs", "maintenance", "repair", "inspection", "expense", "parts"], "photos": "all", "notes": true},
+  {"name": "seller preset leaves out expenses and notes", "query": {"preset": "sale"},
+   "ids": ["m1", "r1", "m3", "m2", "i1", "m4"], "title": "Vehicle Records Summary", "from": null, "to": null,
+   "sections": ["summary", "specs", "maintenance", "repair", "inspection", "parts"], "photos": "all", "notes": false},
+  {"name": "maintenance preset: maintenance and inspections, no photos", "query": {"preset": "maintenance"},
+   "ids": ["m1", "m3", "m2", "i1", "m4"], "title": "Maintenance History", "from": null, "to": null,
+   "sections": ["summary", "maintenance", "inspection", "parts"], "photos": "none", "notes": true},
+  {"name": "last 12 months starts the same day a year ago (inclusive)", "query": {"range": "last12"},
+   "ids": ["m2", "i1", "e1", "m4"], "title": "Vehicle History Report", "from": "2025-12-07", "to": "2026-12-07",
+   "sections": ["summary", "specs", "maintenance", "repair", "inspection", "expense", "parts"], "photos": "all", "notes": true},
+  {"name": "chosen sections and dates override the preset", "query": {"preset": "sale", "sections": "repair,inspection", "range": "custom", "from": "2024-01-01", "to": "2026-03-01", "photos": "none", "notes": "1"},
+   "ids": ["r1", "i1"], "title": "Vehicle Records Summary", "from": "2024-01-01", "to": "2026-03-01",
+   "sections": ["repair", "inspection"], "photos": "none", "notes": true},
+  {"name": "unknown values fall back safely; dates the wrong way round are swapped", "query": {"preset": "nope", "sections": "repair,bogus", "range": "custom", "from": "2026-03-01", "to": "2024-01-01", "photos": "some"},
+   "ids": ["r1"], "title": "Vehicle History Report", "from": "2024-01-01", "to": "2026-03-01",
+   "sections": ["repair"], "photos": "all", "notes": true},
+  {"name": "custom range with only a start date runs to today", "query": {"range": "custom", "from": "2026-05-15"},
+   "ids": ["e1", "m4"], "title": "Vehicle History Report", "from": "2026-05-15", "to": "2026-12-07",
+   "sections": ["summary", "specs", "maintenance", "repair", "inspection", "expense", "parts"], "photos": "all", "notes": true}
+ ]
+}

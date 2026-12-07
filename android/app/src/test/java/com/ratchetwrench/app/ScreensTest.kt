@@ -244,8 +244,13 @@ class ScreensTest {
         click("Maintenance")
 
         // the action chips: renamed (issues #77, #79) and no old names
-        waitForText("Generate History Report"); waitForText("Manufacturer Website")
-        for (old in listOf("Report PDF", "Manufacturer website", "Door sticker")) org.junit.Assert.assertTrue("\"$old\" is gone", rule.onAllNodesWithText(old).fetchSemanticsNodes().isEmpty())
+        waitForText("Generate Report"); waitForText("Manufacturer Website")
+        for (old in listOf("Report PDF", "Manufacturer website", "Door sticker", "Generate History Report")) org.junit.Assert.assertTrue("\"$old\" is gone", rule.onAllNodesWithText(old).fetchSemanticsNodes().isEmpty())
+        // Generate Report opens the report choices on Complete Vehicle History (issue #86), and goes back.
+        click("Generate Report")
+        waitForText("Start from"); waitForText("Complete Vehicle History"); waitForText("For Sale / Buyer Summary"); waitForText("Include my notes")
+        tapIcon("Back")
+        waitForText("Door Sticker")
         // Door sticker screen opens and goes back.
         click("Door Sticker")
         waitForText("Photograph or upload the tire", substring = true)

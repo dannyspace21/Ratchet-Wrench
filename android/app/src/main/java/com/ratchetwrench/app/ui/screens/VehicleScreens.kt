@@ -108,8 +108,10 @@ fun openLink(context: Context, url: String) {
 }
 
 /** Download the history report PDF into Downloads and open it. */
-suspend fun downloadReport(context: Context, v: Vehicle): String = withContext(Dispatchers.IO) {
-    val bytes = Api(com.ratchetwrench.app.data.SecureStore(context)).bytes("/api/vehicles/${v.id}/report.pdf")
+suspend fun downloadReport(context: Context, v: Vehicle, query: Map<String, String> = emptyMap()): String = withContext(Dispatchers.IO) {
+    // The report choices (issue #86) go as query parameters; none = the complete report.
+    val q = query.entries.joinToString("&") { (k, x) -> "$k=" + java.net.URLEncoder.encode(x, "UTF-8") }
+    val bytes = Api(com.ratchetwrench.app.data.SecureStore(context)).bytes("/api/vehicles/${v.id}/report.pdf" + (if (q.isEmpty()) "" else "?$q"))
     val name = (v.fullName().ifBlank { v.displayName() }).replace(Regex("[^A-Za-z0-9]+"), "-") + "-history.pdf"
     val values = ContentValues().apply {
         put(MediaStore.Downloads.DISPLAY_NAME, name)
@@ -176,18 +178,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                     ActionChip("Mileage", "gauge") { showMileage = true }
                     ActionChip("Door Sticker", "sticker") { nav.navigate("sticker/$id") }
                     ActionChip("Import Carfax", "carfax") { nav.navigate("carfax/$id") }
-                    ActionChip("Generate History Report", "download") {
-                        scope.launch {
-                            snack.showSnackbar(try {
-                                // Connected: the computer/server builds it (with all photos).
-                                // Phone only, or the computer can't be reached: build it right here on the phone.
-                                if (repo.store.mode == "server") {
-                                    try { downloadReport(ctx, v) }
-                                    catch (e: java.io.IOException) { LocalReport.createAndSave(ctx, v, repo.store.currency) + " (made on this phone — your computer wasn't reachable)" }
-                                } else LocalReport.createAndSave(ctx, v, repo.store.currency)
-                            } catch (e: Exception) { "Could not create the report: ${e.message}" })
-                        }
-                    }
+                    ActionChip("Generate Report", "download") { nav.navigate("report/$id") }
                     // (The manufacturer's parts site is on the Parts tab.)
                     if (ownersUrl.isNotBlank()) ActionChip("Manufacturer Website", "factory") { openLink(ctx, ownersUrl) }
                 }

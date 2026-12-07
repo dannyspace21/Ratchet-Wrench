@@ -702,6 +702,8 @@ def main() -> None:
         "metric_groups": METRIC_GROUPS,
         "wear_items": WEAR_ITEMS,
         "paint_codes": PAINT_CODES,
+        # Report choices (issue #86): sections, presets and date ranges, same on the computer and the phone.
+        "report": {k: v for k, v in json.loads((HERE / "report_presets.json").read_text(encoding="utf-8")).items() if k != "_comment"},
     }
     out = HERE / "catalog.json"
     out.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

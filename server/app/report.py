@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from .catalog import load_catalog, spec_label, type_label
 from .config import asset_path
+from .report_config import ReportConfig, from_query
 from .models import Attachment, Entry, EntryPart, User, Vehicle, VehicleSpec
 from .uploads import file_path
 
@@ -116,18 +117,26 @@ class HistoryPDF(FPDF):
         self.cell(0, 6, f"Page {self.page_no()} of {{nb}}", align="R")
 
 
-def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD", unit: str = "mi") -> bytes:
-    """Create the PDF and return its bytes."""
+def _day(d: date) -> str:
+    return d.strftime("%B %d, %Y")
+
+
+def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD", unit: str = "mi",
+                 config: ReportConfig | None = None, progress=None) -> bytes:
+    """Create the PDF and return its bytes.  No config = the complete report (the same as before #86).
+    `progress(done, total)` is called after each record, for the phone's progress bar."""
+    cfg = config or from_query({})
     unit = vehicle.mileage_unit or unit
     specs = db.scalars(select(VehicleSpec).where(VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
     entries = db.scalars(
         select(Entry).where(Entry.vehicle_id == vehicle.id, Entry.deleted_at.is_(None)).order_by(Entry.date, Entry.mileage)
     ).all()
+    entries = [e for e in entries if cfg.includes(e.kind, e.date)]
     photos: dict[str, list[Attachment]] = {}
     for att in db.scalars(
         select(Attachment).where(Attachment.vehicle_id == vehicle.id, Attachment.deleted_at.is_(None), Attachment.has_file.is_(True))
     ).all():
-        if att.entry_id and att.content_type in ("image/jpeg", "image/png"):
+        if cfg.photos == "all" and att.entry_id and att.content_type in ("image/jpeg", "image/png"):
             photos.setdefault(att.entry_id, []).append(att)
 
     installed: dict[str, list[EntryPart]] = {}
@@ -154,10 +163,11 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     pdf.set_xy(pdf.l_margin + 18, 14)
     pdf.set_font("Helvetica", "B", 18)
     pdf.set_text_color(*INK)
-    pdf.cell(0, 8, "Vehicle History Report", new_x="LEFT", new_y="NEXT")
+    pdf.cell(0, 8, safe(cfg.title), new_x="LEFT", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     pdf.set_text_color(*MUTED)
-    pdf.cell(0, 6, safe(f"{title}  -  generated {date.today().strftime('%B %d, %Y')}"), new_x="LMARGIN", new_y="NEXT")
+    span = f"  -  {_day(cfg.date_from) if cfg.date_from else 'start'} to {_day(cfg.date_to)}" if cfg.date_to else ""
+    pdf.cell(0, 6, safe(f"{title}{span}  -  generated {date.today().strftime('%B %d, %Y')}"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
     pdf.set_draw_color(*BRAND)
     pdf.set_line_width(0.8)
@@ -167,18 +177,20 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     # ---- 2. Summary -----------------------------------------------------
     cost = {k: sum(e.cost_cents or 0 for e in entries if e.kind == k) for k in KIND_LABEL}
     count = {k: sum(e.kind == k for e in entries) for k in KIND_LABEL}
+    shown = [k for k in KIND_LABEL if cfg.has(k)]
     summary = [
         ("Vehicle", full_name or "-"),
         ("Nickname", vehicle.nickname or "-"),
         ("Type", "Motorcycle" if vehicle.kind == "motorcycle" else "Car"),
         ("VIN", vehicle.vin or "-"),
         ("Current mileage", f"{vehicle.current_mileage:,} {unit}" if vehicle.current_mileage is not None else "-"),
-        ("Records", ", ".join(f"{count[k]} {KIND_LABEL[k].lower()}" for k in KIND_LABEL if count[k] or k in ("maintenance", "repair"))),
-        ("Maintenance cost", money(cost["maintenance"], currency)),
-        ("Repair cost", money(cost["repair"], currency)),
-        *[(f"{KIND_LABEL[k]} cost", money(cost[k], currency)) for k in ("inspection", "expense") if count[k]],
+        ("Records", ", ".join(f"{count[k]} {KIND_LABEL[k].lower()}" for k in shown if count[k] or k in ("maintenance", "repair")) or "-"),
+        *[(f"{KIND_LABEL[k] if k in ('inspection', 'expense') else k.title()} cost", money(cost[k], currency))
+          for k in shown if k in ("maintenance", "repair") or count[k]],
         ("Total cost", money(sum(cost.values()), currency)),
     ]
+    if not cfg.has("summary"):
+        summary = [row for row in summary if row[0] in ("Vehicle", "VIN", "Current mileage")]
     pdf.set_font("Helvetica", "B", 13)
     pdf.set_text_color(*INK)
     pdf.cell(0, 8, "Summary", new_x="LMARGIN", new_y="NEXT")
@@ -197,8 +209,33 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     pdf.ln(12)
 
     # ---- 3. Specs -------------------------------------------------------
+    if not cfg.has("specs"):
+        specs = None
     sources = load_catalog()["spec_sources"]
     order = {s["key"]: i for i, s in enumerate(load_catalog()["specs"])}
+    if specs is not None:
+        _specs(pdf, specs, sources, order, width)
+
+    # ---- 4. Entries -----------------------------------------------------
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 8, "Service history", new_x="LMARGIN", new_y="NEXT")
+    if not entries:
+        pdf.set_font("Helvetica", "I", 10)
+        pdf.set_text_color(*MUTED)
+        full = cfg.date_to is None and all(cfg.has(k) for k in KIND_LABEL)
+        pdf.cell(0, 7, "No records yet." if full else "No records match these choices.", new_x="LMARGIN", new_y="NEXT")
+
+    for n, e in enumerate(entries):
+        _entry(pdf, e, cfg, photos, installed, width, unit, currency)
+        if progress:
+            progress(n + 1, len(entries))
+
+    out = pdf.output()
+    return bytes(out)
+
+
+def _specs(pdf, specs, sources, order, width) -> None:
     specs = sorted((s for s in specs if s.value), key=lambda s: order.get(s.key, 999))
     pdf.set_font("Helvetica", "B", 13)
     pdf.cell(0, 8, "Specifications", new_x="LMARGIN", new_y="NEXT")
@@ -222,80 +259,72 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
         pdf.cell(width * 0.22, 7, safe(sources.get(s.source, s.source)), fill=True, align="R", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(6)
 
-    # ---- 4. Entries -----------------------------------------------------
-    pdf.set_font("Helvetica", "B", 13)
-    pdf.set_text_color(*INK)
-    pdf.cell(0, 8, "Service history", new_x="LMARGIN", new_y="NEXT")
-    if not entries:
-        pdf.set_font("Helvetica", "I", 10)
-        pdf.set_text_color(*MUTED)
-        pdf.cell(0, 7, "No records yet.", new_x="LMARGIN", new_y="NEXT")
 
-    for e in entries:
-        if pdf.get_y() > pdf.h - 60:
-            pdf.add_page()
-        color = KIND_COLOR.get(e.kind, MAINT)
-        top = pdf.get_y()
-        pdf.set_draw_color(*LINE)
-        pdf.set_line_width(0.3)
-        pdf.line(pdf.l_margin, top, pdf.l_margin + width, top)
-        pdf.ln(3)
-        y = pdf.get_y()
-        icon = _svg_icon(e.type_key, color)
-        if icon is not None:
-            try:
-                pdf.image(icon, x=pdf.l_margin, y=y, w=9, h=9)
-            except Exception:
-                pass
-        pdf.set_xy(pdf.l_margin + 12, y)
-        name = e.custom_type if (e.type_key == "custom" and e.custom_type) else type_label(e.type_key)
-        pdf.set_font("Helvetica", "B", 12)
-        pdf.set_text_color(*INK)
-        pdf.cell(width - 50, 6, safe(name))
-        pdf.set_font("Helvetica", "B", 8)
-        pdf.set_text_color(*color)
-        pdf.cell(38, 6, KIND_LABEL.get(e.kind, "Maintenance").upper(), align="R", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_x(pdf.l_margin + 12)
-        pdf.set_font("Helvetica", "", 9)
-        pdf.set_text_color(*MUTED)
-        who = f"Shop: {e.shop_name}" if e.performed_by == "shop" and e.shop_name else ("Shop" if e.performed_by == "shop" else "DIY")
-        meta = [e.date.strftime("%b %d, %Y"), f"{e.mileage:,} {unit}" if e.mileage is not None else None,
-                money(e.cost_cents or 0, currency), who]
-        pdf.cell(0, 5, safe("   |   ".join(m for m in meta if m)), new_x="LMARGIN", new_y="NEXT")
-        pdf.ln(1)
-        text_x = pdf.l_margin + 12
-        lines = [("", e.description), ("Parts: ", e.parts_used)]
+def _entry(pdf, e, cfg, photos, installed, width, unit, currency) -> None:
+    """One record: icon, heading, date / mileage / cost / who, details and photos."""
+    if pdf.get_y() > pdf.h - 60:
+        pdf.add_page()
+    color = KIND_COLOR.get(e.kind, MAINT)
+    top = pdf.get_y()
+    pdf.set_draw_color(*LINE)
+    pdf.set_line_width(0.3)
+    pdf.line(pdf.l_margin, top, pdf.l_margin + width, top)
+    pdf.ln(3)
+    y = pdf.get_y()
+    icon = _svg_icon(e.type_key, color)
+    if icon is not None:
+        try:
+            pdf.image(icon, x=pdf.l_margin, y=y, w=9, h=9)
+        except Exception:
+            pass
+    pdf.set_xy(pdf.l_margin + 12, y)
+    name = e.custom_type if (e.type_key == "custom" and e.custom_type) else type_label(e.type_key)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.set_text_color(*INK)
+    pdf.cell(width - 50, 6, safe(name))
+    pdf.set_font("Helvetica", "B", 8)
+    pdf.set_text_color(*color)
+    pdf.cell(38, 6, KIND_LABEL.get(e.kind, "Maintenance").upper(), align="R", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_x(pdf.l_margin + 12)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_text_color(*MUTED)
+    who = f"Shop: {e.shop_name}" if e.performed_by == "shop" and e.shop_name else ("Shop" if e.performed_by == "shop" else "DIY")
+    meta = [e.date.strftime("%b %d, %Y"), f"{e.mileage:,} {unit}" if e.mileage is not None else None,
+            money(e.cost_cents or 0, currency), who]
+    pdf.cell(0, 5, safe("   |   ".join(m for m in meta if m)), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1)
+    text_x = pdf.l_margin + 12
+    lines = [("", e.description), ("Parts: ", e.parts_used)]
+    if cfg.has("parts"):
         lines += [("Installed: ", part_line(p.name, p.brand, p.part_number, p.origin, p.quantity, p.unit_cost_cents, currency))
                   for p in installed.get(e.id, [])]
-        lines += [("Cost breakdown: ", breakdown_line(e.parts_cost_cents, e.labor_cost_cents, e.other_cost_cents, currency)),
-                  ("Notes: ", e.notes)]
-        for label, value in lines:
-            if value:
-                pdf.set_x(text_x)
-                pdf.set_font("Helvetica", "B" if label else "", 9.5)
-                pdf.set_text_color(*INK)
-                pdf.multi_cell(width - 12, 5, safe(label + value), new_x="LMARGIN", new_y="NEXT")
-        # Photos, two per row.
-        pics = photos.get(e.id, [])
-        if pics:
-            pdf.ln(2)
-            pic_w = (width - 12 - 6) / 2
-            for i, att in enumerate(pics):
-                ratio = (att.height / att.width) if att.width and att.height else 0.75
-                pic_h = min(pic_w * ratio, 70)
-                w = pic_h / ratio
-                if i % 2 == 0:
-                    if pdf.get_y() + pic_h > pdf.h - 20:
-                        pdf.add_page()
-                    row_y = pdf.get_y()
-                x = text_x + (i % 2) * (pic_w + 6)
-                try:
-                    pdf.image(str(file_path(att.stored_name)), x=x, y=row_y, w=w, h=pic_h)
-                except Exception:
-                    pass
-                if i % 2 == 1 or i == len(pics) - 1:
-                    pdf.set_y(row_y + pic_h + 3)
-        pdf.ln(3)
-
-    out = pdf.output()
-    return bytes(out)
+        lines += [("Cost breakdown: ", breakdown_line(e.parts_cost_cents, e.labor_cost_cents, e.other_cost_cents, currency))]
+    if cfg.notes:
+        lines += [("Notes: ", e.notes)]
+    for label, value in lines:
+        if value:
+            pdf.set_x(text_x)
+            pdf.set_font("Helvetica", "B" if label else "", 9.5)
+            pdf.set_text_color(*INK)
+            pdf.multi_cell(width - 12, 5, safe(label + value), new_x="LMARGIN", new_y="NEXT")
+    # Photos, two per row.
+    pics = photos.get(e.id, [])
+    if pics:
+        pdf.ln(2)
+        pic_w = (width - 12 - 6) / 2
+        for i, att in enumerate(pics):
+            ratio = (att.height / att.width) if att.width and att.height else 0.75
+            pic_h = min(pic_w * ratio, 70)
+            w = pic_h / ratio
+            if i % 2 == 0:
+                if pdf.get_y() + pic_h > pdf.h - 20:
+                    pdf.add_page()
+                row_y = pdf.get_y()
+            x = text_x + (i % 2) * (pic_w + 6)
+            try:
+                pdf.image(str(file_path(att.stored_name)), x=x, y=row_y, w=w, h=pic_h)
+            except Exception:
+                pass
+            if i % 2 == 1 or i == len(pics) - 1:
+                pdf.set_y(row_y + pic_h + 3)
+    pdf.ln(3)

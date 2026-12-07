@@ -30,6 +30,9 @@ import com.ratchetwrench.app.data.AppDatabase
 import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.domain.Catalog
+import com.ratchetwrench.app.domain.ReportConfig
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import com.ratchetwrench.app.ui.miles
 import com.ratchetwrench.app.ui.money
 import com.ratchetwrench.app.ui.prettyDate
@@ -54,9 +57,11 @@ object LocalReport {
     private val INSPECT = Color.rgb(37, 99, 235)
     private val EXPENSE = Color.rgb(124, 58, 237)
 
-    /** Build the PDF and save it to Downloads.  Returns a message for the user. */
-    suspend fun createAndSave(context: Context, vehicle: Vehicle, currency: String): String = withContext(Dispatchers.IO) {
-        val bytes = build(context, vehicle, currency)
+    /** Build the PDF and save it to Downloads.  Returns a message for the user.
+     *  No [config] = the complete report.  [onProgress] gets (records done, records in the report). */
+    suspend fun createAndSave(context: Context, vehicle: Vehicle, currency: String, config: ReportConfig? = null,
+                              onProgress: ((Int, Int) -> Unit)? = null): String = withContext(Dispatchers.IO) {
+        val bytes = build(context, vehicle, currency, config ?: ReportConfig.fromQuery(emptyMap(), Catalog.get(context).report), onProgress)
         val name = (vehicle.fullName().ifBlank { vehicle.displayName() }).replace(Regex("[^A-Za-z0-9]+"), "-") + "-history.pdf"
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
@@ -115,11 +120,12 @@ object LocalReport {
         }
     }
 
-    private suspend fun build(context: Context, v: Vehicle, currency: String): ByteArray {
+    private suspend fun build(context: Context, v: Vehicle, currency: String, cfg: ReportConfig, onProgress: ((Int, Int) -> Unit)?): ByteArray {
         val db = AppDatabase.get(context)
         val entries = db.entries().observeFor(v.id).first().sortedWith(compareBy({ it.date }, { it.mileage ?: 0 }))
+            .filter { cfg.includes(it.kind, it.date) }
         val specs = db.specs().observeFor(v.id).first().filter { it.value.isNotBlank() }
-        val photos = db.attachments().observeForVehicle(v.id).first()
+        val photos = if (cfg.photos != "all") emptyMap() else db.attachments().observeForVehicle(v.id).first()
             .filter { it.entry_id != null && it.content_type.startsWith("image/") }.groupBy { it.entry_id!! }
         val installed = db.entryParts().observeForVehicle(v.id).first().groupBy { it.entry_id }
         val catalog = Catalog.get(context)
@@ -139,8 +145,10 @@ object LocalReport {
             d.setBounds((M - 10).toInt(), (M - 10).toInt(), (M + 50).toInt(), (M + 50).toInt()); d.draw(c())
         }
         pen.y = M
-        pen.text("Vehicle History Report", 20f, INK, bold = true, x = M + 52)
-        pen.text("$title  -  generated ${LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM d, yyyy"))}", 10f, MUTED, x = M + 52)
+        pen.text(cfg.title, 20f, INK, bold = true, x = M + 52)
+        val day = DateTimeFormatter.ofPattern("MMMM dd, yyyy", java.util.Locale.US)
+        val span = cfg.to?.let { "  -  ${cfg.from?.format(day) ?: "start"} to ${it.format(day)}" } ?: ""
+        pen.text("$title$span  -  generated ${LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM d, yyyy"))}", 10f, MUTED, x = M + 52)
         pen.y = M + 52
         c().drawRect(M, pen.y, W - M, pen.y + 2, tile)
         pen.y += 16
@@ -149,18 +157,20 @@ object LocalReport {
         // Same figures as the server's PDF (report.py): one per record class that has records, then the total.
         val cost = Kinds.ORDER.associateWith { k -> entries.filter { it.kind == k }.sumOf { it.cost_cents ?: 0 } }
         val count = Kinds.ORDER.associateWith { k -> entries.count { it.kind == k } }
+        val shown = Kinds.ORDER.filter { cfg.has(it) }
         pen.text("Summary", 13f, INK, bold = true); pen.y += 4
         val rows = listOf(
             "Vehicle" to v.fullName().ifBlank { "-" }, "Nickname" to v.nickname.ifBlank { "-" },
             "Type" to if (v.kind == "motorcycle") "Motorcycle" else "Car", "VIN" to v.vin.ifBlank { "-" },
             "Current mileage" to miles(v.current_mileage, unit),
-            "Records" to Kinds.ORDER.filter { count.getValue(it) > 0 || it == "maintenance" || it == "repair" }
-                .joinToString(", ") { "${count.getValue(it)} ${Kinds.LABEL.getValue(it).lowercase()}" },
-            "Maintenance cost" to money(cost.getValue("maintenance"), currency), "Repair cost" to money(cost.getValue("repair"), currency),
-        ) + listOf("inspection", "expense").filter { count.getValue(it) > 0 }.map { "${Kinds.LABEL.getValue(it)} cost" to money(cost.getValue(it), currency) } +
+            "Records" to shown.filter { count.getValue(it) > 0 || it == "maintenance" || it == "repair" }
+                .joinToString(", ") { "${count.getValue(it)} ${Kinds.LABEL.getValue(it).lowercase()}" }.ifEmpty { "-" },
+        ) + shown.filter { it == "maintenance" || it == "repair" || count.getValue(it) > 0 }
+            .map { (if (it == "maintenance" || it == "repair") it.replaceFirstChar { c -> c.uppercase() } else Kinds.LABEL.getValue(it)) + " cost" to money(cost.getValue(it), currency) } +
             listOf("Total cost" to money(cost.values.sum(), currency))
+        val summaryRows = if (cfg.has("summary")) rows else rows.filter { it.first in setOf("Vehicle", "VIN", "Current mileage") }
         val colW = (W - 2 * M) / 2
-        rows.chunked(2).forEach { pair ->
+        summaryRows.chunked(2).forEach { pair ->
             val top = pen.y
             var bottom = top
             pair.forEachIndexed { i, (k, value) ->
@@ -176,6 +186,7 @@ object LocalReport {
         pen.y += 10
 
         // ---- Specs ------------------------------------------------------------
+        if (cfg.has("specs")) {
         pen.text("Specifications", 13f, INK, bold = true); pen.y += 4
         if (specs.isEmpty()) pen.text("No specs recorded yet.", 10f, MUTED)
         specs.sortedBy { order[it.key] ?: 999 }.forEachIndexed { i, s ->
@@ -188,11 +199,15 @@ object LocalReport {
             pen.y = top + 15
         }
         pen.y += 14
+        }
 
         // ---- Entries ----------------------------------------------------------
         pen.text("Service history", 13f, INK, bold = true); pen.y += 4
-        if (entries.isEmpty()) pen.text("No records yet.", 10f, MUTED)
-        for (e in entries) {
+        val full = cfg.to == null && Kinds.ORDER.all { cfg.has(it) }
+        if (entries.isEmpty()) pen.text(if (full) "No records yet." else "No records match these choices.", 10f, MUTED)
+        for ((n, e) in entries.withIndex()) {
+            currentCoroutineContext().ensureActive()  // Cancel on the report screen stops here
+            onProgress?.invoke(n, entries.size)
             pen.ensure(70f)
             c().drawRect(M, pen.y, W - M, pen.y + 0.6f, Paint().apply { color = LINE })
             pen.y += 8
@@ -214,13 +229,16 @@ object LocalReport {
             if (e.description.isNotBlank()) pen.text(e.description, 9.5f, INK, x = tx, width = tw)
             if (e.parts_used.isNotBlank()) pen.text("Parts: ${e.parts_used}", 9.5f, INK, bold = true, x = tx, width = tw)
             // Same lines as the computer's report: what the owner listed as installed, and the cost breakdown if one was given.
-            for (p in installed[e.id].orEmpty()) pen.text("Installed: " + EntryDetails.partLine(p) { money(it, currency) }, 9.5f, INK, bold = true, x = tx, width = tw)
-            EntryDetails.breakdownLine(e.parts_cost_cents, e.labor_cost_cents, e.other_cost_cents) { money(it, currency) }.takeIf { it.isNotEmpty() }
-                ?.let { pen.text("Cost breakdown: $it", 9.5f, INK, bold = true, x = tx, width = tw) }
-            if (e.notes.isNotBlank()) pen.text("Notes: ${e.notes}", 9.5f, INK, bold = true, x = tx, width = tw)
+            if (cfg.has("parts")) {
+                for (p in installed[e.id].orEmpty()) pen.text("Installed: " + EntryDetails.partLine(p) { money(it, currency) }, 9.5f, INK, bold = true, x = tx, width = tw)
+                EntryDetails.breakdownLine(e.parts_cost_cents, e.labor_cost_cents, e.other_cost_cents) { money(it, currency) }.takeIf { it.isNotEmpty() }
+                    ?.let { pen.text("Cost breakdown: $it", 9.5f, INK, bold = true, x = tx, width = tw) }
+            }
+            if (cfg.notes && e.notes.isNotBlank()) pen.text("Notes: ${e.notes}", 9.5f, INK, bold = true, x = tx, width = tw)
             drawPhotos(pen, photos[e.id].orEmpty(), tx, tw)
             pen.y += 8
         }
+        onProgress?.invoke(entries.size, entries.size)
         pen.finish()
         val out = ByteArrayOutputStream()
         doc.writeTo(out)

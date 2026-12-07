@@ -20,6 +20,7 @@ Ratchet Wrench tracks vehicles: service history, specs, reminders, recalls, sche
 - **Scanning:** the VIN scanner must read printed text as well as barcodes, and show what it is reading.
 - **Offline:** the phone works without the computer, and syncs when they are connected. Nothing on the phone may require the server to read, add or move a document.
 - **Never freeze the screen:** long work (reading a manual, hashing a file) runs in the background, can be cancelled, and reports errors as messages. An error must never close the app.
+- **Working animation:** for long work, use the wrench-tightening-a-bolt loader (`ui/WrenchLoader.kt`, `web/js/wrench-loader.js`, `brand/wrench-loader.svg`). Show it only while the work runs.
 
 ## Platform gotchas (already burned us)
 - **Android regex:** never write `(?U)` or `Pattern.UNICODE_CHARACTER_CLASS`. Use `uRegex()` (`domain/UnicodeRegex.kt`). Desktop unit tests accept these flags and Android does not, so unit tests cannot catch it. `AndroidRegexTest` guards the source.
@@ -60,5 +61,6 @@ Run what applies before you commit. Report the counts.
 - Don't add long status summaries mid-work. Report at the end.
 
 ## Open items to remember
+- Issue #86 (report choices) ships in stages. Stage 1 (choices, presets, dates, photos all/none, notes, loader) is done. Next: pick individual photos and documents, then metrics, source labels, cover/contents page. Build on the dev branch; release each stage only after Daniel reviews it.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

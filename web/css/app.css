@@ -641,3 +641,21 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 @media (max-width: 420px) { .duo-btn { font-size: .9rem; padding: 10px; } }
 .check.between { justify-content: space-between; }
 .sched-hero { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+
+/* The "working" animation (issue #86, web/js/wrench-loader.js; same as brand/wrench-loader.svg). */
+.wrench-loader { width: 160px; height: 160px; margin: 0 auto; }
+.wrench-loader svg { width: 100%; height: 100%; }
+.wrench-loader .rw-washer { fill: var(--surface-2); }
+.wrench-loader .rw-bt { fill: var(--muted); }
+.wrench-loader .rw-wrench { fill: var(--surface); stroke: var(--brand); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.rw-wl,.rw-wt,.rw-bt{transform-box:view-box}.rw-wt,.rw-bt{transform-origin:130px 90px}
+@keyframes rw-lift{0%,40%{transform:translateY(0)}55%,80%{transform:translateY(-32px)}95%,100%{transform:translateY(0)}}
+@keyframes rw-turn{0%{transform:rotate(0)}40%,55%{transform:rotate(60deg)}80%,100%{transform:rotate(0)}}
+@keyframes rw-bolt{0%{transform:rotate(0)}40%,100%{transform:rotate(60deg)}}
+.rw-wl{animation:rw-lift 2.4s ease-in-out infinite}.rw-wt{animation:rw-turn 2.4s ease-in-out infinite}.rw-bt{animation:rw-bolt 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.rw-wl,.rw-wt,.rw-bt{animation:none}}
+.report-choices fieldset { border: 1px solid var(--line, #e2e8f0); border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; }
+.report-choices legend { font-weight: 600; padding: 0 4px; }
+.report-choices .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.report-choices .dates { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.report-progress { text-align: center; min-width: 260px; }

@@ -12,6 +12,7 @@ import { addPartToList, addReminderToList } from "./shopping-list.js";
 import { metricsTab } from "./metrics-tab.js";
 import { alphaTab } from "./alpha-tab.js";
 import { recallsPanel } from "./recalls-panel.js";
+import { generateReport } from "./report-dialog.js";
 import { reviewPanel } from "./review-panel.js";
 import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
@@ -51,7 +52,7 @@ export async function vehicleView(main, { params }) {
     h("div", { class: "btn-row", style: null },
       h("a", { class: "btn small", href: `#/v/${id}/sticker` }, icon("u-sticker"), "Door Sticker"),
       h("a", { class: "btn small", href: `#/v/${id}/carfax` }, icon("u-carfax"), "Import Carfax"),
-      h("a", { class: "btn small", href: `/api/vehicles/${id}/report.pdf`, download: "" }, icon("u-download"), "Generate History Report"),
+      h("button", { class: "btn small", type: "button", onclick: () => generateReport(id).catch(showError) }, icon("u-download"), "Generate Report"),
       links.owners ? h("a", { class: "btn small", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-factory"), "Manufacturer Website") : null));
   head.querySelector(".btn-row:last-child").style.marginTop = "18px";
 

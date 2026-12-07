@@ -98,6 +98,8 @@ object Reminders {
     val paint_codes: Map<String, Map<String, String>> = emptyMap(),
     /** Specs the owner's-manual reader can find (empty ones say so on the Specs tab). */
     val manual_specs: List<String> = emptyList(),
+    /** Report choices (issue #86): sections, presets and date ranges, same as the computer. */
+    val report: ReportCatalog = ReportCatalog(),
     /** Alpha Metrics: components that wear out (only these show a "lifetime"). */
     val wear_items: List<String> = emptyList(),
 )

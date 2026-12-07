@@ -120,6 +120,7 @@ fun AppRoot() {
                 composable("reminder/{id}") { com.ratchetwrench.app.ui.screens.ReminderScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("entry/{id}") { EntryDetailScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("sticker/{vehicleId}") { StickerScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                composable("report/{vehicleId}") { com.ratchetwrench.app.ui.screens.ReportScreen(nav, it.arguments!!.getString("vehicleId")!!) }
                 composable("share-manual") { com.ratchetwrench.app.ui.screens.ShareManualScreen(nav) }
                 composable("carfax/{vehicleId}") { com.ratchetwrench.app.ui.screens.CarfaxScreen(nav, it.arguments!!.getString("vehicleId")!!) }
                 composable("manual/{vehicleId}") { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) }

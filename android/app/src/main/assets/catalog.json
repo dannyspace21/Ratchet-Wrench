@@ -2442,5 +2442,127 @@
       "KDT": "Gravity Grey Pearl",
       "SPB": "Sporty Blue Pearl"
     }
+  },
+  "report": {
+    "sections": [
+      {
+        "key": "summary",
+        "label": "Vehicle overview & cost totals"
+      },
+      {
+        "key": "specs",
+        "label": "Specifications"
+      },
+      {
+        "key": "maintenance",
+        "label": "Maintenance"
+      },
+      {
+        "key": "repair",
+        "label": "Repairs"
+      },
+      {
+        "key": "inspection",
+        "label": "Inspections"
+      },
+      {
+        "key": "expense",
+        "label": "Ownership expenses"
+      },
+      {
+        "key": "parts",
+        "label": "Parts installed & cost breakdown"
+      }
+    ],
+    "presets": [
+      {
+        "key": "complete",
+        "label": "Complete Vehicle History",
+        "title": "Vehicle History Report",
+        "sections": [
+          "summary",
+          "specs",
+          "maintenance",
+          "repair",
+          "inspection",
+          "expense",
+          "parts"
+        ],
+        "photos": "all",
+        "notes": true
+      },
+      {
+        "key": "sale",
+        "label": "For Sale / Buyer Summary",
+        "title": "Vehicle Records Summary",
+        "sections": [
+          "summary",
+          "specs",
+          "maintenance",
+          "repair",
+          "inspection",
+          "parts"
+        ],
+        "photos": "all",
+        "notes": false
+      },
+      {
+        "key": "maintenance",
+        "label": "Maintenance History",
+        "title": "Maintenance History",
+        "sections": [
+          "summary",
+          "maintenance",
+          "inspection",
+          "parts"
+        ],
+        "photos": "none",
+        "notes": true
+      },
+      {
+        "key": "costs",
+        "label": "Costs & Metrics",
+        "title": "Costs & Metrics",
+        "sections": [
+          "summary",
+          "maintenance",
+          "repair",
+          "inspection",
+          "expense"
+        ],
+        "photos": "none",
+        "notes": false
+      },
+      {
+        "key": "custom",
+        "label": "Custom",
+        "title": "Vehicle History Report",
+        "sections": [
+          "summary",
+          "specs",
+          "maintenance",
+          "repair",
+          "inspection",
+          "expense",
+          "parts"
+        ],
+        "photos": "all",
+        "notes": true
+      }
+    ],
+    "ranges": [
+      {
+        "key": "all",
+        "label": "All history"
+      },
+      {
+        "key": "last12",
+        "label": "Last 12 months"
+      },
+      {
+        "key": "custom",
+        "label": "Choose dates"
+      }
+    ]
   }
 }

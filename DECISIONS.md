@@ -917,3 +917,12 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Nothing is specific to one VIN.
 ## D126 — Add Service returns to History on the kind just saved (issue #87, release 2.1.4)
 - Saving a new record used to go back to whatever tab and category the vehicle screen was on, so a new entry could be out of view ("History did not move"). Now a new record opens the vehicle's History tab with the saved kind selected. Editing a record is unchanged.
+
+## D128 — Generate Report opens report choices; the default report is unchanged (issue #86 stage 1, release 2.1.6)
+- The button is "Generate Report" on the phone and the web (Daniel's choice). It opens the report choices directly; there is no separate Customize button. The choices start on Complete Vehicle History, so Generate straight away gives the same report as before (checked: the default PDF's text is identical to the previous generator's).
+- Presets are starting points, not separate generators: Complete Vehicle History, For Sale / Buyer Summary, Maintenance History, Costs & Metrics, Custom. They live in `catalog/report_presets.json` (bundled into catalog.json), so the computer and the phone offer the same choices.
+- Choices travel as query parameters on `/api/vehicles/{id}/report.pdf` (preset, sections, range, from, to, photos, notes). None = the complete report, so older apps keep working. The phone's offline report applies the same rules (`ReportConfig.kt` = `report_config.py`); `catalog/report_filter_tests.json` checks both.
+- The seller report shows the full VIN (Daniel's choice) and the full maintenance and repair history; it leaves out ownership expenses and personal notes unless they are ticked.
+- Totals in the summary count only the records in the report. Stage 1 keeps the existing cost rules; the "unknown cost is not $0" rule comes with the metrics stage.
+- The "working" animation is the app's wrench icon tightening a bolt: it sits on the bolt, turns it, slides up and goes back. It shows only while the report builds. Saved for reuse: `brand/wrench-loader.svg`, `web/js/wrench-loader.js`, `android ui/WrenchLoader.kt` (same drawing and timing). With motion turned off it stays still.
+- Later stages: choosing individual photos and documents, metrics and charts, source labels, and the cover/contents page.

@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime
 import re
 import urllib.parse
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,6 +33,7 @@ from ..models import Attachment, Entry, OdometerReading, Reminder, User, Vehicle
 from ..ocr import extract_from_image, tesseract_available
 from ..records import get_owned, serialize, soft_delete, upsert
 from ..report import build_report
+from ..report_config import from_query as report_from_query
 from ..security import current_user
 from ..uploads import accept_upload, file_path, read_limited, run_pdf_worker, sniff_type
 from ..spec_parts import recall_id
@@ -498,11 +499,13 @@ def carfax_apply(vehicle_id: str, body: schemas.CarfaxApplyIn, user: User = Depe
 # History report
 # ---------------------------------------------------------------------------
 @router.get("/vehicles/{vehicle_id}/report.pdf")
-async def history_report(vehicle_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Response:
-    """Download the full maintenance & repair history as a PDF."""
+async def history_report(vehicle_id: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Response:
+    """Download the history report as a PDF.  Optional report choices (issue #86) come as query
+    parameters (preset, sections, range, from, to, photos, notes); none = the complete report."""
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     prefs = get_or_create_settings(db, user)
-    pdf = await asyncio.to_thread(build_report, db, user, vehicle, prefs.currency, prefs.distance_unit)
+    cfg = report_from_query(dict(request.query_params))
+    pdf = await asyncio.to_thread(build_report, db, user, vehicle, prefs.currency, prefs.distance_unit, cfg)
     name = re.sub(r"[^A-Za-z0-9]+", "-", " ".join(str(x) for x in (vehicle.year, vehicle.make, vehicle.model) if x)).strip("-")
     return Response(
         pdf,
