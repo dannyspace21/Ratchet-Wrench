@@ -33,6 +33,7 @@ import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.domain.Catalog
 import com.ratchetwrench.app.domain.ReportConfig
+import com.ratchetwrench.app.domain.ReportMetrics
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import com.ratchetwrench.app.ui.miles
@@ -188,6 +189,9 @@ object LocalReport {
         }
         pen.y += 10
 
+        // ---- Costs & metrics (issue #86): only when ticked ------------------------
+        if (cfg.has("metrics")) metrics(context, pen, entries, installed, currency, unit)
+
         // ---- Specs ------------------------------------------------------------
         if (cfg.has("specs")) {
         pen.text("Specifications", 13f, INK, bold = true); pen.y += 4
@@ -226,7 +230,8 @@ object LocalReport {
             val kp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 8f; this.color = color; typeface = Typeface.DEFAULT_BOLD }
             c().drawText(kindText, W - M - kp.measureText(kindText), top + 10, kp)
             val who = if (e.performed_by == "shop") (if (e.shop_name.isNotBlank()) "Shop: ${e.shop_name}" else "Shop") else "DIY"
-            pen.text(listOfNotNull(prettyDate(e.date), e.mileage?.let { miles(it, unit) }, money(e.cost_cents, currency), who)
+            pen.text(listOfNotNull(prettyDate(e.date), e.mileage?.let { miles(it, unit) }, e.cost_cents?.let { money(it, currency) } ?: "cost not recorded", who,
+                "Imported from Carfax".takeIf { e.source == "carfax" })
                 .joinToString("   |   "), 9f, MUTED, x = tx, width = tw)
             pen.y += 2
             if (e.description.isNotBlank()) pen.text(e.description, 9.5f, INK, x = tx, width = tw)
@@ -252,6 +257,144 @@ object LocalReport {
 
     /** Supporting documents (issue #86): the chosen ones listed, then each attached one as an exhibit.
      *  Same list, caps and wording as the computer's report.  Only files kept on this phone can be attached. */
+    /** The "Costs & metrics" page: the same figures as the computer (ReportMetrics / report_metrics.py), each with its basis. */
+    private fun metrics(context: Context, pen: Pen, entries: List<com.ratchetwrench.app.data.Entry>,
+                        installed: Map<String, List<com.ratchetwrench.app.data.EntryPart>>, currency: String, unit: String) {
+        val catalog = Catalog.get(context)
+        val rules = catalog.report.metrics
+        val m = ReportMetrics.compute(entries.map { ReportMetrics.Rec(it.kind, it.type_key, LocalDate.parse(it.date), it.mileage, it.cost_cents?.toLong()) }, catalog)
+        val us = java.util.Locale.US
+        fun cash(cents: Long) = money(cents.toInt(), currency)
+        fun day(d: LocalDate) = d.format(DateTimeFormatter.ofPattern("MMMM dd, yyyy", us))
+        fun plural(n: Int) = if (n == 1) "record" else "records"
+        pen.ensure(140f)
+        pen.text("Costs & metrics", 13f, INK, bold = true); pen.y += 2
+        val span = if (m.first != null && m.last != null) " from ${day(m.first)} to ${day(m.last)}" else ""
+        pen.text("Calculated from the ${m.service.count} service ${plural(m.service.count)} in this report$span. Totals count only records " +
+            "with a recorded cost: a missing cost is never counted as $0.00, and parts listed on a record are part of its total, not added " +
+            "again. Ownership expenses are shown separately.", 8.5f, MUTED)
+        pen.y += 6
+        // Cards: one per kind with records, then other expenses.
+        val cards = Kinds.ORDER.filter { it in m.byKind }.map { (if (it == "expense") "Other expenses" else Kinds.LABEL.getValue(it)) to m.byKind.getValue(it) }
+        if (cards.isNotEmpty()) {
+            val cw = (W - 2 * M - 10f * (cards.size - 1)) / cards.size
+            val top = pen.y
+            val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LINE; style = Paint.Style.STROKE; strokeWidth = 0.8f }
+            cards.forEachIndexed { i, (label, t) ->
+                val x = M + i * (cw + 10f)
+                pen.canvas.drawRect(x, top, x + cw, top + 54f, border)
+                pen.y = top + 4; pen.text(label, 8f, MUTED, x = x + 6, width = cw - 12)
+                pen.text(if (t.withCost > 0) cash(t.total) else "No cost recorded", 12f, INK, bold = true, x = x + 6, width = cw - 12)
+                pen.text("${t.withCost} of ${t.count} ${plural(t.count)} with a cost", 7.5f, MUTED, x = x + 6, width = cw - 12)
+            }
+            pen.y = top + 64
+        }
+        val bar = Paint().apply { color = BRAND }
+        fun table(title: String, rows: List<Pair<String, ReportMetrics.Tally>>) {
+            if (rows.isEmpty()) return
+            pen.ensure(40f)
+            pen.text(title, 10.5f, INK, bold = true); pen.y += 3
+            val biggest = rows.maxOf { it.second.total }.coerceAtLeast(1)
+            val w = W - 2 * M
+            for ((label, t) in rows) {
+                pen.ensure(16f)
+                val top = pen.y
+                pen.text(label, 9f, INK, width = w * 0.30f); pen.y = top
+                val bw = w * 0.30f * t.total / biggest
+                if (bw > 0) pen.canvas.drawRect(M + w * 0.30f, top + 4, M + w * 0.30f + bw, top + 11, bar)
+                pen.text("${t.withCost} of ${t.count} with a cost", 8.5f, MUTED, x = M + w * 0.62f, width = w * 0.20f); pen.y = top
+                val amount = if (t.withCost > 0) cash(t.total) else "not recorded"
+                val ap = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9f; color = INK; typeface = Typeface.DEFAULT_BOLD }
+                pen.canvas.drawText(amount, W - M - ap.measureText(amount), top + 10, ap)
+                pen.y = top + 16
+            }
+            pen.y += 6
+        }
+        table("Service spending by category", m.byGroup.map { it.second to it.third })
+        table("Service spending by year", m.byYear.map { it.first.toString() to it.second })
+
+        // Calculated values, each with its basis or the reason it isn't shown.
+        val missing = m.service.count - m.service.withCost
+        val why = mapOf(
+            "none" to "no service records in this report",
+            "miles" to "needs at least two mileage readings ${"%,d".format(us, rules.min_miles)} $unit apart",
+            "costs" to "too many records have no cost ($missing of ${m.service.count})",
+            "days" to "the records cover less than a year",
+        )
+        val calc = mutableListOf<Triple<String, String, String>>()
+        val mi = m.miles
+        calc += if (m.perMileTenthsCent != null && mi != null) {
+            val driven = mi.high - mi.low
+            Triple("Service cost per " + (if (unit == "mi") "mile" else unit), "%.1f cents per %s".format(us, m.perMileTenthsCent / 10.0, unit),
+                "${cash(m.service.total)} of service spending / ${"%,d".format(us, driven)} $unit between the lowest and highest readings " +
+                    "(${"%,d".format(us, mi.low)} to ${"%,d".format(us, mi.high)})")
+        } else Triple("Service cost per " + (if (unit == "mi") "mile" else unit), "Not shown", why.getValue(m.perMileReason ?: "none"))
+        calc += if (m.perYearCents != null && m.first != null && m.last != null) {
+            Triple("Average service cost per year", cash(m.perYearCents),
+                "${cash(m.service.total)} over ${"%,d".format(us, java.time.temporal.ChronoUnit.DAYS.between(m.first, m.last))} days (${day(m.first)} to ${day(m.last)})")
+        } else Triple("Average service cost per year", "Not shown", why.getValue(m.perYearReason ?: "none"))
+        pen.ensure(60f)
+        pen.text("Calculated values", 10.5f, INK, bold = true); pen.y += 3
+        val lw = (W - 2 * M) * 0.36f
+        for ((label, value, basis) in calc) {
+            pen.ensure(34f)
+            val top = pen.y
+            pen.text(label, 9f, INK, width = lw); pen.y = top
+            pen.text(value, 9.5f, INK, bold = true, x = M + lw, width = W - 2 * M - lw)
+            pen.text("Calculated: $basis", 8f, MUTED, x = M + lw, width = W - 2 * M - lw)
+            pen.y += 4
+        }
+
+        // Mileage over time.
+        val pts = entries.filter { it.mileage != null && it.kind in ReportMetrics.SERVICE }
+            .map { LocalDate.parse(it.date) to it.mileage!! }.sortedWith(compareBy({ it.first }, { it.second }))
+        if (pts.size >= 2) {
+            pen.ensure(120f); pen.y += 4
+            pen.text("Mileage over time", 10.5f, INK, bold = true); pen.y += 4
+            val x0 = M + 50f; val y0 = pen.y; val w = W - M - x0; val h = 80f
+            val d0 = pts.first().first.toEpochDay(); val d1 = pts.last().first.toEpochDay()
+            val lo = pts.minOf { it.second }; val hi = pts.maxOf { it.second }
+            pen.canvas.drawRect(x0, y0, x0 + w, y0 + h, Paint().apply { color = LINE; style = Paint.Style.STROKE; strokeWidth = 0.8f })
+            val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 7f; color = MUTED }
+            val hiT = "%,d".format(us, hi); val loT = "%,d".format(us, lo)
+            pen.canvas.drawText(hiT, x0 - 4 - small.measureText(hiT), y0 + 7, small)
+            pen.canvas.drawText(loT, x0 - 4 - small.measureText(loT), y0 + h, small)
+            val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BRAND; strokeWidth = 1.6f }
+            val xy = pts.map { (d, v) ->
+                (x0 + w * (d.toEpochDay() - d0) / maxOf(1L, d1 - d0)) to (y0 + h - h * (v - lo) / maxOf(1, hi - lo))
+            }
+            xy.zipWithNext().forEach { (a, b) -> pen.canvas.drawLine(a.first, a.second, b.first, b.second, line) }
+            val first = day(pts.first().first); val last = day(pts.last().first)
+            pen.canvas.drawText(first, x0, y0 + h + 10, small)
+            pen.canvas.drawText(last, x0 + w - small.measureText(last), y0 + h + 10, small)
+            pen.y = y0 + h + 20
+        }
+
+        if (m.repeats.isNotEmpty()) {
+            pen.ensure(40f)
+            pen.text("Repairs done more than once", 10.5f, INK, bold = true); pen.y += 3
+            val short = DateTimeFormatter.ofPattern("MMM dd, yyyy", us)
+            for (r in m.repeats) pen.text("${Catalog.typeLabel(context, r.typeKey)}: ${r.count} times (${r.days.joinToString(", ") { it.format(short) }})", 9f, INK)
+            pen.y += 6
+        }
+
+        // Parts installed (component replacement history), from the parts listed on the records.
+        val parts = entries.flatMap { e -> installed[e.id].orEmpty().map { e to it } }
+        if (parts.isNotEmpty()) {
+            pen.ensure(40f)
+            pen.text("Parts installed", 10.5f, INK, bold = true); pen.y += 3
+            val w = W - 2 * M
+            for ((e, p) in parts) {
+                val top = pen.y
+                pen.text(EntryDetails.partLine(p) { money(it, currency) }, 9f, INK, width = w * 0.55f)
+                val bottom = pen.y; pen.y = top
+                pen.text(listOfNotNull(prettyDate(e.date), e.mileage?.let { miles(it, unit) }).joinToString("   |   "), 9f, MUTED, x = M + w * 0.57f, width = w * 0.43f)
+                pen.y = maxOf(bottom, pen.y) + 2
+            }
+        }
+        pen.y += 14
+    }
+
     private suspend fun documents(pen: Pen, files: List<Attachment>, cfg: ReportConfig, rules: com.ratchetwrench.app.domain.ReportDocs) {
         val docs = files.filter { it.category in rules.categories && it.deleted_at == null }.sortedWith(compareBy({ it.created_at }, { it.id }))
         val byId = docs.associateBy { it.id }

@@ -202,18 +202,30 @@ def build_report(db: Session, user: User, vehicle: Vehicle, currency: str = "USD
     pdf.set_text_color(*INK)
     pdf.cell(0, 8, "Summary", new_x="LMARGIN", new_y="NEXT")
     col = width / 2
-    for i, (label, value) in enumerate(summary):
-        x = pdf.l_margin + (i % 2) * col
-        if i % 2 == 0 and i:
-            pdf.ln(7)
-        pdf.set_x(x)
-        pdf.set_font("Helvetica", "", 9)
-        pdf.set_text_color(*MUTED)
-        pdf.cell(36, 7, safe(label))
-        pdf.set_font("Helvetica", "B", 10)
-        pdf.set_text_color(*INK)
-        pdf.cell(col - 36, 7, safe(value))
-    pdf.ln(12)
+    for row in range(0, len(summary), 2):
+        top = pdf.get_y()
+        bottom = top + 7
+        for j, (label, value) in enumerate(summary[row:row + 2]):
+            x = pdf.l_margin + j * col
+            pdf.set_xy(x, top)
+            pdf.set_font("Helvetica", "", 9)
+            pdf.set_text_color(*MUTED)
+            pdf.cell(42, 7, safe(label))
+            pdf.set_text_color(*INK)
+            pdf.set_font("Helvetica", "B", 10)
+            if pdf.get_string_width(safe(value)) <= col - 44:
+                pdf.cell(col - 42, 7, safe(value))
+            else:  # a long value (e.g. the record counts) wraps instead of running off the page
+                pdf.set_font("Helvetica", "B", 9)
+                pdf.set_xy(x + 42, top + 1.2)
+                pdf.multi_cell(col - 44, 4.6, safe(value), align="L", new_x="LMARGIN", new_y="NEXT")
+                bottom = max(bottom, pdf.get_y() + 1)
+        pdf.set_y(bottom)
+    pdf.ln(5)
+
+    # ---- 2b. Costs & metrics (issue #86): only when ticked -------------
+    if cfg.has("metrics"):
+        _metrics(pdf, entries, installed, currency, unit, width)
 
     # ---- 3. Specs -------------------------------------------------------
     if not cfg.has("specs"):
@@ -372,6 +384,184 @@ def _insert_exhibits(report: bytes, inserts: dict[int, bytes]) -> bytes:
     return out.getvalue()
 
 
+REASONS = {
+    "none": "no service records in this report",
+    "miles": "needs at least two mileage readings {min_miles:,} {unit} apart",
+    "costs": "too many records have no cost ({missing} of {count})",
+    "days": "the records cover less than a year",
+}
+
+
+def _metrics(pdf, entries, installed, currency, unit, width) -> None:
+    """The "Costs & metrics" page: figures from report_metrics.py, each with what it is based on."""
+    from .report_metrics import Rec, compute
+
+    catalog = load_catalog()
+    rules = catalog["report"]["metrics"]
+    m = compute([Rec(e.kind, e.type_key, e.date, e.mileage, e.cost_cents) for e in entries], catalog)
+    if pdf.get_y() > pdf.h - 90:
+        pdf.add_page()
+    pdf.set_font("Helvetica", "B", 13)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 8, "Costs & metrics", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_text_color(*MUTED)
+    span = f" from {_day(m.first)} to {_day(m.last)}" if m.first else ""
+    pdf.multi_cell(width, 5, safe(f"Calculated from the {m.service.count} service record{'s' if m.service.count != 1 else ''} in this report{span}. "
+                                  "Totals count only records with a recorded cost: a missing cost is never counted as $0.00, and parts listed "
+                                  "on a record are part of its total, not added again. Ownership expenses are shown separately."),
+                   new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    # Cards: one per kind with records, then other expenses.
+    cards = [(KIND_LABEL[k] if k != "expense" else "Other expenses", m.by_kind[k]) for k in KIND_LABEL if k in m.by_kind]
+    cw = (width - 4 * (len(cards) - 1)) / max(1, len(cards))
+    top = pdf.get_y()
+    pdf.set_line_width(0.2)
+    for i, (label, t) in enumerate(cards):
+        x = pdf.l_margin + i * (cw + 4)
+        pdf.set_draw_color(*LINE)
+        pdf.rect(x, top, cw, 20)
+        pdf.set_xy(x + 2, top + 1.5)
+        pdf.set_font("Helvetica", "", 8)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(cw - 4, 4, safe(label))
+        pdf.set_xy(x + 2, top + 6)
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.set_text_color(*INK)
+        pdf.cell(cw - 4, 6, money(t.total, currency) if t.with_cost else "No cost recorded")
+        pdf.set_xy(x + 2, top + 13)
+        pdf.set_font("Helvetica", "", 7.5)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(cw - 4, 4, safe(f"{t.with_cost} of {t.count} record{'s' if t.count != 1 else ''} with a cost"))
+    if cards:
+        pdf.set_y(top + 24)
+
+    def table(title, rows, bar_of=None):
+        if not rows:
+            return
+        if pdf.get_y() > pdf.h - 50:
+            pdf.add_page()
+        pdf.set_font("Helvetica", "B", 10.5)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 7, title, new_x="LMARGIN", new_y="NEXT")
+        biggest = max((r[3] for r in rows), default=0) or 1
+        for label, count, with_cost, total in rows:
+            if pdf.get_y() > pdf.h - 25:
+                pdf.add_page()
+            y = pdf.get_y()
+            pdf.set_font("Helvetica", "", 9)
+            pdf.set_text_color(*INK)
+            pdf.cell(width * 0.30, 6, safe(label))
+            bar_w = width * 0.30 * total / biggest
+            if bar_w > 0:
+                pdf.set_fill_color(*BRAND)
+                pdf.rect(pdf.l_margin + width * 0.30, y + 1.5, bar_w, 3, style="F")
+            pdf.set_x(pdf.l_margin + width * 0.62)
+            pdf.set_text_color(*MUTED)
+            pdf.cell(width * 0.20, 6, safe(f"{with_cost} of {count} with a cost"))
+            pdf.set_text_color(*INK)
+            pdf.set_font("Helvetica", "B", 9)
+            pdf.cell(width * 0.18, 6, money(total, currency) if with_cost else "not recorded", align="R", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2)
+
+    table("Service spending by category", [(label, *t.row()) for _, label, t in m.by_group])
+    table("Service spending by year", [(str(y), *t.row()) for y, t in m.by_year])
+
+    # Calculated values, each with its basis or the reason it isn't shown.
+    if pdf.get_y() > pdf.h - 40:
+        pdf.add_page()
+    pdf.set_font("Helvetica", "B", 10.5)
+    pdf.set_text_color(*INK)
+    pdf.cell(0, 7, "Calculated values", new_x="LMARGIN", new_y="NEXT")
+    missing = m.service.count - m.service.with_cost
+    why = {k: v.format(min_miles=rules["min_miles"], unit=unit, missing=missing, count=m.service.count) for k, v in REASONS.items()}
+    if m.per_mile_tenths_cent is not None:
+        driven = m.miles[1] - m.miles[0]
+        value = f"{m.per_mile_tenths_cent / 10:.1f} cents per {unit}"
+        basis = f"{money(m.service.total, currency)} of service spending / {driven:,} {unit} between the lowest and highest readings ({m.miles[0]:,} to {m.miles[1]:,})"
+    else:
+        value, basis = "Not shown", why[m.per_mile_reason]
+    calc = [("Service cost per " + ("mile" if unit == "mi" else unit), value, basis)]
+    if m.per_year_cents is not None:
+        calc.append(("Average service cost per year", money(m.per_year_cents, currency),
+                     f"{money(m.service.total, currency)} over {(m.last - m.first).days:,} days ({_day(m.first)} to {_day(m.last)})"))
+    else:
+        calc.append(("Average service cost per year", "Not shown", why[m.per_year_reason]))
+    for label, value, basis in calc:
+        pdf.set_font("Helvetica", "", 9)
+        pdf.set_text_color(*INK)
+        pdf.cell(width * 0.36, 6, safe(label))
+        pdf.set_font("Helvetica", "B", 9.5)
+        pdf.cell(0, 6, safe(value), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_x(pdf.l_margin + width * 0.36)
+        pdf.set_font("Helvetica", "", 8)
+        pdf.set_text_color(*MUTED)
+        pdf.multi_cell(width * 0.64, 4.5, safe("Calculated: " + basis), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(1)
+
+    # Mileage readings over time, as a simple line with the readings listed under it.
+    pts = sorted((e.date, e.mileage) for e in entries if e.mileage is not None and e.kind in ("maintenance", "repair", "inspection"))
+    if len(pts) >= 2:
+        if pdf.get_y() > pdf.h - 60:
+            pdf.add_page()
+        pdf.ln(2)
+        pdf.set_font("Helvetica", "B", 10.5)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 7, "Mileage over time", new_x="LMARGIN", new_y="NEXT")
+        x0, y0, w, h = pdf.l_margin + 18, pdf.get_y() + 2, width - 22, 30
+        d0, d1 = pts[0][0].toordinal(), pts[-1][0].toordinal()
+        lo, hi = min(p[1] for p in pts), max(p[1] for p in pts)
+        pdf.set_draw_color(*LINE)
+        pdf.rect(x0, y0, w, h)
+        pdf.set_font("Helvetica", "", 7)
+        pdf.set_text_color(*MUTED)
+        pdf.set_xy(pdf.l_margin, y0 - 1)
+        pdf.cell(17, 4, f"{hi:,}", align="R")
+        pdf.set_xy(pdf.l_margin, y0 + h - 3)
+        pdf.cell(17, 4, f"{lo:,}", align="R")
+        pdf.set_draw_color(*BRAND)
+        pdf.set_line_width(0.6)
+        xy = [(x0 + w * ((d.toordinal() - d0) / max(1, d1 - d0)), y0 + h - h * ((mi - lo) / max(1, hi - lo))) for d, mi in pts]
+        for (ax, ay), (bx, by) in zip(xy, xy[1:], strict=False):
+            pdf.line(ax, ay, bx, by)
+        pdf.set_line_width(0.2)
+        pdf.set_xy(x0, y0 + h + 1)
+        pdf.cell(w / 2, 4, _day(pts[0][0]))
+        pdf.cell(w / 2, 4, _day(pts[-1][0]), align="R", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_y(y0 + h + 7)
+
+    if m.repeats:
+        if pdf.get_y() > pdf.h - 30:
+            pdf.add_page()
+        pdf.set_font("Helvetica", "B", 10.5)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 7, "Repairs done more than once", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 9)
+        for key, n, days in m.repeats:
+            pdf.multi_cell(width, 5, safe(f"{type_label(key)}: {n} times ({', '.join(d.strftime('%b %d, %Y') for d in days)})"),
+                           new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2)
+
+    # Parts installed (component replacement history), from the parts listed on the records.
+    parts = [(e, p) for e in entries for p in installed.get(e.id, [])]
+    if parts:
+        if pdf.get_y() > pdf.h - 30:
+            pdf.add_page()
+        pdf.set_font("Helvetica", "B", 10.5)
+        pdf.set_text_color(*INK)
+        pdf.cell(0, 7, "Parts installed", new_x="LMARGIN", new_y="NEXT")
+        for e, p in parts:
+            if pdf.get_y() > pdf.h - 20:
+                pdf.add_page()
+            pdf.set_font("Helvetica", "", 9)
+            pdf.set_text_color(*INK)
+            pdf.cell(width * 0.55, 5.5, safe(part_line(p.name, p.brand, p.part_number, p.origin, p.quantity, p.unit_cost_cents, currency)))
+            pdf.set_text_color(*MUTED)
+            pdf.cell(0, 5.5, safe("   |   ".join(x for x in (e.date.strftime("%b %d, %Y"), f"{e.mileage:,} {unit}" if e.mileage is not None else "") if x)),
+                     new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+
+
 def _specs(pdf, specs, sources, order, width) -> None:
     specs = sorted((s for s in specs if s.value), key=lambda s: order.get(s.key, 999))
     pdf.set_font("Helvetica", "B", 13)
@@ -427,7 +617,8 @@ def _entry(pdf, e, cfg, photos, installed, width, unit, currency) -> None:
     pdf.set_text_color(*MUTED)
     who = f"Shop: {e.shop_name}" if e.performed_by == "shop" and e.shop_name else ("Shop" if e.performed_by == "shop" else "DIY")
     meta = [e.date.strftime("%b %d, %Y"), f"{e.mileage:,} {unit}" if e.mileage is not None else None,
-            money(e.cost_cents or 0, currency), who]
+            money(e.cost_cents, currency) if e.cost_cents is not None else "cost not recorded", who,
+            "Imported from Carfax" if e.source == "carfax" else None]
     pdf.cell(0, 5, safe("   |   ".join(m for m in meta if m)), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(1)
     text_x = pdf.l_margin + 12

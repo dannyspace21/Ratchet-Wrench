@@ -1,0 +1,400 @@
+{
+ "_comment": "Made-up records (not real history). The report's Costs & metrics figures: the server (report_metrics.py) and the phone (ReportMetrics.kt) must give exactly these. Rows are [records, records with a cost, total cents]. per_mile is in tenths of a cent per mile.",
+ "cases": [
+  {
+   "name": "enough records: every figure is shown",
+   "records": [
+    {
+     "kind": "maintenance",
+     "type_key": "oil_change",
+     "date": "2023-01-10",
+     "mileage": 40000,
+     "cost_cents": 4500
+    },
+    {
+     "kind": "maintenance",
+     "type_key": "oil_change",
+     "date": "2023-07-12",
+     "mileage": 45000,
+     "cost_cents": 4800
+    },
+    {
+     "kind": "repair",
+     "type_key": "brake_pads",
+     "date": "2023-10-03",
+     "mileage": 47000,
+     "cost_cents": 61240
+    },
+    {
+     "kind": "inspection",
+     "type_key": "inspection",
+     "date": "2024-01-05",
+     "mileage": 48500,
+     "cost_cents": 0
+    },
+    {
+     "kind": "maintenance",
+     "type_key": "tire_rotation",
+     "date": "2024-03-01",
+     "mileage": null,
+     "cost_cents": null
+    },
+    {
+     "kind": "expense",
+     "type_key": "registration",
+     "date": "2024-05-15",
+     "mileage": null,
+     "cost_cents": 9000
+    },
+    {
+     "kind": "repair",
+     "type_key": "brake_pads",
+     "date": "2024-09-01",
+     "mileage": 52000,
+     "cost_cents": 58000
+    },
+    {
+     "kind": "maintenance",
+     "type_key": "oil_change",
+     "date": "2024-12-01",
+     "mileage": 55000,
+     "cost_cents": 5100
+    }
+   ],
+   "expect": {
+    "by_kind": {
+     "expense": [
+      1,
+      1,
+      9000
+     ],
+     "inspection": [
+      1,
+      1,
+      0
+     ],
+     "maintenance": [
+      4,
+      3,
+      14400
+     ],
+     "repair": [
+      2,
+      2,
+      119240
+     ]
+    },
+    "service": [
+     7,
+     6,
+     133640
+    ],
+    "expense": [
+     1,
+     1,
+     9000
+    ],
+    "by_group": [
+     [
+      "oil",
+      3,
+      3,
+      14400
+     ],
+     [
+      "tires",
+      1,
+      0,
+      0
+     ],
+     [
+      "brakes",
+      2,
+      2,
+      119240
+     ],
+     [
+      "other",
+      1,
+      1,
+      0
+     ]
+    ],
+    "by_year": [
+     [
+      2023,
+      3,
+      3,
+      70540
+     ],
+     [
+      2024,
+      4,
+      3,
+      63100
+     ]
+    ],
+    "miles": [
+     40000,
+     55000,
+     6
+    ],
+    "per_mile": {
+     "tenths_cent": 89
+    },
+    "per_year": {
+     "cents": 70640
+    },
+    "repeats": [
+     [
+      "brake_pads",
+      2,
+      [
+       "2023-10-03",
+       "2024-09-01"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "name": "few records: no cost per mile or yearly average, with the reason",
+   "records": [
+    {
+     "kind": "maintenance",
+     "type_key": "oil_change",
+     "date": "2025-01-01",
+     "mileage": 1000,
+     "cost_cents": 3000
+    },
+    {
+     "kind": "maintenance",
+     "type_key": "oil_change",
+     "date": "2025-03-01",
+     "mileage": 1500,
+     "cost_cents": null
+    }
+   ],
+   "expect": {
+    "by_kind": {
+     "maintenance": [
+      2,
+      1,
+      3000
+     ]
+    },
+    "service": [
+     2,
+     1,
+     3000
+    ],
+    "expense": [
+     0,
+     0,
+     0
+    ],
+    "by_group": [
+     [
+      "oil",
+      2,
+      1,
+      3000
+     ]
+    ],
+    "by_year": [
+     [
+      2025,
+      2,
+      1,
+      3000
+     ]
+    ],
+    "miles": [
+     1000,
+     1500,
+     2
+    ],
+    "per_mile": {
+     "reason": "miles"
+    },
+    "per_year": {
+     "reason": "days"
+    },
+    "repeats": []
+   }
+  },
+  {
+   "name": "long span but too many missing costs",
+   "records": [
+    {
+     "kind": "maintenance",
+     "type_key": "oil_change",
+     "date": "2022-01-01",
+     "mileage": 10000,
+     "cost_cents": 3000
+    },
+    {
+     "kind": "repair",
+     "type_key": "alternator",
+     "date": "2023-06-01",
+     "mileage": 30000,
+     "cost_cents": null
+    },
+    {
+     "kind": "repair",
+     "type_key": "alternator",
+     "date": "2024-06-01",
+     "mileage": 40000,
+     "cost_cents": null
+    }
+   ],
+   "expect": {
+    "by_kind": {
+     "maintenance": [
+      1,
+      1,
+      3000
+     ],
+     "repair": [
+      2,
+      0,
+      0
+     ]
+    },
+    "service": [
+     3,
+     1,
+     3000
+    ],
+    "expense": [
+     0,
+     0,
+     0
+    ],
+    "by_group": [
+     [
+      "oil",
+      1,
+      1,
+      3000
+     ],
+     [
+      "electrical",
+      2,
+      0,
+      0
+     ]
+    ],
+    "by_year": [
+     [
+      2022,
+      1,
+      1,
+      3000
+     ],
+     [
+      2023,
+      1,
+      0,
+      0
+     ],
+     [
+      2024,
+      1,
+      0,
+      0
+     ]
+    ],
+    "miles": [
+     10000,
+     40000,
+     3
+    ],
+    "per_mile": {
+     "reason": "costs"
+    },
+    "per_year": {
+     "reason": "costs"
+    },
+    "repeats": [
+     [
+      "alternator",
+      2,
+      [
+       "2023-06-01",
+       "2024-06-01"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "name": "only ownership expenses: no service figures",
+   "records": [
+    {
+     "kind": "expense",
+     "type_key": "insurance",
+     "date": "2025-02-01",
+     "mileage": null,
+     "cost_cents": 120000
+    }
+   ],
+   "expect": {
+    "by_kind": {
+     "expense": [
+      1,
+      1,
+      120000
+     ]
+    },
+    "service": [
+     0,
+     0,
+     0
+    ],
+    "expense": [
+     1,
+     1,
+     120000
+    ],
+    "by_group": [],
+    "by_year": [],
+    "miles": null,
+    "per_mile": {
+     "reason": "none"
+    },
+    "per_year": {
+     "reason": "none"
+    },
+    "repeats": []
+   }
+  },
+  {
+   "name": "no records",
+   "records": [],
+   "expect": {
+    "by_kind": {},
+    "service": [
+     0,
+     0,
+     0
+    ],
+    "expense": [
+     0,
+     0,
+     0
+    ],
+    "by_group": [],
+    "by_year": [],
+    "miles": null,
+    "per_mile": {
+     "reason": "none"
+    },
+    "per_year": {
+     "reason": "none"
+    },
+    "repeats": []
+   }
+  }
+ ]
+}

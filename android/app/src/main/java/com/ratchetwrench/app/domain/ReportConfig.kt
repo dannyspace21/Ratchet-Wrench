@@ -12,7 +12,9 @@ import java.time.LocalDate
 @Serializable data class ReportRange(val key: String, val label: String)
 @Serializable data class ReportDocs(val categories: Map<String, String> = emptyMap(), val pages_per_document: Int = 20, val pages_total: Int = 60)
 @Serializable data class ReportCatalog(val sections: List<ReportSection> = emptyList(), val presets: List<ReportPreset> = emptyList(),
-                                       val ranges: List<ReportRange> = emptyList(), val documents: ReportDocs = ReportDocs())
+                                       val ranges: List<ReportRange> = emptyList(), val documents: ReportDocs = ReportDocs(),
+                                       val metrics: ReportMetricRules = ReportMetricRules())
+@Serializable data class ReportMetricRules(val min_miles: Int = 1000, val min_days: Int = 365, val min_cost_share: Double = 0.8)
 
 /** One chosen document: listed ("ref") or its first [pages] pages attached ("att"). */
 data class DocPlan(val id: String, val mode: String, val pages: Int)

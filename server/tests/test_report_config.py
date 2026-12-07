@@ -146,3 +146,38 @@ def test_chosen_photos_and_attached_documents(client, admin):
     all_photos = images(client.get(url, headers=admin).content)
     chosen = images(client.get(url + f"?photos=selected&photo_ids={keep['id']}", headers=admin).content)
     assert chosen == all_photos - 1 and drop["id"]
+
+
+def test_shared_metrics_cases():
+    from app.catalog import load_catalog
+    from app.report_metrics import Rec, as_json, compute
+
+    cases = json.loads((ROOT / "catalog" / "report_metrics_tests.json").read_text(encoding="utf-8"))["cases"]
+    for c in cases:
+        recs = [Rec(r["kind"], r["type_key"], date.fromisoformat(r["date"]), r["mileage"], r["cost_cents"]) for r in c["records"]]
+        assert as_json(compute(recs, load_catalog())) == c["expect"], c["name"]
+
+
+def test_costs_and_metrics_page(client, admin):
+    v = _vehicle(client, admin)
+    _add(client, admin, v, "repair", "2025-06-01", type_key="brake_pads", cost=None)
+    plain = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf", headers=admin).content)
+    assert "Costs & metrics" not in plain  # the complete report is unchanged
+    r = client.get(f"/api/vehicles/{v['id']}/report.pdf?preset=costs", headers=admin)
+    assert r.status_code == 200, r.text
+    t = _text(r.content)
+    assert "Costs & metrics" in t and "never counted as $0.00" in t
+    assert "1 of 2 records with a cost" in t  # the repair without a cost is not $0
+    assert "Service spending by category" in t and "Service spending by year" in t
+    assert "Not shown" in t  # all readings at 1,000: no cost per mile
+    assert "Repairs done more than once" in t and "Other expenses" in t
+
+
+def test_record_lines_label_missing_costs_and_carfax(client, admin):
+    v = _vehicle(client, admin)
+    _add(client, admin, v, "maintenance", "2025-06-01", type_key="tire_rotation", cost=None)
+    r = client.post("/api/entries", headers=admin, json={"vehicle_id": v["id"], "kind": "repair", "type_key": "battery",
+                                                          "date": "2025-07-01", "cost_cents": 18000, "source": "carfax"})
+    assert r.status_code in (200, 201), r.text
+    t = _text(client.get(f"/api/vehicles/{v['id']}/report.pdf", headers=admin).content)
+    assert "cost not recorded" in t and "Imported from Carfax" in t

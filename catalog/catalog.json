@@ -2450,6 +2450,10 @@
         "label": "Vehicle overview & cost totals"
       },
       {
+        "key": "metrics",
+        "label": "Costs & metrics (calculated)"
+      },
+      {
         "key": "specs",
         "label": "Specifications"
       },
@@ -2525,6 +2529,7 @@
         "title": "Costs & Metrics",
         "sections": [
           "summary",
+          "metrics",
           "maintenance",
           "repair",
           "inspection",
@@ -2539,6 +2544,7 @@
         "title": "Vehicle History Report",
         "sections": [
           "summary",
+          "metrics",
           "specs",
           "maintenance",
           "repair",
@@ -2572,6 +2578,12 @@
       },
       "pages_per_document": 20,
       "pages_total": 60
+    },
+    "metrics": {
+      "min_miles": 1000,
+      "min_days": 365,
+      "min_cost_share": 0.8,
+      "_rules": "Service spending = maintenance + repair + inspection records with a recorded cost (the record total; parts are never added on top). Ownership expenses are kept separate. A missing cost is never $0. Cost per mile needs 2+ mileage readings at least min_miles apart and costs on at least min_cost_share of the service records; average per year needs records at least min_days apart and the same cost share."
     }
   }
 }

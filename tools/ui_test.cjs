@@ -785,6 +785,11 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       const txt = await dlg.innerText().catch(() => "");
       check("Generate Report opens the report choices, starting on Complete Vehicle History (issue #86)", txt.includes("Complete Vehicle History") && txt.includes("For Sale / Buyer Summary")
         && (await dlg.locator('button[data-key="complete"]').getAttribute("aria-pressed")) === "true" && (await dlg.locator("input[type=checkbox]:checked").count()) >= 7, txt.slice(0, 300));
+      const metricsBox = dlg.locator("label", { hasText: "Costs & metrics (calculated)" }).locator("input");
+      const metricsOffAtStart = !(await metricsBox.isChecked().catch(() => true));
+      await dlg.locator('button[data-key="costs"]').click();
+      check("Costs & Metrics ticks the calculated metrics page; the complete report leaves it off (issue #86 stage 3)",
+        metricsOffAtStart && await metricsBox.isChecked().catch(() => false));
       await dlg.locator("button", { hasText: "For Sale / Buyer Summary" }).click();
       check("the seller preset unticks ownership expenses and my notes (issue #86)", !(await dlg.locator("label", { hasText: "Ownership expenses" }).locator("input").isChecked())
         && !(await dlg.locator("label", { hasText: "Include my notes" }).locator("input").isChecked()));
