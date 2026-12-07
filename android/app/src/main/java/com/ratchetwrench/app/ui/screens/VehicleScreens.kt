@@ -138,6 +138,9 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     val snack = remember { SnackbarHostState() }
     val vehicle by repo.db.vehicles().observe(id).collectAsState(initial = null)
     var tab by rememberSaveable { mutableStateOf(0) }
+    var savedKind by rememberSaveable { mutableStateOf<String?>(null) }
+    // After Add Service saves, show History on the kind just saved (issue #87).
+    nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = 2 }
     var showMileage by remember { mutableStateOf(false) }
     val photos by repo.db.attachments().observeVehiclePhotos().collectAsState(initial = emptyList())
     val v = vehicle ?: return
@@ -196,7 +199,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             when (tab) {
                 0 -> RemindersTab(nav, v)
                 1 -> PartsTab(v)
-                2 -> HistoryTab(nav, v)
+                2 -> HistoryTab(nav, v, savedKind) { savedKind = null }
                 3 -> MetricsTab(nav, v)
                 4 -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
                 else -> SpecsTab(nav, v)
@@ -216,12 +219,13 @@ fun VehicleScreen(nav: NavHostController, id: String) {
 }
 
 @Composable
-private fun HistoryTab(nav: NavHostController, v: Vehicle) {
+private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = null, onShown: () -> Unit = {}) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val entries by repo.db.entries().observeFor(v.id).collectAsState(initial = emptyList())
     val recalls by repo.db.recalls().observeFor(v.id).collectAsState(initial = emptyList())
     var filter by rememberSaveable { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(showKind) { if (showKind != null) { filter = showKind; onShown() } }
     val scope = rememberCoroutineScope()
     // No "All": every record is under its own kind, and "All" never included the recalls.  Only kinds with records get a button (plus the two
     // everyone uses, and Ownership expenses when a purchase price was entered, since the price is listed there).

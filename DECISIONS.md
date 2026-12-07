@@ -909,9 +909,11 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - The paste box shows at most 8 lines and takes at most 200,000 characters; the Add Document sheet moves above the keyboard.
 - Screen tests cover the read flow with no saved manuals and with two: an unreachable link gives a message, pasted text reaches Check Items, and Back steps out of Check Items and then off the screen.
 
-## D126 — A partial VIN answer is not an error: explain it, keep what was found, offer the fix (issue #90, release 2.1.4)
+## D127 — A partial VIN answer is not an error: explain it, keep what was found, offer the fix (issue #90, release 2.1.5)
 - NHTSA codes 5 and 14 ("VIN has errors in few positions", "Unable to provide information for some of the characters") mean the VIN is well-formed but the maker's data doesn't cover some characters. The 2015 Lexus RC 350 VIN JTHSESBC0FS002615 passes the check digit and still gets this answer, with year, make, model, engine and body filled in.
 - The app now says it in plain sentences (server `explain_nhtsa_errors`, phone `Nhtsa.explain`; the same cases in `catalog/vin_tests.json`). Code numbers no longer reach the screen; other codes show NHTSA's own sentence without the number.
 - A corrected VIN is offered only when look-alike swaps (S/5, B/8, Z/2, G/6, D/0, T/7, A/4) inside the characters NHTSA says are allowed give exactly one VIN that passes the check digit. The phone asks "Use ..." or "Keep mine"; the web has an unticked box. Nothing changes the VIN without a choice.
 - A partial answer fills only empty Year/Make/Model/Trim boxes on the phone and leaves ticked-off boxes for filled ones on the web. A clean answer still fills everything.
 - Nothing is specific to one VIN.
+## D126 — Add Service returns to History on the kind just saved (issue #87, release 2.1.4)
+- Saving a new record used to go back to whatever tab and category the vehicle screen was on, so a new entry could be out of view ("History did not move"). Now a new record opens the vehicle's History tab with the saved kind selected. Editing a record is unchanged.
