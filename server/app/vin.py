@@ -140,7 +140,70 @@ def _engine_text(r: dict) -> str:
     return " ".join(parts)
 
 
-def parse_nhtsa_result(r: dict) -> dict:
+# Characters that get mistaken for each other when a VIN is read or typed (same table as the phone: VinFinder.kt).
+_LOOK_ALIKES = {a: b for x, y in ("S5", "B8", "Z2", "G6", "D0", "T7", "A4") for a, b in ((x, y), (y, x))}
+CHECK_DIGIT_NOTE = "The VIN's check digit doesn't match. Double-check it (normal for some non-US vehicles)."
+
+
+def _possible_values(text: str) -> dict[int, str]:
+    """NHTSA's "(6:125)(11:25A)" -> {6: "125", 11: "25A"} (VIN position -> characters the maker uses there)."""
+    return {int(p): chars for p, chars in re.findall(r"\((\d+):([^)]*)\)", text or "")}
+
+
+def explain_nhtsa_errors(vin: str | None, r: dict) -> tuple[list[str], str | None]:
+    """NHTSA's error codes -> plain sentences, plus a corrected VIN when there is exactly one safe fix.
+
+    Codes 5 and 14 (and the like) mean "the VIN is well-formed, but the maker's data doesn't cover some
+    characters".  That is not a failed decode: what NHTSA did find is still returned and used.  The fix
+    is offered only when look-alike swaps (S/5, B/8 ...) limited to the characters NHTSA says are allowed
+    give one VIN that also passes the check digit.  Same rules on the phone (Nhtsa.kt, catalog/vin_tests.json)."""
+    codes = [c.strip() for c in str(r.get("ErrorCode") or "0").split(",") if c.strip() and c.strip() != "0"]
+    if not codes:
+        return [], None
+    texts = {}
+    for part in re.split(r";\s*", str(r.get("ErrorText") or "")):
+        m = re.match(r"\s*(\d+)\s*-\s*(.*)", part)
+        if m:
+            texts[m.group(1)] = m.group(2).strip()
+    allowed = _possible_values(r.get("PossibleValues"))
+    where = ""
+    if allowed:
+        pos = sorted(allowed)
+        where = " (position%s %s)" % ("s" if len(pos) > 1 else "", " and ".join([", ".join(map(str, pos[:-1])), str(pos[-1])] if len(pos) > 1 else [str(pos[0])]))
+    notes = []
+    for c in codes:
+        if c == "1":
+            notes.append(CHECK_DIGIT_NOTE)
+        elif c == "5":
+            notes.append(f"Some characters in this VIN{where} aren't ones the maker uses there. That is usually a look-alike typo, such as S for 5.")
+        elif c == "14":
+            notes.append("The maker didn't give NHTSA details for some characters, so a few fields may be blank. What was found is shown below.")
+        elif texts.get(c):
+            notes.append(f"NHTSA says: {texts[c].rstrip('.')}.")
+        else:
+            notes.append("NHTSA could only partly decode this VIN. What was found is shown below.")
+    suggestion = None
+    if vin and len(vin) == 17 and allowed and "5" in codes:
+        options = []
+        for p, chars in sorted(allowed.items()):
+            if not 1 <= p <= 17 or vin[p - 1] in chars:
+                continue
+            alt = _LOOK_ALIKES.get(vin[p - 1])
+            if alt is None or alt not in chars:
+                options = None
+                break
+            options.append((p - 1, alt))
+        if options:
+            fixed = list(vin)
+            for i, ch in options:
+                fixed[i] = ch
+            fixed = "".join(fixed)
+            if is_valid_vin(fixed):
+                suggestion = fixed
+    return notes, suggestion
+
+
+def parse_nhtsa_result(r: dict, vin: str | None = None) -> dict:
     """Turn one vPIC 'DecodeVinValues' result into our vehicle + specs shape."""
 
     def clean(v):
@@ -172,11 +235,12 @@ def parse_nhtsa_result(r: dict) -> dict:
     engine = _engine_text(r)
     if engine:
         specs["engine"] = engine
-    errors = r.get("ErrorText") or ""
+    notes, suggestion = explain_nhtsa_errors(vin or r.get("VIN"), r)
     return {
         "vehicle": {k: v for k, v in vehicle.items() if v},
         "specs": specs,
-        "warnings": [] if (r.get("ErrorCode") in (None, "0")) else [errors[:300]],
+        "warnings": notes,
+        "suggested_vin": suggestion,
     }
 
 
@@ -208,7 +272,7 @@ def decode_with_nhtsa(vin: str, timeout: float = 10.0) -> dict:
         raise RuntimeError("The NHTSA VIN service returned an unexpected answer.") from None
     if not results:
         raise RuntimeError("The NHTSA VIN service returned no data for this VIN.")
-    return parse_nhtsa_result(results[0])
+    return parse_nhtsa_result(results[0], vin)
 
 
 # NHTSA vPIC model list (for the "Add vehicle" model drop-down)

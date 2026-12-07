@@ -71,6 +71,8 @@ class VinFinderTest {
 
 /** NHTSA answers -> specs: the same results as the server (catalog/vin_tests.json). */
 class NhtsaSpecsTest {
+    private fun name0(o: kotlinx.serialization.json.JsonObject) = (o["name"] as kotlinx.serialization.json.JsonPrimitive).content
+
     @org.junit.Test fun sameSpecsAsTheServer() {
         val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "catalog/vin_tests.json").isFile }
         val cases = kotlinx.serialization.json.Json.parseToJsonElement(java.io.File(root, "catalog/vin_tests.json").readText())
@@ -78,7 +80,13 @@ class NhtsaSpecsTest {
         for (c in cases) {
             val o = c as kotlinx.serialization.json.JsonObject
             val expected = (o["specs"] as kotlinx.serialization.json.JsonObject).mapValues { (it.value as kotlinx.serialization.json.JsonPrimitive).content }
-            val res = com.ratchetwrench.app.data.Nhtsa.parse(o["result"] as kotlinx.serialization.json.JsonObject)
+            val vinText = (o["vin"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
+            val res = com.ratchetwrench.app.data.Nhtsa.parse(o["result"] as kotlinx.serialization.json.JsonObject, vinText)
+            // The plain-English messages and the offered fix match the server too.
+            (o["notes"] as? kotlinx.serialization.json.JsonArray)?.let { want ->
+                org.junit.Assert.assertEquals(name0(o), want.map { (it as kotlinx.serialization.json.JsonPrimitive).content }, res.notes)
+                org.junit.Assert.assertEquals(name0(o), (o["suggested_vin"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content, res.suggestedVin)
+            }
             val name = (o["name"] as kotlinx.serialization.json.JsonPrimitive).content
             org.junit.Assert.assertEquals(name, expected, res.specs.toMap())
             // Year, make, model and trim (missing = not known) match the server too.

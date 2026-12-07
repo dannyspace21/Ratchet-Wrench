@@ -30,9 +30,54 @@ data class VinResult(
     val kind: String?,
     val specs: Map<String, String>,
     val warning: String?,
+    /** Plain-English messages about the answer (same as the server: catalog/vin_tests.json). Empty = clean answer. */
+    val notes: List<String> = emptyList(),
+    /** A corrected VIN when look-alike fixes (S/5 ...) inside what NHTSA allows give exactly one VIN that passes the check digit. */
+    val suggestedVin: String? = null,
 )
 
 object Nhtsa {
+    private val LOOK_ALIKES: Map<Char, Char> = listOf('S' to '5', 'B' to '8', 'Z' to '2', 'G' to '6', 'D' to '0', 'T' to '7', 'A' to '4')
+        .flatMap { (a, b) -> listOf(a to b, b to a) }.toMap()
+    const val CHECK_DIGIT_NOTE = "The VIN's check digit doesn't match. Double-check it (normal for some non-US vehicles)."
+
+    /** NHTSA error codes -> plain sentences + a safe corrected VIN, same rules as the server (vin.py explain_nhtsa_errors). */
+    fun explain(vin: String?, r: JsonObject): Pair<List<String>, String?> {
+        fun s(k: String) = r[k]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val codes = s("ErrorCode").split(",").map { it.trim() }.filter { it.isNotEmpty() && it != "0" }
+        if (codes.isEmpty()) return emptyList<String>() to null
+        val texts = s("ErrorText").split(Regex(""";\s*""")).mapNotNull { Regex("""^\s*(\d+)\s*-\s*(.*)""").find(it)?.let { m -> m.groupValues[1] to m.groupValues[2].trim() } }.toMap()
+        val allowed = Regex("""\((\d+):([^)]*)\)""").findAll(s("PossibleValues")).associate { it.groupValues[1].toInt() to it.groupValues[2] }.toSortedMap()
+        val where = if (allowed.isEmpty()) "" else {
+            val pos = allowed.keys.toList()
+            " (position${if (pos.size > 1) "s" else ""} ${if (pos.size > 1) pos.dropLast(1).joinToString(", ") + " and " + pos.last() else pos[0].toString()})"
+        }
+        val notes = codes.map { c ->
+            when {
+                c == "1" -> CHECK_DIGIT_NOTE
+                c == "5" -> "Some characters in this VIN$where aren't ones the maker uses there. That is usually a look-alike typo, such as S for 5."
+                c == "14" -> "The maker didn't give NHTSA details for some characters, so a few fields may be blank. What was found is shown below."
+                texts[c]?.isNotEmpty() == true -> "NHTSA says: ${texts[c]!!.trimEnd('.')}."
+                else -> "NHTSA could only partly decode this VIN. What was found is shown below."
+            }
+        }
+        var suggestion: String? = null
+        val v = vin?.takeIf { it.isNotEmpty() } ?: s("VIN")
+        if (v.length == 17 && allowed.isNotEmpty() && "5" in codes) {
+            val fixed = v.toCharArray()
+            var ok = true
+            for ((p, chars) in allowed) {
+                if (p !in 1..17 || v[p - 1] in chars) continue
+                val alt = LOOK_ALIKES[v[p - 1]]
+                if (alt == null || alt !in chars) { ok = false; break }
+                fixed[p - 1] = alt
+            }
+            val f = String(fixed)
+            if (ok && f != v && Vin.isValid(f)) suggestion = f
+        }
+        return notes to suggestion
+    }
+
     private const val BASE = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/"
 
     private val client = OkHttpClient.Builder()
@@ -215,13 +260,14 @@ object Nhtsa {
             v("EngineModel")?.let { add("($it)") }
         }.joinToString(" ")
         if (engine.isNotBlank()) specs["engine"] = engine
+        val (notes, suggested) = explain(vin, r)
         val warnings = mutableListOf<String>()
-        if (vin.isNotEmpty() && !Vin.isValid(vin)) warnings += "The VIN's check digit doesn't match. Double-check it (normal for some non-US vehicles)."
-        if (v("ErrorCode") != null && v("ErrorCode") != "0") v("ErrorText")?.let { warnings += it.take(300) }
+        if (vin.isNotEmpty() && !Vin.isValid(vin)) warnings += CHECK_DIGIT_NOTE
+        warnings += notes.filter { it !in warnings }
         return VinResult(
             year = v("ModelYear")?.toIntOrNull(), make = make, model = v("Model"), trim = v("Trim")?.takeIf { "," !in it },
             kind = when { "MOTORCYCLE" in type -> "motorcycle"; type.isNotEmpty() -> "car"; else -> null },
-            specs = specs, warning = warnings.joinToString(" ").ifBlank { null },
+            specs = specs, warning = warnings.joinToString(" ").ifBlank { null }, notes = notes, suggestedVin = suggested,
         )
     }
 }

@@ -89,6 +89,7 @@ import com.ratchetwrench.app.ui.takeResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -628,6 +629,9 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
     var unit by rememberSaveable { mutableStateOf(repo.store.distanceUnit) }
     var decodedRaw by rememberSaveable { mutableStateOf(ArrayList<String>()) }  // "key\u0001value"
     val decodedSpecs: List<Pair<String, String>> = decodedRaw.map { it.substringBefore('\u0001') to it.substringAfter('\u0001') }
+    // What the VIN lookup said about itself (plain sentences) and a corrected VIN to offer, if there is a safe one.
+    var vinNotes by remember { mutableStateOf<List<String>>(emptyList()) }
+    var vinFix by remember { mutableStateOf<String?>(null) }
     fun setDecoded(list: List<Pair<String, String>>) { decodedRaw = ArrayList(list.map { "${it.first}\u0001${it.second}" }) }
     // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
     val moneySymbol = remember { runCatching { java.util.Currency.getInstance(repo.store.currency).symbol }.getOrDefault("$") }
@@ -673,6 +677,17 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
         }
     }
 
+    if (vinNotes.isNotEmpty()) {
+        val fix = vinFix
+        AlertDialog(onDismissRequest = { vinNotes = emptyList(); vinFix = null }, title = { Text("About this VIN") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                vinNotes.forEach { Text(it) }
+                Text("Fields it did find were filled in; boxes you had already filled were left alone.", style = MaterialTheme.typography.bodySmall)
+                if (fix != null) Text("Did you mean $fix?", fontWeight = FontWeight.Bold)
+            } },
+            confirmButton = { TextButton({ if (fix != null) vin = fix; vinNotes = emptyList(); vinFix = null }) { Text(if (fix != null) "Use $fix" else "OK") } },
+            dismissButton = if (fix != null) ({ TextButton({ vinNotes = emptyList(); vinFix = null }) { Text("Keep mine") } }) else null)
+    }
     Scaffold(topBar = { TopBar(if (id == null) "Add vehicle" else "Edit vehicle", onBack = { nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Segmented(listOf("car" to "Car", "motorcycle" to "Motorcycle"), kind) { kind = it }
@@ -692,22 +707,29 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                             }
                             if (res != null) {
                                 val veh = res["vehicle"]!!.jsonObject
-                                veh["year"]?.jsonPrimitive?.content?.let { year = it }
-                                veh["make"]?.jsonPrimitive?.content?.let { make = it }
-                                veh["model"]?.jsonPrimitive?.content?.let { model = it }
-                                veh["trim"]?.jsonPrimitive?.content?.let { trim = it }
+                                val notes = res["warnings"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+                                // A partial answer only fills empty boxes: what you typed is never replaced by it.
+                                val keep = notes.isNotEmpty()
+                                veh["year"]?.jsonPrimitive?.content?.let { if (!keep || year.isBlank()) year = it }
+                                veh["make"]?.jsonPrimitive?.content?.let { if (!keep || make.isBlank()) make = it }
+                                veh["model"]?.jsonPrimitive?.content?.let { if (!keep || model.isBlank()) model = it }
+                                veh["trim"]?.jsonPrimitive?.content?.let { if (!keep || trim.isBlank()) trim = it }
                                 veh["kind"]?.jsonPrimitive?.content?.let { kind = it }
                                 setDecoded(res["specs"]!!.jsonArray.map { it.jsonObject["key"]!!.jsonPrimitive.content to it.jsonObject["value"]!!.jsonPrimitive.content })
+                                vinNotes = notes
+                                vinFix = res["suggested_vin"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
                             } else {
                                 // Phone only, or the computer didn't answer: ask NHTSA directly (only the VIN is sent).
                                 val r = withContext(Dispatchers.IO) { Nhtsa.decode(vin) }
-                                r.year?.let { year = it.toString() }
-                                r.make?.let { make = it }
-                                r.model?.let { model = it }
-                                r.trim?.let { trim = it }
+                                val keep = r.warning != null
+                                r.year?.let { if (!keep || year.isBlank()) year = it.toString() }
+                                r.make?.let { if (!keep || make.isBlank()) make = it }
+                                r.model?.let { if (!keep || model.isBlank()) model = it }
+                                r.trim?.let { if (!keep || trim.isBlank()) trim = it }
                                 r.kind?.let { kind = it }
                                 setDecoded(r.specs.toList())
-                                r.warning?.let { snack.showSnackbar(it) }
+                                vinNotes = listOfNotNull(r.warning)
+                                vinFix = r.suggestedVin
                             }
                             snack.showSnackbar("Filled from VIN. ${decodedSpecs.size} spec(s) will be saved as “From VIN”. Check them before saving.")
                         } catch (e: Exception) {

@@ -551,9 +551,12 @@ def test_vin_decode_fills_every_field_nhtsa_returns():
 
     cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "vin_tests.json").read_text(encoding="utf-8"))["cases"]
     for c in cases:
-        got = parse_nhtsa_result(dict(c["result"]))
+        got = parse_nhtsa_result(dict(c["result"]), c.get("vin"))
         assert got["specs"] == c["specs"], c["name"]
         assert got["vehicle"] == c["vehicle"], c["name"]
+        if "notes" in c:  # plain-English messages + the fix offered (same on the phone)
+            assert got["warnings"] == c["notes"], c["name"]
+            assert got["suggested_vin"] == c["suggested_vin"], c["name"]
 
 
 def test_spec_part_numbers_same_as_android():
@@ -633,3 +636,22 @@ def test_carfax_phone_fixture_matches_the_parser_and_the_apply_schema():
     allowed = {"date", "mileage", "type_key", "custom_type", "kind", "description", "shop_name", "performed_by", "notes", "cost_cents"}
     for e in fx["entries"]:
         schemas.CarfaxEntryIn(**{k: v for k, v in e.items() if k in allowed})   # validates like the server does
+
+
+def test_vin_decode_partial_answer_keeps_fields_and_offers_the_fix(client, admin, monkeypatch):
+    """#90: NHTSA codes 5 and 14 are a partial answer, not a failure: fields kept, plain messages, safe fix offered."""
+    from pathlib import Path
+
+    from app import vin as vin_mod
+
+    cases = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "vin_tests.json").read_text(encoding="utf-8"))["cases"]
+    case = next(c for c in cases if c.get("suggested_vin"))
+    monkeypatch.setattr(vin_mod, "decode_with_nhtsa", lambda v: vin_mod.parse_nhtsa_result(dict(case["result"]), v))
+    monkeypatch.setattr("app.routers.vehicles.decode_with_nhtsa", vin_mod.decode_with_nhtsa, raising=False)
+    r = client.post("/api/vin/decode", headers=admin, json={"vin": case["vin"]})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["vehicle"] == case["vehicle"]
+    assert body["warnings"] == case["notes"]  # no "5 - ...; 14 - ..." code text
+    assert body["suggested_vin"] == case["suggested_vin"]
+    assert not any(c.isdigit() and "- " in w for w in body["warnings"] for c in w[:1])

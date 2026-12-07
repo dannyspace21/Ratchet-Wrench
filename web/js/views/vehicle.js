@@ -521,16 +521,21 @@ export async function vehicleFormView(main, { params }) {
       vin.input.value = r.vin;
       const d = r.vehicle;
       const changes = [["year", year, d.year], ["make", make, d.make], ["model", model, d.model], ["trim", trim, d.trim]].filter(([, , val]) => val);
-      const boxes = changes.map(([k, f, val]) => ({ f, val, box: h("input", { type: "checkbox", checked: true }), k }));
+      // A partial answer (NHTSA notes) never ticks a box that already has your value: you choose.
+      const partial = r.warnings.length > 0;
+      const boxes = changes.map(([k, f, val]) => ({ f, val, box: h("input", { type: "checkbox", checked: !(partial && f.input.value.trim()) }), k }));
+      const fixBox = r.suggested_vin ? h("input", { type: "checkbox" }) : null;
       decodedSpecs = r.specs;
       const ok = await modal({ title: "Decoded from VIN", body: h("div", { class: "stack" },
-        r.warnings.length ? h("div", { class: "notice" }, icon("u-warning"), h("p", {}, r.warnings.join(" "))) : null,
+        r.warnings.length ? h("div", { class: "notice" }, icon("u-warning"), h("div", {}, r.warnings.map((w) => h("p", {}, w)))) : null,
+        fixBox ? h("label", { class: "check" }, fixBox, h("span", {}, "Change the VIN to ", h("strong", {}, r.suggested_vin), " (passes the check digit)")) : null,
         boxes.length ? boxes.map((b) => h("label", { class: "check" }, b.box, h("span", {}, `${b.k[0].toUpperCase() + b.k.slice(1)}: `, h("strong", {}, String(b.val)))))
           : h("p", {}, "No vehicle details were returned."),
         r.specs.length ? h("p", { class: "muted small" }, `${r.specs.length} spec value(s) (engine, body, drive…) will be saved labelled “From VIN”.`) : null),
       actions: [{ label: "Cancel", value: false }, { label: "Use these", primary: true, value: true }] });
       if (ok) {
         for (const b of boxes) if (b.box.checked) b.f.input.value = b.val;
+        if (fixBox && fixBox.checked) vin.input.value = r.suggested_vin;
         loadModels(); saveDraft();
         if (d.kind) { kind = d.kind; kindSeg.value = d.kind; kindSeg.querySelectorAll("button").forEach((btn, i) => btn.setAttribute("aria-pressed", String(["car", "motorcycle"][i] === d.kind))); }
       } else decodedSpecs = [];

@@ -240,6 +240,120 @@
     "model": "Tiguan",
     "kind": "car"
    }
+  },
+  {
+   "name": "2015 Lexus RC 350 typed with S for 5 (NHTSA codes 5 and 14: partial answer, fix offered)",
+   "vin": "JTHSESBC0FS002615",
+   "result": {
+    "ModelYear": "2015",
+    "Make": "LEXUS",
+    "Model": "RC",
+    "Trim": "350",
+    "VehicleType": "PASSENGER CAR",
+    "BodyClass": "Coupe",
+    "DisplacementL": "3.5",
+    "EngineCylinders": "6",
+    "EngineConfiguration": "V-Shaped",
+    "EngineModel": "2GR-FSE",
+    "FuelTypePrimary": "Gasoline",
+    "OtherEngineInfo": "Engine Type: PORT+DIRECT",
+    "ValveTrainDesign": "Dual Overhead Cam (DOHC)",
+    "DriveType": "4x2",
+    "Doors": "2",
+    "Series": "GSC10L/GSC15L/ASC10L/GSC16L",
+    "TPMS": "Direct",
+    "PlantCity": "TAHARA",
+    "PlantState": "AICHI",
+    "PlantCountry": "JAPAN",
+    "ErrorCode": "5,14",
+    "ErrorText": "5 - VIN has errors in few positions; 14 - Unable to provide information for some of the characters in the VIN, based on the manufacturer submission.",
+    "SuggestedVIN": "JTHSE!BC0F!002615",
+    "PossibleValues": "(6:125)(11:25A)",
+    "VIN": "JTHSESBC0FS002615"
+   },
+   "specs": {
+    "displacement_l": "3.5",
+    "cylinders": "6",
+    "fuel_type": "Gasoline",
+    "body_style": "Coupe",
+    "drive_type": "4x2",
+    "trim": "350",
+    "plant": "Tahara, Aichi, Japan",
+    "engine_code": "2GR-FSE",
+    "valve_train": "Dual Overhead Cam (DOHC)",
+    "engine_details": "Engine Type: PORT+DIRECT",
+    "model_code": "GSC10L/GSC15L/ASC10L/GSC16L",
+    "doors": "2",
+    "tpms_type": "Direct",
+    "engine": "3.5L V6 (2GR-FSE)"
+   },
+   "vehicle": {
+    "year": 2015,
+    "make": "Lexus",
+    "model": "RC",
+    "trim": "350",
+    "kind": "car"
+   },
+   "notes": [
+    "Some characters in this VIN (positions 6 and 11) aren't ones the maker uses there. That is usually a look-alike typo, such as S for 5.",
+    "The maker didn't give NHTSA details for some characters, so a few fields may be blank. What was found is shown below."
+   ],
+   "suggested_vin": "JTHSE5BC0F5002615"
+  },
+  {
+   "name": "Unknown code with no fix (NHTSA's own sentence, no code numbers; no suggestion)",
+   "vin": "JTHSE5BC0F5002615",
+   "result": {
+    "ModelYear": "2015",
+    "Make": "LEXUS",
+    "Model": "RC",
+    "Trim": "350",
+    "VehicleType": "PASSENGER CAR",
+    "BodyClass": "Coupe",
+    "DisplacementL": "3.5",
+    "EngineCylinders": "6",
+    "EngineConfiguration": "V-Shaped",
+    "EngineModel": "2GR-FSE",
+    "FuelTypePrimary": "Gasoline",
+    "OtherEngineInfo": "Engine Type: PORT+DIRECT",
+    "ValveTrainDesign": "Dual Overhead Cam (DOHC)",
+    "DriveType": "4x2",
+    "Doors": "2",
+    "Series": "GSC10L/GSC15L/ASC10L/GSC16L",
+    "TPMS": "Direct",
+    "PlantCity": "TAHARA",
+    "PlantState": "AICHI",
+    "PlantCountry": "JAPAN",
+    "ErrorCode": "7",
+    "ErrorText": "7 - Manufacturer is not registered with NHTSA for sale or importation in the U.S. for use on U.S. roads; Please contact the manufacturer directly for more information."
+   },
+   "specs": {
+    "displacement_l": "3.5",
+    "cylinders": "6",
+    "fuel_type": "Gasoline",
+    "body_style": "Coupe",
+    "drive_type": "4x2",
+    "trim": "350",
+    "plant": "Tahara, Aichi, Japan",
+    "engine_code": "2GR-FSE",
+    "valve_train": "Dual Overhead Cam (DOHC)",
+    "engine_details": "Engine Type: PORT+DIRECT",
+    "model_code": "GSC10L/GSC15L/ASC10L/GSC16L",
+    "doors": "2",
+    "tpms_type": "Direct",
+    "engine": "3.5L V6 (2GR-FSE)"
+   },
+   "vehicle": {
+    "year": 2015,
+    "make": "Lexus",
+    "model": "RC",
+    "trim": "350",
+    "kind": "car"
+   },
+   "notes": [
+    "NHTSA says: Manufacturer is not registered with NHTSA for sale or importation in the U.S. for use on U.S. roads."
+   ],
+   "suggested_vin": null
   }
  ]
 }

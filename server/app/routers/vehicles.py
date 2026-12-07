@@ -62,7 +62,8 @@ async def vin_decode(body: schemas.VinDecodeIn, user: User = Depends(current_use
     provider_specs = await asyncio.to_thread(extra_specs, vin)
     specs = [{"key": k, "value": v, "source": "vin"} for k, v in result["specs"].items()]
     specs += [{"key": k, "value": v, "source": "provider"} for k, v in provider_specs.items() if k not in result["specs"]]
-    return {"vin": vin, "vehicle": result["vehicle"], "specs": specs, "warnings": warnings + result["warnings"]}
+    notes = warnings + [w for w in result["warnings"] if w not in warnings]
+    return {"vin": vin, "vehicle": result["vehicle"], "specs": specs, "warnings": notes, "suggested_vin": result.get("suggested_vin")}
 
 
 @router.get("/vehicle-models")
