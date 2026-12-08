@@ -117,7 +117,7 @@ export async function carfaxView(main, { params }) {
     h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Import Carfax report"),
       h("p", { class: "sub muted" }, "Upload your Carfax report and Ratchet Wrench will analyze it and suggest service records from the list to import."))),
     h("div", { class: "stack-lg" }, h("section", { class: "card stack" }, picker.el,
-      h("p", { class: "muted small" }, "The PDF is read on your server in a locked-down helper process. It is kept with the vehicle's documents."),
+      h("p", { class: "muted small" }, "The PDF is sent to your Ratchet Wrench server and kept with this vehicle's documents."),
       h("div", {}, readBtn)), results));
 }
 

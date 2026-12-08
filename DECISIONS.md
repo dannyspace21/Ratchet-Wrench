@@ -949,3 +949,8 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - "Prepared by" is a per-user setting (`user_settings.report_name`, migration 7, at most 120 characters), synced with the phone and edited in the report choices. When it is empty, the line is left out entirely.
 - Contents: each section with its page number and a one-line description; attached documents appear as exhibits under Supporting documents; a "Report choices" box records how the report was set up. The computer uses the PDF's own contents placeholder and also adds PDF bookmarks. The phone makes a quick first pass, without decoding pictures, to find the page numbers.
 - "About this report" is the last page, with the wording Daniel approved. It ends with "not a warranty, inspection or appraisal". The Supporting documents paragraph appears only when documents are included.
+
+## D132 — Import Carfax wording (issue #45, release 2.1.11)
+- Intro, phone and web (Daniel's wording): "Upload your Carfax report and Ratchet Wrench will analyze it and suggest service records from the list to import."
+- Under the button: "The PDF is sent to your Ratchet Wrench server and kept with this vehicle's documents." This replaces "your own computer", which was wrong when a phone or home server is used. The phone's progress line now says "your Ratchet Wrench server" as well.
+- The "Needs your computer" card on a phone used without a computer is unchanged: reading a Carfax report still needs the computer's PDF reader.

@@ -103,7 +103,7 @@ fun CarfaxScreen(nav: NavHostController, vehicleId: String) {
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        busy = true; status = "Sending the report to your computer to be read…"
+        busy = true; status = "Sending the report to your Ratchet Wrench server to be read…"
         scope.launch {
             var file: File? = null
             try {
@@ -133,7 +133,7 @@ fun CarfaxScreen(nav: NavHostController, vehicleId: String) {
             } else if (rows.isEmpty()) {
                 SectionCard {
                     PrimaryButton("Choose Carfax PDF…", "upload", Modifier.fillMaxWidth(), enabled = !busy) { pick.launch(arrayOf("application/pdf")) }
-                    Text("The file goes only to your own computer and is kept with the vehicle's documents.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                    Text("The PDF is sent to your Ratchet Wrench server and kept with this vehicle's documents.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                 }
             }
             status?.let { Text(it, color = LocalExtra.current.muted) }
