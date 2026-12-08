@@ -122,7 +122,7 @@ fun CarfaxScreen(nav: NavHostController, vehicleId: String) {
 
     Scaffold(topBar = { TopBar("Import Carfax", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Pick your Carfax report (PDF). Your computer reads it and proposes the service records; you check each one before anything is saved.",
+            Text("Upload your Carfax report and Ratchet Wrench will analyze it and suggest service records from the list to import.",
                 color = LocalExtra.current.muted)
             if (!server) {
                 SectionCard {
