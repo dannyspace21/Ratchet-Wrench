@@ -61,6 +61,6 @@ Run what applies before you commit. Report the counts.
 - Don't add long status summaries mid-work. Report at the end.
 
 ## Open items to remember
-- Issue #86 (report choices) ships in stages. Stage 1 (choices, presets, dates, photos all/none, notes, loader) is released. Stage 2 (choose photos, supporting documents) is released in 2.1.8. Stage 3 (Costs & metrics page, "cost not recorded", Carfax labels) is released in 2.1.9. Stage 4 (cover with photo and "Prepared by", contents, "About this report"; complete report only) is built for 2.1.10. Once it is released, #86 is complete; close it only after Daniel confirms. Build on the dev branch; release each stage only after Daniel reviews it.
+- Issue #86 (report choices) is complete: all four stages released (last in 2.1.10) and closed.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.
