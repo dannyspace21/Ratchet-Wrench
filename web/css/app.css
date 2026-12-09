@@ -675,3 +675,64 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 .report-choices .cover-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .report-choices .cover-tile[aria-checked="true"] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
 .report-choices .cover-choices[hidden] { display: none; }
+
+/* ---------- Phone width: the vehicle page follows the Android app (issue #85) ---------- */
+.phone-only { display: none !important; }
+.vhead-gap { height: 22px; }
+.vchips { margin-top: 18px; }
+@media (max-width: 640px) {
+  .desk-only { display: none !important; }
+  .phone-only { display: revert !important; }
+  .vchips > .btn.phone-only { display: inline-flex !important; }
+  /* Title bar: back, name, edit. */
+  .vbar.phone-only { display: flex !important; align-items: center; gap: 4px; margin: -8px -8px 6px; }
+  .vbar .vbar-title { flex: 1; line-height: 1.2; letter-spacing: -.01em; min-width: 0; font-size: 1.35rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vbar-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; color: var(--text); }
+  .vbar-btn:hover { background: var(--surface-2); }
+  /* No card: photo, mileage and Add Service on one line. */
+  .vhead.card { background: none; border: 0; box-shadow: none; padding: 0; }
+  .vhead-main { flex-wrap: nowrap; gap: 12px; }
+  .vhead-id { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 12px; }
+  .vhead-text { min-width: 0; display: flex; flex-direction: column-reverse; }
+  .vhead .vhead-photo img, .vhead .vhead-photo .type-badge { width: 48px; height: 48px; border-radius: 14px; }
+  .vhead .vhead-photo .type-badge .i { width: 24px; height: 24px; }
+  .vhead .kpi { gap: 4px; }
+  .vhead .kpi b { font-size: 1.1rem; }
+  .vhead .kpi span { font-size: 1rem; color: var(--text); font-weight: 700; }
+  .vhead-sub { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vhead-btns { flex: none; }
+  .vhead-btns > .btn { flex: none; min-height: 44px; border-radius: 999px; padding: 0 16px; }
+  /* The other actions: one row of chips that scrolls sideways. */
+  .vchips { margin-top: 12px; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
+  .vchips::-webkit-scrollbar { display: none; }
+  .vchips > .btn { flex: none; border-radius: 12px; white-space: nowrap; }
+  .vhead-gap { height: 6px; }
+  /* Text-only tabs in the brand colour, as on the phone. */
+  .tabs { margin: 0 -16px 16px; padding: 0 8px; gap: 0; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { color: var(--brand); padding: 0 14px; }
+  .tabs a .i { display: none; }
+  .tabs a.active { color: var(--brand); }
+  /* Reminders: Add reminder on the left; Find Products goes under the text. */
+  .rem-head { justify-content: flex-start; }
+  .rem-head > span:empty { display: none; }
+  .list > .item:has(> .shop-btn) { flex-wrap: wrap; }
+  .list > .item:has(> .shop-btn) > .main { flex: 1 1 0; }
+  .list > .item > .shop-btn { order: 3; flex-basis: auto; margin-left: 64px; margin-top: -4px; border: 1px solid var(--border); }
+  /* Filter buttons: one row that scrolls sideways instead of wrapping onto two or three lines. */
+  main .seg:not(.seg-grid) { flex-wrap: nowrap; max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .mx { grid-template-columns: minmax(0, 1fr); }
+  main .seg:not(.seg-grid)::-webkit-scrollbar { display: none; }
+  main .seg:not(.seg-grid) button { flex: none; white-space: nowrap; padding: 0 14px; }
+  /* Record facts read "Nov 4, 2026 · 47,950 mi · DIY", as on the phone. */
+  .list > a.item[href^="#/e/"] .meta { display: block; }
+  .list > a.item[href^="#/e/"] .meta > span { display: inline-block; max-width: 100%; }
+  .list { grid-template-columns: minmax(0, 1fr); }
+  .list > a.item[href^="#/e/"] .meta > span:not(:last-child)::after { content: "·"; margin: 0 6px; }
+  /* Parts: Add part first, buttons as icons beside the name. */
+  .parts-head .btn.primary { order: -1; }
+  .part-btns { flex-wrap: nowrap; gap: 6px; }
+  .part-btns .lbl { display: none; }
+  .part-btns > .btn { width: 44px; min-height: 44px; padding: 0; justify-content: center; color: var(--brand); }
+  .part-main { cursor: pointer; }
+}

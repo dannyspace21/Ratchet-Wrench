@@ -1060,6 +1060,32 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       check(`${name} page loads`, true);
     });
   }
+  // Phone width (issue #85): the vehicle page follows the Android app's layout and nothing runs off the side.
+  await step("phone-width vehicle page", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const wide = () => page.evaluate(() => Math.max(document.body.scrollWidth, document.querySelector("main").scrollWidth) - innerWidth);
+    await go(page, `${BASE}/#/v/${vid}/reminders`); await page.reload(); await page.waitForSelector(".vbar");
+    check("phone: a title bar with back, name and edit replaces the Garage link", await page.locator(".vbar").isVisible()
+      && !(await page.locator("a.back", { hasText: "Garage" }).isVisible()) && await page.getByRole("link", { name: "Edit vehicle" }).isVisible());
+    const add = await page.getByRole("link", { name: "Add Service" }).boundingBox(), tabs = await page.locator("nav.tabs").boundingBox();
+    check("phone: mileage, Add Service, the action chips and the tabs fit in the top half of the screen", add && tabs && tabs.y < 422, `tabs at ${tabs && tabs.y}`);
+    check("phone: Update mileage is the Mileage chip", await page.getByRole("button", { name: "Mileage", exact: true }).isVisible()
+      && !(await page.getByRole("button", { name: "Update mileage" }).isVisible()));
+    check("phone: the chips are one row", await page.locator(".vchips").evaluate((el) => new Set([...el.children].map((c) => Math.round(c.getBoundingClientRect().top))).size === 1));
+    const tooWide = [];
+    for (const t of ["reminders", "parts", "history", "metrics", "alpha", "specs", "docs"]) {
+      await go(page, `${BASE}/#/v/${vid}/${t}`); await page.waitForTimeout(800);
+      const over = await wide(); if (over > 0) tooWide.push(`${t} +${over}px`);
+    }
+    check("phone: no vehicle tab is wider than the screen", tooWide.length === 0, tooWide.join(", "));
+    await go(page, `${BASE}/#/v/${vid}/parts`); await page.waitForTimeout(800);
+    const clash = await page.locator(".list > .item").evaluateAll((rows) => rows.filter((r) => {
+      const m = r.querySelector(".part-main")?.getBoundingClientRect(), b = r.querySelector(".part-btns")?.getBoundingClientRect();
+      return m && b && b.width && b.left < m.right - 1;
+    }).length);
+    check("phone: part buttons don't cover the part name", clash === 0, `${clash} rows overlap`);
+    await page.setViewportSize({ width: 1200, height: 900 });
+  });
   check("no JavaScript errors anywhere", errors.length === 0, errors.slice(0, 3).join(" | "));
   await browser.close();
   const failed = results.filter(([ok]) => !ok);

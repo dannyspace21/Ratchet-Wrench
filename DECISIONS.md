@@ -954,3 +954,19 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Intro, phone and web (Daniel's wording): "Upload your Carfax report and Ratchet Wrench will analyze it and suggest service records from the list to import."
 - Under the button: "The PDF is sent to your Ratchet Wrench server and kept with this vehicle's documents." This replaces "your own computer", which was wrong when a phone or home server is used. The phone's progress line now says "your Ratchet Wrench server" as well.
 - The "Needs your computer" card on a phone used without a computer is unchanged: reading a Carfax report still needs the computer's PDF reader.
+
+## D133 — Web at phone width follows the Android app (issue #85)
+- Daniel turned down the first round of proposals, which would have changed the Android app. The Android app stays as it is. The web app, at phone width (640 px or narrower), now uses the Android app's layout. Desktop is unchanged.
+- Vehicle page:
+  - A title bar with a back arrow, the vehicle name and an edit pencil replaces the "Garage" link and the big header card.
+  - The photo, mileage and Add Service sit on one line.
+  - Mileage, Door Sticker, Import Carfax, Generate Report and Manufacturer Website are one row of chips that scrolls sideways.
+  - The tabs are text only, in brand orange, and the chosen tab is scrolled into view.
+- Reminders: Add reminder sits on the left, and Find Products goes under the reminder's text. This also fixes the page being wider than the screen.
+- Parts:
+  - Add part comes first.
+  - Find Products and Add to List become icon buttons beside the name. They no longer cover it.
+  - Tapping a part opens its editor, as on Android, so the pencil is hidden at phone width. On desktop the pencil is still there, and tapping the name also opens the editor.
+- Filter buttons (History kinds, Metrics period, kind and who did the work) are one row that scrolls sideways instead of wrapping.
+- A service record's facts read "Nov 4, 2026 · 47,950 mi · DIY".
+- Covered by the "phone:" checks in `tools/ui_test.cjs`.

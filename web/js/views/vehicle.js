@@ -39,29 +39,39 @@ export async function vehicleView(main, { params }) {
     ? h("img", { src: `/api/attachments/${v.photo_attachment_id}/thumb`, alt: "", class: "vphoto" })
     : h("span", { class: "type-badge neutral", style: null }, icon(v.kind === "motorcycle" ? "u-motorcycle" : "u-car", "lg"));
 
-  const head = h("div", { class: "card", style: null },
-    h("div", { class: "row between" },
-      h("div", { class: "row" }, h("div", { class: "vhead-photo" }, photo),
-        h("div", {}, h("h1", {}, vehicleName(v)),
-          h("p", { class: "muted" }, [vehicleFull(v), v.vin ? `VIN ${v.vin}` : null].filter(Boolean).join(" · ") || "Add details with Edit"),
+  // At phone width the page follows the Android app (issue #85): a slim title bar (back, name, edit), mileage and Add Service on one
+  // line, the other actions as a row of chips that scrolls sideways, then text tabs.  Desktop keeps the card.  Controls that only
+  // belong to one layout carry desk-only / phone-only (app.css).
+  const bar = h("div", { class: "vbar phone-only" },
+    h("a", { class: "vbar-btn", href: "#/", "aria-label": "Back to garage" }, icon("u-chevron_left")),
+    h("span", { class: "vbar-title", role: "heading", "aria-level": "1" }, vehicleName(v)),
+    h("a", { class: "vbar-btn", href: `#/v/${id}/edit`, "aria-label": "Edit vehicle" }, icon("u-edit")));
+  const sub = [vehicleFull(v), v.vin ? `VIN ${v.vin}` : null].filter(Boolean).join(" · ");
+  const head = h("div", { class: "card vhead" },
+    h("div", { class: "row between vhead-main" },
+      h("div", { class: "row vhead-id" }, h("div", { class: "vhead-photo" }, photo),
+        h("div", { class: "vhead-text" }, h("h1", { class: "desk-only" }, vehicleName(v)),
+          h("p", { class: "muted vhead-sub" + (sub ? "" : " desk-only") }, sub || "Add details with Edit"),
           h("p", { class: "kpi" }, h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)))),
-      h("div", { class: "btn-row" },
+      h("div", { class: "btn-row vhead-btns" },
         h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"),
-        h("button", { class: "btn", type: "button", onclick: () => logMileage(v) }, icon("u-gauge"), "Update mileage"),
-        h("a", { class: "btn", href: `#/v/${id}/edit` }, icon("u-edit"), "Edit"))),
-    h("div", { class: "btn-row", style: null },
+        h("button", { class: "btn desk-only", type: "button", onclick: () => logMileage(v) }, icon("u-gauge"), "Update mileage"),
+        h("a", { class: "btn desk-only", href: `#/v/${id}/edit` }, icon("u-edit"), "Edit"))),
+    h("div", { class: "btn-row vchips" },
+      h("button", { class: "btn small phone-only", type: "button", onclick: () => logMileage(v) }, icon("u-gauge"), "Mileage"),
       h("a", { class: "btn small", href: `#/v/${id}/sticker` }, icon("u-sticker"), "Door Sticker"),
       h("a", { class: "btn small", href: `#/v/${id}/carfax` }, icon("u-carfax"), "Import Carfax"),
       h("button", { class: "btn small", type: "button", onclick: () => generateReport(id).catch(showError) }, icon("u-download"), "Generate Report"),
       links.owners ? h("a", { class: "btn small", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-factory"), "Manufacturer Website") : null));
-  head.querySelector(".btn-row:last-child").style.marginTop = "18px";
 
   const tabs = h("nav", { class: "tabs", "aria-label": "Vehicle sections" }, TABS.map(([key, text, ic]) =>
     h("a", { href: `#/v/${id}/${key}`, class: key === tab ? "active" : "", "aria-current": key === tab ? "page" : null }, icon(ic), text)));
 
   const body = h("div", {});
-  mount(main, h("a", { class: "back", href: "#/" }, icon("u-chevron_left"), "Garage"), head, h("div", { style: null }), tabs, body);
-  main.children[2].style.height = "22px";
+  mount(main, h("a", { class: "back desk-only", href: "#/" }, icon("u-chevron_left"), "Garage"), bar, head, h("div", { class: "vhead-gap" }), tabs, body);
+  // On a phone the chosen tab may be off to the side: bring it into view (no page jump).
+  const on = tabs.querySelector(".active");
+  if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
   // Fixed allow-list of tab screens (anything else shows Reminders).
   const renderers = new Map([["history", historyTab], ["specs", specsTab], ["reminders", remindersTab],
     ["parts", partsTab], ["metrics", metricsTab], ["alpha", alphaTab], ["docs", docsTab]]);
@@ -266,7 +276,7 @@ async function remindersTab(body, v, { catalog, label }) {
   const [rems, shopCtx] = await Promise.all([api(`/api/reminders?vehicle_id=${v.id}`), shoppingContext(v)]);
   const add = h("button", { class: "btn primary", type: "button", onclick: () => editReminder(v, null, catalog) }, icon("u-plus"), "Add reminder");
   mount(body, h("div", { class: "stack" },
-    h("div", { class: "row between" }, h("span", {}), add),
+    h("div", { class: "row between rem-head" }, h("span", {}), add),
     rems.length ? h("div", { class: "list" }, byUrgency(rems).map((r) => {
       const item = reminderItem(r, null, label);
       item.removeAttribute("href");
@@ -372,19 +382,25 @@ async function partsTab(body, v, { catalog, label }) {
     ? h("a", { class: "btn", href: links.parts, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), `${v.make || "Manufacturer"} parts site`)
     : h("span", { class: "muted small" }, "No official parts site known for this make — add one under Edit.");
   mount(body, h("div", { class: "stack" },
-    h("div", { class: "row between" }, h("p", { class: "muted" }, "Save the exact part numbers that fit this vehicle."),
+    h("div", { class: "row between parts-head" }, h("p", { class: "muted desk-only" }, "Save the exact part numbers that fit this vehicle."),
       h("div", { class: "btn-row" }, openParts, h("button", { class: "btn primary", type: "button", onclick: () => editPart(v, null, catalog) }, icon("u-plus"), "Add part"))),
     parts.length ? h("div", { class: "list" }, parts.map((p) => h("div", { class: "item" },
       h("span", { class: "type-badge neutral" }, icon("t-" + p.type_key, "lg")),
-      h("div", { class: "main" }, h("span", { class: "title" }, p.name || label[p.type_key]),
+      // Tapping the name opens the editor too (on a phone that is the only way: the pencil is hidden there, as on Android).
+      h("div", { class: "main part-main", onclick: () => editPart(v, p, catalog) }, h("span", { class: "title" }, p.name || label[p.type_key]),
         h("span", { class: "meta" }, p.part_number ? h("strong", {}, p.part_number) : h("span", {}, "No part number yet"), p.brand ? h("span", {}, p.brand) : null),
         p.notes ? h("span", { class: "small muted" }, p.notes) : null),
-      h("div", { class: "right" }, h("div", { class: "btn-row" },
+      h("div", { class: "right" }, h("div", { class: "btn-row part-btns" },
         partShopButton(p, v, catalog),
         h("button", { class: "btn small", type: "button", "aria-label": `Add ${p.name || label[p.type_key]} to the shopping list`,
           onclick: () => addPartToList(v, p, label[p.type_key] || "Part").catch(showError) }, icon("u-basket_plus"), "Add to List"),
-        h("button", { class: "btn small ghost", type: "button", "aria-label": "Edit part", onclick: () => editPart(v, p, catalog) }, icon("u-edit")))))))
+        h("button", { class: "btn small ghost desk-only", type: "button", "aria-label": "Edit part", onclick: () => editPart(v, p, catalog) }, icon("u-edit")))))))
       : emptyState("u-part", "No parts saved", "Add your oil filter, air filter, spark plugs, brake pads…")));
+  // At phone width these become icon buttons, like the Android app; the words stay for screen readers and desktop.
+  for (const b of body.querySelectorAll(".part-btns .btn")) {
+    for (const n of [...b.childNodes]) if (n.nodeType === 3 && n.textContent.trim()) n.replaceWith(h("span", { class: "lbl" }, n.textContent));
+    if (!b.getAttribute("aria-label")) b.setAttribute("aria-label", b.textContent.trim());
+  }
 }
 
 async function editPart(v, p, catalog) {
