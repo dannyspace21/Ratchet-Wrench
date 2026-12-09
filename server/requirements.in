@@ -3,7 +3,7 @@
 # requirements.txt, generated with:
 #   uv pip compile requirements.in --universal --generate-hashes --python-version 3.15 -o requirements.txt
 fastapi==0.165.0          # web framework (API, validation, OpenAPI docs)
-uvicorn==0.54.0           # web server that runs the app
+uvicorn==0.55.0           # web server that runs the app
 sqlalchemy==2.1.9         # database toolkit / ORM (parameterized queries only)
 python-multipart==0.0.34  # file-upload (multipart form) parsing
 argon2-cffi==25.1.0       # Argon2id password hashing
