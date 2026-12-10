@@ -955,7 +955,7 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Under the button: "The PDF is sent to your Ratchet Wrench server and kept with this vehicle's documents." This replaces "your own computer", which was wrong when a phone or home server is used. The phone's progress line now says "your Ratchet Wrench server" as well.
 - The "Needs your computer" card on a phone used without a computer is unchanged: reading a Carfax report still needs the computer's PDF reader.
 
-## D133 — Web at phone width follows the Android app (issue #85)
+## D133 — Web at phone width follows the Android app (issue #85, release 2.1.12)
 - Daniel turned down the first round of proposals, which would have changed the Android app. The Android app stays as it is. The web app, at phone width (640 px or narrower), now uses the Android app's layout. Desktop is unchanged.
 - Vehicle page:
   - A title bar with a back arrow, the vehicle name and an edit pencil replaces the "Garage" link and the big header card.
