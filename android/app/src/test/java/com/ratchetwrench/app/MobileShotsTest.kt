@@ -94,14 +94,14 @@ class MobileShotsTest {
         }
         rule.waitForIdle()
         shot("p02-vehicle-reminders", scrolls = 2)
-        for ((tab, name) in listOf("Parts" to "p03-parts", "History" to "p04-history", "Metrics" to "p05-metrics", "Sauron" to "p06-sauron", "Specs" to "p07-specs")) {
+        for ((tab, name) in listOf("Parts" to "p03-parts", "History" to "p04-history", "Metrics" to "p05-metrics", "Sauron" to "p06-sauron", "Specs" to "p07-specs", "More" to "p07b-more")) {
             runCatching { click(tab); shot(name, scrolls = 2) }.onFailure { println("SHOT FAILED $name: ${it.message}") }
         }
         runCatching { click("History"); click("Front pads and rotors resurfaced"); shot("p08-entry-detail", scrolls = 1); rule.activity.onBackPressedDispatcher.onBackPressed() }
             .onFailure { println("SHOT FAILED entry: ${it.message}") }
         runCatching { click("Add Service"); wait("Quick Log"); shot("p09-add-service", scrolls = 1); click("Oil filter"); click("More Detail"); shot("p10-add-service-detail", scrolls = 3)
             rule.activity.onBackPressedDispatcher.onBackPressed() }.onFailure { println("SHOT FAILED add: ${it.message}") }
-        runCatching { click("Generate Report"); wait("Start from"); shot("p11-report", scrolls = 2); rule.activity.onBackPressedDispatcher.onBackPressed() }
+        runCatching { click("More"); click("Generate Report"); wait("Start from"); shot("p11-report", scrolls = 2); rule.activity.onBackPressedDispatcher.onBackPressed() }
             .onFailure { println("SHOT FAILED report: ${it.message}") }
         runCatching { click("Back"); shot("p12-garage", scrolls = 1) }.onFailure { println("SHOT FAILED garage: ${it.message}") }
         runCatching { click("Settings"); shot("p13-settings", scrolls = 2) }.onFailure { println("SHOT FAILED settings: ${it.message}") }

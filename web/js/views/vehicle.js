@@ -23,6 +23,8 @@ import { view as scheduleRows } from "../schedule.js";
 const TABS = [
   ["reminders", "Reminders", "u-bell"], ["parts", "Parts", "u-part"], ["history", "History", "u-list"],
   ["metrics", "Metrics", "u-chart"], ["alpha", "Sauron", "u-scan_eye"], ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
+  // Last: the things you do now and then (issue #85).  Mileage isn't here: tap the mileage in the header.
+  ["more", "More", "u-grid"],
 ];
 const SOURCE_CLASS = { vin: "src-vin", provider: "src-vin", sticker: "src-sticker", user: "src-user", unverified: "src-unverified", carfax: "src-vin", manual: "src-manual" };
 
@@ -40,7 +42,7 @@ export async function vehicleView(main, { params }) {
     : h("span", { class: "type-badge neutral", style: null }, icon(v.kind === "motorcycle" ? "u-motorcycle" : "u-car", "lg"));
 
   // At phone width the page follows the Android app (issue #85): a slim title bar (back, name, edit), mileage and Add Service on one
-  // line, the other actions as a row of chips that scrolls sideways, then text tabs.  Desktop keeps the card.  Controls that only
+  // line, then text tabs.  Door Sticker, Carfax, the report and the manufacturer's site are tiles on the last tab, More.  Desktop keeps the card.  Controls that only
   // belong to one layout carry desk-only / phone-only (app.css).
   const bar = h("div", { class: "vbar phone-only" },
     h("a", { class: "vbar-btn", href: "#/", "aria-label": "Back to garage" }, icon("u-chevron_left")),
@@ -52,17 +54,12 @@ export async function vehicleView(main, { params }) {
       h("div", { class: "row vhead-id" }, h("div", { class: "vhead-photo" }, photo),
         h("div", { class: "vhead-text" }, h("h1", { class: "desk-only" }, vehicleName(v)),
           h("p", { class: "muted vhead-sub" + (sub ? "" : " desk-only") }, sub || "Add details with Edit"),
-          h("p", { class: "kpi" }, h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)))),
+          // Tapping the mileage opens Update mileage (issue #85: no separate button or chip).
+          h("button", { class: "kpi kpi-btn", type: "button", "aria-label": "Update mileage", title: "Update mileage", onclick: () => logMileage(v) },
+            h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)))),
       h("div", { class: "btn-row vhead-btns" },
         h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"),
-        h("button", { class: "btn desk-only", type: "button", onclick: () => logMileage(v) }, icon("u-gauge"), "Update mileage"),
-        h("a", { class: "btn desk-only", href: `#/v/${id}/edit` }, icon("u-edit"), "Edit"))),
-    h("div", { class: "btn-row vchips" },
-      h("button", { class: "btn small phone-only", type: "button", onclick: () => logMileage(v) }, icon("u-gauge"), "Mileage"),
-      h("a", { class: "btn small", href: `#/v/${id}/sticker` }, icon("u-sticker"), "Door Sticker"),
-      h("a", { class: "btn small", href: `#/v/${id}/carfax` }, icon("u-carfax"), "Import Carfax"),
-      h("button", { class: "btn small", type: "button", onclick: () => generateReport(id).catch(showError) }, icon("u-download"), "Generate Report"),
-      links.owners ? h("a", { class: "btn small", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-factory"), "Manufacturer Website") : null));
+        h("a", { class: "btn desk-only", href: `#/v/${id}/edit` }, icon("u-edit"), "Edit"))));
 
   const tabs = h("nav", { class: "tabs", "aria-label": "Vehicle sections" }, TABS.map(([key, text, ic]) =>
     h("a", { href: `#/v/${id}/${key}`, class: key === tab ? "active" : "", "aria-current": key === tab ? "page" : null }, icon(ic), text)));
@@ -74,9 +71,20 @@ export async function vehicleView(main, { params }) {
   if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
   // Fixed allow-list of tab screens (anything else shows Reminders).
   const renderers = new Map([["history", historyTab], ["specs", specsTab], ["reminders", remindersTab],
-    ["parts", partsTab], ["metrics", metricsTab], ["alpha", alphaTab], ["docs", docsTab]]);
+    ["parts", partsTab], ["metrics", metricsTab], ["alpha", alphaTab], ["docs", docsTab], ["more", moreTab]]);
   const renderTab = renderers.get(tab) || remindersTab;
-  await renderTab(body, v, { catalog, label });
+  await renderTab(body, v, { catalog, label, links });
+}
+
+/** More tab (issue #85): the things you do now and then, as tiles (two to a row on a phone, three on a desktop). */
+function moreTab(body, v, { links }) {
+  const tile = (tag, attrs, ic, title, hint) => h(tag, { class: "more-tile", ...attrs }, h("span", { class: "more-ic" }, icon(ic, "lg")),
+    h("span", { class: "more-words" }, h("b", {}, title), h("span", { class: "muted" }, hint)));
+  mount(body, h("div", { class: "more-grid" },
+    tile("a", { href: `#/v/${v.id}/sticker` }, "u-sticker", "Door Sticker", "Read tire sizes and pressures from the sticker"),
+    tile("a", { href: `#/v/${v.id}/carfax` }, "u-carfax", "Import Carfax", "Add service records from a Carfax PDF"),
+    tile("button", { type: "button", onclick: () => generateReport(v.id).catch(showError) }, "u-download", "Generate Report", "History report as a PDF"),
+    links?.owners ? tile("a", { href: links.owners, target: "_blank", rel: "noopener noreferrer" }, "u-factory", "Manufacturer Website", `${v.make || "Manufacturer"} owners site`) : null));
 }
 
 /** Quick "update mileage" dialog: records an odometer reading. */
