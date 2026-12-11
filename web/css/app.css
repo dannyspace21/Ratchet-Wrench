@@ -679,11 +679,20 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 /* ---------- Phone width: the vehicle page follows the Android app (issue #85) ---------- */
 .phone-only { display: none !important; }
 .vhead-gap { height: 22px; }
-.vchips { margin-top: 18px; }
+/* Tapping the mileage opens Update mileage (issue #85). */
+.kpi-btn { background: none; border: 0; padding: 2px 6px; margin: -2px -6px; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; text-align: left; }
+.kpi-btn:hover { background: var(--surface-2); }
+/* More tab: tiles (issue #85). */
+.more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.more-tile { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  color: inherit; text-decoration: none; font: inherit; text-align: left; cursor: pointer; }
+.more-tile:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border)); }
+.more-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); }
+.more-words { display: grid; gap: 2px; min-width: 0; }
+.more-words .muted { font-size: .9rem; }
 @media (max-width: 640px) {
   .desk-only { display: none !important; }
   .phone-only { display: revert !important; }
-  .vchips > .btn.phone-only { display: inline-flex !important; }
   /* Title bar: back, name, edit. */
   .vbar.phone-only { display: flex !important; align-items: center; gap: 4px; margin: -8px -8px 6px; }
   .vbar .vbar-title { flex: 1; line-height: 1.2; letter-spacing: -.01em; min-width: 0; font-size: 1.35rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -702,10 +711,10 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
   .vhead-sub { font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vhead-btns { flex: none; }
   .vhead-btns > .btn { flex: none; min-height: 44px; border-radius: 999px; padding: 0 16px; }
-  /* The other actions: one row of chips that scrolls sideways. */
-  .vchips { margin-top: 12px; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
-  .vchips::-webkit-scrollbar { display: none; }
-  .vchips > .btn { flex: none; border-radius: 12px; white-space: nowrap; }
+  /* More tab: two tiles to a row, icon above the words, as on Android; an odd last tile spans the row. */
+  .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .more-tile { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; min-height: 128px; }
+  .more-tile:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 0; }
   .vhead-gap { height: 6px; }
   /* Text-only tabs in the brand colour, as on the phone. */
   .tabs { margin: 0 -16px 16px; padding: 0 8px; gap: 0; scrollbar-width: none; }

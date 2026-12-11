@@ -772,10 +772,15 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const specs = await page.locator("main").innerText();
     check("the Specs tab loaded", /\d+ of \d+ fields filled/.test(specs));
     check("Specs has no explanatory paragraph and no Fill from door sticker button (issue #53)", !specs.includes("Specs are never guessed") && !specs.includes("Fill from door sticker") && specs.includes("Owner's Manual") && !specs.includes("Fill from owner's manual"), specs.slice(0, 300));
-    await go(page, `${BASE}/#/v/${vid}`); await page.reload();
+    await go(page, `${BASE}/#/v/${vid}`); await page.reload(); await page.waitForSelector("nav.tabs");
+    check("the actions are not in the vehicle header any more (issue #85)", (await page.locator(".vhead").innerText()).match(/Door Sticker|Import Carfax|Generate Report|Manufacturer Website|Update mileage/) === null);
+    await go(page, `${BASE}/#/v/${vid}/more`); await page.reload();
     await page.waitForSelector("text=Generate Report", { timeout: 15000 }).catch(() => {});
+    check("More is the last tab (issue #85)", (await page.locator("nav.tabs a").last().innerText()).trim() === "More");
+    check("More has Door Sticker, Import Carfax, Generate Report and Manufacturer Website tiles and no Mileage tile (issue #85)",
+      (await page.locator(".more-tile").allInnerTexts()).map((t) => t.split("\n")[0]).join("|") === "Door Sticker|Import Carfax|Generate Report|Manufacturer Website");
     const head = await page.locator("main").innerText();
-    check("the vehicle header says Door Sticker, Generate Report and Manufacturer Website (issues #75, #78, #80, #86)", head.includes("Door Sticker") && head.includes("Generate Report") && !head.includes("Generate History Report") && head.includes("Manufacturer Website")
+    check("the More tab says Door Sticker, Generate Report and Manufacturer Website (issues #75, #78, #80, #86)", head.includes("Door Sticker") && head.includes("Generate Report") && !head.includes("Generate History Report") && head.includes("Manufacturer Website")
       && !head.includes("Scan door sticker") && !head.includes("History report (PDF)") && !/owner portal/i.test(head), head.slice(0, 400));
     {
       // #86: Generate Report opens the report choices on Complete Vehicle History; Generate downloads the PDF while the wrench turns.
@@ -1068,12 +1073,15 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("phone: a title bar with back, name and edit replaces the Garage link", await page.locator(".vbar").isVisible()
       && !(await page.locator("a.back", { hasText: "Garage" }).isVisible()) && await page.getByRole("link", { name: "Edit vehicle" }).isVisible());
     const add = await page.getByRole("link", { name: "Add Service" }).boundingBox(), tabs = await page.locator("nav.tabs").boundingBox();
-    check("phone: mileage, Add Service, the action chips and the tabs fit in the top half of the screen", add && tabs && tabs.y < 422, `tabs at ${tabs && tabs.y}`);
-    check("phone: Update mileage is the Mileage chip", await page.getByRole("button", { name: "Mileage", exact: true }).isVisible()
-      && !(await page.getByRole("button", { name: "Update mileage" }).isVisible()));
-    check("phone: the chips are one row", await page.locator(".vchips").evaluate((el) => new Set([...el.children].map((c) => Math.round(c.getBoundingClientRect().top))).size === 1));
+    check("phone: the title bar, mileage, Add Service and the tabs fit in the top third of the screen", add && tabs && tabs.y < 282, `tabs at ${tabs && tabs.y}`);
+    await page.getByRole("button", { name: "Update mileage" }).click();
+    check("phone: tapping the mileage opens Update mileage (issue #85)", await page.locator(".modal", { hasText: "Update mileage" }).isVisible());
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await go(page, `${BASE}/#/v/${vid}/more`); await page.waitForSelector(".more-tile");
+    check("phone: More shows its tiles two to a row", await page.locator(".more-tile").evaluateAll((t) => t.length >= 2 && Math.round(t[0].getBoundingClientRect().top) === Math.round(t[1].getBoundingClientRect().top) && t[0].getBoundingClientRect().width < innerWidth / 2));
+    check("phone: the More tab is scrolled into view when chosen", await page.locator("nav.tabs a.active").evaluate((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     const tooWide = [];
-    for (const t of ["reminders", "parts", "history", "metrics", "alpha", "specs", "docs"]) {
+    for (const t of ["reminders", "parts", "history", "metrics", "alpha", "specs", "docs", "more"]) {
       await go(page, `${BASE}/#/v/${vid}/${t}`); await page.waitForTimeout(800);
       const over = await wide(); if (over > 0) tooWide.push(`${t} +${over}px`);
     }

@@ -243,8 +243,10 @@ class ScreensTest {
         org.junit.Assert.assertTrue("History has no All button (issue #49)", rule.onAllNodesWithText("All").fetchSemanticsNodes().isEmpty())
         click("Maintenance")
 
-        // the action chips: renamed (issues #77, #79) and no old names
-        waitForText("Generate Report"); waitForText("Manufacturer Website")
+        // The actions are tiles on the last tab, More, not chips above the tabs (issue #85); renamed (issues #77, #79) and no old names.
+        org.junit.Assert.assertTrue("no Door Sticker chip above the tabs", rule.onAllNodesWithText("Door Sticker").fetchSemanticsNodes().isEmpty())
+        click("More")
+        waitForText("Door Sticker"); waitForText("Import Carfax"); waitForText("Generate Report"); waitForText("Manufacturer Website")
         for (old in listOf("Report PDF", "Manufacturer website", "Door sticker", "Generate History Report")) org.junit.Assert.assertTrue("\"$old\" is gone", rule.onAllNodesWithText(old).fetchSemanticsNodes().isEmpty())
         // Generate Report opens the report choices on Complete Vehicle History (issue #86), and goes back.
         click("Generate Report")
@@ -810,9 +812,30 @@ class ScreensTest {
     @Test
     fun carfaxImportIsOnThePhone() {
         startPhoneOnlyWithVehicle()
+        click("More")
         click("Import Carfax")
         waitForText("Needs your computer")
         org.junit.Assert.assertTrue("no PDF picker without a computer", rule.onAllNodesWithText("Choose Carfax PDF", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** #85: tapping the mileage beside the photo opens Update mileage; there is no Mileage chip or tile any more. */
+    @Test
+    fun tappingTheMileageOpensUpdateMileage() {
+        startPhoneOnlyWithVehicle()
+        waitForText("Add Service")
+        // The pop-up's text box keeps Compose busy under Robolectric, so the clock is stepped by hand while it's open.
+        rule.mainClock.autoAdvance = false
+        rule.onNode(androidx.compose.ui.test.SemanticsMatcher("click label is Update mileage") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == "Update mileage" }).performClick()
+        repeat(20) { rule.mainClock.advanceTimeByFrame(); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }
+        val title = rule.onAllNodesWithText("Update mileage").fetchSemanticsNodes().size
+        val box = rule.onAllNodesWithText("Current mileage", substring = true).fetchSemanticsNodes().size
+        org.junit.Assert.assertTrue("tapping the mileage opens Update mileage", title >= 1 && box >= 1)
+        rule.onAllNodesWithText("Cancel")[0].performClick()
+        repeat(20) { rule.mainClock.advanceTimeByFrame(); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }
+        rule.mainClock.autoAdvance = true
+        // Not a third way in: More has no Mileage tile.
+        click("More"); waitForText("Door Sticker")
+        org.junit.Assert.assertTrue("no Mileage tile", rule.onAllNodesWithText("Mileage").fetchSemanticsNodes().isEmpty())
     }
 
     /** Settings → Sync: every button full width, one per line ("Sign in again" was squeezed to the right). */

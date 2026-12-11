@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -99,8 +100,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 
 // In the order you use them: what's due, what fits, what was done, the specs.
-// (Mileage is updated with the "Mileage" button; no separate tab.)
-private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Specs")
+// (Mileage is updated by tapping the mileage beside the photo; no separate tab.)
+// "More" (last) holds the things you do now and then: door sticker, Carfax, report, manufacturer site (issue #85, D134).
+private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Specs", "More")
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
@@ -162,7 +164,8 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     com.ratchetwrench.app.ui.VehicleAvatar(v, photos, 48.dp)
-                    Column(Modifier.weight(1f)) {
+                    // Tapping the mileage opens Update mileage (no separate button; issue #85).
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Update mileage") { showMileage = true }.padding(vertical = 4.dp)) {
                         Text(miles(v.current_mileage, v.mileage_unit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         // The name is already in the top bar: only show what adds something.
                         val sub = listOfNotNull(v.fullName().takeIf { it.isNotBlank() && it != v.displayName() },
@@ -177,14 +180,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                         Text("Add Service", style = MaterialTheme.typography.labelLarge)
                     }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ActionChip("Mileage", "gauge") { showMileage = true }
-                    ActionChip("Door Sticker", "sticker") { nav.navigate("sticker/$id") }
-                    ActionChip("Import Carfax", "carfax") { nav.navigate("carfax/$id") }
-                    ActionChip("Generate Report", "download") { nav.navigate("report/$id") }
-                    // (The manufacturer's parts site is on the Parts tab.)
-                    if (ownersUrl.isNotBlank()) ActionChip("Manufacturer Website", "factory") { openLink(ctx, ownersUrl) }
-                }
+                // (The action chips moved to the More tab, the last one.)
                 // (No "Coming up" card: Reminders is the first tab and lists the same things.)
             }
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
@@ -196,7 +192,8 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 2 -> HistoryTab(nav, v, savedKind) { savedKind = null }
                 3 -> MetricsTab(nav, v)
                 4 -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
-                else -> SpecsTab(nav, v)
+                5 -> SpecsTab(nav, v)
+                else -> MoreTab(v, ownersUrl, onOpen = { nav.navigate(it) }, onWebsite = { openLink(ctx, ownersUrl) })
             }
         }
     }
@@ -502,11 +499,42 @@ fun ReminderEditor(v: Vehicle, r: Reminder?, onClose: () -> Unit) {
         dismissButton = { TextButton(onClose) { Text("Cancel") } })
 }
 
-/** A small, low-profile action button (used in the vehicle header). */
+/** The More tab: the things you do now and then, as tiles two to a row (issue #85). No Mileage tile: tap the mileage beside the photo. */
 @Composable
-private fun ActionChip(text: String, icon: String, onClick: () -> Unit) {
-    androidx.compose.material3.AssistChip(onClick = onClick, label = { Text(text) },
-        leadingIcon = { UiIcon(icon, Modifier.size(18.dp)) })
+private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onWebsite: () -> Unit) {
+    val tiles = buildList {
+        add(Triple("Door Sticker", "sticker", "Read tire sizes and pressures from the sticker") to { onOpen("sticker/${v.id}") })
+        add(Triple("Import Carfax", "carfax", "Add service records from a Carfax PDF") to { onOpen("carfax/${v.id}") })
+        add(Triple("Generate Report", "download", "History report as a PDF") to { onOpen("report/${v.id}") })
+        if (ownersUrl.isNotBlank()) add(Triple("Manufacturer Website", "factory", "${v.make.ifBlank { "Manufacturer" }} owners site") to onWebsite)
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        tiles.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // An odd last tile spans the row.
+                pair.forEach { (t, onClick) -> MoreTile(t.first, t.second, t.third, wide = pair.size == 1, modifier = Modifier.weight(1f), onClick = onClick) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreTile(title: String, icon: String, hint: String, wide: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val brand = MaterialTheme.colorScheme.primary
+    androidx.compose.material3.OutlinedCard(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(16.dp),
+        colors = androidx.compose.material3.CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        val iconBox = @Composable {
+            androidx.compose.foundation.layout.Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(brand.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center) { UiIcon(icon, Modifier.size(22.dp), brand) }
+        }
+        val words = @Composable {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+        }
+        if (wide) Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            iconBox(); Column { words() }
+        } else Column(Modifier.padding(14.dp).heightIn(min = 118.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { iconBox(); words() }
+    }
 }
 
 /** A simple type chooser (dropdown) used in dialogs. */
