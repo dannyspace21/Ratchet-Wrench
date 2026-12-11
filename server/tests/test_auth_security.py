@@ -188,6 +188,27 @@ def test_first_run_setup_needs_code_and_only_works_once(app_env, monkeypatch):
         assert c.get("/api/auth/setup-status").json() == {"needs_setup": False}
 
 
+def test_docker_makes_its_own_setup_code(app_env, monkeypatch):
+    """Docker with no password set: the server makes a setup code (printed in its logs) and the first account is created in the browser."""
+    from fastapi.testclient import TestClient
+
+    from app import config
+    from app.main import create_app
+
+    monkeypatch.setenv("RW_ADMIN_PASSWORD", "")
+    monkeypatch.delenv("RW_SETUP_TOKEN", raising=False)
+    monkeypatch.setenv("RW_AUTO_SETUP", "true")
+    config.get_settings.cache_clear()
+    with TestClient(create_app()) as c:
+        code = config.get_settings().setup_token
+        assert len(code) >= 16
+        assert c.get("/api/auth/setup-status").json() == {"needs_setup": True}
+        assert c.post("/api/auth/setup", json={"token": "x" * 16, "username": "dan", "password": "a-long-password"}).status_code == 403
+        assert c.post("/api/auth/setup", json={"token": code, "username": "dan", "password": "a-long-password"}).status_code == 200
+        assert c.get("/api/auth/setup-status").json() == {"needs_setup": False}
+    config.get_settings.cache_clear()
+
+
 def test_setup_disabled_without_code(client):
     assert client.get("/api/auth/setup-status").json() == {"needs_setup": False}
     r = client.post("/api/auth/setup", json={"token": "x" * 32, "username": "eve", "password": "a-long-password"})

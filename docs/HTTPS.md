@@ -13,7 +13,7 @@ Ratchet Wrench's web server speaks plain HTTP on port 8000. That's fine on your 
    sudo tailscale serve --bg --https=443 http://127.0.0.1:8000
    ```
    Tailscale now serves the app at `https://<server-name>.<your-tailnet>.ts.net` with a valid certificate.
-4. In `.env`, keep `RW_COOKIE_SECURE=true`. Then restart: `docker compose up -d`.
+4. In `.env` (create it from `.env.example` if you have none), set `RW_COOKIE_SECURE=true`. Then restart: `docker compose up -d`.
 5. In the Android app, use that `https://…ts.net` address as the server.
 
 Optionally, set `RW_PORT=127.0.0.1:8000` in `.env`. Then only Tailscale (on the same machine) can reach the app, not other devices on your LAN.
@@ -39,5 +39,5 @@ If you use a public domain (Option A in the Caddyfile), your router must forward
 
 To test without HTTPS:
 
-- Set `RW_COOKIE_SECURE=false` in `.env` so the web login works over `http://`.
+- This works out of the box: `RW_COOKIE_SECURE` defaults to `false`, so the web login works over `http://`. Set it to `true` once HTTPS is in front.
 - In the Android app, tick **"Allow plain HTTP on my home network"** when signing in. The app only allows this for private addresses (192.168.x.x, 10.x.x.x, 172.16–31.x.x, Tailscale's 100.64–127.x.x, `*.local`, `*.lan`, `*.home.arpa`).

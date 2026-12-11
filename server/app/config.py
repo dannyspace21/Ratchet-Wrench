@@ -121,6 +121,10 @@ class Settings:
     # admin then comes from RW_ADMIN_USERNAME / RW_ADMIN_PASSWORD (Docker).
     setup_token: str = field(default_factory=lambda: os.environ.get("RW_SETUP_TOKEN", ""))
 
+    # Docker: with no admin password set, make a one-time setup code at start-up (printed in the logs) so the first
+    # account is created in the browser.  The image turns this on; the desktop app has its own code.
+    auto_setup: bool = field(default_factory=lambda: _bool("RW_AUTO_SETUP", False))
+
     # Fill the database with sample vehicles on first start (demo/screenshots).
     seed_sample_data: bool = field(default_factory=lambda: _bool("RW_SEED_SAMPLE_DATA", False))
 

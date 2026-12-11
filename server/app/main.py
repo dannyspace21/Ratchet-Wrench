@@ -17,6 +17,7 @@ What happens here:
 from __future__ import annotations
 
 import re
+import secrets
 import asyncio
 import logging
 from contextlib import asynccontextmanager
@@ -69,8 +70,14 @@ def bootstrap() -> None:
     with session_scope() as db:
         if db.scalar(select(func.count()).select_from(User)) == 0:
             if len(settings.admin_password) < 10:
+                if not settings.setup_token and settings.auto_setup and not settings.admin_password:
+                    # object.__setattr__: Settings is frozen, and this one value is made at start-up.
+                    object.__setattr__(settings, "setup_token", secrets.token_hex(8))
                 if settings.setup_token:
                     log.info("No account yet: waiting for first-run setup in the browser.")
+                    if settings.auto_setup:
+                        log.warning("FIRST-TIME SETUP: open this server in your browser (http://SERVER-IP:8000) and enter the setup code: %s",
+                                    settings.setup_token)
                 else:
                     log.warning("No users exist yet. Set RW_ADMIN_PASSWORD (10+ characters) in .env and restart.")
                 return

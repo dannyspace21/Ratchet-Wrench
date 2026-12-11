@@ -5,7 +5,7 @@
 #   docker compose --profile ntfy up -d       # + your own ntfy push server
 #
 # Settings and secrets come from the .env file next to this one
-# (copy .env.example to .env first).  Never put passwords in this file.
+# (optional: copy .env.example to .env only if you want to change something).  Never put passwords in this file.
 
 # Fixed project name, so the data volume is always "ratchet-wrench_ratchet-data".
 name: ratchet-wrench
@@ -21,9 +21,15 @@ services:
     image: ${RW_IMAGE:-ghcr.io/dannyspace21/ratchet-wrench:latest}
     container_name: ratchet-wrench
     restart: unless-stopped
-    env_file: .env
+    # .env is optional: with no file the app starts with sensible home-network defaults, and the first account is
+    # created in the browser (the setup code is in `docker compose logs`).
+    env_file:
+      - path: .env
+        required: false
     environment:
       RW_DATA_DIR: /data
+      # Plain http on the home network works out of the box.  Behind HTTPS (docs/HTTPS.md) set RW_COOKIE_SECURE=true in .env.
+      RW_COOKIE_SECURE: ${RW_COOKIE_SECURE:-false}
     volumes:
       - ratchet-data:/data            # database + uploaded files (back this up!)
     ports:

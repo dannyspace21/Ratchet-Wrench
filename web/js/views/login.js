@@ -44,8 +44,10 @@ export async function loginView(main, { query }) {
  * the account if the code matches, and only while no account exists.
  */
 export async function setupView(main, { query }) {
-  const code = query.get("code") || "";
-  const user = field("Choose a username", { autocomplete: "username", placeholder: "e.g. dan", required: true, autocapitalize: "none", minlength: 3, maxlength: 64, pattern: "[A-Za-z0-9_.\\-]{3,64}" }, "3 or more letters or numbers.");
+  // The desktop app opens this page with the code in the address; on Docker the person types the code shown in the server's logs.
+  const urlCode = query.get("code") || "";
+  const codeBox = field("Setup code", { autocomplete: "off", placeholder: "from `docker compose logs`", required: true, autocapitalize: "none" }, "Shown in the server's logs: run  docker compose logs ratchet-wrench  and look for FIRST-TIME SETUP.");
+    const user = field("Choose a username", { autocomplete: "username", placeholder: "e.g. dan", required: true, autocapitalize: "none", minlength: 3, maxlength: 64, pattern: "[A-Za-z0-9_.\\-]{3,64}" }, "3 or more letters or numbers.");
   const pass = field("Choose a password", { type: "password", autocomplete: "new-password", required: true, minlength: 10 }, "At least 10 characters. You'll use it to sign in, and to connect your phone.");
   const pass2 = field("Type the password again", { type: "password", autocomplete: "new-password", required: true });
   const button = h("button", { class: "btn primary", type: "submit" }, "Create my account");
@@ -54,16 +56,16 @@ export async function setupView(main, { query }) {
     if (pass.input.value !== pass2.input.value) { showError(new Error("The two passwords don't match.")); return; }
     button.disabled = true;
     try {
-      await api("/api/auth/setup", { method: "POST", body: { token: code, username: user.input.value.trim(), password: pass.input.value } });
+      await api("/api/auth/setup", { method: "POST", body: { token: urlCode || codeBox.input.value.trim(), username: user.input.value.trim(), password: pass.input.value } });
       forgetMe();
       location.hash = "#/";
     } catch (err) { showError(err); } finally { button.disabled = false; }
-  } }, user, pass, pass2, button);
+  } }, ...(urlCode ? [] : [codeBox]), user, pass, pass2, button);
 
   mount(main, h("div", { class: "login" }, h("div", { class: "card" },
     h("div", { class: "logo" }, h("img", { src: "/brand/logo-mark.svg", alt: "" }),
       h("h1", {}, "Welcome to Ratchet Wrench"),
       h("p", { class: "muted" }, "Create your account. Everything is stored privately on this computer.")),
-    code ? form : h("div", { class: "notice" }, h("p", {}, "Open Ratchet Wrench from the desktop app to finish setup (the app opens this page with a one-time setup code).")))));
-  if (code) pass.input.focus();
+    form)));
+  (urlCode ? pass : codeBox).input.focus();
 }

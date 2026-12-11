@@ -115,30 +115,27 @@ Download the Windows desktop app from the **Releases** page, unzip it and open i
 
 You need a computer that stays on (a home server, NAS or mini PC) with **Docker** and **Docker Compose** installed. On Linux, follow Docker's official guide: <https://docs.docker.com/engine/install/>.
 
-1. **Download Ratchet Wrench.** Open a terminal on the server and run:
+1. **Download the one settings file** (no need to download the whole project). Open a terminal on the server and run:
    ```bash
-   git clone https://github.com/dannyspace21/Ratchet-Wrench.git
-   cd Rachet-Wrench
+   mkdir ratchet-wrench && cd ratchet-wrench
+   curl -fsSLO https://raw.githubusercontent.com/dannyspace21/Ratchet-Wrench/main/docker-compose.yml
    ```
-2. **Create your settings file:**
+2. **Start it:**
    ```bash
-   cp .env.example .env
-   nano .env
-   ```
-   - Set **`RW_ADMIN_PASSWORD`** to a long password you don't use anywhere else. This creates your first login.
-   - Trying it on your home network without HTTPS first? Set `RW_COOKIE_SECURE=false` (switch it back once you add HTTPS).
-   - Optional: `RW_SEED_SAMPLE_DATA=true` loads the sample vehicles so you can explore.
-   - Save with **Ctrl+O**, Enter, then **Ctrl+X**.
-3. **Start it:**
-   ```bash
-   docker compose pull
    docker compose up -d
    ```
-   This downloads the ready-made image published with each release (no building).
-4. **Open it** in a browser on the same network: `http://SERVER-IP:8000`. Find the server's IP with `hostname -I`. Sign in as `admin` with your password.
+   This downloads the ready-made image published with each release (no building, no other settings needed).
+3. **Get your setup code:**
+   ```bash
+   docker compose logs ratchet-wrench
+   ```
+   Look for the line **FIRST-TIME SETUP … enter the setup code: xxxxxxxxxxxxxxxx**.
+4. **Open it** in a browser on the same network: `http://SERVER-IP:8000` (find the server's IP with `hostname -I`; on the same computer use `http://localhost:8000`). Type the setup code, choose a username and a password (10+ characters), and you're in.
 5. **Set up HTTPS and remote access** — strongly recommended. Follow **[docs/HTTPS.md](docs/HTTPS.md)**; the easiest option is Tailscale. **Never forward port 8000 on your router.**
 
-**Everyday commands** (run them in the `Rachet-Wrench` folder):
+Want to change a setting (port, sample data, notifications)? Download [`.env.example`](.env.example) as `.env` next to `docker-compose.yml`, edit it, and run `docker compose up -d` again. Settings are optional; nothing is needed to start.
+
+**Everyday commands** (run them in the `ratchet-wrench` folder):
 
 | What | Command |
 |---|---|
