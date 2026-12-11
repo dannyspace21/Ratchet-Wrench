@@ -971,7 +971,7 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - A service record's facts read "Nov 4, 2026 · 47,950 mi · DIY".
 - Covered by the "phone:" checks in `tools/ui_test.cjs`.
 
-## D134 — Vehicle actions move to a last "More" tab; tap the mileage to update it (issue #85)
+## D134 — Vehicle actions move to a last "More" tab; tap the mileage to update it (issue #85, release 2.1.13)
 - Daniel's choice. Door Sticker, Import Carfax, Generate Report and Manufacturer Website leave the top of the vehicle page. They become tiles on a new last tab, "More", on the phone and the web. This gives the page back the space above the tabs.
 - Tiles: two to a row on a phone, with the icon above the words. On a desktop they fill one row. Manufacturer Website appears only when the make has a known site; an odd last tile spans the row on a phone.
 - Mileage is updated by tapping the mileage beside the vehicle photo, which opens the same Update mileage pop-up. There is no pencil next to it (Daniel), no Mileage chip, and no Mileage tile: two ways in are enough (tap the mileage, or Edit vehicle).

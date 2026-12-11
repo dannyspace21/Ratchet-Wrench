@@ -2,6 +2,15 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.1.13",
+      "date": "2026-12-11",
+      "new": [
+        "Vehicle page: Door Sticker, Import Carfax, Generate Report and Manufacturer Website moved from the row above the tabs to a new last tab, More, as tiles. The tabs now sit right under the mileage, so more of each tab fits on screen (issue #85).",
+        "To update the mileage, tap the mileage next to the vehicle's picture. The same Update mileage box opens.",
+        "The web app works the same way, on a phone and on a computer."
+      ]
+    },
+    {
       "version": "2.1.12",
       "date": "2026-12-10",
       "new": [
