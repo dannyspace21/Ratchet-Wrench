@@ -13,18 +13,18 @@ and the release only publishes if the image starts and answers `/api/health`.
 
 1. Install Docker and Docker Compose (Linux: <https://docs.docker.com/engine/install/>;
    Mac: Docker Desktop).
-2. Download the settings file and start it (nothing else to set up):
+2. Paste this one command in a terminal:
    ```bash
-   mkdir ratchet-wrench && cd ratchet-wrench
-   curl -fsSLO https://raw.githubusercontent.com/dannyspace21/Ratchet-Wrench/main/docker-compose.yml
-   docker compose up -d
+   curl -fsSL https://raw.githubusercontent.com/dannyspace21/Ratchet-Wrench/main/install.sh | bash
    ```
-3. Get the one-time setup code: `docker compose logs ratchet-wrench` (look for
-   **FIRST-TIME SETUP**).
-4. Open `http://SERVER-IP:8000` (or `http://localhost:8000` on the same computer),
-   type the setup code, then choose your username and password. The rest of the
-   options (HTTPS, family members, notifications) are in the
-   [README](../README.md#running-the-server-on-your-home-server-docker).
+   It downloads and starts Ratchet Wrench in `~/ratchet-wrench`, waits until it
+   answers, and prints a link with your one-time setup code filled in.
+3. Open that link, choose your username and password, and you're in. (Run the
+   same command again any time to update; your data is kept.)
+
+Doing it by hand instead: download `docker-compose.yml` from the repository, run
+`docker compose up -d`, then `docker compose logs ratchet-wrench` shows the
+setup code to type on `http://SERVER-IP:8000`.
 
 If it doesn't start, run `docker compose ps` and `docker compose logs ratchet-wrench`.
 A "denied" message on pull means the image is not public yet (see below).

@@ -115,23 +115,17 @@ Download the Windows desktop app from the **Releases** page, unzip it and open i
 
 You need a computer that stays on (a home server, NAS or mini PC) with **Docker** and **Docker Compose** installed. On Linux, follow Docker's official guide: <https://docs.docker.com/engine/install/>.
 
-1. **Download the one settings file** (no need to download the whole project). Open a terminal on the server and run:
-   ```bash
-   mkdir ratchet-wrench && cd ratchet-wrench
-   curl -fsSLO https://raw.githubusercontent.com/dannyspace21/Ratchet-Wrench/main/docker-compose.yml
-   ```
-2. **Start it:**
-   ```bash
-   docker compose up -d
-   ```
-   This downloads the ready-made image published with each release (no building, no other settings needed).
-3. **Get your setup code:**
-   ```bash
-   docker compose logs ratchet-wrench
-   ```
-   Look for the line **FIRST-TIME SETUP … enter the setup code: xxxxxxxxxxxxxxxx**.
-4. **Open it** in a browser on the same network: `http://SERVER-IP:8000` (find the server's IP with `hostname -I`; on the same computer use `http://localhost:8000`). Type the setup code, choose a username and a password (10+ characters), and you're in.
-5. **Set up HTTPS and remote access** — strongly recommended. Follow **[docs/HTTPS.md](docs/HTTPS.md)**; the easiest option is Tailscale. **Never forward port 8000 on your router.**
+Open a terminal on the server, then copy, paste and press Enter:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dannyspace21/Ratchet-Wrench/main/install.sh | bash
+```
+
+That's the whole install. It downloads Ratchet Wrench, starts it, waits until it is ready, and prints a link such as `http://192.168.1.20:8000/#/setup?code=…`. Open that link in a browser, choose a username and a password (10+ characters), and you're in. Nothing else to set up.
+
+If it says Docker isn't running, start Docker (Docker Desktop on Mac/Windows) and paste the command again. On Linux, if it says permission denied, paste it again with `sudo` in front of `bash`.
+
+**Next:** set up HTTPS and remote access** — strongly recommended. Follow **[docs/HTTPS.md](docs/HTTPS.md)**; the easiest option is Tailscale. **Never forward port 8000 on your router.**
 
 Want to change a setting (port, sample data, notifications)? Download [`.env.example`](.env.example) as `.env` next to `docker-compose.yml`, edit it, and run `docker compose up -d` again. Settings are optional; nothing is needed to start.
 
@@ -140,7 +134,7 @@ Want to change a setting (port, sample data, notifications)? Download [`.env.exa
 | What | Command |
 |---|---|
 | Stop | `docker compose down` |
-| Update to the latest version (your data is kept) | `docker compose pull && docker compose up -d` |
+| Update to the latest version (your data is kept) | run the install command above again |
 | See the logs | `docker compose logs -f` |
 | Back up everything | `docker run --rm -v ratchet-wrench_ratchet-data:/data -v "$PWD":/backup alpine tar czf /backup/ratchet-backup.tgz /data` |
 

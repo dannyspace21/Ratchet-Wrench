@@ -970,3 +970,9 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - Filter buttons (History kinds, Metrics period, kind and who did the work) are one row that scrolls sideways instead of wrapping.
 - A service record's facts read "Nov 4, 2026 · 47,950 mi · DIY".
 - Covered by the "phone:" checks in `tools/ui_test.cjs`.
+
+## D134 — Docker installs with one pasted command (release 2.1.13)
+- `install.sh` (run with `curl … | bash`) checks Docker, downloads `docker-compose.yml` into `~/ratchet-wrench`, starts the server, waits for `/api/health`, and prints the setup link with the code filled in. Running it again updates the app and keeps the data.
+- A `.env` file is optional. With no admin password set, the Docker image (`RW_AUTO_SETUP=true`) makes a one-time setup code at start-up, prints it in the logs, and the first account is created in the browser (the setup page asks for the code when it isn't in the address).
+- `RW_COOKIE_SECURE` now defaults to `false` in the compose file so login works over plain http on a home network; with HTTPS in front, set it to `true` (docs/HTTPS.md).
+- Fixed the folder name typo (`Rachet-Wrench`) that stopped the old steps at the first command.
