@@ -1,7 +1,7 @@
 // Kinds.kt — the classes of history entry (issue #18): Maintenance, Repair, Inspection, Ownership expense.
 //
 // The list and which service types each class offers come from the shared catalog (catalog/build_catalog.py ->
-// types[].kinds), the same file the web app reads (web/js/kinds.js).  `kinds` only decides what the Add Entry form
+// types[].kinds), the same file the web app reads (web/js/kinds.js).  `kinds` only decides what the Add Service form
 // offers: an old record keeps whatever class it was saved with.  A class this app doesn't know (from a newer app) is
 // shown as Maintenance and is never dropped.
 package com.ratchetwrench.app.domain

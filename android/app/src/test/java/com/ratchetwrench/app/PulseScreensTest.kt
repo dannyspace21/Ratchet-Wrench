@@ -85,7 +85,7 @@ class PulseScreensTest {
         type("Make", "Lexus"); type("Model", "RC 350"); type("Current mileage", "42000")
         click("Save vehicle")
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Save vehicle").fetchSemanticsNodes().isEmpty() }
-        waitForText("Add Entry")
+        waitForText("Add Service")
     }
 
     /** Settings > OBD-II adapter: choose the demo adapter and check it. */

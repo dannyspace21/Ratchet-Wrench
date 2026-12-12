@@ -89,7 +89,7 @@ async function openSettingsPanel(query) {
   const body = h("div", { class: "side-panel-body" });
   const close = h("button", { class: "btn ghost", type: "button", "aria-label": "Close Settings", onclick: () => { location.hash = pageHash; } }, icon("u-x"));
   panel = h("aside", { class: "side-panel", role: "dialog", "aria-label": "Settings" },
-    h("div", { class: "side-panel-head" }, h("strong", {}, "Settings"), close), body);
+    h("div", { class: "side-panel-head" }, h("span", {}), close), body);   // no "Settings" title: the top bar shows it (issue #106)
   document.body.append(panel);
   await settingsView(body, { query });
   document.body.classList.add("has-panel");

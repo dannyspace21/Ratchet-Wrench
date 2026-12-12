@@ -65,8 +65,11 @@ export async function vehicleView(main, { params }) {
   const tabs = h("nav", { class: "tabs", "aria-label": "Vehicle sections" }, TABS.map(([key, text, ic]) =>
     h("a", { href: `#/v/${id}/${key}`, class: key === tab ? "active" : "", "aria-current": key === tab ? "page" : null }, icon(ic), text)));
 
-  const body = h("div", {});
-  mount(main, h("a", { class: "back desk-only", href: "#/" }, icon("u-chevron_left"), "Garage"), bar, head, h("div", { class: "vhead-gap" }), tabs, body);
+  const body = h("div", { class: "veh-body" });
+  // Desktop (D144): no "Garage" back link (the top bar's Garage does that); the name, mileage and sections are a list on the left.
+  // The phone keeps its title bar and the tabs across the top.
+  const fabs = h("div", { class: "fabs" });
+  mount(main, bar, h("div", { class: "veh" }, h("aside", { class: "veh-side" }, head, h("div", { class: "vhead-gap" }), tabs), body), fabs);
   // On a phone the chosen tab may be off to the side: bring it into view (no page jump).
   const on = tabs.querySelector(".active");
   if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
@@ -76,6 +79,11 @@ export async function vehicleView(main, { params }) {
     ["pulse", pulseTab], ["frodo", (b, vv, ctx) => alphaTab(b, vv, { ...ctx, frodo: true })]]);
   const renderTab = renderers.get(tab) || remindersTab;
   await renderTab(body, v, { catalog, label, links });
+  // Desktop (issue #112): the section's own add buttons (marked data-fab) float at the bottom right, to the left of Add Service.
+  if (window.matchMedia("(min-width: 641px)").matches) {
+    for (const b of body.querySelectorAll("[data-fab]")) { b.classList.remove("primary"); fabs.append(b); }
+    fabs.append(h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"));
+  }
 }
 
 /** More tab (issue #85): the things you do now and then, as tiles (two to a row on a phone, three on a desktop). */
@@ -296,7 +304,7 @@ export function byUrgency(rems) {
 
 async function remindersTab(body, v, { catalog, label }) {
   const [rems, shopCtx, pulse] = await Promise.all([api(`/api/reminders?vehicle_id=${v.id}`), shoppingContext(v), loadPulse(v.id, { snapshots: false })]);
-  const add = h("button", { class: "btn primary", type: "button", onclick: () => editReminder(v, null, catalog) }, icon("u-plus"), "Add reminder");
+  const add = h("button", { class: "btn primary", type: "button", "data-fab": "", onclick: () => editReminder(v, null, catalog) }, icon("u-plus"), "Add Reminder");
   mount(body, h("div", { class: "stack" },
     h("div", { class: "row between rem-head" }, h("span", {}), add),
     reminderCodesCard(v, pulse.codes),
@@ -402,11 +410,11 @@ async function editReminder(v, r, catalog, shopCtx = null) {
 async function partsTab(body, v, { catalog, label }) {
   const [parts, links] = await Promise.all([api(`/api/parts?vehicle_id=${v.id}`), api(`/api/vehicles/${v.id}/links`)]);
   const openParts = links.parts
-    ? h("a", { class: "btn", href: links.parts, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), `${v.make || "Manufacturer"} parts site`)
+    ? h("a", { class: "btn", href: links.parts, target: "_blank", rel: "noopener noreferrer", "data-fab": "" }, icon("u-external"), `${v.make || "Manufacturer"} parts site`)
     : h("span", { class: "muted small" }, "No official parts site known for this make — add one under Edit.");
   mount(body, h("div", { class: "stack" },
     h("div", { class: "row between parts-head" }, h("p", { class: "muted desk-only" }, "Save the exact part numbers that fit this vehicle."),
-      h("div", { class: "btn-row" }, openParts, h("button", { class: "btn primary", type: "button", onclick: () => editPart(v, null, catalog) }, icon("u-plus"), "Add part"))),
+      h("div", { class: "btn-row" }, openParts, h("button", { class: "btn primary", type: "button", "data-fab": "", onclick: () => editPart(v, null, catalog) }, icon("u-plus"), "Add Part"))),
     parts.length ? h("div", { class: "list" }, parts.map((p) => h("div", { class: "item" },
       h("span", { class: "type-badge neutral" }, icon("t-" + p.type_key, "lg")),
       // Tapping the name opens the editor too (on a phone that is the only way: the pencil is hidden there, as on Android).
@@ -622,7 +630,7 @@ export async function vehicleFormView(main, { params }) {
   h("div", { class: "form-grid" }, year, make, model, trim, nick, mileage, unit),
   h("div", { class: "form-grid" }, buyPrice, buyDate, buyMiles, buyType),
   photo.el, h("div", { class: "form-grid" }, parts, owners), notes,
-  h("div", { class: "btn-row" }, save,
+  h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: id ? `#/v/${id}` : "#/" }, "Cancel"),
     id ? h("button", { class: "btn danger", type: "button", onclick: async () => {
       if (await confirmBox("Delete vehicle?", "This deletes the vehicle and all of its records and files.")) {
         await api(`/api/vehicles/${id}`, { method: "DELETE" }); toast("Vehicle deleted"); location.hash = "#/";
@@ -635,7 +643,7 @@ export async function vehicleFormView(main, { params }) {
   vinRow.firstChild.style.flex = "1";
   vinRow.firstChild.style.minWidth = "240px";
 
-  mount(main, h("a", { class: "back", href: id ? `#/v/${id}` : "#/" }, icon("u-chevron_left"), "Back"),
+  mount(main, h("a", { class: "back form-back", href: id ? `#/v/${id}` : "#/" }, icon("u-chevron_left"), "Back"),
     h("div", { class: "page-head" }, h("h1", {}, id ? `Edit ${vehicleName(v)}` : "Add vehicle")),
     h("div", { class: "card" }, form));
 }

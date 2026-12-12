@@ -83,10 +83,9 @@ export function applyTheme(theme) {
 // ---------------------------------------------------------------------------
 // Formatting
 // ---------------------------------------------------------------------------
-let currency = "USD";
+const currency = "USD";   // US dollars only (issue #102): the old Currency setting is ignored
 let unit = "mi";
 export function setPrefs(settings) {
-  if (settings?.currency) currency = settings.currency;
   if (settings?.distance_unit) unit = settings.distance_unit;
 }
 export function money(cents) {

@@ -78,7 +78,7 @@ export async function ledgerView(main, { query }) {
   }
 
   mount(main, h("div", { class: "page-head" },
-    h("div", {}, h("h1", {}, "Ledger"), h("p", { class: "sub muted" }, "Every record from every vehicle, in one table")),
+    h("div", {}, h("h1", {}, "Ledger")),   // no subtitle (issue #109)
     h("div", { class: "ledger-tools" }, vPick, yPick, exportBtn)),
   stats, h("div", { class: "row between ledger-bar" }, kinds, search), table, note);
   draw();

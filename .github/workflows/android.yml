@@ -213,7 +213,9 @@ jobs:
         env:
           # In-app bug reports (key can only create issues here). Optional.
           RW_ISSUE_TOKEN: ${{ secrets.RW_ISSUE_TOKEN }}
-        run: python desktop/build.py
+        run: |
+          echo "VERSION = \"$RW_VERSION_NAME\"" > server/app/_version.py   # Settings > About shows it (issue #100)
+          python desktop/build.py
       - name: Smoke test (start it and check it answers)
         run: |
           export XDG_DATA_HOME="$RUNNER_TEMP/rwdata" APPDATA="$RUNNER_TEMP/rwdata"
@@ -294,6 +296,7 @@ jobs:
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"   # registry names are lower-case
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "VERSION = \"$RW_VERSION_NAME\"" > server/app/_version.py   # Settings > About shows it (issue #100)
           docker build -f server/Dockerfile \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=$RW_VERSION_NAME" \

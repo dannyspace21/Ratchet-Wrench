@@ -155,7 +155,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = 2 }
     var showMileage by remember { mutableStateOf(false) }
     var showQuick by remember { mutableStateOf(false) }
-    // Scrolling down hides the header (mileage) and the Add Entry button so the list gets the room; scrolling up brings them back (D143).
+    // Scrolling down hides the header (mileage) and the Add Service button so the list gets the room; scrolling up brings them back (D143).
     // The title bar with the back arrow and the tabs stay.
     var headerShown by remember { mutableStateOf(true) }
     val hideOnScroll = remember {
@@ -177,22 +177,22 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
         } },
         snackbarHost = { SnackbarHost(snack) },
-        // Add Entry at the bottom, in easy reach (D143: the vehicle has no bottom bar, it gets this button instead).
+        // Add Service at the bottom, in easy reach (D143: the vehicle has no bottom bar, it gets this button instead).
         floatingActionButton = {
             AnimatedVisibility(headerShown,
                 enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
-                // The content overload keeps "Add Entry" readable by screen readers (the icon+text overload drops the text).
+                // The content overload keeps "Add Service" readable by screen readers (the icon+text overload drops the text).
                 androidx.compose.material3.ExtendedFloatingActionButton(onClick = { nav.navigate("entry-edit/$id/new") }) {
                     UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
-                    Text("Add Entry")
+                    Text("Add Service")
                 }
             }
         },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).nestedScroll(hideOnScroll)) {
-            // Compact header: the mileage (tap to update); no photo (D138).  Add Entry is the button at the bottom (D143).
+            // Compact header: the mileage (tap to update); no photo (D138).  Add Service is the button at the bottom (D143).
             AnimatedVisibility(headerShown) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -342,7 +342,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
                 Text(money(v.purchase_price_cents, repo.store.currency), fontWeight = FontWeight.SemiBold)
             }
         }
-        if (shown.isEmpty() && !(active == "expense" && v.purchase_price_cents != null)) item { Text("No records yet. Tap “Add Entry”.", color = LocalExtra.current.muted) }
+        if (shown.isEmpty() && !(active == "expense" && v.purchase_price_cents != null)) item { Text("No records yet. Tap “Add Service”.", color = LocalExtra.current.muted) }
         items(shown, key = { it.id }) { e ->
             ListRow(onClick = { nav.navigate("entry/${e.id}") }) {
                 TypeBadge(e.type_key, e.kind)

@@ -142,7 +142,7 @@ class ScreensTest {
         type("Current mileage", "42000")
         click("Save vehicle")
         waitGone("Save vehicle")
-        waitForText("Add Entry")
+        waitForText("Add Service")
     }
 
     /** Issue #33: a second quick tap on Back, while the page is still sliding away, used to pop the Garage itself and leave a blank app. */
@@ -163,7 +163,7 @@ class ScreensTest {
     @Test
     fun addViewEditDeleteEntry() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         waitForText("Save Entry")
         moreDetail()
         type("Description", "Oil and filter")
@@ -828,7 +828,7 @@ class ScreensTest {
     @Test
     fun tappingTheMileageOpensUpdateMileage() {
         startPhoneOnlyWithVehicle()
-        waitForText("Add Entry")
+        waitForText("Add Service")
         // The pop-up's text box keeps Compose busy under Robolectric, so the clock is stepped by hand while it's open.
         rule.mainClock.autoAdvance = false
         rule.onNode(androidx.compose.ui.test.SemanticsMatcher("click label is Update mileage") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == "Update mileage" }).performClick()
@@ -968,7 +968,7 @@ class ScreensTest {
     @Test
     fun quickLogAndSeveralServices() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         waitForText("Quick Log")
         for (name in listOf("Oil filter", "Tire rotation", "Engine air filter", "Cabin air filter", "Washer fluid", "Edit")) waitForText(name)
         for (gone in listOf("Optional", "Suggested", "Swipe sideways"))
@@ -1083,7 +1083,7 @@ class ScreensTest {
     @Test
     fun costBoxesLeaveTypingAndDeletingAlone() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         waitForText("Quick Log")
         click("Oil filter")
         fun box(label: String) = rule.onAllNodes(hasText(label) and hasSetTextAction())[0]
@@ -1111,7 +1111,7 @@ class ScreensTest {
             repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter", name = "Oil filter", part_number = "04152-YZZA1"))   // the same part saved twice
             repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter"))                                                     // a part with nothing in it
         }
-        click("Add Entry")
+        click("Add Service")
         waitForText("Quick Log")
         click("Oil filter")
         click("More Detail"); waitForText("Kind of record")
@@ -1125,7 +1125,7 @@ class ScreensTest {
     @Test
     fun quickLogRowCanBeReordered() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         waitForText("Quick Log")
         click("Edit")
         waitForText("Quick Log Services")
@@ -1142,7 +1142,7 @@ class ScreensTest {
     @Test
     fun recordClassesInAddEntry() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         // The form loads its types from the database in the background; a slow CI machine can take longer than a short wait.
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
         moreDetail()
@@ -1168,7 +1168,7 @@ class ScreensTest {
     @Test
     fun itemizedCostAndInstalledParts() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
         moreDetail()
         type("Description", "Front brake job")
@@ -1201,7 +1201,7 @@ class ScreensTest {
             repo.savePart(com.ratchetwrench.app.data.Part(vehicle_id = v.id, type_key = "oil_filter", name = "Oil filter", part_number = "04152-YZZA1"))
             repo.saveVehicle(v.copy(year = 2015, purchase_price_cents = 2150000, purchase_date = "2021-03-05", purchase_type = "used"))
         }
-        click("Add Entry")
+        click("Add Service")
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
         moreDetail()
         // all four record kinds are in one row (they slide sideways when the screen is narrower than the row)
@@ -1309,7 +1309,7 @@ class ScreensTest {
     @Test
     fun aPartNeedsAName() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
         moreDetail()
         click("Parts Used")
@@ -1327,7 +1327,7 @@ class ScreensTest {
         val before = store.mode
         store.mode = "server"; store.serverEntryKinds = "maintenance,repair"
         try {
-            click("Add Entry")
+            click("Add Service")
             moreDetail()
             waitForText("Maintenance"); waitForText("Repair")
             org.junit.Assert.assertTrue(rule.onAllNodesWithText("Ownership expense").fetchSemanticsNodes().isEmpty())
@@ -1341,7 +1341,7 @@ class ScreensTest {
     @Test
     fun reopenWithSavedData() {
         startPhoneOnlyWithVehicle()
-        click("Add Entry")
+        click("Add Service")
         moreDetail()
         type("Description", "Brake pads")
         click("Save Entry")

@@ -884,3 +884,70 @@ a.stat-link:hover { border-color: var(--brand); }
 .hours-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 120px; align-items: end; margin-top: 8px; }
 .hb-col { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 4px; text-align: center; font-size: .75rem; color: var(--muted); }
 .hb-col i { align-self: end; display: block; background: var(--brand); border-radius: 5px 5px 0 0; }
+
+/* ---------- Desktop sizing (D144, issues #101-#112) ----------
+   At monitor widths the app is sized for a mouse and a big screen, not a finger: smaller text and controls, tighter cards.
+   The phone width keeps its touch-sized controls. */
+@media (min-width: 900px) {
+  body { font-size: 14px; line-height: 1.45; }
+  h1 { font-size: 1.35rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; }
+  .i { width: 18px; height: 18px; } .i.lg { width: 24px; height: 24px; }
+  .topbar { padding-top: 6px; padding-bottom: 6px; }
+  .brand { font-size: 1rem; } .brand img { width: 28px; height: 28px; }
+  .nav a { min-height: 34px; padding: 0 11px; border-radius: 8px; gap: 6px; }
+  main { max-width: 1400px; padding: 18px 24px 96px; }
+  .page-head { margin-bottom: 14px; gap: 10px; }
+  .stack { gap: 12px; } .stack-lg { gap: 18px; } .grid, .grid-2 { gap: 12px; }
+  .card { padding: 14px 16px; border-radius: 10px; } .card h2 { margin-bottom: 10px; }
+  .btn { min-height: 34px; padding: 0 12px; border-radius: 8px; gap: 6px; }
+  .btn.small { min-height: 28px; padding: 0 9px; font-size: .85rem; }
+  .btn.icon-only { width: 34px; }
+  .input, input.input, select.input, textarea.input { min-height: 34px; padding: 6px 10px; border-radius: 8px; }
+  .check { min-height: 30px; }
+  .seg button { min-height: 32px; padding: 0 12px; border-radius: 7px; }
+  .item { padding: 10px 14px; gap: 12px; }
+  .type-badge { width: 36px; height: 36px; border-radius: 10px; }
+  .mx-card { padding: 12px 14px; border-radius: 10px; }
+  .more-tile { padding: 12px; border-radius: 10px; } .more-ic { width: 36px; height: 36px; border-radius: 9px; }
+  .vchip, .quick-line .chip, .job-part { min-height: 30px; }
+  .sec > summary { min-height: 38px; padding: 8px 12px; }
+  .vcard-edit { width: 34px; height: 34px; border-radius: 8px; }
+  .board-col { min-height: 460px; }
+  /* Garage: compact cards, photo on the left (issue #101). */
+  .stats { gap: 12px; margin-bottom: 18px; } .stat { padding: 12px 14px; border-radius: 10px; } .stat .value { font-size: 1.3rem; }
+  .kpi b { font-size: 1.15rem; }
+  main .grid:has(> .vcard) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .vcard { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; }
+  .vcard .photo { aspect-ratio: auto; height: 100%; min-height: 84px; }
+  .vcard .body { padding: 10px 14px; gap: 2px; }
+  .vcard .name { font-size: 1rem; }
+
+  /* Vehicle page: the sections are a list on the left; the chosen one fills the rest (issue #111). */
+  .veh { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .veh-side { position: sticky; top: 64px; }
+  .veh-side .vhead.card { background: none; border: 0; box-shadow: none; padding: 4px 8px 12px; }
+  .veh-side .vhead h1 { font-size: 1.25rem; }
+  .veh-side .vhead-main { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .veh-side .vhead-btns { display: none; }
+  .veh-side .tabs { flex-direction: column; gap: 1px; border: 0; margin: 0; overflow: visible; }
+  .veh-side .tabs a { min-height: 34px; padding: 0 10px; border: 0; margin: 0; border-radius: 8px; }
+  .veh-side .tabs a:hover { background: var(--surface-2); color: var(--text); }
+  .veh-side .tabs a.active { background: var(--brand-soft); color: var(--brand-strong); }
+  .vhead-gap { display: none; }
+  .fab-moved { display: none !important; }
+}
+/* Floating buttons at the bottom right (issues #108, #112): Add Vehicle on the Garage; Add Service, with the section's own buttons to its left, on a vehicle. */
+.fabs { position: fixed; right: 28px; bottom: 24px; z-index: 15; display: flex; gap: 10px; }
+.fabs .btn { min-height: 44px; padding: 0 18px; border-radius: 999px; box-shadow: 0 6px 20px rgba(17, 24, 39, .16); }
+.fabs .btn.primary { box-shadow: 0 6px 20px color-mix(in srgb, var(--brand) 40%, transparent); }
+body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
+@media (max-width: 640px) { .fabs { display: none; } }
+@media (min-width: 641px) { .garage-head, .vhead-btns { display: none; } }
+/* Settings (D144): Account row, About at the bottom; inside the side panel no "Settings" title (issue #106). */
+.side-panel .settings-head { display: none; }
+.settings-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.settings-row-text { flex: 1; display: grid; gap: 1px; }
+.settings-back { margin-bottom: 8px; padding-left: 4px; }
+.about-card { display: grid; justify-items: center; gap: 4px; padding: 8px 0 16px; text-align: center; }
+/* Forms on a computer end with Cancel, so there is no back link at the top (issue #110). */
+@media (min-width: 641px) { .form-back { display: none; } }

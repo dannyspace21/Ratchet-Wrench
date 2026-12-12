@@ -23,29 +23,14 @@ export async function settingsView(main) {
     { value: "light", label: "Light", icon: "u-sun" }, { value: "dark", label: "Dark", icon: "u-moon" }, { value: "system", label: "System", icon: "u-monitor" }],
   s.theme, (val) => { applyTheme(val); save({ theme: val }, "Theme saved"); }, "Theme");
   // No Miles/Kilometers here (D141): each vehicle has its own unit, set in Edit vehicle.
-  const currency = field("Currency", { value: s.currency, maxlength: 3, autocapitalize: "characters" }, "3-letter code, e.g. USD, CAD, EUR");
-  currency.input.addEventListener("change", () => save({ currency: currency.input.value.trim().toUpperCase() }));
+  // No Currency (issue #102): amounts are always US dollars.
 
   // Shop labor rate (D143): Metrics multiplies your DIY hours by it to show what a shop would have charged.  Blank = not set.
   const rate = moneyField("Shop labor rate (per hour)", { value: s.shop_rate_cents ? (s.shop_rate_cents / 100).toFixed(2) : "" },
     "What a shop near you charges an hour. Metrics uses it to show what your DIY time saved. Leave it blank to hide the savings.");
   rate.input.addEventListener("change", () => save({ shop_rate_cents: parseMoney(rate.input.value) }, "Shop labor rate saved"));
 
-  // Push notifications (ntfy)
-  const ntfyOn = h("input", { type: "checkbox", checked: s.ntfy_enabled });
-  const topic = field("ntfy topic", { value: s.ntfy_topic, maxlength: 64, placeholder: "e.g. rw-" + Math.random().toString(36).slice(2, 10) },
-    "Treat the topic like a password: anyone who knows it can read your alerts. Letters, numbers, - and _ only.");
-  const pushCard = h("section", { class: "card stack" }, h("h2", {}, "Push alerts (ntfy)"),
-    me.server.ntfy_configured
-      ? h("div", { class: "stack" },
-        h("label", { class: "check" }, ntfyOn, h("span", {}, "Send reminder alerts to my phone through ntfy")), topic,
-        h("div", { class: "btn-row" },
-          h("button", { class: "btn primary", type: "button", onclick: () => save({ ntfy_enabled: ntfyOn.checked, ntfy_topic: topic.input.value.trim() }) }, "Save"),
-          h("button", { class: "btn", type: "button", onclick: async () => {
-            try { await api("/api/auth/settings/test-push", { method: "POST" }); toast("Test notification sent"); } catch (e) { showError(e); }
-          } }, icon("u-bell"), "Send test")),
-        h("p", { class: "muted small" }, "Subscribe to the same topic in the ntfy app on your phone. The Android app also shows reminders offline without ntfy."))
-      : h("p", { class: "muted" }, "Not set up on this server. Add RW_NTFY_URL to the .env file to enable push alerts (see README). The Android app's local reminders work without it."));
+  // No Push alerts here (issue #103): the phone app shows reminders on its own.
 
   // Password
   const cur = field("Current password", { type: "password", autocomplete: "current-password" });
@@ -69,28 +54,38 @@ export async function settingsView(main) {
       h("div", {}, h("button", { class: "btn", type: "button", onclick: addUser }, icon("u-plus"), "Add user")));
   }
 
-  mount(main, h("div", { class: "page-head" }, h("h1", {}, "Settings")),
+  // Account (issue #104): password and users on their own page inside Settings.
+  const showAccount = () => mount(main,
+    h("button", { class: "btn ghost settings-back", type: "button", onclick: () => settingsView(main, {}) }, icon("u-chevron_left"), "Settings"),
+    h("div", { class: "page-head" }, h("h1", {}, "Account")),
+    h("div", { class: "stack-lg" },
+      h("section", { class: "card stack" }, h("h2", {}, "Change password"), pwForm),
+      usersCard,
+      h("section", { class: "card stack" }, h("p", { class: "muted small" }, `Signed in as ${me.username}.`),
+        h("div", { class: "btn-row" }, h("button", { class: "btn danger", type: "button", onclick: async () => {
+          try { await api("/api/auth/logout", { method: "POST" }); } catch { /* already logged out */ }
+          forgetMe();
+          location.hash = "#/login";
+        } }, icon("u-logout"), "Sign Out")))));
+  const row = (ic, title, sub, onclick) => h("button", { class: "settings-row", type: "button", onclick },
+    icon(ic), h("span", { class: "settings-row-text" }, h("b", {}, title), h("span", { class: "muted small" }, sub)), icon("u-chevron_right"));
+
+  const version = me.server?.version || "development build";
+  mount(main, h("div", { class: "page-head settings-head" }, h("h1", {}, "Settings")),
     h("div", { class: "stack-lg" },
       h("section", { class: "card stack" }, h("h2", {}, "Appearance"),
-        h("div", { class: "field" }, h("span", {}, "Theme"), theme),
-        currency),
+        h("div", { class: "field" }, h("span", {}, "Theme"), theme)),
       "shop_rate_cents" in s ? h("section", { class: "card stack" }, h("h2", {}, "Job time"), rate) : null,
-      pushCard,
-      h("section", { class: "card stack" }, h("h2", {}, "Password"), pwForm),
-      usersCard,
+      h("section", { class: "card" }, row("u-user", "Account", me.is_admin ? "Password and users" : "Password", showAccount)),
       pairCard(),
       await shoppingCard(),
       bugCard(me),
       h("section", { class: "card stack" }, h("h2", {}, "More"),
         h("div", { class: "btn-row" },
-          h("a", { class: "btn", href: "#/icons" }, icon("u-part"), "Icon set"),
-          h("a", { class: "btn", href: "/api/docs", target: "_blank", rel: "noopener" }, icon("u-book"), "API documentation"),
-          h("button", { class: "btn danger", type: "button", onclick: async () => {
-            try { await api("/api/auth/logout", { method: "POST" }); } catch { /* already logged out */ }
-            forgetMe();
-            location.hash = "#/login";
-          } }, icon("u-logout"), "Sign out")),
-        h("p", { class: "muted small" }, `Signed in as ${me.username}.`))));
+          h("a", { class: "btn", href: "/api/docs", target: "_blank", rel: "noopener" }, icon("u-book"), "API documentation"))),
+      // About (issue #100), last, worded like the phone's.
+      h("section", { class: "about-card" }, h("img", { src: "/brand/logo-mark.svg", alt: "", width: 40, height: 40 }),
+        h("b", {}, "About Ratchet Wrench"), h("span", { class: "muted" }, `Version ${version}`))));
 }
 
 async function addUser() {

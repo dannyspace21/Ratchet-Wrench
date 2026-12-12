@@ -38,7 +38,7 @@ Run what applies before you commit. Report the counts.
 
 ## Deploying
 - Work on the designated dev branch `claude/ratchet-wrench-tracker-q1olt9`, commit, and push it.
-- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.3.N`: `.github/version-base` holds the series and the run that was `.0`; see D122, D142, D143).
+- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.4.N`: `.github/version-base` holds the series and the run that was `.0`; see D122, D142, D143).
 - **Test build without releasing:** start the release workflow by hand on the dev branch (`gh api -X POST repos/dannyspace21/ratchet-wrench/actions/workflows/android.yml/dispatches -f ref=<branch>`). Off `main` it builds and tests everything and publishes nothing. Use it when this machine can't build the phone app (Google's Android downloads are blocked here). Each run uses a run number, so set `.github/version-base` right before the real release.
 - Before a release: add release notes at the **top** of `android/app/src/main/assets/release_notes.json` for the exact version, then run `python3 android/release_notes.py check <version>`. CI refuses to publish without it.
 - Record each user-visible decision in `DECISIONS.md` (next number after the last one).

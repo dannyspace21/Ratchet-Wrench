@@ -52,14 +52,8 @@ export async function pulseTab(body, v) {
 const sevRank = (c) => ({ high: 0, medium: 1, low: 2 })[severity(c.code, c.status)];
 
 function phoneNote(lastAt) {
-  return h("div", { class: "card pulse-note" },
-    h("span", { class: "pulse-ic" }, icon("u-bluetooth", "lg")),
-    h("div", {},
-      h("b", {}, "Pulse reads the car through your phone"),
-      h("p", { class: "muted small" }, "The OBD-II adapter connects to the Ratchet Wrench app on your phone (the Pulse tab there). What it reads syncs here: " +
-        "trouble codes, when they were cleared, and a reading of each value every minute while it's connected. Clearing codes is done on the phone, " +
-        "because it talks to the car."),
-      lastAt ? h("p", { class: "small" }, `Last reading synced: ${when(new Date(lastAt).toISOString())}`) : null));
+  // No explanation of the phone and the adapter here (issue #113): just when the phone last sent a reading.
+  return lastAt ? h("p", { class: "muted small pulse-note" }, `Last reading synced: ${when(new Date(lastAt).toISOString())}`) : null;
 }
 
 function readingsCard(v, series, lastAt) {

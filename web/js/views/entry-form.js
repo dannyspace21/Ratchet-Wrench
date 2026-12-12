@@ -392,7 +392,7 @@ export async function entryFormView(main, { params, query, entryEdit }) {
   const preset = !entry && query?.get("type");
   if (preset && validTypes().some((t) => t.key === preset)) addSlot(preset);
   draw();
-  mount(main, h("a", { class: "back", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, icon("u-chevron_left"), vehicleName(v)),
+  mount(main, h("a", { class: "back form-back", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, icon("u-chevron_left"), vehicleName(v)),
     h("div", { class: "page-head" }, h("div", {}, h("h1", {}, entry ? "Edit Service" : "Add Service"), sub)),
     h("div", { class: "card" }, form));
 }

@@ -12,6 +12,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import schemas
+from .._version import VERSION
 from ..config import get_settings
 from ..database import get_db
 from ..models import AuthToken, User, UserSettings, utcnow
@@ -57,6 +58,7 @@ def user_out(db: Session, user: User) -> dict:
             "ntfy_configured": bool(cfg.ntfy_url),
             "ai_vision_available": cfg.ai_vision_ready,
             "vin_decoder_enabled": cfg.nhtsa_enabled,
+            "version": VERSION,   # Settings > About (issue #100)
         },
     }
 

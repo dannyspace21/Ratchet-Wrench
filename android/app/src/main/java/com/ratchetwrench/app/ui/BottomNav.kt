@@ -1,6 +1,6 @@
 // BottomNav.kt — the phone's bottom bar (D143, option C): Garage, Service Board, +, Basket, Settings.
 // It is shown only on those four main screens.  Inside a vehicle it is hidden: the vehicle has its own back arrow,
-// tabs and Add Entry button, so the vehicle gets the whole screen.
+// tabs and Add Service button, so the vehicle gets the whole screen.
 // The + adds whatever fits the screen you're on, with no menu: a vehicle (Garage), a job (Service Board), an item (Basket).
 // On Settings there is nothing to add, so it is dimmed.
 // While a job's timer runs, a slim bar above the bottom bar shows it on every main screen; tapping it opens the Service Board.

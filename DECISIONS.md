@@ -1047,3 +1047,14 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - **Problem (2.3.0):** after updating the server, a browser showed the new top bar (the page was fresh) but ran the 2.2 scripts it had kept, which don't know the Service Board or Ledger addresses, so both opened the Garage. The server sent no caching instructions for web files, so browsers guessed how long to keep them.
 - **Fix:** the page loads its scripts and styles from `/w/<fingerprint>/…`, where the fingerprint comes from the content of `web/js` and `web/css`. Any change gives new addresses, so a browser can't mix old and new code. The page and all web files are sent with `Cache-Control: no-cache` (always checked with the server; unchanged files cost a short 304 reply).
 - **Verified:** reproduced in Chromium (open 2.2, update the server to 2.3.0, reload: Service Board and Ledger open the Garage); with the fix the same steps open Service Board and Ledger. Server tests and all 315 browser checks pass. The Docker image could not be built on this machine (its package downloads are blocked here); the release workflow builds it and proves it starts.
+
+## D145 — Desktop web redesign; "Add Service" everywhere; version 2.4 (release 2.4.0, issues #100–#114)
+Daniel reviewed the desktop web app on his Docker server and confirmed a clickable mockup (round 3) before any code changed.
+- **Sizing:** from 900 px wide the app uses desktop sizes (14 px text, 34 px controls, tighter cards, compact Garage cards with the photo on the left). The phone width keeps touch sizes.
+- **Top bar:** Garage, Service Board, Shopping Basket, Ledger, Settings, each with its label.
+- **Garage:** no "Garage" heading on a computer; Add Vehicle floats at the bottom right.
+- **Vehicle page:** from 900 px the name, mileage and sections are a list on the left; no "‹ Garage" back link on a computer. Add Service floats at the bottom right; on Reminders, Add Reminder sits to its left; on Parts, the make's parts site and Add Part do. Everything inside the sections stays: History's record filters, Parts' Find Products and Add to List, Metrics' filters.
+- **Forms:** no back link at the top on a computer; they end with Cancel (Edit vehicle gained one).
+- **Settings:** no title in the side panel; Currency (always US dollars), Push alerts and Icon set are gone (the Icon set page still opens from its address); password and users moved to an Account page; About Ratchet Wrench at the bottom shows the version, which the release workflow writes into the server (`server/app/_version.py`) and `/api/auth/me` reports.
+- **Ledger:** no subtitle. **Pulse (computer):** no phone/adapter explanation, only when the last reading synced.
+- **Phone:** the vehicle's floating button is renamed Add Service (was Add Entry). Nothing else on the phone changes.

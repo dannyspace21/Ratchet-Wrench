@@ -20,7 +20,8 @@ export async function dashboardView(main) {
     .sort((a, b) => (a.due.status === "overdue" ? -1 : 1) - (b.due.status === "overdue" ? -1 : 1));
 
   const addBtn = h("a", { class: "btn primary", href: "#/v/new" }, icon("u-plus"), "Add vehicle");
-  const head = h("div", { class: "page-head" },
+  // Desktop (issue #108): no "Garage" heading (the top bar shows where you are) and Add Vehicle floats at the bottom right.
+  const head = h("div", { class: "page-head garage-head" },
     h("div", {}, h("h1", {}, "Garage"), h("p", { class: "sub muted" }, `${vehicles.length} vehicle${vehicles.length === 1 ? "" : "s"}`)),
     addBtn);
 
@@ -47,7 +48,8 @@ export async function dashboardView(main) {
         h("span", { class: "small muted" }, money(e.cost_cents))))))
       : h("p", { class: "muted" }, "No records yet."));
 
-  mount(main, head, stats, h("div", { class: "stack-lg" },
+  const fabs = h("div", { class: "fabs" }, h("a", { class: "btn primary", href: "#/v/new" }, icon("u-plus"), "Add Vehicle"));
+  mount(main, head, stats, fabs, h("div", { class: "stack-lg" },
     h("section", {}, h("div", { class: "section-title" }, h("h2", {}, "Your vehicles")), cards),
     h("div", { class: "grid-2" }, dueCard, recentCard)));
 }

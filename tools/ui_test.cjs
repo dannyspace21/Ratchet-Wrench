@@ -64,7 +64,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, BASE + "/#/login");
     await page.fill("input[name=username]", USER); await page.fill("input[name=password]", PASS);
     await page.click("button[type=submit]");
-    await page.waitForSelector(".page-head, .vcard, .empty", { timeout: 15000 });
+    await page.waitForSelector(".vcard, .empty, .stats", { timeout: 15000 });
     check("sign in through the web form", true);
   });
 
@@ -526,7 +526,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
 
   // Issues 30-34: "Add Service", the Garage's basket, crowded graph labels, keeping your place when you come back from a record.
   await step("alpha: issues 30-34", async () => {
-    check("the shopping link is just the basket icon (no text) and still has its name", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'); return !!a && /^\d*$/.test(a.textContent.trim()) && a.getAttribute("aria-label").startsWith("Shopping Basket") && a.querySelector("use").getAttribute("href").endsWith("#u-basket"); }));
+    check("the top bar says Shopping Basket and Settings next to their icons (issue #107)", await page.evaluate(() => { const a = document.querySelector('.nav a[data-nav="shopping"]'), st = document.querySelector('.nav a[data-nav="settings"]'); return !!a && a.textContent.trim().startsWith("Shopping Basket") && a.querySelector("use").getAttribute("href").endsWith("#u-basket") && st.textContent.trim() === "Settings"; }));
     const bid = await page.evaluate(async () => {
       const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
       const post = async (p, b) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify(b) })).json();
@@ -920,7 +920,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const stk = await page.locator("main").innerText();
     check("the sticker page is 'Door Sticker' with the new wording and no server-text line (issue #75)", stk.includes("Door Sticker") && stk.includes("Upload tire & loading placard") && !stk.includes("Photograph the tire") && !stk.includes("Text is read on your own server") && !stk.includes("Scan door sticker"), stk.slice(0, 300));
     await go(page, `${BASE}/#/`); await page.reload();
-    check("the Garage shopping link is the Shopping Basket (issue #57)", (await page.locator('.nav a[data-nav="shopping"]').getAttribute("aria-label")) === "Shopping Basket");
+    check("the Garage shopping link is the Shopping Basket (issue #57)", (await page.locator('.nav a[data-nav="shopping"]').innerText()).trim().startsWith("Shopping Basket"));
   });
 
   await step("batch: basket count, shopping form, tabs bar, reminders text, Parts buttons, dates, Settings panel (issues 58, 59, 62-66)", async () => {
@@ -963,7 +963,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     // the vehicle page
     await go(page, `${BASE}/#/v/${vid}/reminders`); await page.reload();
     await page.waitForSelector("nav.tabs", { timeout: 15000 });
-    check("no stray scroll bar beside the tabs (issue #62)", await page.locator("nav.tabs").evaluate((n) => getComputedStyle(n).overflowY === "hidden" && n.offsetWidth - n.clientWidth === 0));
+    check("no stray scroll bar beside the tabs (issue #62)", await page.locator("nav.tabs").evaluate((n) => n.offsetWidth - n.clientWidth === 0 && n.offsetHeight - n.clientHeight <= 1));
     check("the reminders text 'Get reminded by mileage…' is gone (issue #63)", !(await page.locator("main").innerText()).includes("Get reminded by mileage"));
     // Parts (issue #66)
     await go(page, `${BASE}/#/v/${vid}/parts`); await page.reload();
@@ -1104,8 +1104,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const txt = await page.locator("main").innerText();
     check("Pulse tab: the last readings, in the vehicle's units", txt.includes("800 rpm") && txt.includes("196°F") && txt.includes("14.1 V") && txt.includes("6 mph"), txt.slice(0, 400));
     check("Pulse tab: the open code with its description and status", txt.includes("P0420") && txt.includes("Catalyst system efficiency") && txt.includes("Stored"));
-    check("Pulse tab: no Connect or Clear Codes here; it says clearing is done on the phone", (await page.getByRole("button", { name: /Clear Codes|Connect/ }).count()) === 0
-      && txt.includes("Clearing codes is done on the phone"));
+    check("Pulse tab: no Connect or Clear Codes here, and no phone/adapter explanation (issue #113)", (await page.getByRole("button", { name: /Clear Codes|Connect/ }).count()) === 0
+      && !txt.includes("Pulse reads the car through your phone"));
     await page.locator("details.freeze summary").first().click();
     check("Pulse tab: the freeze frame opens with readable values", (await page.locator("details.freeze").first().innerText()).includes("1,850 rpm"));
     check("Pulse tab: earlier codes and 'Codes cleared' are listed", txt.includes("Earlier codes") && txt.includes("Codes cleared") && txt.includes("P0171"));
@@ -1118,7 +1118,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     const hist = await page.locator("main").innerText();
     check("History: a Diagnostics filter lists the codes and when they were cleared", hist.includes("P0420") && hist.includes("Codes cleared"), hist.slice(0, 300));
     await page.getByRole("button", { name: "Maintenance" }).click();
-    await go(page, `${BASE}/#/v/${vid}/reminders`); await page.waitForSelector(".rem-head");
+    await go(page, `${BASE}/#/v/${vid}/reminders`); await page.waitForSelector(".codes-card");
     check("Reminders: the open codes show under Add reminder", (await page.locator(".codes-card").innerText()).includes("P0420"));
     await go(page, `${BASE}/#/v/${vid}/metrics`); await page.waitForSelector(".diag-card", { timeout: 15000 });
     check("Metrics: a Diagnostics card counts the codes and clears", /Times cleared/.test(await page.locator(".diag-card").innerText()));
@@ -1134,7 +1134,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     ["door sticker", `#/v/${vid}/sticker`], ["Carfax import", `#/v/${vid}/carfax`], ["owner's manual", `#/v/${vid}/manual`], ["service schedule", `#/v/${vid}/schedule`],
     ["add vehicle", "#/v/new"], ["icon set", "#/icons"], ["shopping", "#/shopping"], ["settings", "#/settings"], ["garage", "#/"]]) {
     await step("page " + name, async () => {
-      await go(page, BASE + "/" + hash); await page.reload(); await page.waitForSelector("main h1, main h2", { timeout: 10000 });
+      await go(page, BASE + "/" + hash); await page.reload(); await page.waitForSelector("main :is(h1, h2):visible, .side-panel h2:visible", { timeout: 10000 });
       check(`${name} page loads`, true);
     });
   }

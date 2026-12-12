@@ -74,7 +74,7 @@ object Reminders {
     }
 }
 
-/** [kinds]: the record classes (maintenance / repair / inspection / expense) this type is offered under in Add Entry. */
+/** [kinds]: the record classes (maintenance / repair / inspection / expense) this type is offered under in Add Service. */
 @Serializable data class TypeDef(val key: String, val label: String, val category: String, val applies_to: String, val icon: String,
                                  val kinds: List<String> = listOf("maintenance", "repair"))
 @Serializable data class SpecDef(val key: String, val label: String, val group: String, val hint: String = "")
