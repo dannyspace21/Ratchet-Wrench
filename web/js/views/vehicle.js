@@ -1,5 +1,6 @@
 // vehicle.js — one vehicle's page (with tabs) and the add/edit vehicle form.
 
+import { durText } from "../jobtime.js";
 import { api, getCatalog, getMe } from "../api.js";
 import { KIND_ORDER, KIND_PLURAL, kindIcon } from "../kinds.js";
 import {
@@ -85,7 +86,8 @@ function moreTab(body, v, { links }) {
     tile("a", { href: `#/v/${v.id}/sticker` }, "u-sticker", "Door Sticker", "Read tire sizes and pressures from the sticker"),
     tile("a", { href: `#/v/${v.id}/carfax` }, "u-carfax", "Import Carfax", "Add service records from a Carfax PDF"),
     tile("button", { type: "button", onclick: () => generateReport(v.id).catch(showError) }, "u-download", "Generate Report", "History report as a PDF"),
-    links?.owners ? tile("a", { href: links.owners, target: "_blank", rel: "noopener noreferrer" }, "u-factory", "Manufacturer Website", `${v.make || "Manufacturer"} owners site`) : null));
+    links?.owners ? tile("a", { href: links.owners, target: "_blank", rel: "noopener noreferrer" }, "u-factory", "Manufacturer Website", `${v.make || "Manufacturer"} owners site`) : null,
+    tile("a", { href: `#/ledger?v=${v.id}`, class: "more-tile desk-only" }, "u-ledger", "Ledger", "Every record as a table you can sort and export")));
 }
 
 /** Quick "update mileage" dialog: records an odometer reading. */
@@ -166,7 +168,8 @@ export function entryItem(e, label, photos, v) {
       h("span", { class: "title" }, e.custom_type || (e.type_key === "custom" ? e.description : "") || label[e.type_key] || "Entry"),
       e.description && e.description !== e.custom_type && !(e.type_key === "custom" && !e.custom_type) ? h("span", {}, e.description) : null,
       h("span", { class: "meta" }, h("span", {}, dateText(e.date)), e.mileage !== null ? h("span", {}, miles(e.mileage, v?.mileage_unit)) : null,
-        h("span", {}, e.performed_by === "shop" ? (e.shop_name || "Shop") : "DIY"), e.source === "carfax" ? h("span", {}, "From Carfax") : null),
+        h("span", {}, e.performed_by === "shop" ? (e.shop_name || "Shop") : "DIY"), e.minutes && e.performed_by !== "shop" ? h("span", { class: "took" }, `took ${durText(e.minutes)}`) : null,
+        e.source === "carfax" ? h("span", {}, "From Carfax") : null),
       photos.length ? h("div", { class: "thumbs" }, photos.slice(0, 5).map((a) => h("img", { src: `/api/attachments/${a.id}/thumb`, alt: a.caption || "Photo", loading: "lazy" }))) : null),
     h("div", { class: "right" },
       kindPill(e.kind),

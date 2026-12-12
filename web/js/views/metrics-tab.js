@@ -13,7 +13,8 @@
 // All numbers come from metrics.js (tested against hand-worked cases).
 
 import { loadPulse, diagMetricsCard } from "./pulse-view.js";
-import { api } from "../api.js";
+import { api, getMe } from "../api.js";
+import { diyTime, minutesByMonth, durText } from "../jobtime.js";
 import { KIND_PLURAL } from "../kinds.js";
 import { h, mount, money, dateText, emptyState } from "../ui.js";
 import { byGroup, byType, byYear, cutoff, filterEntries, groupOf, intervals, newestFirst, totals } from "../metrics.js";
@@ -47,7 +48,8 @@ function tooltip() {
 }
 
 export async function metricsTab(body, v, { catalog, label }) {
-  const [entries, pulse] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), loadPulse(v.id, { snapshots: false })]);
+  const [entries, pulse, me] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), loadPulse(v.id, { snapshots: false }), getMe().catch(() => null)]);
+  const rate = me?.settings?.shop_rate_cents ?? null;
   const diag = diagMetricsCard(v, pulse);   // Diagnostics from Pulse (D142), shown even before there is any history
   const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
   const nameOf = (e) => (e.type_key === "custom" && e.custom_type) || label[e.type_key] || "Custom / other";
@@ -218,12 +220,35 @@ export async function metricsTab(body, v, { catalog, label }) {
 
     mount(root,
       bar, chips(), tiles,
+      f.by === "diy" ? diyTimeCard(list) : null,
       h("div", { class: "mx-two" },
         h("section", { class: "mx-card" }, h("h2", {}, "By category"), h("p", { class: "hint" }, "Click a category to filter everything by it"), h("div", { class: "mx-donut" }, donut, legend)),
         h("section", { class: "mx-card" }, h("h2", {}, f.group ? `${groupLabel[f.group]} — services` : "Most frequent services"),
           h("p", { class: "hint" }, "Click a service to see every time it was done"), tl.length ? bars : h("p", { class: "muted" }, "Nothing matches these filters."), moreTypes)),
       h("section", { class: "mx-card" }, h("h2", {}, "By year"), h("p", { class: "hint" }, "Click a year — or just its maintenance or repair part"), ysvg, yLegend),
       drill(list, t, typeRows, iv, focusType, focusLabel));
+  }
+
+  // DIY time (D143): with DIY picked, the hours you worked and, with a shop labor rate in Settings, what a shop would have charged.
+  function diyTimeCard(list) {
+    const d = diyTime(list, rate);
+    if (!d.jobs) return h("section", { class: "mx-card" }, h("h2", {}, "Time on DIY jobs"),
+      h("p", { class: "muted" }, "No DIY records with a time yet. Time a job on the Service Board, or enter Time to complete when you log one."));
+    const kpi = (t, val, cls = "") => h("div", { class: "mx-kpi static " + cls }, h("small", {}, t), h("b", {}, val));
+    const year = new Date().getFullYear();
+    const months = minutesByMonth(list, year);
+    const top = Math.max(1, ...months);
+    const bars = h("div", { class: "hours-bars", role: "img", "aria-label": `Hours worked each month of ${year}` }, months.map((m, i) => {
+      const b = h("div", { class: "hb-col", title: `${new Date(year, i, 1).toLocaleString(undefined, { month: "long" })}: ${durText(m) || "none"}` }, h("i", {}), h("span", {}, "JFMAMJJASOND"[i]));
+      b.firstChild.style.setProperty("height", `${Math.max(2, Math.round((m / top) * 100))}%`); return b;
+    }));
+    return h("section", { class: "mx-card" }, h("h2", {}, "Time on DIY jobs"),
+      h("p", { class: "hint" }, `${d.jobs} timed job${d.jobs === 1 ? "" : "s"} in these filters`),
+      h("div", { class: "mx-kpis diy-kpis" }, kpi("Hours worked", durText(d.minutes)), kpi("Spent on parts", money(d.partsCents)),
+        d.shopCents === null ? null : kpi("A shop would charge", money(d.shopCents)), d.savedCents === null ? null : kpi("You saved", money(d.savedCents), "good")),
+      h("p", { class: "hint" }, rate ? `A shop would charge = parts + your hours × ${money(rate)} an hour (Settings). You saved the labor.`
+        : h("span", {}, "Set a shop labor rate in ", h("a", { href: "#/settings" }, "Settings"), " to see what your time saved.")),
+      h("h3", {}, `Hours per month, ${year}`), bars);
   }
 
   function pickGroup(key) {

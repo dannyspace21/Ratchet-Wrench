@@ -405,6 +405,12 @@ UI_ICONS: dict[str, list[str]] = {
     "basket": ["M3 9h18l-1.8 10.2a1.5 1.5 0 0 1-1.5 1.3H6.3a1.5 1.5 0 0 1-1.5-1.3z", "M8 9l3-5", "M16 9l-3-5", line(9, 12.5, 9, 17), line(12, 12.5, 12, 17), line(15, 12.5, 15, 17)],
     # A shopping basket with a plus: "add to the shopping list" (chosen by the owner from the icon picker; the cart is Find Products).
     "basket_plus": ["M3 9h18l-1.8 10.2a1.5 1.5 0 0 1-1.5 1.3H6.3a1.5 1.5 0 0 1-1.5-1.3z", "M8 9l3-5", "M16 9l-3-5", line(12, 12.5, 12, 17), line(9.75, 14.75, 14.25, 14.75)],
+    # Service Board (D143): three columns of cards, tallest first.
+    "board": [rect(3, 4, 5, 16, 1.5), rect(10, 4, 5, 11, 1.5), rect(17, 4, 4, 7, 1.5)],
+    # Ledger (D143): a table with a header row and a first column.
+    "ledger": [rect(3, 3.5, 18, 17, 2.5), line(3, 9, 21, 9), line(3, 14.5, 21, 14.5), line(9.5, 9, 9.5, 20.5)],
+    # Job time (D143): a stopwatch.
+    "timer": ["M5.5 13.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0", line(12, 13.5, 12, 10), line(10, 3, 14, 3), line(12, 3, 12, 7), line(18.5, 6.5, 17, 8)],
     "checklist": [line(4, 5, 20, 5), "M7.5 12.5l3 3 6-6.5", line(4, 19, 20, 19)],
     "list": [line(8, 6, 21, 6), line(8, 12, 21, 12), line(8, 18, 21, 18), dot(3.5, 6), dot(3.5, 12), dot(3.5, 18)],
     "spec": [rect(4, 3, 16, 18, 2), line(8, 8, 16, 8), line(8, 12, 16, 12), line(8, 16, 12, 16)],

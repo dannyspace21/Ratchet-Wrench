@@ -499,7 +499,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("a tighter window recalculates the list", true);
     await page.locator("#al-win-months").fill("12"); await page.locator("#al-win-miles").fill("12000"); await page.locator("#al-win-miles").dispatchEvent("change");
     const tabNames = await page.locator(".alpha [role=tab]").allInnerTexts();
-    check("the Alpha sections are tabs inside it", tabNames.join("|") === "Overview|Spending|Ownership Cost|Maintenance Intelligence|Knowledge Graph|Timeline|Components|Parts", tabNames.join("|"));
+    check("the Alpha sections are tabs inside it", tabNames.join("|") === "Overview|Spending|Workshop Time|Ownership Cost|Maintenance Intelligence|Knowledge Graph|Timeline|Components|Parts", tabNames.join("|"));
     check("the filters stay on top while another tab is open", await page.locator(".alpha .al-filters").isVisible());
     check("only the open section shows (Maintenance is hidden on the Components tab)", !(await page.locator("#al-maintenance").isVisible()));
     // Timeline (phase 2b): one lane per system, a dot per record, a card with the records behind a dot.
@@ -799,7 +799,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector("text=Generate Report", { timeout: 15000 }).catch(() => {});
     check("More is the last tab (issue #85)", (await page.locator("nav.tabs a").last().innerText()).trim() === "More");
     check("More has Door Sticker, Import Carfax, Generate Report and Manufacturer Website tiles and no Mileage tile (issue #85)",
-      (await page.locator(".more-tile").allInnerTexts()).map((t) => t.split("\n")[0]).join("|") === "Door Sticker|Import Carfax|Generate Report|Manufacturer Website");
+      (await page.locator(".more-tile").allInnerTexts()).map((t) => t.split("\n")[0]).join("|") === "Door Sticker|Import Carfax|Generate Report|Manufacturer Website|Ledger");
     const head = await page.locator("main").innerText();
     check("the More tab says Door Sticker, Generate Report and Manufacturer Website (issues #75, #78, #80, #86)", head.includes("Door Sticker") && head.includes("Generate Report") && !head.includes("Generate History Report") && head.includes("Manufacturer Website")
       && !head.includes("Scan door sticker") && !head.includes("History report (PDF)") && !/owner portal/i.test(head), head.slice(0, 400));
@@ -1179,6 +1179,62 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       return m && b && b.width && b.left < m.right - 1;
     }).length);
     check("phone: part buttons don't cover the part name", clash === 0, `${clash} rows overlap`);
+    await page.setViewportSize({ width: 1200, height: 900 });
+  });
+  // Service Board, Ledger and job time (D143, release 2.3).
+  await step("service board: add a job, time it, log it to History", async () => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await go(page, BASE + "/#/board"); await page.waitForSelector(".board-col", { timeout: 15000 });
+    const navText = (await page.locator("nav.nav a").evaluateAll((as) => as.map((a) => a.getAttribute("data-nav")))).join("|");
+    check("desktop top bar: Garage, Service Board, Basket, Ledger, Settings", navText === "home|board|shopping|ledger|settings", navText);
+    const cols = (await page.locator(".board-col h2").allInnerTexts()).map((t) => t.replace(/\s*\d+$/, "").trim());
+    check("the board has Coming up, Get parts, In progress and Done", cols.join("|") === "Coming up|Get parts|In progress|Done", cols.join("|"));
+    await page.getByRole("button", { name: "Add a Job" }).click();
+    check("Add a Job opens the add form straight away (no menu)", await page.locator(".drawer").getByText("Add a job", { exact: true }).isVisible());
+    await page.locator(".drawer label.field", { hasText: "Name" }).locator("input").fill("Check sway bar links");
+    await page.getByRole("button", { name: "Add job" }).click();
+    const card = page.locator('.board-col[data-col="up"] .job-card', { hasText: "Check sway bar links" });
+    await card.waitFor({ timeout: 10000 });
+    check("the new job is in Coming up", (await card.count()) === 1);
+    await card.click(); await page.getByRole("button", { name: "Start job" }).click();
+    const running = page.locator('.board-col[data-col="in_progress"] .job-card', { hasText: "Check sway bar links" });
+    await running.waitFor({ timeout: 10000 });
+    check("Start job moves it to In progress with a running timer", (await running.locator(".clock").count()) === 1);
+    const histBefore = await page.evaluate(async (id) => (await (await fetch(`/api/entries?vehicle_id=${id}`)).json()).filter((e) => !e.deleted_at).length, vid);
+    check("In progress changes nothing else (no History record yet)", histBefore === await page.evaluate(async (id) => (await (await fetch(`/api/entries?vehicle_id=${id}`)).json()).filter((e) => !e.deleted_at).length, vid));
+    await running.click();
+    await page.waitForSelector("text=Save to History");
+    await page.locator(".drawer input[aria-label=Hours]").fill("1"); await page.locator(".drawer input[aria-label=Minutes]").fill("25");
+    await page.getByRole("button", { name: "Save to History" }).click();
+    await page.locator('.board-col[data-col="done"] .job-card', { hasText: "Check sway bar links" }).waitFor({ timeout: 10000 });
+    const saved = await page.evaluate(async (id) => (await (await fetch(`/api/entries?vehicle_id=${id}`)).json()).find((e) => !e.deleted_at && e.custom_type === "Check sway bar links"), vid);
+    check("Done writes a DIY History record with the time (85 min)", !!saved && saved.minutes === 85 && saved.performed_by === "diy", JSON.stringify(saved || {}).slice(0, 200));
+    check("the Time on DIY jobs strip is on the desktop board", await page.locator(".time-strip").isVisible());
+    await go(page, `${BASE}/#/v/${vid}/history`); await page.reload(); await page.waitForSelector(".item .took", { timeout: 10000 }).catch(() => {});
+    check("History shows how long the DIY job took", (await page.locator("main").innerText()).includes("took 1 h 25 min"));
+  });
+  await step("ledger: rows, totals and filters", async () => {
+    await go(page, BASE + "/#/ledger"); await page.waitForSelector("table.ledger tbody tr", { timeout: 15000 });
+    const heads = (await page.locator("table.ledger thead th").allInnerTexts()).map((t) => t.replace(/[▲▼↑↓]/g, "").trim());
+    check("ledger columns", heads.join("|") === "Date|Vehicle|Type|Job|Mileage|Where|Part #|Parts|Labor|Total", heads.join("|"));
+    const sums = await page.evaluate(() => {
+      const n = (t) => Number(String(t).replace(/[^0-9.-]/g, "")) || 0;
+      const rows = [...document.querySelectorAll("table.ledger tbody tr")].map((r) => n(r.lastElementChild.innerText));
+      return { rows: Math.round(rows.reduce((a, b) => a + b, 0) * 100), foot: Math.round(n(document.querySelector("table.ledger tfoot tr").lastElementChild.innerText) * 100) };
+    });
+    check("the ledger total equals the rows shown", sums.rows === sums.foot, JSON.stringify(sums));
+    check("the ledger has Export CSV", await page.getByRole("button", { name: /Export CSV/ }).isVisible());
+    await go(page, `${BASE}/#/v/${vid}/more`); await page.waitForSelector(".more-tile");
+    await page.locator(".more-tile", { hasText: "Ledger" }).click(); await page.waitForSelector("table.ledger", { timeout: 10000 });
+    check("the vehicle's Ledger tile opens the ledger for that vehicle", page.url().includes(`v=${vid}`), page.url());
+  });
+  await step("job time: Sauron Workshop Time and the Metrics DIY card", async () => {
+    await go(page, `${BASE}/#/v/${vid}/alpha`); await page.waitForSelector("[role=tab]", { timeout: 15000 });
+    await tab("Workshop Time");
+    const w = await page.locator("#al-workshop").innerText();
+    check("Sauron Workshop Time shows hours by system and month", w.includes("Hours by system") && w.includes("Hours by month"), w.slice(0, 200));
+    await page.setViewportSize({ width: 390, height: 844 });
+    check("phone width: no Ledger in the top bar", !(await page.locator('nav.nav a[data-nav="ledger"]').isVisible()));
     await page.setViewportSize({ width: 1200, height: 900 });
   });
   check("no JavaScript errors anywhere", errors.length === 0, errors.slice(0, 3).join(" | "));

@@ -1,0 +1,51 @@
+{
+  "_about": "Service Board and job time (D143). The web (web/tests/jobtime.test.mjs) and the phone (JobTimeTest) both run these.",
+  "duration": [
+    {"minutes": 0, "text": ""}, {"minutes": null, "text": ""}, {"minutes": 9, "text": "9 min"}, {"minutes": 60, "text": "1 h"},
+    {"minutes": 115, "text": "1 h 55 min"}, {"minutes": 600, "text": "10 h"}, {"minutes": 61, "text": "1 h 1 min"}
+  ],
+  "join": [
+    {"h": "", "m": "", "minutes": null}, {"h": "0", "m": "47", "minutes": 47}, {"h": "1", "m": "", "minutes": 60},
+    {"h": "2", "m": "5", "minutes": 125}, {"h": "0", "m": "0", "minutes": null}, {"h": "1", "m": "75", "minutes": 135}
+  ],
+  "clock": [
+    {"started": "2026-12-12T15:00:00Z", "now": "2026-12-12T15:23:05Z", "text": "0:23:05", "minutes": 23},
+    {"started": "2026-12-12T15:00:00Z", "now": "2026-12-12T17:00:40Z", "text": "2:00:40", "minutes": 121},
+    {"started": "2026-12-12T15:00:00Z", "now": "2026-12-12T15:00:10Z", "text": "0:00:10", "minutes": 1}
+  ],
+  "diy": [
+    {"name": "two timed DIY jobs and a shop job, rate $120.00/h", "rate_cents": 12000,
+     "entries": [
+       {"performed_by": "diy", "minutes": 35, "cost_cents": 8995, "parts_cost_cents": null, "date": "2026-10-25"},
+       {"performed_by": "diy", "minutes": 115, "cost_cents": 16450, "parts_cost_cents": 16450, "date": "2026-09-12"},
+       {"performed_by": "shop", "minutes": 90, "cost_cents": 38450, "date": "2026-08-01"},
+       {"performed_by": "diy", "minutes": null, "cost_cents": 2499, "date": "2026-07-03"}],
+     "jobs": 2, "minutes": 150, "parts_cents": 25445, "saved_cents": 30000, "shop_cents": 55445},
+    {"name": "no rate set: hours, no money", "rate_cents": null,
+     "entries": [{"performed_by": "diy", "minutes": 40, "cost_cents": 6240, "date": "2026-11-20"}],
+     "jobs": 1, "minutes": 40, "parts_cents": 6240, "saved_cents": null, "shop_cents": null},
+    {"name": "a deleted record does not count", "rate_cents": 9000,
+     "entries": [{"performed_by": "diy", "minutes": 30, "cost_cents": 1000, "date": "2026-11-20", "deleted_at": "2026-11-21T00:00:00Z"},
+                 {"performed_by": "diy", "minutes": 20, "cost_cents": 500, "date": "2026-11-22"}],
+     "jobs": 1, "minutes": 20, "parts_cents": 500, "saved_cents": 3000, "shop_cents": 3500}
+  ],
+  "board": [
+    {"name": "due reminders and open recalls come up by themselves until a job takes them",
+     "now": "2026-12-12T16:00:00Z",
+     "reminders": [
+       {"id": "r1", "vehicle_id": "v1", "type_key": "oil_change", "title": "", "enabled": true, "due": {"status": "due_soon"}},
+       {"id": "r2", "vehicle_id": "v1", "type_key": "tire_rotation", "title": "", "enabled": true, "due": {"status": "ok"}},
+       {"id": "r3", "vehicle_id": "v2", "type_key": "brake_fluid", "title": "", "enabled": true, "due": {"status": "overdue"}},
+       {"id": "r4", "vehicle_id": "v2", "type_key": "coolant", "title": "", "enabled": true, "due": {"status": "overdue"}}],
+     "recalls": [{"id": "c1", "vehicle_id": "v2", "status": "open", "component": "Fuel pump", "campaign": "20V012000", "park_it": false},
+                 {"id": "c2", "vehicle_id": "v2", "status": "done", "component": "Airbag", "campaign": "19V001000", "park_it": false}],
+     "jobs": [
+       {"id": "j1", "vehicle_id": "v2", "title": "Coolant", "type_key": "coolant", "reminder_id": "r4", "status": "parts"},
+       {"id": "j2", "vehicle_id": "v1", "title": "Front end clunk", "type_key": "custom", "status": "up"},
+       {"id": "j3", "vehicle_id": "v1", "title": "Wipers", "type_key": "custom", "status": "in_progress", "started_at": "2026-12-12T15:30:00Z"},
+       {"id": "j4", "vehicle_id": "v1", "title": "Battery", "type_key": "custom", "status": "done", "done_at": "2026-12-01T10:00:00Z"},
+       {"id": "j5", "vehicle_id": "v1", "title": "Old job", "type_key": "custom", "status": "done", "done_at": "2026-10-01T10:00:00Z"},
+       {"id": "j6", "vehicle_id": "v1", "title": "Deleted", "type_key": "custom", "status": "up", "deleted_at": "2026-12-02T00:00:00Z"}],
+     "up": ["rem:r3", "rec:c1", "rem:r1", "job:j2"], "parts": ["job:j1"], "in_progress": ["job:j3"], "done": ["job:j4"]}
+  ]
+}

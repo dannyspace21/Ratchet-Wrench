@@ -3,7 +3,7 @@
 
 import { api, getCatalog, getMe, refreshMe, forgetMe } from "../api.js";
 import { affiliateOn, prefs as shopPrefs, savePrefs as saveShopPrefs, webPlatform } from "../shopping.js";
-import { h, mount, icon, field, segmented, toast, showError, setPrefs, modal, applyTheme } from "../ui.js";
+import { h, mount, icon, field, moneyField, parseMoney, segmented, toast, showError, setPrefs, modal, applyTheme } from "../ui.js";
 
 export async function settingsView(main) {
   const me = await getMe();
@@ -25,6 +25,11 @@ export async function settingsView(main) {
   // No Miles/Kilometers here (D141): each vehicle has its own unit, set in Edit vehicle.
   const currency = field("Currency", { value: s.currency, maxlength: 3, autocapitalize: "characters" }, "3-letter code, e.g. USD, CAD, EUR");
   currency.input.addEventListener("change", () => save({ currency: currency.input.value.trim().toUpperCase() }));
+
+  // Shop labor rate (D143): Metrics multiplies your DIY hours by it to show what a shop would have charged.  Blank = not set.
+  const rate = moneyField("Shop labor rate (per hour)", { value: s.shop_rate_cents ? (s.shop_rate_cents / 100).toFixed(2) : "" },
+    "What a shop near you charges an hour. Metrics uses it to show what your DIY time saved. Leave it blank to hide the savings.");
+  rate.input.addEventListener("change", () => save({ shop_rate_cents: parseMoney(rate.input.value) }, "Shop labor rate saved"));
 
   // Push notifications (ntfy)
   const ntfyOn = h("input", { type: "checkbox", checked: s.ntfy_enabled });
@@ -69,6 +74,7 @@ export async function settingsView(main) {
       h("section", { class: "card stack" }, h("h2", {}, "Appearance"),
         h("div", { class: "field" }, h("span", {}, "Theme"), theme),
         currency),
+      "shop_rate_cents" in s ? h("section", { class: "card stack" }, h("h2", {}, "Job time"), rate) : null,
       pushCard,
       h("section", { class: "card stack" }, h("h2", {}, "Password"), pwForm),
       usersCard,

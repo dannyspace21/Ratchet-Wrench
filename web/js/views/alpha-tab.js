@@ -16,6 +16,7 @@ import { graphSection } from "./alpha-graph.js";
 import { ownershipSection } from "./alpha-ownership.js";
 import { loadPulse, pulseReadingsSection, troubleCodesSection, diagMetricsCard } from "./pulse-view.js";
 import { extendGraph } from "../pulse.js";
+import { trends, minutesBySystem, minutesByMonth, durText } from "../jobtime.js";
 
 const KIND_COLOR = { maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" };
 const RANGES = [["all", "All time"], ["5y", "5 years"], ["2y", "2 years"], ["1y", "12 months"]];
@@ -91,6 +92,35 @@ export async function alphaTab(body, v, { catalog, label, frodo = false }) {
       widget("Top service providers", h("span", { class: "al-cov" }, "Shop records in view"), shopBars),
       widget("Parts and labor", plCov, plBox)));
 
+  // Workshop Time (D143): what the Service Board's timer recorded on DIY jobs.
+  const workshop = section("workshop", "Workshop Time", workshopBody());
+  function workshopBody() {
+    const tr = trends(live, label), sys = minutesBySystem(live, catalog);
+    if (!sys.length) return h("div", { class: "al-w" }, h("h2", {}, "Workshop Time"),
+      h("p", { class: "al-dim" }, "No timed DIY jobs yet. Time a job on the Service Board, or enter \"Time to complete\" on a DIY record, and your hours appear here."));
+    const year = Number(T.slice(0, 4)), months = minutesByMonth(live, year), top = Math.max(1, ...months);
+    const sysMax = Math.max(1, ...sys.map((r) => r.minutes));
+    const tbar = (name, minutes, max) => h("div", { class: "al-bar" }, h("span", { class: "al-name", title: name }, name),
+      h("span", { class: "al-track" }, st(h("span", { class: "al-fill" }), { width: `${(minutes / max * 100).toFixed(1)}%` })), h("span", { class: "al-amt al-num" }, durText(minutes)));
+    const faster = tr.map((t) => {
+      const first = t.times[0].minutes, last = t.times[t.times.length - 1].minutes;
+      const word = t.change < 0 ? `${durText(-t.change)} faster` : t.change > 0 ? `${durText(t.change)} slower` : "same time";
+      return h("div", { class: "al-bar" }, h("span", { class: "al-name", title: t.name }, t.name),
+        h("span", { class: "al-dim" }, `${t.times.length} times · first ${durText(first)} · last ${durText(last)}`),
+        h("span", { class: `al-amt al-num${t.change < 0 ? " al-good" : ""}` }, word));
+    });
+    const bars = h("div", { class: "hours-bars", role: "img", "aria-label": `Hours worked each month of ${year}` }, months.map((m, i) => {
+      const b = h("div", { class: "hb-col", title: `${new Date(year, i, 1).toLocaleString(undefined, { month: "long" })}: ${durText(m) || "none"}` }, h("i", {}), h("span", {}, "JFMAMJJASOND"[i]));
+      b.firstChild.style.setProperty("height", `${Math.max(2, Math.round((m / top) * 100))}%`); return b;
+    }));
+    return h("div", {},
+      widget("Getting faster", h("span", { class: "al-cov" }, "Jobs you have timed at least twice"),
+        faster.length ? h("div", { class: "al-bars" }, faster) : h("p", { class: "al-dim" }, "Time the same job twice to see if you are getting faster.")),
+      h("div", { class: "al-row2" },
+        widget("Hours by system", h("span", { class: "al-cov" }, "All timed DIY jobs"), h("div", { class: "al-bars" }, sys.map((r) => tbar(r.system, r.minutes, sysMax)))),
+        widget(`Hours by month, ${year}`, h("span", { class: "al-cov" }, durText(months.reduce((a, b) => a + b, 0)) || "none yet"), bars)));
+  }
+
   const maint = maintenanceSections({ root, live, reminders, catalog, v, openHref: (id) => `#/e/${id}` });
 
   const gr = graphSection({ catalog, v, openHref: (id) => `#/e/${id}`, extend: frodo ? (g) => extendGraph(g, pulse.codes, pulse.snaps, v.mileage_unit || "mi") : null });
@@ -102,7 +132,7 @@ export async function alphaTab(body, v, { catalog, label, frodo = false }) {
   const TABS = [["overview", "Overview", overview],
     ...(frodo ? [["pulse", "Pulse Readings", section("pulse", "Pulse Readings", pulseReadingsSection(v, pulse))],
       ["codes", "Trouble Codes", section("codes", "Trouble Codes", troubleCodesSection(v, pulse))]] : []),
-    ["spending", "Spending", spending], ["ownership", "Ownership Cost", ow.el], ["maintenance", "Maintenance Intelligence", maint.maintenance], ["graph", "Knowledge Graph", gr.el],
+    ["spending", "Spending", spending], ["workshop", "Workshop Time", workshop], ["ownership", "Ownership Cost", ow.el], ["maintenance", "Maintenance Intelligence", maint.maintenance], ["graph", "Knowledge Graph", gr.el],
     ["timeline", "Timeline", tl.el], ["components", "Components", maint.comps], ["parts", "Parts", pt.el]];
   const memKey = frodo ? `frodo:${v.id}` : v.id;
   let tab = tabMemory.get(memKey) || "overview";

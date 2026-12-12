@@ -10,6 +10,7 @@ import { api, getCatalog, getMe, refreshMe } from "../api.js";
 import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
 import { nextTotal, partsTotal, resolveQuick, sumCents, totalDisagrees } from "../entry-details.js";
 import { groupMoney } from "../inputs.js";
+import { splitMinutes, joinMinutes, durText } from "../jobtime.js";
 import {
   h, mount, icon, money, today, vehicleName, field, moneyField, dateField, mileageField, segmented, confirmBox, modal,
   toast, showError, parseMoney, parseIntOrNull, filePicker,
@@ -135,7 +136,15 @@ export async function entryFormView(main, { params, query, entryEdit }) {
   let performed = entry?.performed_by || "diy";
   const shop = field("Shop name", { value: entry?.shop_name || "", maxlength: 128 });
   shop.hidden = performed !== "shop";
-  const bySeg = segmented([{ value: "diy", label: "DIY" }, { value: "shop", label: "Shop" }], performed, (val) => { performed = val; shop.hidden = val !== "shop" || kind === "expense"; }, "Who did the work");
+  // Time to complete (D143): DIY only, in hours and minutes; blank = not timed.  The Service Board fills it from its timer.
+  const tm = splitMinutes(entry?.minutes);
+  const tHours = h("input", { class: "input", inputmode: "numeric", value: tm.h, maxlength: 4, "aria-label": "Hours" });
+  const tMins = h("input", { class: "input", inputmode: "numeric", value: tm.m, maxlength: 4, "aria-label": "Minutes" });
+  const took = h("div", { class: "field" }, h("span", {}, "Time to complete"),
+    h("div", { class: "inline-row time-boxes" }, tHours, h("span", { class: "muted" }, "h"), tMins, h("span", { class: "muted" }, "min")),
+    h("span", { class: "hint" }, "The Service Board timer fills this in. Used in Metrics and Sauron."));
+  took.hidden = performed !== "diy";
+  const bySeg = segmented([{ value: "diy", label: "DIY" }, { value: "shop", label: "Shop" }], performed, (val) => { performed = val; shop.hidden = val !== "shop" || kind === "expense"; took.hidden = val !== "diy" || kind === "expense"; }, "Who did the work");
   const byField = h("div", { class: "field" }, h("span", {}, "Who did the work"), bySeg);
   const kindSeg = segmented(KIND_ORDER.map((k) => ({ value: k, label: KIND_LABELS[k], icon: kindIcon(k) })), kind, (val) => { kind = val; applyKind(); }, "Kind of record");
   kindSeg.classList.add("seg-grid");
@@ -304,7 +313,7 @@ export async function entryFormView(main, { params, query, entryEdit }) {
 
   function draw() {
     const expense = kind === "expense";
-    mileage.hidden = expense; byField.hidden = expense; shop.hidden = expense || performed !== "shop";
+    mileage.hidden = expense; byField.hidden = expense; shop.hidden = expense || performed !== "shop"; took.hidden = expense || performed !== "diy";
     for (const s of live()) { s.custom.hidden = s.key !== "custom" || !slots.length; s.cost.querySelector("span").textContent = !multi() ? "Total cost" : "Subtotal"; }
     const customs = slots.filter((s) => s.key === "custom").map((s) => s.custom);
     if (quick) {
@@ -313,7 +322,7 @@ export async function entryFormView(main, { params, query, entryEdit }) {
         ? h("div", { class: "field" }, h("span", {}, "Cost"), ...slots.map((s) => { const f = s.cost; f.querySelector("span").textContent = labelOf(s.key); return f; }), totalLine)
         : live()[0].cost;
       form.replaceChildren(servicesQuick(), ...customs,
-        h("div", { class: "form-grid" }, date, mileage), costRows, byField, shop, notes,
+        h("div", { class: "form-grid" }, date, mileage), costRows, byField, shop, took, notes,
         h("div", { class: "btn-row" }, save, h("button", { class: "btn", type: "button", onclick: () => { quick = false; draw(); } }, "More Detail"),
           h("a", { class: "btn", href: `#/v/${v.id}` }, "Cancel")));
     } else {
@@ -329,7 +338,7 @@ export async function entryFormView(main, { params, query, entryEdit }) {
           h("div", { class: "form-grid" }, date, mileage), desc),
         expense ? null : section("parts", "Parts Used", partsCount ? `${partsCount} part${partsCount === 1 ? "" : "s"}` : "", ...(legacyParts ? [legacyParts] : []), ...partsKids),
         section("cost", "Cost", sumAll !== null ? `Total ${money(sumAll)}` : "", ...costKids),
-        expense ? null : section("by", "DIY or Shop", performed === "shop" ? (shop.input.value.trim() || "Shop") : "DIY", byField, shop),
+        expense ? null : section("by", "DIY or Shop", performed === "shop" ? (shop.input.value.trim() || "Shop") : (durText(joinMinutes(tHours.value, tMins.value)) ? `DIY · ${durText(joinMinutes(tHours.value, tMins.value))}` : "DIY"), byField, shop, took),
         section("notes", "Notes, Photos and Receipts", fileCount ? `${fileCount} file${fileCount === 1 ? "" : "s"}` : "", notes,
           ...slots.map((s) => h("div", { class: "field" }, h("span", {}, "Photos & Receipts"), multi() ? slotHead(s) : null, s.files.el))),
         h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: entry ? `#/e/${entry.id}` : `#/v/${v.id}` }, "Cancel")));
@@ -356,7 +365,9 @@ export async function entryFormView(main, { params, query, entryEdit }) {
           mileage: kind === "expense" ? (s.entry?.mileage ?? null) : parseIntOrNull(mileage.input.value), description: desc.input.value.trim(),
           parts_used: s.entry ? (legacyParts ? legacyParts.input.value : s.entry.parts_used) : "", cost_cents: parseMoney(s.cost.input.value),
           parts_cost_cents: parseMoney(s.parts.input.value), labor_cost_cents: parseMoney(s.labor.input.value), other_cost_cents: parseMoney(s.other.input.value),
-          performed_by: performed, shop_name: performed === "shop" ? shop.input.value.trim() : "", notes: notes.input.value };
+          performed_by: performed, shop_name: performed === "shop" ? shop.input.value.trim() : "", notes: notes.input.value,
+          // The time is the visit's: with several services it goes on the first one only, so hours are never counted twice.
+          ...(performed === "diy" && kind !== "expense" ? { minutes: s === slots[0] ? joinMinutes(tHours.value, tMins.value) : null } : (s.entry?.minutes ? { minutes: null } : {})) };
         const saved = await api(s.entryId ? `/api/entries/${s.entryId}` : "/api/entries", { method: s.entryId ? "PATCH" : "POST", body: s.entryId ? data : { vehicle_id: v.id, ...data } });
         s.entryId = saved.id; firstId = firstId || saved.id;
         // The parts list: add new ones, change edited ones, remove the ones taken off.

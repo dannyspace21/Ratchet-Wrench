@@ -25,7 +25,7 @@ export async function dashboardView(main) {
     addBtn);
 
   const stats = h("div", { class: "stats" },
-    stat("Spent this year", money(thisYear.reduce((s, e) => s + (e.cost_cents || 0), 0))),
+    stat("Spent this year", money(thisYear.reduce((s, e) => s + (e.cost_cents || 0), 0)), `#/ledger?year=${year}`),
     stat("Records this year", String(thisYear.length)),
     stat("Due soon", String(due.filter((r) => r.due.status === "due_soon").length)),
     stat("Overdue", String(due.filter((r) => r.due.status === "overdue").length)));
@@ -52,7 +52,9 @@ export async function dashboardView(main) {
     h("div", { class: "grid-2" }, dueCard, recentCard)));
 }
 
-function stat(labelText, value) {
+function stat(labelText, value, href = null) {
+  // "Spent this year" opens the Ledger for the year on a desktop (D143): the records behind the number.
+  if (href) return h("a", { class: "stat stat-link", href, title: "See these records in the Ledger" }, h("div", { class: "label" }, labelText), h("div", { class: "value" }, value));
   return h("div", { class: "stat" }, h("div", { class: "label" }, labelText), h("div", { class: "value" }, value));
 }
 

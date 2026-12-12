@@ -12,6 +12,8 @@
 //   #/v/<id>/manual        owner's manual -> fluid specs + review
 //   #/v/<id>/schedule      the maker's Service Schedule (issue #82)
 //   #/shopping             the shopping list
+//   #/board                the Service Board (D143)
+//   #/ledger               the Ledger: every record in one table (issue #99); ?v=<vehicle>&year=<yyyy>
 //   #/settings, #/icons, #/login
 
 import { api, getMe } from "./api.js";
@@ -24,6 +26,8 @@ import { stickerView, carfaxView, manualView } from "./views/scan.js";
 import { settingsView, iconsView } from "./views/settings.js";
 import { shoppingListView } from "./views/shopping-list.js";
 import { scheduleView } from "./views/schedule-view.js";
+import { boardView } from "./views/board-view.js";
+import { ledgerView } from "./views/ledger-view.js";
 
 const UUID = "([0-9a-fA-F-]{36})";
 const routes = [
@@ -41,6 +45,8 @@ const routes = [
   [new RegExp(`^/e/${UUID}/edit$`), entryFormView, { nav: "home", entryEdit: true }],
   [new RegExp(`^/e/${UUID}$`), entryDetailView, { nav: "home" }],
   [/^\/shopping$/, shoppingListView, { nav: "shopping" }],
+  [/^\/board$/, boardView, { nav: "board", wide: true }],
+  [/^\/ledger$/, ledgerView, { nav: "ledger", wide: true }],
   [/^\/settings$/, settingsView, { nav: "settings" }],
   [/^\/icons$/, iconsView, { nav: "icons" }],
 ];
@@ -124,6 +130,7 @@ async function render() {
   }
   pageHash = location.hash || "#/";
   closePanel();
+  main.classList.toggle("wide", !!opts.wide);
   mount(main, loading());
   try {
     await view(main, { params, query, ...opts });

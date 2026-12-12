@@ -1,6 +1,7 @@
 // entry.js — adding/editing a history entry: maintenance, repair, inspection or ownership expense (with photos and
 // receipts), and viewing one entry.
 
+import { durText } from "../jobtime.js";
 import { api, getCatalog } from "../api.js";
 import { KIND_ORDER, KIND_LABELS, knownKind, kindIcon, typesFor } from "../kinds.js";
 import { breakdownLine, partLine, partsTotal, sumCents } from "../entry-details.js";
@@ -21,7 +22,7 @@ export async function entryDetailView(main, { params }) {
   const docs = mine.filter((a) => a.content_type === "application/pdf");
 
   const facts = [["Date", dateText(e.date)], ["Mileage", e.mileage !== null ? miles(e.mileage, v.mileage_unit) : "—"], ["Cost", money(e.cost_cents)],
-    ["Done by", e.performed_by === "shop" ? (e.shop_name || "Shop") : "DIY"], ["Source", e.source === "carfax" ? "Imported from Carfax" : "Entered by me"]];
+    ["Done by", e.performed_by === "shop" ? (e.shop_name || "Shop") : "DIY"], ...(e.minutes && e.performed_by !== "shop" ? [["Took", durText(e.minutes)]] : []), ["Source", e.source === "carfax" ? "Imported from Carfax" : "Entered by me"]];
 
   mount(main, h("a", { class: "back", href: `#/v/${v.id}/history` }, icon("u-chevron_left"), vehicleName(v)),
     h("div", { class: "page-head" },
