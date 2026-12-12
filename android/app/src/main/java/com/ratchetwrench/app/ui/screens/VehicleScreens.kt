@@ -11,6 +11,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -181,8 +182,12 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             AnimatedVisibility(headerShown,
                 enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
-                androidx.compose.material3.ExtendedFloatingActionButton(onClick = { nav.navigate("entry-edit/$id/new") },
-                    icon = { UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer) }, text = { Text("Add Entry") })
+                // The content overload keeps "Add Entry" readable by screen readers (the icon+text overload drops the text).
+                androidx.compose.material3.ExtendedFloatingActionButton(onClick = { nav.navigate("entry-edit/$id/new") }) {
+                    UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                    Text("Add Entry")
+                }
             }
         },
     ) { pad ->
