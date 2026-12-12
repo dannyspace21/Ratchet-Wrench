@@ -1005,3 +1005,17 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ## D140 — README trimmed to highlights (release 2.1.19)
 - Cut the README from ~227 lines to ~90: a tight highlights list, six screenshots in place of ~20, and the deep feature detail left in the docs it links to. Kept the owner's voice and all install instructions. Removed a broken duplicated screenshot table. Documentation only; no app change.
+
+## D141 — Pulse (OBD-II) and "Will It Work, Frodo?" (release 2.1.20, issue #21)
+- Built as Daniel approved in the Pulse mockup, in one release, Android only. Name: Pulse.
+- Settings: "OBD-II adapter" is the first item, Appearance second. Miles/Kilometers is gone from Appearance on the phone and the web; each vehicle keeps its own unit (Edit vehicle). A new vehicle still starts in the account's unit.
+- Adapter: Bluetooth Classic ELM327 adapters (OBDLink, Veepeak, vLinker and clones), paired once in Android's Bluetooth settings. The app only asks for Nearby devices (no location, no scanning). Bluetooth LE-only adapters are not supported yet. A built-in demo adapter shows everything without a car.
+- Vehicle page: a soft pulsing green light at the right of the title bar only while connected to that vehicle; nothing otherwise. Tapping it opens a quick look (my call): connection, four live readings, code count, Open Pulse, Disconnect.
+- Pulse tab after Sauron: connection (Connect / Stop), the codes card, and every live reading the car reports (about once a second).
+- Trouble codes: one list of stored, pending and permanent codes with meaning and freeze frame; Add to History and Clear Codes docked at the bottom. Clear Codes always confirms and explains what it erases; the codes are saved to History first. Permanent codes can't be cleared by any tool and say so.
+- Codes show under Add reminder (code and meaning only), as an orange "N pending codes" line on the Garage card (only when there are codes), in History > Diagnostics (codes found, Open until cleared, and "Codes cleared" events), and in Metrics and Sauron (Diagnostics card). No drive records anywhere.
+- Notifications: only one kind, "New trouble code". The quiet check ("Check for codes when the car is on", on by default) runs about every 15 minutes, connects, reads the codes and lets go; it does nothing when the car is off. No foreground service, nothing on the lock screen.
+- Readings are stored in metric and shown in the vehicle's unit (miles vehicles get °F and mph). A reading of each value is saved once a minute while connected (newest 20,000 per vehicle) for Frodo.
+- Phone only: codes, clears and readings live in three new local tables (database version 8, additions only) and are not synced, so the computer is never needed and no server change was made. My call, consistent with keeping OBD Android-only.
+- "Will It Work, Frodo?": tab "Frodo" after Pulse. A test copy of Sauron (same code path with a flag) adding Pulse Readings, Trouble Codes and Pulse's codes and readings in the knowledge graph (codes are tied, dashed and marked not verified, to the components they usually point at). Sauron gains only the Diagnostics card, as asked.
+- Not tested on a real phone with a real adapter and car: everything was driven with the demo adapter on the build machine.

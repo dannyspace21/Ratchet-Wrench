@@ -2,5 +2,7 @@
 <resources>
     <string name="app_name">Ratchet Wrench</string>
     <string name="channel_reminders">Maintenance reminders</string>
+    <string name="channel_codes">Trouble codes</string>
+    <string name="channel_codes_desc">Only when the OBD-II adapter finds a new trouble code</string>
     <string name="channel_reminders_desc">Alerts when maintenance is due soon or overdue</string>
 </resources>

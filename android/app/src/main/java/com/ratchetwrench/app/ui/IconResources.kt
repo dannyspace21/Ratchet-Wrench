@@ -139,6 +139,8 @@ val UI_ICON_RES: Map<String, Int> = mapOf(
     "logout" to R.drawable.ic_ui_logout,
     "sync" to R.drawable.ic_ui_sync,
     "cloud_off" to R.drawable.ic_ui_cloud_off,
+    "pulse" to R.drawable.ic_ui_pulse,
+    "bluetooth" to R.drawable.ic_ui_bluetooth,
     "link" to R.drawable.ic_ui_link,
     "external" to R.drawable.ic_ui_external,
     "scan" to R.drawable.ic_ui_scan,

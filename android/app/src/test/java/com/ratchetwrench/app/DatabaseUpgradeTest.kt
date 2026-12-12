@@ -134,4 +134,39 @@ class DatabaseUpgradeTest {
         }
         AppDatabase.resetForTests()
     }
+    /** Pulse (D141): a version-7 database (release 2.1.19) gains the diagnostics tables; the vehicle is untouched. */
+    @Test fun version7DatabaseUpgradesToPulseDiagnosticsWithoutLosingData() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        AppDatabase.resetForTests()
+        val file = ctx.getDatabasePath("ratchet-wrench.db")
+        file.parentFile?.mkdirs(); file.delete()
+        val schema = Json.parseToJsonElement(File("schemas/com.ratchetwrench.app.data.AppDatabase/7.json").readText())
+            .jsonObject["database"]!!.jsonObject
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            for (e in schema["entities"]!!.jsonArray) {
+                val table = e.jsonObject["tableName"]!!.jsonPrimitive.content
+                old.execSQL(e.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                e.jsonObject["indices"]?.jsonArray?.forEach { i ->
+                    old.execSQL(i.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { old.execSQL(it.jsonPrimitive.content) }
+            val cols = schema["entities"]!!.jsonArray.first { it.jsonObject["tableName"]!!.jsonPrimitive.content == "vehicles" }
+                .jsonObject["fields"]!!.jsonArray.map { it.jsonObject["columnName"]!!.jsonPrimitive.content }
+            val values = cols.map { c -> when (c) { "id" -> "'v1'"; "make" -> "'Lexus'"; "model" -> "'IS 350'"; "year" -> "2022"; "current_mileage" -> "21000"
+                "deleted_at", "photo_attachment_id", "purchase_price_cents", "purchase_date", "purchase_mileage" -> "NULL"; "dirty" -> "0"; else -> "''" } }
+            old.execSQL("INSERT INTO vehicles (${cols.joinToString { "`$it`" }}) VALUES (${values.joinToString()})")
+            old.version = 7
+        }
+        val db = AppDatabase.get(ctx)
+        runBlocking {
+            assertEquals("IS 350", db.vehicles().get("v1")?.model)
+            db.diag().upsertCode(com.ratchetwrench.app.data.DiagCode(id = "c1", vehicle_id = "v1", code = "P0420", status = "stored", description = "Catalyst",
+                first_seen = "2026-01-01T00:00:00Z", last_seen = "2026-01-01T00:00:00Z"))
+            db.diag().addTelemetry(listOf(com.ratchetwrench.app.data.Telemetry(vehicle_id = "v1", at = 1L, key = "rpm", value = 750.0)))
+            assertEquals("P0420", db.diag().openCodes("v1").single().code)
+            assertEquals(1, db.diag().telemetryCount("v1"))
+        }
+        AppDatabase.resetForTests()
+    }
 }

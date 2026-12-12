@@ -927,8 +927,11 @@ class ScreensTest {
         click("Dark")
         click("Light")
         click("System")
-        click("Kilometers")
-        click("Miles")
+        // D141: no Miles/Kilometers here (each vehicle has its own unit), and the OBD-II adapter is the first item.
+        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Kilometers").fetchSemanticsNodes().isEmpty())
+        val adapterTop = rule.onAllNodesWithText("OBD-II adapter")[0].fetchSemanticsNode().boundsInRoot.top
+        val appearanceTop = rule.onAllNodesWithText("Appearance")[0].fetchSemanticsNode().boundsInRoot.top
+        org.junit.Assert.assertTrue("adapter above Appearance", adapterTop < appearanceTop)
         waitForText("Release notes")
         // Feedback & Support: two clickable rows, each with its description.
         waitForText("Feedback & Support")

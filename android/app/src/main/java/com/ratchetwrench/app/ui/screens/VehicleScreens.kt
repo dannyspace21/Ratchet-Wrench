@@ -87,6 +87,7 @@ import com.ratchetwrench.app.ui.miles
 import com.ratchetwrench.app.ui.money
 import com.ratchetwrench.app.ui.prettyDate
 import com.ratchetwrench.app.ui.takeResult
+import com.ratchetwrench.app.ui.screens.pulse.diagnosticsItems
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -102,7 +103,8 @@ import java.time.LocalDate
 // In the order you use them: what's due, what fits, what was done, the specs.
 // (Mileage is updated by tapping the mileage beside the photo; no separate tab.)
 // "More" (last) holds the things you do now and then: door sticker, Carfax, report, manufacturer site (issue #85, D134).
-private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Specs", "More")
+// Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
+private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "More")
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
@@ -149,13 +151,17 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     // After Add Service saves, show History on the kind just saved (issue #87).
     nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = 2 }
     var showMileage by remember { mutableStateOf(false) }
+    var showQuick by remember { mutableStateOf(false) }
     val v = vehicle ?: return
     val links = Catalog.links(ctx, v.make, v.kind)
     val ownersUrl = v.owners_url.ifBlank { links.owners ?: "" }
 
     Scaffold(
         // The full vehicle as the title; editing starts from the Garage pencil (D138).
-        topBar = { TopBar(v.fullName().ifBlank { v.displayName() }, onBack = { nav.safeBack() }) },
+        // A soft green light at the right while the OBD-II adapter is connected to this vehicle; nothing otherwise (D141).
+        topBar = { TopBar(v.fullName().ifBlank { v.displayName() }, onBack = { nav.safeBack() }) {
+            com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
+        } },
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
@@ -186,11 +192,15 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 2 -> HistoryTab(nav, v, savedKind) { savedKind = null }
                 3 -> MetricsTab(nav, v)
                 4 -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
-                5 -> SpecsTab(nav, v)
+                5 -> com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
+                6 -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v, frodo = true)
+                7 -> SpecsTab(nav, v)
                 else -> MoreTab(v, ownersUrl, onOpen = { nav.navigate(it) }, onWebsite = { openLink(ctx, ownersUrl) })
             }
         }
     }
+    if (showQuick) com.ratchetwrench.app.ui.screens.pulse.PulseQuickSheet(v,
+        onOpenPulse = { showQuick = false; tab = 5 }, onOpenCodes = { showQuick = false; nav.navigate("codes/${v.id}") }, onDismiss = { showQuick = false })
     if (showMileage) {
         var text by remember { mutableStateOf(v.current_mileage?.toString() ?: "") }
         AlertDialog(onDismissRequest = { showMileage = false }, title = { Text("Update mileage") },
@@ -209,6 +219,10 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
     val ctx = LocalContext.current
     val entries by repo.db.entries().observeFor(v.id).collectAsState(initial = emptyList())
     val recalls by repo.db.recalls().observeFor(v.id).collectAsState(initial = emptyList())
+    val diagCodes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
+    val diagEvents by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
+    // Diagnostics (Pulse) sits beside Inspections once there is an adapter or anything to show.
+    val hasDiag = repo.store.obdAddress.isNotEmpty() || diagCodes.any { it.in_history } || diagEvents.isNotEmpty()
     var filter by rememberSaveable { mutableStateOf("") }
     androidx.compose.runtime.LaunchedEffect(showKind) { if (showKind != null) { filter = showKind; onShown() } }
     val scope = rememberCoroutineScope()
@@ -217,7 +231,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
     val hasPrice = v.purchase_price_cents != null
     val kindKeys = com.ratchetwrench.app.domain.Kinds.ORDER.filter { k -> k == "maintenance" || k == "repair" || entries.any { it.kind == k } || (k == "expense" && hasPrice) }
     // The first time, the first kind that has records.
-    val active = if (filter == "recalls" || filter in kindKeys) filter else com.ratchetwrench.app.domain.Kinds.ORDER.firstOrNull { k -> entries.any { it.kind == k } } ?: "maintenance"
+    val active = if (filter == "recalls" || (filter == "diagnostics" && hasDiag) || filter in kindKeys) filter else com.ratchetwrench.app.domain.Kinds.ORDER.firstOrNull { k -> entries.any { it.kind == k } } ?: "maintenance"
     val shown = entries.filter { it.kind == active }
     val recallRows = com.ratchetwrench.app.domain.Recalls.sorted(recalls, entries, LocalDate.now())
     val openRecalls = recallRows.count { it.second.status == "open" }
@@ -250,7 +264,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
     // Records kept on this phone before that was saved with them: send it once.
     androidx.compose.runtime.LaunchedEffect(entries.size) { repo.confirmKinds(entries.filter { it.id in dismissedIds && !it.kind_confirmed }.map { it.id }) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (filter != "recalls" && proposals.isNotEmpty()) item {
+        if (active != "recalls" && active != "diagnostics" && proposals.isNotEmpty()) item {
             SectionCard {
                 Text("${proposals.size} older record${if (proposals.size == 1) "" else "s"} may belong in a different category", fontWeight = FontWeight.Bold)
                 Text("These were saved under a different category than the one you've chosen. Nothing changes without your approval.",
@@ -284,11 +298,14 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
         }
         item {
             Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
-                val kindOptions = kindKeys.map { it to com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it) }
+                val plain = kindKeys.map { it to com.ratchetwrench.app.domain.Kinds.PLURAL.getValue(it) }
+                val at = plain.indexOfFirst { it.first == "inspection" }.let { if (it >= 0) it + 1 else plain.indexOfFirst { p -> p.first == "repair" } + 1 }
+                val kindOptions = if (hasDiag) plain.take(at) + ("diagnostics" to "Diagnostics") + plain.drop(at) else plain
                 Segmented(kindOptions + ("recalls" to if (openRecalls > 0) "Recalls ($openRecalls)" else "Recalls"), active) { filter = it }
             }
         }
         if (active == "recalls") { recallItems(nav, v, recallRows, repo, recallStatus) { refreshRecalls() }; return@LazyColumn }
+        if (active == "diagnostics") { diagnosticsItems(nav, v, diagCodes, diagEvents); return@LazyColumn }
         // The purchase price is part of what owning the vehicle cost: listed first under Ownership expenses, only when it was entered.
         if (active == "expense" && v.purchase_price_cents != null) item {
             val how = mapOf("new" to "Bought new", "used" to "Bought used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Acquired")[v.purchase_type]
@@ -424,6 +441,7 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val rems by repo.db.reminders().observeFor(v.id).collectAsState(initial = emptyList())
+    val openCodes = repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList()).value.count { it.open }
     var creating by remember { mutableStateOf(false) }
     val shopCtx = com.ratchetwrench.app.ui.rememberShopContext(v)
     val shopOn = com.ratchetwrench.app.ui.shoppingOn()
@@ -431,6 +449,8 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
     fun shopItems(r: Reminder) = if (shopOn) com.ratchetwrench.app.domain.Shopping.itemsFor(r.type_key, shopCtx, Catalog.get(ctx)) else emptyList()
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PrimaryButton("Add reminder", "plus") { creating = true } }
+        // Pulse: open trouble codes, just under the button (the code and what it means; no readings).
+        if (openCodes > 0) item { com.ratchetwrench.app.ui.screens.pulse.ReminderCodesCard(nav, v) }
         if (rems.isEmpty()) item { Text("Example: oil change every 5,000 ${v.mileage_unit} or 6 months, whichever comes first.", color = LocalExtra.current.muted) }
         // Overdue first, then due soon, then everything in good standing.
         items(Reminders.byUrgency(rems, v.current_mileage), key = { it.id }) { r ->

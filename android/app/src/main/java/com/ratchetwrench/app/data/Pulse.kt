@@ -1,0 +1,274 @@
+// Pulse.kt — the OBD-II adapter connection (issue #21, D141).  One adapter, one vehicle at a time.
+//
+//  * Connecting runs in the background and never blocks the screen; every failure becomes a plain message, never a crash.
+//  * While connected: the live readings refresh about once a second, codes are read every minute, and a reading of each value is
+//    saved about once a minute for Frodo.  Nothing shows on the lock screen and nothing notifies, except a NEW trouble code.
+//  * The quiet check (PulseCheckWorker) connects on its own now and then, reads the codes, and lets go.
+//  * Everything is kept on the phone (Diagnostics.kt); the computer is never needed.
+package com.ratchetwrench.app.data
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import com.ratchetwrench.app.domain.obd.CodeRead
+import com.ratchetwrench.app.domain.obd.DemoLink
+import com.ratchetwrench.app.domain.obd.DtcText
+import com.ratchetwrench.app.domain.obd.Elm327
+import com.ratchetwrench.app.domain.obd.ObdException
+import com.ratchetwrench.app.domain.obd.ObdLink
+import com.ratchetwrench.app.domain.obd.Pid
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.InputStream
+import java.io.OutputStream
+import java.time.Instant
+import java.util.UUID
+
+/** The words for each code, from assets/dtc_codes.json (read once). */
+object DtcCatalog {
+    @Volatile private var map: Map<String, String>? = null
+    fun get(context: Context): Map<String, String> = map ?: synchronized(this) {
+        map ?: runCatching {
+            val text = context.assets.open("dtc_codes.json").bufferedReader().use { it.readText() }
+            Json.parseToJsonElement(text).jsonObject.mapValues { it.value.jsonPrimitive.content }
+        }.getOrDefault(emptyMap()).also { map = it }
+    }
+    fun describe(context: Context, code: String) = DtcText.describe(code, get(context))
+}
+
+/** How a read changes the saved codes.  Pure, so it is unit tested. */
+object DiagMerge {
+    data class Result(val save: List<DiagCode>, val new: List<DiagCode>)
+
+    /**
+     * [open] = the vehicle's open codes before this read.  A code read again is updated; a new one is added (and returned in [Result.new]);
+     * an open code the car no longer reports is closed ("car").  Permanent codes stay open until the car itself stops reporting them.
+     */
+    fun merge(vehicleId: String, open: List<DiagCode>, read: CodeRead, now: String, mileage: Int?, describe: (String) -> String): Result {
+        val save = ArrayList<DiagCode>(); val new = ArrayList<DiagCode>()
+        val byCode = open.associateBy { it.code }
+        for (f in read.codes) {
+            val frozen = read.freeze[f.code]?.entries?.joinToString(";") { "${it.key}=${it.value}" }.orEmpty()
+            val old = byCode[f.code]
+            if (old != null) save.add(old.copy(status = f.status, last_seen = now, freeze = old.freeze.ifEmpty { frozen }))
+            else DiagCode(vehicle_id = vehicleId, code = f.code, status = f.status, description = describe(f.code), first_seen = now, last_seen = now,
+                mileage = mileage, freeze = frozen).also { save.add(it); new.add(it) }
+        }
+        val still = read.codes.map { it.code }.toSet()
+        for (o in open) if (o.code !in still) save.add(o.copy(cleared_at = now, cleared_by = "car"))
+        return Result(save, new)
+    }
+}
+
+/** A Bluetooth Classic (serial port) link to an ELM327 adapter. */
+class BluetoothLink private constructor(private val socket: BluetoothSocket) : ObdLink {
+    private val input: InputStream = socket.inputStream
+    private val output: OutputStream = socket.outputStream
+
+    override suspend fun send(cmd: String, timeoutMs: Long): String = withContext(Dispatchers.IO) {
+        try {
+            while (input.available() > 0) input.read()   // anything left over from an earlier answer
+            output.write("$cmd\r".toByteArray(Charsets.US_ASCII)); output.flush()
+            val sb = StringBuilder()
+            val end = System.currentTimeMillis() + timeoutMs
+            while (isActive) {
+                if (input.available() > 0) {
+                    val ch = input.read()
+                    if (ch < 0) throw ObdException("The adapter disconnected.")
+                    if (ch.toChar() == '>') break
+                    sb.append(ch.toChar())
+                } else if (System.currentTimeMillis() > end) break
+                else delay(8)
+            }
+            sb.toString()
+        } catch (e: java.io.IOException) { throw ObdException("The adapter stopped answering. Check that it's plugged in.") }
+    }
+
+    override fun close() { runCatching { socket.close() } }
+
+    companion object {
+        private val SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+
+        @SuppressLint("MissingPermission")
+        suspend fun open(context: Context, address: String): BluetoothLink = runInterruptible(Dispatchers.IO) {
+            if (!Pulse.hasPermission(context)) throw ObdException("Ratchet Wrench needs the Nearby devices permission to talk to the adapter.")
+            val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: throw ObdException("This phone has no Bluetooth.")
+            if (!adapter.isEnabled) throw ObdException("Bluetooth is off. Turn it on and try again.")
+            val device = runCatching { adapter.getRemoteDevice(address) }.getOrNull() ?: throw ObdException("That adapter isn't paired with this phone any more.")
+            runCatching { adapter.cancelDiscovery() }
+            // Most adapters take the normal connection; some clones only take the "insecure" one.
+            val socket = try { device.createRfcommSocketToServiceRecord(SPP).also { it.connect() } }
+                catch (e: Exception) {
+                    try { device.createInsecureRfcommSocketToServiceRecord(SPP).also { it.connect() } }
+                    catch (e2: Exception) { throw ObdException("Couldn't reach the adapter. Check it's plugged in, the ignition is on, and no other app is using it.") }
+                }
+            BluetoothLink(socket)
+        }
+    }
+}
+
+object Pulse {
+    /** off | connecting | on | error.  [message] says what went wrong (error) or what is happening (connecting). */
+    data class State(val phase: String = "off", val vehicleId: String? = null, val adapter: String = "", val message: String? = null, val values: Int = 0)
+
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state
+    private val _live = MutableStateFlow<Map<String, Double>>(emptyMap())
+    val live: StateFlow<Map<String, Double>> = _live
+    private val _available = MutableStateFlow<List<Pid>>(emptyList())
+    val available: StateFlow<List<Pid>> = _available
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+    @Volatile private var elm: Elm327? = null
+    @Volatile private var generation = 0
+
+    /** Tests: replaces how a link is opened (the demo adapter is used for "demo" either way). */
+    @androidx.annotation.VisibleForTesting
+    var openForTests: (suspend (Context, String) -> ObdLink)? = null
+    /** Tests: the demo adapter of the current connection. */
+    @androidx.annotation.VisibleForTesting
+    var lastDemo: DemoLink? = null
+    /** Tests: how long the live loop waits between rounds. */
+    @androidx.annotation.VisibleForTesting
+    var roundMs = 700L
+
+    const val SAVE_EVERY_MS = 60_000L
+    const val CODES_EVERY_MS = 60_000L
+    const val KEEP_READINGS = 20_000
+
+    fun hasPermission(context: Context) = Build.VERSION.SDK_INT < 31 ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+    suspend fun openLink(context: Context, address: String): ObdLink {
+        openForTests?.let { return it(context, address) }
+        return if (address == "demo") DemoLink().also { lastDemo = it } else BluetoothLink.open(context, address)
+    }
+
+    fun connected(vehicleId: String?) = _state.value.let { it.phase == "on" && (vehicleId == null || it.vehicleId == vehicleId) }
+
+    /** Connect the chosen adapter to [vehicleId] and keep reading until [disconnect].  Safe to call again (reconnects). */
+    fun connect(context: Context, vehicleId: String) {
+        val app = context.applicationContext
+        val store = SecureStore(app)
+        val address = store.obdAddress
+        if (address.isEmpty()) { _state.value = State("error", vehicleId, message = "Choose an adapter first (Settings > OBD-II adapter)."); return }
+        disconnect()
+        val name = store.obdName.ifBlank { "Adapter" }
+        _state.value = State("connecting", vehicleId, name, "Connecting to $name…")
+        val gen = ++generation
+        job = scope.launch {
+            var link: ObdLink? = null
+            var mine: Elm327? = null
+            try {
+                link = openLink(app, address)
+                _state.value = State("connecting", vehicleId, name, "Finding the car's language… (up to 15 seconds)")
+                val e = Elm327(link); mine = e; e.start(); if (gen == generation) elm = e
+                _available.value = e.available()
+                _state.value = State("on", vehicleId, name, null, e.available().size)
+                val db = AppDatabase.get(app)
+                var lastCodes = 0L; var lastSave = 0L
+                while (isActive) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastCodes >= CODES_EVERY_MS) { lastCodes = now; saveCodes(app, vehicleId, e.readCodes(), notify = true) }
+                    val got = e.read(_available.value)
+                    if (got.isEmpty() && _available.value.isNotEmpty()) throw ObdException("The car stopped answering. Was the ignition turned off?")
+                    _live.value = got
+                    if (now - lastSave >= SAVE_EVERY_MS) {
+                        lastSave = now
+                        db.diag().addTelemetry(got.map { (k, x) -> Telemetry(vehicle_id = vehicleId, at = now, key = k, value = x) })
+                        if (db.diag().telemetryCount(vehicleId) > KEEP_READINGS + 2000) db.diag().trimTelemetry(vehicleId, KEEP_READINGS)
+                    }
+                    delay(roundMs)
+                }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (e: ObdException) {
+                if (gen == generation) _state.value = State("error", vehicleId, name, e.message)
+            } catch (e: Exception) {
+                if (gen == generation) _state.value = State("error", vehicleId, name, "Lost the adapter: ${e.message ?: "unknown problem"}.")
+            } finally {
+                if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap() }
+                runCatching { link?.close() }
+            }
+        }
+    }
+
+    fun disconnect() {
+        generation++
+        job?.cancel(); job = null
+        elm?.close(); elm = null
+        _live.value = emptyMap(); _available.value = emptyList()
+        _state.value = State()
+    }
+
+    /** Check the adapter answers and how many readings the car reports (the "Check adapter" button).  Leaves a live connection alone. */
+    suspend fun check(context: Context, address: String): String = withContext(Dispatchers.IO) {
+        elm?.let { return@withContext "Adapter answered · ${it.available().size} values this car reports" }
+        var link: ObdLink? = null
+        try {
+            link = openLink(context.applicationContext, address)
+            val e = Elm327(link); e.start()
+            "Adapter answered · ${e.available().size} values this car reports"
+        } catch (e: ObdException) { e.message ?: "The adapter didn't answer." }
+        catch (e: Exception) { "The adapter didn't answer: ${e.message ?: "unknown problem"}." }
+        finally { runCatching { link?.close() } }
+    }
+
+    /** Read the codes now over the live connection. */
+    suspend fun readCodesNow(context: Context): String {
+        val e = elm ?: return "Connect the adapter first."
+        val vid = _state.value.vehicleId ?: return "Connect the adapter first."
+        return try { val n = saveCodes(context.applicationContext, vid, e.readCodes(), notify = false).size; if (n == 0) "Codes checked just now." else "$n new code${if (n == 1) "" else "s"} found." }
+        catch (x: Exception) { x.message ?: "Couldn't read the codes." }
+    }
+
+    /**
+     * Clear Codes: the codes (with their freeze frames) are saved to History first, then the car is told to clear them, and a
+     * "Codes cleared" event is added.  Permanent codes can't be cleared this way: they stay until the car confirms the fix.
+     */
+    suspend fun clearCodes(context: Context): String = withContext(Dispatchers.IO) {
+        val e = elm ?: return@withContext "Connect the adapter first."
+        val vid = _state.value.vehicleId ?: return@withContext "Connect the adapter first."
+        val db = AppDatabase.get(context.applicationContext)
+        db.diag().addOpenToHistory(vid)
+        val open = db.diag().openCodes(vid)
+        val ok = try { e.clearCodes() } catch (x: Exception) { return@withContext x.message ?: "Couldn't clear the codes." }
+        if (!ok) return@withContext "The car didn't confirm. Turn the ignition on with the engine off, then try again."
+        val now = Instant.now().toString()
+        val cleared = open.filter { it.status != "permanent" }
+        cleared.forEach { db.diag().upsertCode(it.copy(cleared_at = now, cleared_by = "you", in_history = true)) }
+        val mileage = db.vehicles().get(vid)?.current_mileage
+        db.diag().upsertEvent(DiagEvent(vehicle_id = vid, at = now, codes = cleared.joinToString(",") { it.code }, mileage = mileage))
+        runCatching { saveCodes(context.applicationContext, vid, e.readCodes(), notify = false) }
+        val left = db.diag().openCodes(vid).size
+        if (left == 0) "Codes cleared. They're saved in History." else "Codes cleared. $left can only clear on its own once the car confirms the fix."
+    }
+
+    /** Save a read; returns the new codes (and notifies about them when [notify]). */
+    suspend fun saveCodes(context: Context, vehicleId: String, read: CodeRead, notify: Boolean): List<DiagCode> {
+        val db = AppDatabase.get(context)
+        val v = db.vehicles().get(vehicleId)
+        val r = DiagMerge.merge(vehicleId, db.diag().openCodes(vehicleId), read, Instant.now().toString(), v?.current_mileage) { DtcCatalog.describe(context, it) }
+        r.save.forEach { db.diag().upsertCode(it) }
+        if (notify && r.new.isNotEmpty() && v != null) com.ratchetwrench.app.sync.PulseCheckWorker.notifyNew(context, v, r.new)
+        return r.new
+    }
+}

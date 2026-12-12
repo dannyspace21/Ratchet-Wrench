@@ -1,4 +1,4 @@
-// settings.js — Settings (theme, units, push alerts, password, users, API
+// settings.js — Settings (theme, currency, push alerts, password, users, API
 // docs, sign out) and the icon set overview.
 
 import { api, getCatalog, getMe, refreshMe, forgetMe } from "../api.js";
@@ -22,7 +22,7 @@ export async function settingsView(main) {
   const theme = segmented([
     { value: "light", label: "Light", icon: "u-sun" }, { value: "dark", label: "Dark", icon: "u-moon" }, { value: "system", label: "System", icon: "u-monitor" }],
   s.theme, (val) => { applyTheme(val); save({ theme: val }, "Theme saved"); }, "Theme");
-  const units = segmented([{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometers" }], s.distance_unit, (val) => save({ distance_unit: val }), "Distance unit");
+  // No Miles/Kilometers here (D141): each vehicle has its own unit, set in Edit vehicle.
   const currency = field("Currency", { value: s.currency, maxlength: 3, autocapitalize: "characters" }, "3-letter code, e.g. USD, CAD, EUR");
   currency.input.addEventListener("change", () => save({ currency: currency.input.value.trim().toUpperCase() }));
 
@@ -68,7 +68,7 @@ export async function settingsView(main) {
     h("div", { class: "stack-lg" },
       h("section", { class: "card stack" }, h("h2", {}, "Appearance"),
         h("div", { class: "field" }, h("span", {}, "Theme"), theme),
-        h("div", { class: "field" }, h("span", {}, "Distance"), units), currency),
+        currency),
       pushCard,
       h("section", { class: "card stack" }, h("h2", {}, "Password"), pwForm),
       usersCard,

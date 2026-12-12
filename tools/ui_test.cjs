@@ -992,6 +992,8 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator('.nav a[data-nav="settings"]').click();
     await page.waitForSelector(".side-panel.open", { timeout: 10000 }).catch(() => {});
     check("Settings opens as a panel beside the Garage, which stays (issue #65)", (await page.locator(".side-panel.open").count()) === 1 && (await page.locator("main").innerText()).length > 0 && (await page.locator(".side-panel").innerText()).includes("Feedback & Support"));
+    { const txt = await page.locator(".side-panel").innerText();
+      check("Appearance has no Miles/Kilometers: each vehicle has its own unit (D141)", txt.includes("Appearance") && !txt.includes("Kilometers") && !/\bDistance\b/.test(txt)); }
     await page.waitForTimeout(500);   // let it finish sliding
     const box = await page.locator(".side-panel").boundingBox();
     check("the panel sits at the side, a few pixels from the edge (issue #65)", box && box.x > 600 && 1200 - (box.x + box.width) <= 24 && 1200 - (box.x + box.width) >= 4, JSON.stringify(box));

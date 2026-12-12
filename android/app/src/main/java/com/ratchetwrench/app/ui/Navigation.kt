@@ -79,6 +79,11 @@ fun AppRoot() {
             androidx.compose.runtime.LaunchedEffect(shared) {
                 if (shared != null && repo.store.mode.isNotEmpty()) nav.navigate("share-manual") { launchSingleTop = true }
             }
+            val pendingOpen by com.ratchetwrench.app.PendingOpen.route
+            androidx.compose.runtime.LaunchedEffect(pendingOpen) {
+                val r = pendingOpen
+                if (r != null && repo.store.mode.isNotEmpty()) { com.ratchetwrench.app.PendingOpen.route.value = null; nav.navigate(r) { launchSingleTop = true } }
+            }
             // Every screen moves the same way: in from the right going forward, back out to the right (Motion.kt).
             NavHost(nav, startDestination = start,
                 enterTransition = { Motion.enter(true) }, exitTransition = { Motion.exit(true) },
@@ -126,6 +131,8 @@ fun AppRoot() {
                 composable("manual/{vehicleId}") { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) }
                 composable("scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
                 composable("capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
+                composable("codes/{vehicleId}") { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                composable("obd-adapter") { com.ratchetwrench.app.ui.screens.pulse.AdapterScreen(nav) }
                 composable("settings") {
                     SettingsScreen(nav, onSignedOut = { nav.navigate("welcome") { popUpTo(0) } })
                 }

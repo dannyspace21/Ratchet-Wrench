@@ -149,3 +149,66 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 }
+
+/**
+ * Pulse's quiet check (D141): every 15 minutes or so, if "Check for codes when the car is on" is on, connect to the adapter, read the
+ * codes, and let go.  When the car is off the adapter can't reach it and the check simply ends.  Nothing shows while it runs; the only
+ * notification is for a NEW trouble code.  Skipped while the app is already connected, and never for the demo adapter.
+ */
+class PulseCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val ctx = applicationContext
+        val store = SecureStore(ctx)
+        val vid = store.obdVehicle
+        if (!store.obdAutoCheck || store.obdAddress.isEmpty() || store.obdAddress == "demo" || vid.isEmpty()) return@withContext Result.success()
+        if (com.ratchetwrench.app.data.Pulse.state.value.phase != "off" && com.ratchetwrench.app.data.Pulse.state.value.phase != "error") return@withContext Result.success()
+        if (!com.ratchetwrench.app.data.Pulse.hasPermission(ctx)) return@withContext Result.success()
+        var link: com.ratchetwrench.app.domain.obd.ObdLink? = null
+        try {
+            link = com.ratchetwrench.app.data.Pulse.openLink(ctx, store.obdAddress)
+            val elm = com.ratchetwrench.app.domain.obd.Elm327(link)
+            elm.start()
+            com.ratchetwrench.app.data.Pulse.saveCodes(ctx, vid, elm.readCodes(), notify = true)
+        } catch (e: Exception) {
+            // Car off, adapter out of reach, Bluetooth off: nothing to do until next time.
+        } finally { runCatching { link?.close() } }
+        Result.success()
+    }
+
+    companion object {
+        const val CHANNEL = "trouble_codes"
+
+        fun schedule(context: Context) {
+            val wm = WorkManager.getInstance(context)
+            if (!SecureStore(context).obdAutoCheck || SecureStore(context).obdAddress.let { it.isEmpty() || it == "demo" }) { wm.cancelUniqueWork("pulse-check"); return }
+            val req = PeriodicWorkRequestBuilder<PulseCheckWorker>(15, TimeUnit.MINUTES).build()
+            wm.enqueueUniquePeriodicWork("pulse-check", ExistingPeriodicWorkPolicy.KEEP, req)
+        }
+
+        fun createChannel(context: Context) {
+            val channel = NotificationChannel(CHANNEL, context.getString(R.string.channel_codes), NotificationManager.IMPORTANCE_DEFAULT)
+            channel.description = context.getString(R.string.channel_codes_desc)
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+
+        /** One notification per new code: "New trouble code P0420 · Catalytic converter efficiency below threshold (bank 1)". */
+        fun notifyNew(context: Context, v: com.ratchetwrench.app.data.Vehicle, codes: List<com.ratchetwrench.app.data.DiagCode>) {
+            if (!ReminderWorker.canNotify(context)) return
+            for (c in codes) {
+                val open = PendingIntent.getActivity(context, c.id.hashCode(),
+                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("open_codes", v.id),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val n = NotificationCompat.Builder(context, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_ui_bell)
+                    .setContentTitle("New trouble code ${c.code} · ${v.displayName()}")
+                    .setContentText(c.description)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(c.description))
+                    .setContentIntent(open)
+                    .setAutoCancel(true)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .build()
+                try { NotificationManagerCompat.from(context).notify(("code" + c.id).hashCode(), n) } catch (e: SecurityException) { /* permission revoked */ }
+            }
+        }
+    }
+}

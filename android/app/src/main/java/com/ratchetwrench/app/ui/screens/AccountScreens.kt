@@ -240,7 +240,6 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     val scope = rememberCoroutineScope()
     val setTheme = LocalSetTheme.current
     var theme by remember { mutableStateOf(repo.store.theme) }
-    var unit by remember { mutableStateOf(repo.store.distanceUnit) }
     var notify by remember { mutableStateOf(repo.store.notificationsEnabled) }
     var message by remember { mutableStateOf<String?>(null) }
     // "Check reminders now": notifies every due reminder right away and says exactly what happened.
@@ -267,10 +266,22 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
 
     Scaffold(topBar = { TopBar("Settings", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // First: the OBD-II adapter (Pulse, D141).  Opens the plug-in-once page.
+            SectionCard(Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    com.ratchetwrench.app.ui.UiIcon("bluetooth", Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text("OBD-II adapter", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(repo.store.obdName.ifBlank { "Not set up · read live data and trouble codes" }, color = LocalExtra.current.muted,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    com.ratchetwrench.app.ui.UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
+                }
+            }
+            // Miles or kilometers is set per vehicle (Edit vehicle), so it isn't here (D141).
             SectionCard {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Segmented(listOf("light" to "Light", "dark" to "Dark", "system" to "System"), theme) { theme = it; setTheme(it); pushSetting("theme", it) }
-                Segmented(listOf("mi" to "Miles", "km" to "Kilometers"), unit) { unit = it; repo.store.distanceUnit = it; pushSetting("distance_unit", it) }
             }
             SectionCard {
                 Text("Reminders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

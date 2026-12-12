@@ -224,6 +224,20 @@ class SecureStore(context: Context) {
         photoTrace = ((photoTrace?.lines() ?: emptyList()) + line).takeLast(12).joinToString("\n")
     }
 
+    /** Pulse (D141): the OBD-II adapter this phone uses ("demo" = the built-in demo adapter), which vehicle it is plugged into, and the quiet code check. */
+    var obdAddress: String
+        get() = prefs.getString("obd_address", "") ?: ""
+        set(v) = prefs.edit().putString("obd_address", v).apply()
+    var obdName: String
+        get() = prefs.getString("obd_name", "") ?: ""
+        set(v) = prefs.edit().putString("obd_name", v).apply()
+    var obdVehicle: String
+        get() = prefs.getString("obd_vehicle", "") ?: ""
+        set(v) = prefs.edit().putString("obd_vehicle", v).apply()
+    var obdAutoCheck: Boolean
+        get() = prefs.getBoolean("obd_auto_check", true)
+        set(v) = prefs.edit().putBoolean("obd_auto_check", v).apply()
+
     /** When we last notified about each reminder (so we don't repeat). */
     fun lastNotified(reminderId: String): Long = prefs.getLong("notified_$reminderId", 0)
     fun setLastNotified(reminderId: String, whenMs: Long) = prefs.edit().putLong("notified_$reminderId", whenMs).apply()

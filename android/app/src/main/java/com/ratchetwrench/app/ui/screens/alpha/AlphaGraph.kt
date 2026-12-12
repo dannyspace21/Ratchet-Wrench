@@ -78,6 +78,7 @@ import com.ratchetwrench.app.domain.alpha.LabelItem
 import com.ratchetwrench.app.domain.alpha.LabelSpot
 import com.ratchetwrench.app.domain.alpha.GEdge
 import com.ratchetwrench.app.domain.alpha.GNode
+import com.ratchetwrench.app.domain.alpha.KGraph
 import com.ratchetwrench.app.domain.alpha.LBounds
 import com.ratchetwrench.app.domain.alpha.LEdge
 import com.ratchetwrench.app.domain.alpha.LNode
@@ -99,10 +100,13 @@ private class Lbl(val text: String, val sp: Float, val x: Float, val y: Float, v
 fun LazyListScope.graphItem(
     nav: NavHostController, c: AlphaColors, list: List<Entry>, entryParts: List<EntryPart>, saved: List<Part>, specs: List<Spec>, catalog: CatalogData,
     system: String, by: String, vehicleLabel: String, unit: String, currency: String,
+    /** Frodo only (D141): adds Pulse's codes and readings to the graph.  Sauron passes nothing and its graph is unchanged. */
+    extend: ((KGraph) -> KGraph)? = null,
 ) {
     item {
         val view = AlphaCalc3.partsView(list, entryParts, saved, specs, catalog, system)
-        val built = AlphaCalc4.buildGraph(list, view, vehicleLabel, catalog)
+        val base = AlphaCalc4.buildGraph(list, view, vehicleLabel, catalog)
+        val built = extend?.invoke(base) ?: base
         // With "DIY only" every record is yours, so a "You (DIY)" node would say what the filter already says: leave it out.
         val graph = if (by == "diy") built.copy(nodes = built.nodes.filter { it.id != "prov:you" }, edges = built.edges.filter { it.from != "prov:you" && it.to != "prov:you" }) else built
         val byId = graph.nodes.associateBy { it.id }

@@ -119,7 +119,7 @@ private fun Picker(c: AlphaColors, label: String, options: List<Pair<String, Str
 }
 
 @Composable
-private fun Sparkline(values: List<Long>, c: AlphaColors) {
+internal fun Sparkline(values: List<Long>, c: AlphaColors) {
     Canvas(Modifier.fillMaxWidth().height(28.dp)) {
         if (values.size < 2) return@Canvas
         val mx = values.max().coerceAtLeast(1L).toFloat()
@@ -196,7 +196,12 @@ internal fun Bar(c: AlphaColors, name: String, cents: Long, max: Long, amount: S
 }
 
 @Composable
-fun AlphaTab(nav: NavHostController, v: Vehicle) {
+/**
+ * Sauron, or with [frodo] its test copy "Will It Work, Frodo?" (D141): the same sections, plus Pulse Readings and Trouble Codes, and
+ * Pulse's codes and readings in the knowledge graph.  With frodo = false nothing below behaves differently from before, apart from the
+ * Diagnostics card on the overview (History's diagnostics feed Sauron too).
+ */
+fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val catalog = Catalog.get(ctx)
@@ -210,6 +215,12 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     val entryParts by repo.db.entryParts().observeForVehicle(v.id).collectAsState(initial = emptyList())
     val savedParts by repo.db.parts().observeFor(v.id).collectAsState(initial = emptyList())
     val specs by repo.db.specs().observeFor(v.id).collectAsState(initial = emptyList())
+    val diagCodes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
+    val diagEvents by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
+    // Remembered: the saved readings can be thousands of rows, so the query isn't restarted on every redraw.
+    val telemetryFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeTelemetry(v.id) else kotlinx.coroutines.flow.flowOf(emptyList()) }
+    val telemetry by telemetryFlow.collectAsState(initial = emptyList())
+    val obdData = frodo && (telemetry.isNotEmpty() || diagCodes.isNotEmpty() || diagEvents.isNotEmpty())
     val cur = repo.store.currency
     val today = LocalDate.now()
     var range by rememberSaveable { mutableStateOf("all") }
@@ -239,9 +250,11 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
     if (loaded == null) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(c.l0)); return }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(c.l0).imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // ---- the sections: a sub-menu directly under the Alpha tab (the filters below stay for every one of them)
-        if (entries.isNotEmpty()) item {
+        if (frodo) frodoHeader(c)
+        if (entries.isNotEmpty() || obdData) item {
             // one connected box, the same as History's filter (issue #50); it slides sideways when wider than the screen
-            val sections = listOf("overview" to "Overview", "spending" to "Spending", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts")
+            val sauron = listOf("overview" to "Overview", "spending" to "Spending", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts")
+            val sections = if (frodo) sauron.take(1) + listOf("pulse" to "Pulse Readings", "codes" to "Trouble Codes") + sauron.drop(1) else sauron
             val barScroll = rememberScrollState()
             val perItem = with(androidx.compose.ui.platform.LocalDensity.current) { 130.dp.toPx() }
             androidx.compose.runtime.LaunchedEffect(section) { barScroll.animateScrollTo((sections.indexOfFirst { it.first == section }.coerceAtLeast(0) * perItem).toInt()) }
@@ -250,11 +263,14 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                     describe = { name, on -> "Section $name, ${if (on) "selected" else "not selected"}" }) { section = it }
             }
         }
+        if (frodo && section == "pulse") { pulseReadingsItems(c, telemetry, v.mileage_unit); return@LazyColumn }
+        if (frodo && section == "codes") { troubleCodesItems(nav, c, v.id, diagCodes, diagEvents, v.mileage_unit); return@LazyColumn }
         if (entries.isEmpty()) {
+            if (obdData && section == "overview") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)
             item {
                 AlphaCard(c) {
                     AText("No history yet", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
-                    AText("Sauron builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here.", c.ink2, 13.sp)
+                    AText((if (frodo) "Frodo" else "Sauron") + " builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here.", c.ink2, 13.sp)
                     Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(4.dp)).background(c.acc).clickable { nav.navigate("entry-edit/${v.id}/new") }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                         AText("Add Service", c.accInk, 14.sp, FontWeight.SemiBold)
                     }
@@ -306,7 +322,8 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         val up = list.filter { Kinds.known(it.kind) != "expense" }
         val years = AlphaCalc.byYear(list); val upYears = AlphaCalc.byYear(up)
         val openRecalls = Recalls.sorted(recalls, entries, today).count { it.second.status == "open" }
-        val recordsIndex = 6 + (if (chips.isNotEmpty()) 1 else 0)
+        // (+1 for the Diagnostics card when it shows, +1 for Frodo's title card)
+        val recordsIndex = 6 + (if (chips.isNotEmpty()) 1 else 0) + (if (diagCodes.isNotEmpty() || diagEvents.isNotEmpty()) 1 else 0) + (if (frodo) 1 else 0)
         item {
             val tiles = listOf(
                 Triple("Total spent", fmt(tot.cents), "${tot.count} record${if (tot.count == 1) "" else "s"} in view") to years.map { it.cents },
@@ -332,6 +349,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
                 }
             }
         }
+        diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)
         // ---- spending over time
         item {
             val buckets = AlphaCalc.quarters(list, range, today)
@@ -435,6 +453,10 @@ fun AlphaTab(nav: NavHostController, v: Vehicle) {
         if (section == "ownership") ownershipItems(nav, c, v, entries, today, cur)
         if (section == "timeline") timelineItem(nav, c, list, entries, catalog, range, today, v.mileage_unit, cur)
         if (section == "parts") partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
-        if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, by, v.displayName(), v.mileage_unit, cur)
+        if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, by, v.displayName(), v.mileage_unit, cur,
+            extend = if (!frodo) null else { g ->
+                val latest = telemetry.groupBy { it.key }.mapValues { (_, r) -> r.maxBy { it.at }.value to r.size }
+                com.ratchetwrench.app.domain.obd.FrodoGraph.extend(g, diagCodes, latest, v.mileage_unit)
+            })
     }
 }

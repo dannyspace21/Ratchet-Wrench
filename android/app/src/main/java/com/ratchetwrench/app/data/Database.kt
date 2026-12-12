@@ -314,6 +314,7 @@ interface ScheduleDao {
     @Query("DELETE FROM schedule_settings WHERE id = :id") suspend fun removeSetting(id: String)
 }
 
+// Version 8 (Pulse, issue #21): the phone-only diagnostics tables (Diagnostics.kt) — additions only.
 // Version 7 (issue #82): the Service Schedule's three tables — additions only.
 // Version 4 (issue #18): three optional cost columns on entries and the entry_parts table — additions only, so the
 // automatic migration never touches existing data.
@@ -321,14 +322,15 @@ interface ScheduleDao {
 // table only, nothing existing changes, so no data is touched).
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
-        ShoppingItem::class, VehicleRecall::class, EntryPart::class, ScheduleDoc::class, ScheduleItem::class, ScheduleSetting::class],
-    version = 7,
+        ShoppingItem::class, VehicleRecall::class, EntryPart::class, ScheduleDoc::class, ScheduleItem::class, ScheduleSetting::class,
+        DiagCode::class, DiagEvent::class, Telemetry::class],
+    version = 8,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
         androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5), androidx.room.AutoMigration(from = 5, to = 6),
-        androidx.room.AutoMigration(from = 6, to = 7)],
+        androidx.room.AutoMigration(from = 6, to = 7), androidx.room.AutoMigration(from = 7, to = 8)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicles(): VehicleDao
@@ -342,6 +344,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun shopping(): ShoppingDao
     abstract fun recalls(): RecallDao
     abstract fun schedule(): ScheduleDao
+    abstract fun diag(): DiagDao
 
     /** Before the first sync with a server, queue everything made on this
      *  phone so it is uploaded (photos taken here are queued separately). */

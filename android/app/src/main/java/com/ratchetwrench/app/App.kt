@@ -12,6 +12,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.ratchetwrench.app.sync.PulseCheckWorker
 import com.ratchetwrench.app.sync.ReminderWorker
 import com.ratchetwrench.app.sync.SyncWorker
 import com.ratchetwrench.app.ui.AppRoot
@@ -23,6 +24,8 @@ open class RatchetApp : Application() {
         ReminderWorker.createChannel(this)
         ReminderWorker.schedule(this)
         SyncWorker.schedulePeriodic(this)
+        PulseCheckWorker.createChannel(this)
+        PulseCheckWorker.schedule(this)
     }
 }
 
@@ -58,6 +61,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        takeOpen(intent)
         setContent { AppRoot() }
     }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        takeOpen(intent)
+    }
+
+    /** A "New trouble code" notification opens that vehicle's Trouble codes. */
+    private fun takeOpen(intent: android.content.Intent?) {
+        intent?.getStringExtra("open_codes")?.let { PendingOpen.route.value = "codes/$it"; intent.removeExtra("open_codes") }
+    }
 }
+
+/** A screen to open once the app is showing (from a notification). */
+object PendingOpen { val route = androidx.compose.runtime.mutableStateOf<String?>(null) }

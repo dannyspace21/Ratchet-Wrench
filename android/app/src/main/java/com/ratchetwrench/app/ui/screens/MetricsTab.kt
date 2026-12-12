@@ -91,6 +91,8 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
     val ctx = LocalContext.current
     val catalog = Catalog.get(ctx)
     val all by repo.db.entries().observeFor(v.id).collectAsState(initial = emptyList())
+    val diagCount by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
+    val diagEvents by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
     val cur = repo.store.currency
     val unit = v.mileage_unit
     val colors = palette()
@@ -121,9 +123,13 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
     }
 
     if (all.isEmpty()) {
-        Column(Modifier.padding(24.dp)) {
-            Text("No history yet", fontWeight = FontWeight.Bold)
-            Text("Metrics appear once you log maintenance or repairs.", color = LocalExtra.current.muted)
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column {
+                Text("No history yet", fontWeight = FontWeight.Bold)
+                Text("Metrics appear once you log maintenance or repairs.", color = LocalExtra.current.muted)
+            }
+            // Pulse's diagnostics still count before any service is logged (D141).
+            if (diagCount.isNotEmpty() || diagEvents.isNotEmpty()) com.ratchetwrench.app.ui.screens.pulse.DiagnosticsMetricsCard(nav, v)
         }
         return
     }
@@ -289,6 +295,8 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 }
             }
         }
+        // ---- Diagnostics from Pulse (codes found, open, times cleared); only when there are any (D141)
+        if (diagCount.isNotEmpty() || diagEvents.isNotEmpty()) item { com.ratchetwrench.app.ui.screens.pulse.DiagnosticsMetricsCard(nav, v) }
         // ---- The records behind the numbers
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

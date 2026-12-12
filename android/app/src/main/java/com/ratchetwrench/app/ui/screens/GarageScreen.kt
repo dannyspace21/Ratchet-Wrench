@@ -85,6 +85,7 @@ fun GarageScreen(nav: NavHostController) {
     val scope = rememberCoroutineScope()
     val vehicles by repo.db.vehicles().observeAll().collectAsState(initial = emptyList())
     val reminders by repo.db.reminders().observeAll().collectAsState(initial = emptyList())
+    val openCodes by repo.db.diag().observeOpenAll().collectAsState(initial = emptyList())
     // Syncing is quiet (D139): the spinner shows only when you pull the Garage down yourself.  Otherwise a small icon beside
     // the basket turns while it syncs, and becomes a grey cloud when the computer can't be reached (away from home).
     var refreshing by remember { mutableStateOf(false) }       // pulled down: the spinner
@@ -232,7 +233,7 @@ fun GarageScreen(nav: NavHostController) {
                 }
                 items(vehicles, key = { it.id }) { v ->
                     val statuses = reminders.filter { it.vehicle_id == v.id }.map { Reminders.status(it, v.current_mileage).status }
-                    GarageCard(v, photos, statuses, onOpen = { nav.navigate("vehicle/${v.id}") }, onEdit = { nav.navigate("vehicle-edit/${v.id}") })
+                    GarageCard(v, photos, statuses, openCodes.count { it.vehicle_id == v.id }, onOpen = { nav.navigate("vehicle/${v.id}") }, onEdit = { nav.navigate("vehicle-edit/${v.id}") })
                 }
             }
         }
@@ -268,7 +269,7 @@ private fun SyncStatusIcon(syncing: Boolean, unreachable: Boolean, onRetry: () -
  * The pencil opens Edit vehicle; anywhere else opens the vehicle.
  */
 @Composable
-private fun GarageCard(v: com.ratchetwrench.app.data.Vehicle, photos: List<com.ratchetwrench.app.data.Attachment>, statuses: List<String>,
+private fun GarageCard(v: com.ratchetwrench.app.data.Vehicle, photos: List<com.ratchetwrench.app.data.Attachment>, statuses: List<String>, codes: Int,
                        onOpen: () -> Unit, onEdit: () -> Unit) {
     androidx.compose.material3.Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
@@ -281,6 +282,8 @@ private fun GarageCard(v: com.ratchetwrench.app.data.Vehicle, photos: List<com.r
             Text(v.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val sub = v.fullName().takeIf { it.isNotBlank() && it != v.displayName() }
             if (sub != null) Text(sub, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+            // Pulse: an orange line only when the car has open trouble codes; nothing otherwise (D141).
+            com.ratchetwrench.app.ui.screens.pulse.GarageCodesLine(codes)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(miles(v.current_mileage, v.mileage_unit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.weight(1f))

@@ -2,6 +2,22 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.1.20",
+      "date": "2026-12-12",
+      "new": [
+        "Pulse: plug a Bluetooth OBD-II adapter into your car and the app reads it. Set it up in Settings > OBD-II adapter (now the first item). A demo adapter lets you try it without a car.",
+        "A soft green light at the top of a vehicle shows the adapter is connected. Tap it for a quick look: four live readings, the code count, Open Pulse and Disconnect.",
+        "New Pulse tab (after Sauron): the connection, your trouble codes, and every live reading your car reports.",
+        "Trouble codes: every code in one list with what it means and its freeze frame. Add to History and Clear Codes stay at the bottom, and clearing always explains what it erases first.",
+        "Open codes show under Add reminder and as an orange line on the Garage card. History has a new Diagnostics view (codes found and each time they were cleared), and Metrics and Sauron count them.",
+        "Check for codes when the car is on: a quiet check now and then. You're only notified when a new code is found.",
+        "Will It Work, Frodo?: a test copy of Sauron (new Frodo tab) that also uses Pulse's saved readings and codes, including in the knowledge graph. Sauron itself is unchanged."
+      ],
+      "improved": [
+        "Settings no longer has Miles/Kilometers under Appearance (phone and web). Each vehicle keeps its own unit in Edit vehicle."
+      ]
+    },
+    {
       "version": "2.1.19",
       "date": "2026-12-12",
       "improved": [
