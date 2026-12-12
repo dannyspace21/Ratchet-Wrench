@@ -221,7 +221,7 @@ Final run: **25 November 2026**, on the commit that added this file.
 | **Gitleaks** | Secrets in the full git history | ✅ No leaks found |
 | **Android lint** | Android-specific issues incl. security checks | ✅ 0 errors |
 
-**Penetration test (December 2026).** The owner ran an AI-assisted penetration test (Claude-BugHunter, white-box, with the source code available) against a local copy of the app. Confirmed findings are fixed and shipped in a release; details of a finding are not published until it is fixed. This is a self-run test, not an independent audit by a security firm. To report a problem you find, see the contact details in this file.
+**Penetration test (December 2026).** The owner ran an AI-assisted penetration test (Claude-BugHunter, white-box, with the source code available) against a local copy of the **server and web app** (the Docker image). The Android app and the Windows desktop app were not part of this test; the phone's sync goes through the same server, so the server's checks cover that path, but the phone's own storage and settings were not tested (see §4 for the phone's checks). Confirmed findings are fixed and shipped in a release; details of a finding are not published until it is fixed. This is a self-run test, not an independent audit by a security firm. To report a problem you find, see the contact details in this file.
 
 Findings fixed during development:
 - Semgrep flagged a dynamic function lookup in the web app (replaced with an allow-list) and an XML-module import (removed).
