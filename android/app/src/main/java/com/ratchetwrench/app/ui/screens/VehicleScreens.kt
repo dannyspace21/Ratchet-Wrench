@@ -149,27 +149,24 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     // After Add Service saves, show History on the kind just saved (issue #87).
     nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = 2 }
     var showMileage by remember { mutableStateOf(false) }
-    val photos by repo.db.attachments().observeVehiclePhotos().collectAsState(initial = emptyList())
     val v = vehicle ?: return
     val links = Catalog.links(ctx, v.make, v.kind)
     val ownersUrl = v.owners_url.ifBlank { links.owners ?: "" }
 
     Scaffold(
-        topBar = { TopBar(v.displayName(), onBack = { nav.safeBack() }) { IconButton({ nav.navigate("vehicle-edit/$id") }) { UiIcon("edit", description = "Edit vehicle") } } },
+        // The full vehicle as the title; editing starts from the Garage pencil (D138).
+        topBar = { TopBar(v.fullName().ifBlank { v.displayName() }, onBack = { nav.safeBack() }) },
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
-            // Compact header: photo, mileage and name on one line, small
-            // action chips underneath, then what's coming up for THIS vehicle.
+            // Compact header: mileage (tap to update) and Add Service on one line; no photo (D138).
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    com.ratchetwrench.app.ui.VehicleAvatar(v, photos, 48.dp)
                     // Tapping the mileage opens Update mileage (no separate button; issue #85).
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Update mileage") { showMileage = true }.padding(vertical = 4.dp)) {
                         Text(miles(v.current_mileage, v.mileage_unit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         // The name is already in the top bar: only show what adds something.
-                        val sub = listOfNotNull(v.fullName().takeIf { it.isNotBlank() && it != v.displayName() },
-                            v.vin.ifBlank { null }?.let { "VIN $it" }).joinToString(" · ")
+                        val sub = v.vin.ifBlank { null }?.let { "VIN $it" } ?: ""
                         if (sub.isNotBlank()) Text(sub, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
@@ -773,11 +770,12 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             Field("Nickname", nick, { nick = it })
             Field("Current mileage", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
             Segmented(listOf("mi" to "Miles", "km" to "Kilometers"), unit) { unit = it }
-            Text("How you got it", fontWeight = FontWeight.Bold)
-            Field("Purchase price", buyPrice, { buyPrice = it }, hint = "e.g. 21,500.00", money = moneySymbol)
+            Field("Purchase price", buyPrice, { buyPrice = it }, money = moneySymbol)
             DateField("Purchase date", buyDate, { buyDate = it }, modelYear = year.toIntOrNull())
-            Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true, hint = "Optional")
-            Segmented(listOf("" to "Not entered", "new" to "New", "used" to "Used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Other"), buyType) { buyType = it }
+            Field("Mileage when bought", buyMiles, { buyMiles = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)
+            // New / Used / Leased, none picked until tapped; tap the picked one again to clear it.
+            // An older "gifted" / "other" stays as saved unless one of these is tapped (D138).
+            Segmented(listOf("new" to "New", "used" to "Used", "leased" to "Leased"), buyType) { buyType = if (it == buyType) "" else it }
             // Vehicle photo: taking or choosing one never clears anything you typed.
             Text("Vehicle photo", fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

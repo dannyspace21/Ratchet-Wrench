@@ -1,6 +1,9 @@
 // GarageScreen.kt — the home screen: what's due, your vehicles, recent work.
 package com.ratchetwrench.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -202,21 +205,46 @@ fun GarageScreen(nav: NavHostController) {
                 }
                 items(vehicles, key = { it.id }) { v ->
                     val statuses = reminders.filter { it.vehicle_id == v.id }.map { Reminders.status(it, v.current_mileage).status }
-                    ListRow(onClick = { nav.navigate("vehicle/${v.id}") }) {
-                        com.ratchetwrench.app.ui.VehicleAvatar(v, photos, 56.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(v.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            val sub = v.fullName().takeIf { it.isNotBlank() && it != v.displayName() }
-                            if (sub != null) Text(sub, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                            Text(miles(v.current_mileage, v.mileage_unit), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        }
-                        when {
-                            "overdue" in statuses -> StatusPill("overdue")
-                            "due_soon" in statuses -> StatusPill("due_soon")
-                            else -> {}
-                        }
-                    }
+                    GarageCard(v, photos, statuses, onOpen = { nav.navigate("vehicle/${v.id}") }, onEdit = { nav.navigate("vehicle-edit/${v.id}") })
                 }
+            }
+        }
+    }
+}
+
+/**
+ * One vehicle in the Garage: wide photo on top, the name across the card,
+ * then mileage, the Overdue / Due soon badge and the edit pencil (D138).
+ * The pencil opens Edit vehicle; anywhere else opens the vehicle.
+ */
+@Composable
+private fun GarageCard(v: com.ratchetwrench.app.data.Vehicle, photos: List<com.ratchetwrench.app.data.Attachment>, statuses: List<String>,
+                       onOpen: () -> Unit, onEdit: () -> Unit) {
+    androidx.compose.material3.Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        com.ratchetwrench.app.ui.VehicleCover(v, photos, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(v.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            val sub = v.fullName().takeIf { it.isNotBlank() && it != v.displayName() }
+            if (sub != null) Text(sub, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(miles(v.current_mileage, v.mileage_unit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f))
+                when {
+                    "overdue" in statuses -> StatusPill("overdue")
+                    "due_soon" in statuses -> StatusPill("due_soon")
+                    else -> {}
+                }
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                        .clickable(onClickLabel = "Edit vehicle", role = androidx.compose.ui.semantics.Role.Button, onClick = onEdit),
+                    contentAlignment = Alignment.Center,
+                ) { UiIcon("edit", Modifier.size(20.dp), MaterialTheme.colorScheme.primary, description = "Edit vehicle") }
             }
         }
     }

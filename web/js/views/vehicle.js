@@ -37,29 +37,26 @@ export async function vehicleView(main, { params }) {
   const [v, catalog, links] = await Promise.all([api(`/api/vehicles/${id}`), getCatalog(), api(`/api/vehicles/${id}/links`).catch(() => ({}))]);
   const label = Object.fromEntries(catalog.types.map((t) => [t.key, t.label]));
 
-  const photo = v.photo_attachment_id
-    ? h("img", { src: `/api/attachments/${v.photo_attachment_id}/thumb`, alt: "", class: "vphoto" })
-    : h("span", { class: "type-badge neutral", style: null }, icon(v.kind === "motorcycle" ? "u-motorcycle" : "u-car", "lg"));
-
-  // At phone width the page follows the Android app (issue #85): a slim title bar (back, name, edit), mileage and Add Service on one
+  // At phone width the page follows the Android app (issue #85): a slim title bar (back, the full vehicle), mileage and Add Service on one
   // line, then text tabs.  Door Sticker, Carfax, the report and the manufacturer's site are tiles on the last tab, More.  Desktop keeps the card.  Controls that only
   // belong to one layout carry desk-only / phone-only (app.css).
+  const title = vehicleFull(v) || vehicleName(v);
   const bar = h("div", { class: "vbar phone-only" },
     h("a", { class: "vbar-btn", href: "#/", "aria-label": "Back to garage" }, icon("u-chevron_left")),
-    h("span", { class: "vbar-title", role: "heading", "aria-level": "1" }, vehicleName(v)),
-    h("a", { class: "vbar-btn", href: `#/v/${id}/edit`, "aria-label": "Edit vehicle" }, icon("u-edit")));
-  const sub = [vehicleFull(v), v.vin ? `VIN ${v.vin}` : null].filter(Boolean).join(" · ");
+    h("span", { class: "vbar-title", role: "heading", "aria-level": "1" }, title));
+  // The title is the full vehicle (year, make, model, trim) with the mileage under it; no photo and no Edit button here:
+  // editing starts from the pencil on the Garage card (D138).
+  const sub = v.vin ? `VIN ${v.vin}` : "";
   const head = h("div", { class: "card vhead" },
     h("div", { class: "row between vhead-main" },
-      h("div", { class: "row vhead-id" }, h("div", { class: "vhead-photo" }, photo),
-        h("div", { class: "vhead-text" }, h("h1", { class: "desk-only" }, vehicleName(v)),
-          h("p", { class: "muted vhead-sub" + (sub ? "" : " desk-only") }, sub || "Add details with Edit"),
+      h("div", { class: "row vhead-id" },
+        h("div", { class: "vhead-text" }, h("h1", { class: "desk-only" }, title),
           // Tapping the mileage opens Update mileage (issue #85: no separate button or chip).
           h("button", { class: "kpi kpi-btn", type: "button", "aria-label": "Update mileage", title: "Update mileage", onclick: () => logMileage(v) },
-            h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)))),
+            h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)),
+          sub ? h("p", { class: "muted vhead-sub" }, sub) : null)),
       h("div", { class: "btn-row vhead-btns" },
-        h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"),
-        h("a", { class: "btn desk-only", href: `#/v/${id}/edit` }, icon("u-edit"), "Edit"))));
+        h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"))));
 
   const tabs = h("nav", { class: "tabs", "aria-label": "Vehicle sections" }, TABS.map(([key, text, ic]) =>
     h("a", { href: `#/v/${id}/${key}`, class: key === tab ? "active" : "", "aria-current": key === tab ? "page" : null }, icon(ic), text)));
@@ -506,8 +503,17 @@ export async function vehicleFormView(main, { params }) {
   const buyPrice = moneyField("Purchase price", { inputmode: "decimal", value: v.purchase_price_cents_text ?? centsText(v.purchase_price_cents) });
   const buyDate = dateField("Purchase date", { value: v.purchase_date || "", modelYear: parseIntOrNull(year.input.value) });
   const buyMiles = mileageField("Mileage when bought", { value: v.purchase_mileage ?? "" });
-  const buyType = field("How you got it", { tag: "select", value: v.purchase_type || "", options: [{ value: "", label: "Not entered" }, { value: "new", label: "New" },
-    { value: "used", label: "Used" }, { value: "leased", label: "Leased" }, { value: "gifted", label: "Gifted" }, { value: "other", label: "Other" }] });
+  // New / Used / Leased, none picked until clicked; click the picked one again to clear it.  An older "gifted" / "other"
+  // shows none picked and is kept as saved unless one of the three is clicked (D138).
+  const buyType = (() => {
+    const seg = h("div", { class: "seg buy-type", role: "group", "aria-label": "Purchase type" });
+    const input = { value: v.purchase_type || "" };
+    const render = () => seg.replaceChildren(...[["new", "New"], ["used", "Used"], ["leased", "Leased"]].map(([val, label]) =>
+      h("button", { type: "button", "aria-pressed": String(input.value === val),
+        onclick: () => { input.value = input.value === val ? "" : val; render(); saveDraft(); } }, label)));
+    render();
+    return Object.assign(h("div", { class: "field buy-type-field" }, seg), { input });
+  })();
   const photo = filePicker({ accept: "image/jpeg,image/png,image/heic,image/heif", multiple: false, label: id ? "Replace vehicle photo" : "Add a vehicle photo" });
   let decodedSpecs = draft?.specs || [];
 
@@ -596,7 +602,6 @@ export async function vehicleFormView(main, { params }) {
   h("label", { class: "field vin-field" }, h("span", {}, "VIN"), h("div", { class: "vin-input-row" }, vin.input, decodeBtn),
     h("span", { class: "hint" }, "17 characters. Find it on the dashboard, the door jamb or your registration.")),
   h("div", { class: "form-grid" }, year, make, model, trim, nick, mileage, unit),
-  h("h2", { class: "form-section" }, "How you got it"),
   h("div", { class: "form-grid" }, buyPrice, buyDate, buyMiles, buyType),
   photo.el, h("div", { class: "form-grid" }, parts, owners), notes,
   h("div", { class: "btn-row" }, save,

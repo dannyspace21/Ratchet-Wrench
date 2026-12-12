@@ -988,3 +988,9 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ## D137 — README matches the one-command Docker installer (release 2.1.16)
 - The README and docs/DOCKER.md describe the installer as it now behaves: it starts Docker and uses sudo itself, and running it again updates the app.
+
+## D138 — Edit from the Garage; the full vehicle as the title; New / Used / Leased (release 2.1.17)
+- Daniel's choice, from the mockup he approved. Each Garage card has an orange pencil on the right that opens Edit vehicle. The Overdue / Due soon badge sits between the mileage and the pencil. The rest of the card still opens the vehicle.
+- Android Garage cards take the web-on-a-phone style: wide photo on top, the name, then mileage, badge and pencil. On a desktop the cards are wider (at least 320 px, so three to a row on a normal screen) and the name runs the full width of the card.
+- Inside a vehicle: no edit pencil, no Edit button and no photo. The title is the full vehicle (year, make, model, trim; the nickname only when those are empty), with the mileage underneath. Tapping the mileage still updates it. Delete vehicle stays in Edit vehicle.
+- Edit vehicle: no "How you got it" heading, no "e.g. 21,500.00", no "Optional" and no "Not entered". Purchase type is New / Used / Leased, none picked until tapped; tapping the picked one clears it. Gifted and Other are not offered (Daniel). A vehicle already saved as gifted or other shows none picked and keeps its value unless one of the three is tapped; the server still accepts those values.

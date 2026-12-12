@@ -82,7 +82,17 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("vehicle created", !!vid);
   });
 
-  await step("garage", async () => { await go(page, BASE + "/#/"); await page.reload(); await page.waitForSelector(".vcard", { timeout: 15000 }); check("garage shows the vehicle", (await page.locator(".vcard").count()) >= 1); });
+  await step("garage", async () => { await go(page, BASE + "/#/"); await page.reload(); await page.waitForSelector(".vcard", { timeout: 15000 }); check("garage shows the vehicle", (await page.locator(".vcard").count()) >= 1);
+    // D138: each Garage card has a pencil that opens Edit vehicle; the rest of the card opens the vehicle.
+    const card = page.locator(".vcard").first();
+    check("garage: every card has an edit pencil", (await page.locator(".vcard .vcard-edit").count()) === (await page.locator(".vcard").count()));
+    await card.locator(".vcard-edit").click(); await page.waitForSelector('label.field:has-text("Purchase price")', { timeout: 10000 });
+    check("garage: the pencil opens Edit vehicle", /#\/v\/[^/]+\/edit$/.test(page.url()), page.url());
+    await go(page, BASE + "/#/"); await page.waitForSelector(".vcard");
+    await page.locator(".vcard").first().click({ position: { x: 40, y: 40 } });   // on the photo await page.waitForSelector(".vhead", { timeout: 10000 });
+    check("garage: the rest of the card opens the vehicle", /#\/v\/[^/]+$/.test(page.url()) || /#\/v\/[^/]+\/reminders$/.test(page.url()), page.url());
+    check("vehicle page: no Edit button and no photo in the header (D138)", (await page.locator(".vhead a[href$=\"/edit\"], .vbar a[href$=\"/edit\"]").count()) === 0 && (await page.locator(".vhead img, .vhead .type-badge").count()) === 0);
+  });
   await step("vehicle page", async () => { await go(page, `${BASE}/#/v/${vid}/history`); await page.waitForSelector("h1", { timeout: 15000 }); const h1 = await page.locator("h1").first().innerText(); check("vehicle page opens", /RC 350|Lexus/.test(h1), "h1 was: " + h1); });
 
   await step("shopping cart + RockAuto", async () => {
@@ -736,7 +746,18 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("without purchase information it offers to add it", none.includes("Add what you paid"));
     // the vehicle form carries the optional fields and keeps them
     await go(page, `${BASE}/#/v/${ids.a}/edit`); await page.reload();
-    await page.waitForSelector("text=How you got it", { timeout: 10000 });
+    await page.waitForSelector('label.field:has-text("Purchase price")', { timeout: 10000 });
+    {
+      // D138: no heading, no "Not entered"; only New / Used / Leased, the saved one picked; clicking it again clears it.
+      const main = await page.locator("main").innerText();
+      check("Edit vehicle: no 'How you got it' heading or 'Not entered'", !main.includes("How you got it") && !main.includes("Not entered"));
+      const opts = await page.locator(".buy-type button").allInnerTexts();
+      check("Edit vehicle: purchase type is New / Used / Leased only", opts.join("|") === "New|Used|Leased", opts.join("|"));
+      check("Edit vehicle: the saved purchase type is picked", (await page.locator('.buy-type button[aria-pressed="true"]').allInnerTexts()).join() === "Used");
+      await page.locator(".buy-type button", { hasText: "Used" }).click();
+      check("Edit vehicle: clicking the picked type again clears it", (await page.locator('.buy-type button[aria-pressed="true"]').count()) === 0);
+      await page.locator(".buy-type button", { hasText: "Used" }).click();
+    }
     check("the vehicle form shows the saved purchase price and date", (await page.locator('label.field:has-text("Purchase price") input').inputValue()) === "21,500.00" && (await page.locator('label.field:has-text("Purchase date") input[type=text]').inputValue()) === "2021-03-05");
     {
       // A cost box always shows the $ sign, puts the commas in as you type, and writes the cents when left.
@@ -1070,8 +1091,9 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.setViewportSize({ width: 390, height: 844 });
     const wide = () => page.evaluate(() => Math.max(document.body.scrollWidth, document.querySelector("main").scrollWidth) - innerWidth);
     await go(page, `${BASE}/#/v/${vid}/reminders`); await page.reload(); await page.waitForSelector(".vbar");
-    check("phone: a title bar with back, name and edit replaces the Garage link", await page.locator(".vbar").isVisible()
-      && !(await page.locator("a.back", { hasText: "Garage" }).isVisible()) && await page.getByRole("link", { name: "Edit vehicle" }).isVisible());
+    check("phone: a title bar with back and the vehicle replaces the Garage link; no edit pencil or photo (D138)", await page.locator(".vbar").isVisible()
+      && !(await page.locator("a.back", { hasText: "Garage" }).isVisible()) && (await page.locator(".vhead a[href$=\"/edit\"], .vbar a[href$=\"/edit\"]").count()) === 0
+      && (await page.locator(".vhead img, .vhead .type-badge").count()) === 0);
     const add = await page.getByRole("link", { name: "Add Service" }).boundingBox(), tabs = await page.locator("nav.tabs").boundingBox();
     check("phone: the title bar, mileage, Add Service and the tabs fit in the top third of the screen", add && tabs && tabs.y < 282, `tabs at ${tabs && tabs.y}`);
     await page.getByRole("button", { name: "Update mileage" }).click();

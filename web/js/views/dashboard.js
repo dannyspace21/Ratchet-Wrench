@@ -32,7 +32,7 @@ export async function dashboardView(main) {
     due.length ? h("div", { class: "list" }, due.slice(0, 6).map((r) => reminderItem(r, byId[r.vehicle_id], label)))
       : h("p", { class: "muted" }, "Nothing is due. Nice work!"));
 
-  const cards = vehicles.length ? h("div", { class: "grid" }, vehicles.map((v) => vehicleCard(v, reminders)))
+  const cards = vehicles.length ? h("div", { class: "grid vgrid" }, vehicles.map((v) => vehicleCard(v, reminders)))
     : emptyState("u-car", "No vehicles yet", "Add your first car or motorcycle to start tracking.", h("a", { class: "btn primary", href: "#/v/new" }, "Add vehicle"));
 
   const recent = entries.slice(0, 6);
@@ -75,13 +75,16 @@ function vehicleCard(v, reminders) {
   const photo = v.photo_attachment_id
     ? h("img", { src: `/api/attachments/${v.photo_attachment_id}/thumb`, alt: "", loading: "lazy" })
     : icon(v.kind === "motorcycle" ? "u-motorcycle" : "u-car", "xl");
-  return h("a", { class: "card vcard card-link", href: `#/v/${v.id}` },
+  // The whole card opens the vehicle (the name link stretches over it); the pencil opens Edit vehicle (D138).
+  const name = vehicleName(v), full = vehicleFull(v);
+  const status = mine.some((r) => r.due.status === "overdue") ? "overdue" : mine.length ? "due_soon" : "";
+  return h("div", { class: "card vcard card-link" },
     h("div", { class: "photo" }, photo),
     h("div", { class: "body" },
-      h("span", { class: "name" }, vehicleName(v)),
-      h("span", { class: "muted small" }, vehicleFull(v) || (v.kind === "motorcycle" ? "Motorcycle" : "Car")),
-      h("div", { class: "row between" },
+      h("a", { class: "name vcard-open", href: `#/v/${v.id}` }, name),
+      full && full !== name ? h("span", { class: "muted small" }, full) : null,
+      h("div", { class: "vcard-row" },
         h("span", { class: "kpi" }, h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)),
-        mine.length ? h("span", { class: "pill " + (mine.some((r) => r.due.status === "overdue") ? "overdue" : "due_soon") }, `${mine.length} due`)
-          : h("span", { class: "pill ok" }, "All good"))));
+        status ? h("span", { class: "pill " + status }, status === "overdue" ? "Overdue" : "Due soon") : null,
+        h("a", { class: "vcard-edit", href: `#/v/${v.id}/edit`, "aria-label": `Edit ${name}`, title: "Edit vehicle" }, icon("u-edit")))));
 }

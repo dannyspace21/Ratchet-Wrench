@@ -180,6 +180,18 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 96px; outline: none
 .vcard .photo img { width: 100%; height: 100%; object-fit: cover; }
 .vcard .body { padding: 18px 20px 20px; display: grid; gap: 6px; }
 .vcard .name { font-weight: 700; font-size: 1.15rem; }
+/* Garage cards (D138): the name link covers the card; the pencil sits above it and opens Edit vehicle. */
+.vgrid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.vcard { position: relative; }
+.vcard .vcard-open { color: inherit; text-decoration: none; line-height: 1.3; }
+.vcard .vcard-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.vcard .vcard-open:focus-visible { outline: none; }
+.vcard:has(.vcard-open:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.vcard-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.vcard-row .kpi { flex: 1; min-width: 0; }
+.vcard-edit { position: relative; z-index: 1; flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); }
+.vcard-edit:hover { background: color-mix(in srgb, var(--brand) 20%, transparent); }
 .kpi { display: flex; gap: 10px; align-items: baseline; }
 .kpi b { font-size: 1.6rem; letter-spacing: -.02em; }
 
@@ -392,8 +404,6 @@ a.item:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border))
 @media print { .topbar, .btn, .fab, .tabs { display: none !important; } body { background: #fff; } }
 
 /* ---------- Small helpers used by the screens ---------- */
-.vhead-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: 18px; }
-.vhead-photo .type-badge { width: 96px; height: 96px; border-radius: 18px; }
 .prewrap { white-space: pre-wrap; }
 .review-actions { margin-top: 18px; }
 .stat .value.small { font-size: 1.15rem; }
@@ -682,6 +692,17 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 /* Tapping the mileage opens Update mileage (issue #85). */
 .kpi-btn { background: none; border: 0; padding: 2px 6px; margin: -2px -6px; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; text-align: left; }
 .kpi-btn:hover { background: var(--surface-2); }
+/* Vehicle header (D138): the full vehicle as the title, the mileage under it, Add Service on the right. */
+.vhead-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vhead h1 { margin: 0; font-size: 1.6rem; line-height: 1.25; }
+.vhead .kpi { gap: 5px; }
+.vhead .kpi b { font-size: 1.05rem; letter-spacing: 0; }
+.vhead .kpi span { color: var(--text); font-weight: 650; }
+.vhead-sub { margin: 0; }
+/* Edit vehicle purchase type (D138): three equal buttons that fill their box, lined up with the inputs beside them. */
+.buy-type-field { align-self: end; }
+main .seg.buy-type { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; overflow: visible; }
+main .seg.buy-type button { justify-content: center; padding: 0 8px; white-space: nowrap; }
 /* More tab: tiles (issue #85). */
 .more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .more-tile { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
@@ -693,18 +714,15 @@ body.has-panel main { margin-left: 0; margin-right: calc(min(460px, 42vw) + 24px
 @media (max-width: 640px) {
   .desk-only { display: none !important; }
   .phone-only { display: revert !important; }
-  /* Title bar: back, name, edit. */
+  /* Title bar: back and the full vehicle. */
   .vbar.phone-only { display: flex !important; align-items: center; gap: 4px; margin: -8px -8px 6px; }
   .vbar .vbar-title { flex: 1; line-height: 1.2; letter-spacing: -.01em; min-width: 0; font-size: 1.35rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vbar-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; color: var(--text); }
   .vbar-btn:hover { background: var(--surface-2); }
-  /* No card: photo, mileage and Add Service on one line. */
+  /* No card: mileage and Add Service on one line. */
   .vhead.card { background: none; border: 0; box-shadow: none; padding: 0; }
   .vhead-main { flex-wrap: nowrap; gap: 12px; }
   .vhead-id { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 12px; }
-  .vhead-text { min-width: 0; display: flex; flex-direction: column-reverse; }
-  .vhead .vhead-photo img, .vhead .vhead-photo .type-badge { width: 48px; height: 48px; border-radius: 14px; }
-  .vhead .vhead-photo .type-badge .i { width: 24px; height: 24px; }
   .vhead .kpi { gap: 4px; }
   .vhead .kpi b { font-size: 1.1rem; }
   .vhead .kpi span { font-size: 1rem; color: var(--text); font-weight: 700; }

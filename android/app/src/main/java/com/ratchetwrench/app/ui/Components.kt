@@ -281,7 +281,8 @@ private val thumbCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
 }
 
 @Composable
-fun PhotoThumb(att: Attachment, size: Dp = 72.dp, modifier: Modifier = Modifier, showPending: Boolean = true) {
+/** [size] null: the photo fills [modifier] (used by the wide Garage cover). */
+fun PhotoThumb(att: Attachment, size: Dp? = 72.dp, modifier: Modifier = Modifier, showPending: Boolean = true) {
     val ctx = LocalContext.current
     var bmp by remember(att.id) { mutableStateOf(thumbCache.get(att.id)) }
     LaunchedEffect(att.id, att.has_file) {
@@ -298,9 +299,10 @@ fun PhotoThumb(att: Attachment, size: Dp = 72.dp, modifier: Modifier = Modifier,
             } catch (e: Exception) { null }
         }
     }
-    Box(modifier.size(size).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+    val shape = if (size == null) RoundedCornerShape(0.dp) else RoundedCornerShape(12.dp)
+    Box(modifier.then(if (size != null) Modifier.size(size) else Modifier).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
         val b = bmp
-        if (b != null) Image(b.asImageBitmap(), contentDescription = att.caption.ifBlank { "Photo" }, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+        if (b != null) Image(b.asImageBitmap(), contentDescription = att.caption.ifBlank { "Photo" }, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
         else UiIcon(if (att.content_type == "application/pdf") "report" else "image")
         if (showPending && !att.has_file) {
             // Small badge: waiting to upload.
@@ -345,6 +347,16 @@ fun VehicleAvatar(v: com.ratchetwrench.app.data.Vehicle, photos: List<Attachment
     else Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center) {
         UiIcon(if (v.kind == "motorcycle") "motorcycle" else "car", Modifier.size(size * 0.55f))
+    }
+}
+
+/** The Garage card's wide photo (or the car / motorcycle icon when there isn't one). */
+@Composable
+fun VehicleCover(v: com.ratchetwrench.app.data.Vehicle, photos: List<Attachment>, modifier: Modifier = Modifier) {
+    val photo = photos.firstOrNull { it.id == v.photo_attachment_id } ?: photos.firstOrNull { it.vehicle_id == v.id }
+    if (photo != null) PhotoThumb(photo, null, modifier, showPending = false)
+    else Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+        UiIcon(if (v.kind == "motorcycle") "motorcycle" else "car", Modifier.size(40.dp), LocalExtra.current.muted)
     }
 }
 

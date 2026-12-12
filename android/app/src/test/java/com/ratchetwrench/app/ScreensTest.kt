@@ -270,16 +270,22 @@ class ScreensTest {
         waitForText("Overdue")
         org.junit.Assert.assertTrue("no Coming up card", rule.onAllNodesWithText("Coming up").fetchSemanticsNodes().isEmpty())
 
-        // Edit vehicle screen.
+        // Inside the vehicle there is no edit pencil and no photo: editing starts from the Garage (D138).
+        org.junit.Assert.assertTrue("no pencil inside the vehicle", rule.onAllNodesWithContentDescription("Edit vehicle").fetchSemanticsNodes().isEmpty())
+
+        // Back on the garage: each vehicle has a pencil that opens Edit vehicle.
+        tapIcon("Back")
         tapIcon("Edit vehicle")
         waitForText("Delete vehicle")
+        // Purchase type: only New / Used / Leased; no heading, example price, "Optional" or "Not entered".
+        for (gone in listOf("How you got it", "Not entered", "Gifted", "Other", "Optional", "e.g. 21,500.00"))
+            org.junit.Assert.assertTrue("no \"$gone\"", rule.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty())
+        for (kept in listOf("New", "Used", "Leased"))
+            org.junit.Assert.assertTrue("has $kept", rule.onAllNodesWithText(kept).fetchSemanticsNodes().isNotEmpty())
         type("Nickname", "Daily")
         click("Save vehicle")
         waitGone("Save vehicle")
-        waitForText("Daily")
-
-        // Back on the garage: just the vehicles — no maintenance list or recent work.
-        tapIcon("Back")
+        // Saving returns to the Garage: just the vehicles — no maintenance list or recent work.
         waitForText("Daily")
         rule.waitForIdle()
         org.junit.Assert.assertTrue("garage keeps it simple",
