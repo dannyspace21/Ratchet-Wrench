@@ -123,7 +123,7 @@ curl -fsSL https://raw.githubusercontent.com/dannyspace21/Ratchet-Wrench/main/in
 
 That's the whole install. It downloads Ratchet Wrench, starts it, waits until it is ready, and prints a link such as `http://192.168.1.20:8000/#/setup?code=…`. Open that link in a browser, choose a username and a password (10+ characters), and you're in. Nothing else to set up.
 
-If it says Docker isn't running, start Docker (Docker Desktop on Mac/Windows) and paste the command again. On Linux, if it says permission denied, paste it again with `sudo` in front of `bash`.
+The installer starts Docker for you if it isn't running (it opens Docker Desktop on a Mac, or starts the Docker service on Linux) and uses `sudo` itself if your user isn't allowed to use Docker, so you may be asked for your password. Docker itself must be installed first. Run the same command again any time to update; your data is kept.
 
 **Next:** set up HTTPS and remote access** — strongly recommended. Follow **[docs/HTTPS.md](docs/HTTPS.md)**; the easiest option is Tailscale. **Never forward port 8000 on your router.**
 

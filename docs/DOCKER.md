@@ -18,7 +18,9 @@ and the release only publishes if the image starts and answers `/api/health`.
    curl -fsSL https://raw.githubusercontent.com/dannyspace21/Ratchet-Wrench/main/install.sh | bash
    ```
    It downloads and starts Ratchet Wrench in `~/ratchet-wrench`, waits until it
-   answers, and prints a link with your one-time setup code filled in.
+   answers, and prints a link with your one-time setup code filled in. If Docker
+   isn't running it starts it, and it uses `sudo` itself when your user needs it
+   (you may be asked for your password).
 3. Open that link, choose your username and password, and you're in. (Run the
    same command again any time to update; your data is kept.)
 
