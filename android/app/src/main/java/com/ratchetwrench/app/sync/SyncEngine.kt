@@ -18,6 +18,7 @@ import com.ratchetwrench.app.data.AppDatabase
 import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Entry
 import com.ratchetwrench.app.data.EntryPart
+import com.ratchetwrench.app.data.Job
 import com.ratchetwrench.app.data.JsonFormat
 import com.ratchetwrench.app.data.OdometerReading
 import com.ratchetwrench.app.data.Part
@@ -60,7 +61,7 @@ class SyncEngine(private val context: Context) {
         "specs" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "key", "value", "source"),
         "entries" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "kind", "type_key", "custom_type", "date", "mileage",
             "description", "parts_used", "cost_cents", "parts_cost_cents", "labor_cost_cents", "other_cost_cents", "performed_by",
-            "shop_name", "notes", "source", "kind_confirmed"),
+            "shop_name", "notes", "source", "kind_confirmed", "minutes"),
         "entry_parts" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "entry_id", "name", "brand", "part_number", "origin",
             "quantity", "unit_cost_cents", "notes", "part_id"),
         "reminders" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "type_key", "title", "interval_miles", "interval_months",
@@ -69,7 +70,10 @@ class SyncEngine(private val context: Context) {
         "parts" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "type_key", "name", "part_number", "brand", "notes"),
         "attachments" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "entry_id", "category", "caption"),
         "shopping" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "reminder_id", "part_id", "type_key", "description",
-            "part_number", "spec", "quantity", "purchased", "notes"),
+            "part_number", "spec", "quantity", "purchased", "notes", "job_id"),
+        // Service Board (D143): the jobs on the board.  Only a computer from 2.3 knows them ("jobs" in its features).
+        "jobs" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "title", "type_key", "reminder_id", "recall_id", "status",
+            "started_at", "done_at", "entry_id", "notes"),
         "recalls" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "campaign", "component", "summary", "consequence",
             "remedy", "report_date", "park_it", "status", "done_date", "entry_id", "notes"),
         // Service Schedule (issue #82): the computer reads documents; the phone sends the owner's review, links and answers.
@@ -96,6 +100,11 @@ class SyncEngine(private val context: Context) {
         if (kind == "entries" && !store.serverHas("itemized_costs")) for (k in BREAKDOWN) out.remove(k)
         // A server from before "Keep as is" was saved refuses that field too (see keepBreakdown, which keeps this phone's value).
         if (kind == "entries" && !store.serverHas("kind_confirmed")) out.remove("kind_confirmed")
+        // Job time and the basket item's job (D143): a computer from before 2.3 refuses them; they stay on this phone (keepBreakdown).
+        // A newer one gets them as explicit nulls too, so clearing the time reaches it.
+        if (kind == "entries") { if (store.serverHas("jobs")) out.putIfAbsent("minutes", kotlinx.serialization.json.JsonNull) else out.remove("minutes") }
+        if (kind == "shopping") { if (store.serverHas("jobs")) out.putIfAbsent("job_id", kotlinx.serialization.json.JsonNull) else out.remove("job_id") }
+        if (kind == "jobs") for (k in listOf("reminder_id", "recall_id", "started_at", "done_at", "entry_id")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
         // A server from before purchase information refuses those four fields too: leave them out (they stay on this phone, see keepPurchase).
         if (kind == "vehicles" && !store.serverHas("purchase_info")) for (k in PURCHASE) out.remove(k)
         // Clearing the price (back to "not entered") must reach the server: send the empty fields as explicit nulls.
@@ -128,7 +137,8 @@ class SyncEngine(private val context: Context) {
             parts_cost_cents = if (store.serverHas("itemized_costs")) server.parts_cost_cents else local.parts_cost_cents,
             labor_cost_cents = if (store.serverHas("itemized_costs")) server.labor_cost_cents else local.labor_cost_cents,
             other_cost_cents = if (store.serverHas("itemized_costs")) server.other_cost_cents else local.other_cost_cents,
-            kind_confirmed = if (store.serverHas("kind_confirmed")) server.kind_confirmed else local.kind_confirmed)
+            kind_confirmed = if (store.serverHas("kind_confirmed")) server.kind_confirmed else local.kind_confirmed,
+            minutes = if (store.serverHas("jobs")) server.minutes else local.minutes)
 
     /** Run a full sync.  Throws on network/auth errors (the worker retries). */
     fun run() {
@@ -145,11 +155,12 @@ class SyncEngine(private val context: Context) {
             api.serverFeatures()?.let { store.serverFeatures = it.joinToString(",").ifEmpty { "none" } }
             push()
             pushEntryParts()
-            pushShopping()
             kotlinx.coroutines.runBlocking { pushRecalls() }
+            kotlinx.coroutines.runBlocking { pushJobs() }
+            pushShopping()
             kotlinx.coroutines.runBlocking { pushSchedule() }
             kotlinx.coroutines.runBlocking { pushDiagnostics() }
-            kotlinx.coroutines.runBlocking { pushQuickServices(); pushReportName() }
+            kotlinx.coroutines.runBlocking { pushQuickServices(); pushReportName(); pushShopRate() }
             uploadPhotos()
             pull()
         } catch (e: Exception) {
@@ -214,7 +225,23 @@ class SyncEngine(private val context: Context) {
         val res = try { api.send("POST", "/api/sync", body) }
             catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) return@runBlocking else throw e }
         val results = json.parseToJsonElement(res).jsonObject["results"]!!.jsonObject
-        applyResults(results["shopping"], ShoppingItem.serializer(), { db.shopping().upsert(it) }, { db.shopping().remove(it) }, { db.shopping().get(it) }) { it.copy(dirty = false) }
+        applyResults(results["shopping"], ShoppingItem.serializer(), { db.shopping().upsert(it) }, { db.shopping().remove(it) }, { db.shopping().get(it) }) { srv ->
+            // An older computer doesn't keep the item's job: keep this phone's.
+            (if (store.serverHas("jobs")) srv else srv.copy(job_id = items.firstOrNull { it.id == srv.id }?.job_id)).copy(dirty = false)
+        }
+    }
+
+    /**
+     * Service Board jobs (D143), after the entries, reminders and recalls they point to and before the basket items that point to them.
+     * A computer from before 2.3 doesn't know jobs: they wait on the phone (still queued) and go once it is updated.
+     */
+    private suspend fun pushJobs() {
+        if (!store.serverHas("jobs")) return
+        val waiting = db.vehicles().dirty().map { it.id }.toSet()
+        val items = db.jobs().dirty().filter { it.vehicle_id !in waiting }
+        if (items.isEmpty()) return
+        val res = sendOr422(JsonObject(mapOf("jobs" to JsonArray(items.map { toPush("jobs", Job.serializer(), it) })))) ?: return
+        applyResults(res["jobs"], Job.serializer(), { db.jobs().upsert(it) }, { db.jobs().remove(it) }, { db.jobs().get(it) }) { it.copy(dirty = false) }
     }
 
     /**
@@ -250,6 +277,15 @@ class SyncEngine(private val context: Context) {
     }
 
     /** Recalls, also in their own request (an older computer refuses them: they wait on the phone). */
+    /** The shop labor rate (D143), like the report name: only to a computer that knows it. */
+    private suspend fun pushShopRate() {
+        if (!store.shopRateDirty || !store.serverHas("jobs")) return
+        val rate = store.shopRateCents
+        val body = JsonObject(mapOf("shop_rate_cents" to (if (rate == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(rate))))
+        try { api.send("PUT", "/api/auth/settings", body); store.shopRateDirty = false }
+        catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) store.shopRateDirty = false else throw e }
+    }
+
     private suspend fun pushRecalls() {
         val items = db.recalls().dirty()
         if (items.isEmpty()) return
@@ -404,7 +440,10 @@ class SyncEngine(private val context: Context) {
             val local = db.attachments().get(server.id)
             db.attachments().upsert(server.copy(localPath = local?.localPath))
         }
-        merge(data.shopping, { db.shopping().get(it) }) { db.shopping().upsert(it) }
+        merge(data.shopping, { db.shopping().get(it) }) { srv ->
+            db.shopping().upsert(if (store.serverHas("jobs")) srv else srv.copy(job_id = db.shopping().get(srv.id)?.job_id))
+        }
+        merge(data.jobs, { db.jobs().get(it) }) { db.jobs().upsert(it) }
         merge(data.recalls, { db.recalls().get(it) }) { db.recalls().upsert(it) }
         merge(data.schedule_docs, { db.schedule().doc(it) }) { db.schedule().upsertDoc(it) }
         merge(data.schedule_items, { db.schedule().item(it) }) { db.schedule().upsertItem(it) }
@@ -418,6 +457,7 @@ class SyncEngine(private val context: Context) {
             store.currency = s.currency
             if (!store.quickDirty && store.serverHas("quick_services")) store.quickServices = s.quick_services.split(',').filter { it.isNotBlank() }
             if (!store.reportNameDirty && store.serverHas("report_name")) store.reportName = s.report_name
+            if (!store.shopRateDirty && store.serverHas("jobs")) store.shopRateCents = s.shop_rate_cents
         }
         store.lastSince = data.next_since
     }

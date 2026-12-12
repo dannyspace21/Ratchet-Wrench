@@ -68,7 +68,7 @@ class MobileShotsTest {
         rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
         rule.onAllNodes(hasText("Year") and hasSetTextAction())[0].performTextInput("2015")
         rule.onAllNodes(hasText("Current mileage") and hasSetTextAction())[0].performTextInput("48210")
-        click("Save vehicle"); wait("Add Service")
+        click("Save vehicle"); wait("Add Entry")
         // A realistic made-up history: three years of records, reminders, parts and specs.
         val db = AppDatabase.get(ApplicationProvider.getApplicationContext<Context>())
         runBlocking {
@@ -99,7 +99,7 @@ class MobileShotsTest {
         }
         runCatching { click("History"); click("Front pads and rotors resurfaced"); shot("p08-entry-detail", scrolls = 1); rule.activity.onBackPressedDispatcher.onBackPressed() }
             .onFailure { println("SHOT FAILED entry: ${it.message}") }
-        runCatching { click("Add Service"); wait("Quick Log"); shot("p09-add-service", scrolls = 1); click("Oil filter"); click("More Detail"); shot("p10-add-service-detail", scrolls = 3)
+        runCatching { click("Add Entry"); wait("Quick Log"); shot("p09-add-service", scrolls = 1); click("Oil filter"); click("More Detail"); shot("p10-add-service-detail", scrolls = 3)
             rule.activity.onBackPressedDispatcher.onBackPressed() }.onFailure { println("SHOT FAILED add: ${it.message}") }
         runCatching { click("More"); click("Generate Report"); wait("Start from"); shot("p11-report", scrolls = 2); rule.activity.onBackPressedDispatcher.onBackPressed() }
             .onFailure { println("SHOT FAILED report: ${it.message}") }
@@ -116,7 +116,7 @@ class MobileShotsTest {
         rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
         rule.onAllNodes(hasText("Year") and hasSetTextAction())[0].performTextInput("2015")
         rule.onAllNodes(hasText("Current mileage") and hasSetTextAction())[0].performTextInput("48210")
-        click("Save vehicle"); wait("Add Service"); shot("s02-vehicle-header")
+        click("Save vehicle"); wait("Add Entry"); shot("s02-vehicle-header")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"; store.allowHttpLocal = true
         com.ratchetwrench.app.data.SecureStore.tokenForTests = "t"

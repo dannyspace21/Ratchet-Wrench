@@ -202,6 +202,8 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 }
             }
         }
+        // ---- Time on DIY jobs (D143): shown with the DIY filter.
+        if (by == "diy") item { DiyTimeCard(list, today.year, cur) }
         // ---- Categories
         item {
             Card("By category", "Tap a category to filter everything by it") {
@@ -356,6 +358,53 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 if (rows.size > shown) item { SecondaryButton("Show all ${rows.size}") { shown = Int.MAX_VALUE } }
             }
         }
+    }
+}
+
+/** Hours worked, parts, what a shop would charge and what you saved (shop labor rate in Settings), and hours per month (D143). */
+@Composable
+private fun DiyTimeCard(list: List<Entry>, year: Int, cur: String) {
+    val repo = LocalRepo.current
+    val rate = repo.store.shopRateCents
+    val d = com.ratchetwrench.app.domain.JobTime.diy(list, rate)
+    val months = com.ratchetwrench.app.domain.JobTime.byMonth(list, year)
+    val top = (months.maxOrNull() ?: 0).coerceAtLeast(1)
+    Card("Time on DIY jobs", "${d.jobs} timed job${if (d.jobs == 1) "" else "s"} in these filters") {
+        if (d.jobs == 0) {
+            Text("No timed DIY jobs yet. Time a job on the Service Board, or enter Time to complete on a DIY record.", color = LocalExtra.current.muted)
+            return@Card
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DiyKpi(Modifier.weight(1f), "Hours worked", com.ratchetwrench.app.domain.JobTime.durText(d.minutes))
+            DiyKpi(Modifier.weight(1f), "Spent on parts", money(d.partsCents, cur))
+        }
+        if (d.shopCents != null && d.savedCents != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DiyKpi(Modifier.weight(1f), "A shop would charge", money(d.shopCents, cur))
+            DiyKpi(Modifier.weight(1f), "You saved", money(d.savedCents, cur), LocalExtra.current.ok)
+        }
+        Text(if (rate != null) "A shop would charge = parts + your hours × ${money(rate, cur)} an hour. You saved the labor."
+            else "Set a shop labor rate in Settings to see what your time saved.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+        Text("Hours per month, $year", fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = "Hours worked each month of $year" },
+            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+            months.forEachIndexed { i, m ->
+                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxWidth().fillMaxHeight((m.toFloat() / top).coerceAtLeast(0.02f))
+                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(MaterialTheme.colorScheme.primary))
+                    }
+                    Text("JFMAMJJASOND"[i].toString(), style = MaterialTheme.typography.labelSmall, color = LocalExtra.current.muted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiyKpi(modifier: Modifier, title: String, value: String, color: Color = Color.Unspecified) {
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp)) {
+        Text(title, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+        Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = color)
     }
 }
 

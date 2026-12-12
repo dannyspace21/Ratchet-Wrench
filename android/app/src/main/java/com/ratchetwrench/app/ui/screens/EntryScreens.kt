@@ -126,6 +126,7 @@ fun EntryDetailScreen(nav: NavHostController, id: String) {
             SectionCard {
                 listOf("Date" to prettyDate(e.date), "Mileage" to miles(e.mileage, unit), "Cost" to money(e.cost_cents, repo.store.currency),
                     "Done by" to (if (e.performed_by == "shop") e.shop_name.ifBlank { "Shop" } else "DIY"),
+                    *(if (e.performed_by != "shop" && (e.minutes ?: 0) > 0) arrayOf("Took" to com.ratchetwrench.app.domain.JobTime.durText(e.minutes)) else emptyArray()),
                     "Source" to (if (e.source == "carfax") "Imported from Carfax" else "Entered by me")).forEach { (k, value) ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(k, color = LocalExtra.current.muted); Text(value, fontWeight = FontWeight.SemiBold) }
                 }

@@ -56,7 +56,7 @@ concurrency:
 env:
   RW_VERSION_CODE: ${{ github.run_number }}000
   # The git tag stays v1.0.<run number>: installed phones find updates by it (see Updater.kt) and its number is the build number.
-  # The version people see is 2.2.N, counted from the run recorded in .github/version-base (2.2.0 was that run, D142): see the "version" step.
+  # The version people see is X.Y.N: .github/version-base holds the series (X.Y) and the run that was X.Y.0 (D142, D143); see the "version" step.
   RW_TAG: v1.0.${{ github.run_number }}
 
 jobs:
@@ -68,18 +68,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Work out the version people see (2.2.N)
+      - name: Work out the version people see (X.Y.N)
         id: version
         run: |
-          BASE=$(tr -d '[:space:]' < .github/version-base)
+          read -r SERIES BASE < .github/version-base
           N=$(( GITHUB_RUN_NUMBER - BASE ))
-          [ "$N" -ge 0 ] || { echo "::error::Run $GITHUB_RUN_NUMBER is before the 2.2.0 run recorded in .github/version-base ($BASE)."; exit 1; }
-          echo "version=2.2.$N" >> "$GITHUB_OUTPUT"
-          echo "RW_VERSION_NAME=2.2.$N" >> "$GITHUB_ENV"
-          echo "This release is 2.2.$N (build $GITHUB_RUN_NUMBER, tag $RW_TAG)"
+          [ "$N" -ge 0 ] || { echo "::error::Run $GITHUB_RUN_NUMBER is before the $SERIES.0 run recorded in .github/version-base ($BASE)."; exit 1; }
+          echo "version=$SERIES.$N" >> "$GITHUB_OUTPUT"
+          echo "RW_VERSION_NAME=$SERIES.$N" >> "$GITHUB_ENV"
+          echo "This release is $SERIES.$N (build $GITHUB_RUN_NUMBER, tag $RW_TAG)"
       - name: Check this release has release notes
         # Every release needs an entry in android/app/src/main/assets/release_notes.json
         # (shown in the app after updating, and on the release page).
+        # A test build of another branch (started by hand) publishes nothing, so it needs no notes.
+        if: github.ref == 'refs/heads/main'
         run: python3 android/release_notes.py check "$RW_VERSION_NAME"
 
       - name: Web app tests (Smart Shopping searches, shared cases with Android)
@@ -309,6 +311,8 @@ jobs:
           docker logs rw-smoke || true
           exit 1
       - name: Push to the GitHub container registry
+        # Only a release from main publishes; a test build of another branch stops after the smoke test.
+        if: github.ref == 'refs/heads/main'
         env:
           GH_ACTOR: ${{ github.actor }}
           GH_TOKEN: ${{ github.token }}
@@ -319,6 +323,8 @@ jobs:
 
   publish:
     needs: [check, android, emulator, desktop, docker]
+    # Only main publishes a release.  A run started by hand on another branch builds and tests everything and publishes nothing.
+    if: github.ref == 'refs/heads/main'
     env:
       RW_VERSION_NAME: ${{ needs.check.outputs.version }}
     runs-on: ubuntu-latest

@@ -163,6 +163,16 @@ class SecureStore(context: Context) {
         get() = prefs.getBoolean("report_name_dirty", false)
         set(v) = prefs.edit().putBoolean("report_name_dirty", v).apply()
 
+    /** Shop labor rate per hour in cents (D143): "a shop would charge" and "you saved" for DIY hours.  null = not set. Shared with the account. */
+    var shopRateCents: Int?
+        get() = prefs.getInt("shop_rate_cents", -1).takeIf { it >= 0 }
+        set(v) = prefs.edit().putInt("shop_rate_cents", v ?: -1).apply()
+
+    /** The rate was changed here and the computer hasn't been told yet. */
+    var shopRateDirty: Boolean
+        get() = prefs.getBoolean("shop_rate_dirty", false)
+        set(v) = prefs.edit().putBoolean("shop_rate_dirty", v).apply()
+
     var shoppingPreferred: String?
         get() = prefs.getString("shop_preferred", null)
         set(v) = prefs.edit().putString("shop_preferred", v).apply()

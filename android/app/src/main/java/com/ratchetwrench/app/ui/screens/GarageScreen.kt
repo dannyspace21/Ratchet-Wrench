@@ -57,6 +57,7 @@ import com.ratchetwrench.app.ui.StatusPill
 import com.ratchetwrench.app.ui.TypeBadge
 import com.ratchetwrench.app.ui.UiIcon
 import com.ratchetwrench.app.ui.UpdateBanner
+import com.ratchetwrench.app.ui.openTop
 import com.ratchetwrench.app.update.Updater
 import com.ratchetwrench.app.ui.miles
 import com.ratchetwrench.app.ui.money
@@ -166,36 +167,17 @@ fun GarageScreen(nav: NavHostController) {
                         if (unreachable) {
                             val r = snack.showSnackbar("Still can't reach your computer", actionLabel = "Settings",
                                 duration = androidx.compose.material3.SnackbarDuration.Short)
-                            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) nav.navigate("settings")
+                            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) nav.openTop("settings")
                         }
                     }
                 }
-                // The shopping list (with how many things are still to buy).
-                val toBuy by repo.db.shopping().observeAll().collectAsState(initial = emptyList())
-                val count = toBuy.count { !it.purchased }
-                // Just the basket (the same one as on Parts, issue #31) and how many things are still to buy; no text.
-                androidx.compose.material3.TextButton({ nav.navigate("shopping") },
-                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Shopping Basket" + if (count > 0) ", $count to buy" else "" }) {
-                    UiIcon("basket", Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
-                    if (count > 0) { Spacer(Modifier.size(4.dp)); Text("$count") }
-                }
-                // Just the gear (issue #35); the screen reader still says "Settings".
-                androidx.compose.material3.IconButton({ nav.navigate("settings") }) {
-                    UiIcon("settings", Modifier.size(24.dp), MaterialTheme.colorScheme.primary, description = "Settings")
-                }
+                // The Basket, Settings and Add vehicle are on the bottom bar now (D143).
             }
         },
         snackbarHost = { androidx.compose.material3.SnackbarHost(snack) { androidx.compose.material3.Snackbar(it, actionColor = androidx.compose.ui.graphics.Color(0xFFFFA36B)) } },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { nav.navigate("vehicle-edit/new") },
-                // Material 3 doesn't pass the button's text on to screen readers; say it explicitly.
-                modifier = Modifier.semantics { contentDescription = "Add vehicle" },
-                icon = { UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer) },
-                text = { Text("Add vehicle") })
-        },
     ) { pad ->
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refresh(pulled = true) } }, modifier = Modifier.padding(pad)) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { UpdateBanner() }
                 // Compact: the phone often isn't near the computer.  Resync, a short
@@ -212,7 +194,7 @@ fun GarageScreen(nav: NavHostController) {
                                     style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                 if (retriedAndFailed) Text("Fix in Settings", color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clickable { nav.navigate("settings") }.padding(vertical = 2.dp))
+                                    modifier = Modifier.clickable { nav.openTop("settings") }.padding(vertical = 2.dp))
                             }
                             androidx.compose.material3.TextButton({ scope.launch { refresh(); retriedAndFailed = syncError != null } },
                                 enabled = !syncing) { Text(if (syncing) "Syncing…" else "Resync") }
@@ -227,7 +209,7 @@ fun GarageScreen(nav: NavHostController) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             AppLogo(64.dp)
                             Text("No vehicles yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("Tap “Add vehicle” — you can scan the VIN barcode.", color = LocalExtra.current.muted)
+                            Text("Tap + below to add one. You can scan the VIN barcode.", color = LocalExtra.current.muted)
                         }
                     }
                 }

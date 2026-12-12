@@ -214,4 +214,46 @@ class DatabaseUpgradeTest {
         }
         AppDatabase.resetForTests()
     }
+
+    /** D143 (2.3.0): a version-9 database (release 2.2.x) gains the Service Board's jobs, job time and the basket item's job; data intact. */
+    @Test fun version9DatabaseUpgradesToServiceBoardWithoutLosingData() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        AppDatabase.resetForTests()
+        val file = ctx.getDatabasePath("ratchet-wrench.db")
+        file.parentFile?.mkdirs(); file.delete()
+        val schema = Json.parseToJsonElement(File("schemas/com.ratchetwrench.app.data.AppDatabase/9.json").readText())
+            .jsonObject["database"]!!.jsonObject
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            for (e in schema["entities"]!!.jsonArray) {
+                val table = e.jsonObject["tableName"]!!.jsonPrimitive.content
+                old.execSQL(e.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                e.jsonObject["indices"]?.jsonArray?.forEach { i ->
+                    old.execSQL(i.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { old.execSQL(it.jsonPrimitive.content) }
+            val cols = schema["entities"]!!.jsonArray.first { it.jsonObject["tableName"]!!.jsonPrimitive.content == "vehicles" }
+                .jsonObject["fields"]!!.jsonArray.map { it.jsonObject["columnName"]!!.jsonPrimitive.content }
+            val values = cols.map { c -> when (c) { "id" -> "'v1'"; "make" -> "'Lexus'"; "model" -> "'IS 350'"; "year" -> "2022"; "current_mileage" -> "21000"
+                "deleted_at", "photo_attachment_id", "purchase_price_cents", "purchase_date", "purchase_mileage" -> "NULL"; "dirty" -> "0"; else -> "''" } }
+            old.execSQL("INSERT INTO vehicles (${cols.joinToString { "`$it`" }}) VALUES (${values.joinToString()})")
+            old.execSQL("INSERT INTO entries (id, vehicle_id, kind, type_key, custom_type, date, mileage, description, parts_used, cost_cents, parts_cost_cents, " +
+                "labor_cost_cents, other_cost_cents, performed_by, shop_name, notes, source, kind_confirmed, created_at, updated_at, deleted_at, dirty) VALUES " +
+                "('e1', 'v1', 'maintenance', 'oil_change', '', '2026-11-01', 20900, '', '', 6240, NULL, NULL, NULL, 'diy', '', '', 'manual', 0, " +
+                "'2026-11-01T10:00:00Z', '2026-11-01T10:00:00Z', NULL, 0)")
+            old.version = 9
+        }
+        val db = AppDatabase.get(ctx)
+        runBlocking {
+            val e = db.entries().get("e1")!!
+            assertEquals(6240, e.cost_cents); assertEquals(null, e.minutes)
+            db.entries().upsert(e.copy(minutes = 40))
+            assertEquals(40, db.entries().get("e1")!!.minutes)
+            db.jobs().upsert(com.ratchetwrench.app.data.Job(id = "j1", vehicle_id = "v1", title = "Wipers", status = "in_progress", started_at = "2026-12-12T15:00:00Z"))
+            assertEquals("in_progress", db.jobs().get("j1")!!.status)
+            db.shopping().upsert(com.ratchetwrench.app.data.ShoppingItem(id = "s1", vehicle_id = "v1", description = "Wiper blades", job_id = "j1"))
+            assertEquals("j1", db.shopping().get("s1")!!.job_id)
+        }
+        AppDatabase.resetForTests()
+    }
 }

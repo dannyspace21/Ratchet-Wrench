@@ -2,6 +2,10 @@
 // (e.g. the VIN scanner returns the scanned VIN to the vehicle form).
 package com.ratchetwrench.app.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ratchetwrench.app.camera.CaptureScreen
 import com.ratchetwrench.app.camera.VinScanScreen
@@ -84,8 +89,17 @@ fun AppRoot() {
                 val r = pendingOpen
                 if (r != null && repo.store.mode.isNotEmpty()) { com.ratchetwrench.app.PendingOpen.route.value = null; nav.navigate(r) { launchSingleTop = true } }
             }
+            // The bottom bar (D143, option C) only on the four main screens; inside a vehicle the vehicle has the whole screen.
+            val current by nav.currentBackStackEntryAsState()
+            val route = current?.destination?.route
+            val showBar = route != null && route in TopScreens.ROUTES
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
             // Every screen moves the same way: in from the right going forward, back out to the right (Motion.kt).
             NavHost(nav, startDestination = start,
+                modifier = androidx.compose.ui.Modifier.weight(1f).then(
+                    // the bar below covers the system navigation area, so the screens above it don't leave room for it again
+                    if (showBar) androidx.compose.ui.Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+                    else androidx.compose.ui.Modifier),
                 enterTransition = { Motion.enter(true) }, exitTransition = { Motion.exit(true) },
                 popEnterTransition = { Motion.enter(false) }, popExitTransition = { Motion.exit(false) }) {
                 composable("welcome") {
@@ -136,6 +150,15 @@ fun AppRoot() {
                 composable("settings") {
                     SettingsScreen(nav, onSignedOut = { nav.navigate("welcome") { popUpTo(0) } })
                 }
+                // Service Board (D143)
+                composable("board") { com.ratchetwrench.app.ui.screens.BoardScreen(nav) }
+                composable("job-new") { com.ratchetwrench.app.ui.screens.JobAddScreen(nav) }
+                composable("job-log/{key}") { com.ratchetwrench.app.ui.screens.JobLogScreen(nav, it.arguments!!.getString("key")!!) }
+            }
+            if (showBar) {
+                RunBar(nav)
+                BottomBar(nav, route!!)
+            }
             }
         }
     }

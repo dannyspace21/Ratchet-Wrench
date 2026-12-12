@@ -85,7 +85,7 @@ class PulseScreensTest {
         type("Make", "Lexus"); type("Model", "RC 350"); type("Current mileage", "42000")
         click("Save vehicle")
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Save vehicle").fetchSemanticsNodes().isEmpty() }
-        waitForText("Add Service")
+        waitForText("Add Entry")
     }
 
     /** Settings > OBD-II adapter: choose the demo adapter and check it. */
@@ -102,7 +102,7 @@ class PulseScreensTest {
         snap("1-adapter")
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
         waitForText("Demo adapter")                       // Settings now names the adapter
-        rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
+        click("Garage"); rule.waitForIdle()               // Settings is a main screen: the bottom bar goes back to the Garage (D143)
     }
 
     private fun connectFromPulseTab() {
@@ -173,7 +173,7 @@ class PulseScreensTest {
         org.junit.Assert.assertTrue("no code line before any code", rule.onAllNodesWithText("pending code", substring = true).fetchSemanticsNodes().isEmpty())
         connectFromPulseTab()
         click("Reminders")
-        waitForText("Add reminder")
+        waitForText("Add Reminder")
         waitForText("P0420 · Catalytic converter efficiency below threshold (bank 1)")
         snap("2-reminders")
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()

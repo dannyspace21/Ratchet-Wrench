@@ -42,6 +42,8 @@ class Repository(private val context: Context) {
         // Its Service Schedule goes on the server with it; hidden here at once.
         for (d in db.schedule().docsFor(id)) db.schedule().upsertDoc(d.copy(deleted_at = now))
         for (i in db.schedule().itemsFor(id)) db.schedule().upsertItem(i.copy(deleted_at = now))
+        // Its Service Board jobs go too (the server does the same).
+        for (j in db.jobs().all().filter { it.vehicle_id == id }) db.jobs().upsert(j.copy(deleted_at = now, updated_at = now, dirty = true))
         // Its shopping-list lines go too (the server does the same).
         for (i in db.shopping().all().filter { it.vehicle_id == id }) {
             db.shopping().upsert(i.copy(deleted_at = now, updated_at = now, dirty = true))
@@ -435,6 +437,60 @@ class Repository(private val context: Context) {
             if (!dup) { saveShoppingItem(l); added++ }
         }
         return added
+    }
+
+    // ------------------------------------------------------------ Service Board (D143)
+    suspend fun saveJob(j: Job) { db.jobs().upsert(j.copy(title = j.title.trim().take(128), notes = j.notes.take(5000), updated_at = nowIso(), dirty = true)); requestSync() }
+    suspend fun deleteJob(id: String) {
+        val j = db.jobs().get(id) ?: return
+        db.jobs().upsert(j.copy(deleted_at = nowIso(), updated_at = nowIso(), dirty = true)); requestSync()
+    }
+
+    /** The card's job: its own, or a new one for a due reminder or open recall the board showed by itself. */
+    private suspend fun jobFor(c: com.ratchetwrench.app.domain.JobTime.Card): Job =
+        c.job?.let { db.jobs().get(it.id) ?: it } ?: Job(vehicle_id = c.vehicleId, title = c.title.take(128), type_key = c.typeKey,
+            reminder_id = c.reminder?.id, recall_id = c.recall?.id)
+
+    /** Move a card to a column.  In progress only starts the timer; Coming up and Get parts stop it.  Nothing else changes. */
+    suspend fun moveJob(c: com.ratchetwrench.app.domain.JobTime.Card, status: String): Job {
+        val j = jobFor(c)
+        val next = j.copy(status = status, started_at = if (status == "in_progress") (j.started_at ?: nowIso()) else null)
+        saveJob(next); return next
+    }
+
+    /** Get parts: the job moves to Get parts and what it needs goes on the Basket, marked as this job's. */
+    suspend fun getPartsFor(c: com.ratchetwrench.app.domain.JobTime.Card, lines: List<ShoppingItem>): Int {
+        val j = moveJob(c, "parts")
+        return addToShoppingList(lines.map { it.copy(job_id = j.id, vehicle_id = j.vehicle_id, reminder_id = it.reminder_id ?: j.reminder_id) })
+    }
+
+    /** A part added to a job by hand. */
+    suspend fun addJobPart(j: Job, description: String) =
+        saveShoppingItem(ShoppingItem(vehicle_id = j.vehicle_id, job_id = j.id, reminder_id = j.reminder_id, description = description))
+
+    /** Stop the timer: back to Get parts while something is still to buy, otherwise Coming up. */
+    suspend fun stopJob(j: Job) {
+        val items = com.ratchetwrench.app.domain.JobTime.jobItems(j, db.shopping().all())
+        saveJob(j.copy(status = com.ratchetwrench.app.domain.JobTime.stoppedStatus(items), started_at = null))
+    }
+
+    /**
+     * Done: the History record (with the time), its parts, the reminder reset, the recall marked fixed, the used parts off the Basket,
+     * and the job kept in Done with its record.  Works offline like everything else.
+     */
+    suspend fun logJob(c: com.ratchetwrench.app.domain.JobTime.Card, e: Entry, parts: List<EntryPart>, usedItemIds: List<String>) {
+        val j = jobFor(c)
+        saveEntry(e, isNew = true, parts = parts)
+        c.reminder?.let { r ->
+            val fresh = db.reminders().get(r.id) ?: r
+            saveReminder(fresh.copy(last_done_date = e.date, last_done_mileage = e.mileage ?: fresh.last_done_mileage))
+        }
+        c.recall?.let { r ->
+            val fresh = db.recalls().get(r.id) ?: r
+            db.recalls().upsert(fresh.copy(status = "done", done_date = e.date, entry_id = e.id, updated_at = nowIso(), dirty = true))
+        }
+        for (id in usedItemIds) deleteShoppingItem(id)
+        saveJob(j.copy(status = "done", done_at = nowIso(), entry_id = e.id, started_at = j.started_at))
     }
 
     suspend fun addOdometer(vehicleId: String, date: String, mileage: Int) {

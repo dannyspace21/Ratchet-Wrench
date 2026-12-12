@@ -253,6 +253,9 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
     var by by rememberSaveable { mutableStateOf("diy") }
     var shop by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
+    // Time to complete (D143): DIY only, hours and minutes; blank = not timed.  The Service Board fills it from its timer.
+    var tHours by rememberSaveable { mutableStateOf("") }
+    var tMins by rememberSaveable { mutableStateOf("") }
     val services = rememberSaveable(saver = draftSaver) { mutableStateListOf<ServiceDraft>() }
     var photoTarget by rememberSaveable { mutableStateOf(0) }
     var picker by remember { mutableStateOf<String?>(null) }      // "quick": the Quick Log row editor
@@ -269,6 +272,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
         if (entryId != null && existing == null) repo.db.entries().get(entryId)?.let { e ->
             existing = e; kind = e.kind; date = e.date; mileage = e.mileage?.toString() ?: ""
             desc = e.description; legacyParts = e.parts_used; by = e.performed_by; shop = e.shop_name; notes = e.notes
+            com.ratchetwrench.app.domain.JobTime.split(e.minutes).let { (h, m) -> tHours = h; tMins = m }
             fun c(v: Int?) = moneyInputText(v)
             if (services.isEmpty()) services.add(ServiceDraft(key = e.type_key, custom = e.custom_type, cost = c(e.cost_cents), parts = c(e.parts_cost_cents),
                 labor = c(e.labor_cost_cents), other = c(e.other_cost_cents), rows = repo.db.entryParts().forEntry(e.id).map { PartDraft.of(it) }, existingId = e.id, autoFor = e.type_key))
@@ -354,8 +358,9 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
         dateBlock(date.trim(), v.year).let { if (it.isNotEmpty()) { error = it; return } }
         if (!chosen) { error = "Select a service."; return }
         for (d in services) if (!expense && d.rows.any { it.hasContent() && it.name.isBlank() }) { error = "Give each part a name (or remove it)."; return }
+        val minutes = if (by == "diy" && !expense) com.ratchetwrench.app.domain.JobTime.join(tHours, tMins) else null
         scope.launch {
-            for (d in services) {
+            for ((si, d) in services.withIndex()) {
                 val base = if (d.existingId != null) existing!! else Entry(vehicle_id = v.id, date = date.trim())
                 val listed = if (expense) null else d.rows.filter { it.hasContent() }
                 val e = base.copy(
@@ -364,7 +369,9 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                     mileage = if (kind == "expense") base.mileage else mileage.toIntOrNull(), description = desc.trim(),
                     parts_used = if (d.existingId != null) legacyParts else "", cost_cents = parseMoney(d.cost),
                     parts_cost_cents = parseMoney(d.parts), labor_cost_cents = parseMoney(d.labor), other_cost_cents = parseMoney(d.other),
-                    performed_by = by, shop_name = if (by == "shop") shop.trim() else "", notes = notes)
+                    performed_by = by, shop_name = if (by == "shop") shop.trim() else "", notes = notes,
+                    // the time goes on the first service only, so a visit's time isn't counted twice
+                    minutes = if (si == 0) minutes else if (d.existingId != null) base.minutes else null)
                 repo.saveEntry(e, isNew = d.existingId == null, parts = listed?.map { it.toPart(v.id, e.id) })
                 for (p in d.photos) repo.addPhoto(v.id, e.id, if (mimeFor(p) == "application/pdf") "receipt" else "photo", p, mimeFor(p), File(p).nameWithoutExtension.take(40))
             }
@@ -427,6 +434,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                 }
                 Segmented(listOf("diy" to "DIY", "shop" to "Shop"), by) { by = it }
                 if (by == "shop") Field("Shop name", shop, { shop = it })
+                if (by == "diy" && !expense) TimeBoxes(tHours, tMins, { tHours = it }, { tMins = it })
                 Field("Notes", notes, { notes = it }, singleLine = false)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 PrimaryButton("Save Entry", "check", Modifier.fillMaxWidth()) { save() }
@@ -511,6 +519,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                 if (!expense) FormSection("by", "DIY or Shop", if (by == "shop") shop.trim().ifBlank { "Shop" } else "DIY", open, { open = it }) {
                     Segmented(listOf("diy" to "DIY", "shop" to "Shop"), by) { by = it }
                     if (by == "shop") Field("Shop name", shop, { shop = it })
+                    if (by == "diy") TimeBoxes(tHours, tMins, { tHours = it }, { tMins = it })
                 }
                 val fileCount = services.sumOf { it.photos.size }
                 FormSection("notes", "Notes, Photos and Receipts", if (fileCount > 0) "$fileCount file${if (fileCount == 1) "" else "s"}" else "", open, { open = it }) {

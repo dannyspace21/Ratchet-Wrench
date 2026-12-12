@@ -104,6 +104,8 @@ data class Entry(
     val source: String = "manual",
     /** The owner chose "Keep as is" for this record's suggested category (issue #67): synced, so every device agrees. */
     @androidx.room.ColumnInfo(defaultValue = "0") val kind_confirmed: Boolean = false,
+    /** How long a DIY job took, in minutes (D143): from the Service Board timer or typed in.  null = not timed. */
+    val minutes: Int? = null,
     val created_at: String = nowIso(),
     override val updated_at: String = nowIso(),
     override val deleted_at: String? = null,
@@ -227,6 +229,8 @@ data class ShoppingItem(
     val quantity: Int = 1,
     val purchased: Boolean = false,
     val notes: String = "",
+    /** The Service Board job this part is for (D143); null = not for a job. */
+    val job_id: String? = null,
     val created_at: String = nowIso(),
     override val updated_at: String = nowIso(),
     override val deleted_at: String? = null,
@@ -349,7 +353,33 @@ data class UserSettings(
     /** The Quick Log row on Add Service: catalog type keys, comma separated; empty means the usual five. */
     val quick_services: String = "",
     val report_name: String = "",
+    /** Shop labor rate per hour, in cents (D143): what a shop would charge for your DIY hours.  null = not set. */
+    val shop_rate_cents: Int? = null,
 )
+
+/**
+ * A card on the Service Board (D143).  status: up (Coming up) | parts (Get parts) | in_progress (a timer runs) | done (logged).
+ * Only "done" changes anything else: it writes the History record (entry_id), resets the reminder and marks a recall fixed.
+ */
+@Serializable
+@Entity(tableName = "jobs", indices = [Index("vehicle_id")])
+data class Job(
+    @PrimaryKey override val id: String = newId(),
+    val vehicle_id: String,
+    val title: String = "",
+    val type_key: String = "custom",
+    val reminder_id: String? = null,
+    val recall_id: String? = null,
+    val status: String = "up",
+    val started_at: String? = null,
+    val done_at: String? = null,
+    val entry_id: String? = null,
+    val notes: String = "",
+    val created_at: String = nowIso(),
+    override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @Transient override val dirty: Boolean = false,
+) : Synced
 
 /** The server's answer to GET /api/sync. */
 @Serializable
@@ -372,5 +402,6 @@ data class SyncPull(
     val diag_codes: List<DiagCode> = emptyList(),
     val diag_events: List<DiagEvent> = emptyList(),
     val obd_snapshots: List<ObdSnapshot> = emptyList(),
+    val jobs: List<Job> = emptyList(),
     val settings: UserSettings? = null,
 )

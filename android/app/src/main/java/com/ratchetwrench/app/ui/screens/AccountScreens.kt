@@ -264,7 +264,8 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
         }
     }
 
-    Scaffold(topBar = { TopBar("Settings", onBack = { nav.safeBack() }) }) { pad ->
+    // Settings is one of the four main screens (bottom bar, D143): no back arrow unless it was opened from inside a vehicle.
+    Scaffold(topBar = { TopBar("Settings", onBack = if (com.ratchetwrench.app.ui.openedFromInside(nav)) ({ nav.safeBack() }) else null) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // First: the OBD-II adapter (Pulse, D141).  Opens the plug-in-once page.
             SectionCard(Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
@@ -309,6 +310,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                     }
                 }
             }
+            ShopRateCard()
             SectionCard {
                 Text("Sync", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (repo.store.mode == "server") {
@@ -575,5 +577,27 @@ fun ShoppingSettingsCard() {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/**
+ * Job time (D143): the shop labor rate per hour.  Metrics and Sauron use it for "a shop would charge" and "you saved" on DIY hours.
+ * Kept on the phone and shared with the account (sent at the next sync when the computer knows it).
+ */
+@Composable
+private fun ShopRateCard() {
+    val repo = LocalRepo.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val symbol = remember { runCatching { java.util.Currency.getInstance(repo.store.currency).symbol }.getOrDefault("$") }
+    var rate by remember { mutableStateOf(com.ratchetwrench.app.ui.moneyInputText(repo.store.shopRateCents).let { com.ratchetwrench.app.ui.moneyFinal(it) }) }
+    SectionCard {
+        Text("Job time", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        com.ratchetwrench.app.ui.Field("Shop labor rate (per hour)", rate, { t ->
+            rate = t
+            val cents = com.ratchetwrench.app.ui.parseMoney(t)
+            if (cents != repo.store.shopRateCents) { repo.store.shopRateCents = cents; repo.store.shopRateDirty = true; com.ratchetwrench.app.sync.SyncWorker.runSoon(ctx) }
+        }, money = symbol)
+        Text("What a shop charges an hour. Metrics and Sauron use it to show what your DIY hours saved.",
+            color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
     }
 }

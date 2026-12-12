@@ -46,6 +46,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -152,6 +154,17 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = 2 }
     var showMileage by remember { mutableStateOf(false) }
     var showQuick by remember { mutableStateOf(false) }
+    // Scrolling down hides the header (mileage) and the Add Entry button so the list gets the room; scrolling up brings them back (D143).
+    // The title bar with the back arrow and the tabs stay.
+    var headerShown by remember { mutableStateOf(true) }
+    val hideOnScroll = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (available.y < -6f) headerShown = false else if (available.y > 6f) headerShown = true
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
     val v = vehicle ?: return
     val links = Catalog.links(ctx, v.make, v.kind)
     val ownersUrl = v.owners_url.ifBlank { links.owners ?: "" }
@@ -163,9 +176,20 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
         } },
         snackbarHost = { SnackbarHost(snack) },
+        // Add Entry at the bottom, in easy reach (D143: the vehicle has no bottom bar, it gets this button instead).
+        floatingActionButton = {
+            AnimatedVisibility(headerShown,
+                enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
+                androidx.compose.material3.ExtendedFloatingActionButton(onClick = { nav.navigate("entry-edit/$id/new") },
+                    modifier = Modifier.semantics { contentDescription = "Add Entry" },
+                    icon = { UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer) }, text = { Text("Add Entry") })
+            }
+        },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad)) {
-            // Compact header: mileage (tap to update) and Add Service on one line; no photo (D138).
+        Column(Modifier.fillMaxSize().padding(pad).nestedScroll(hideOnScroll)) {
+            // Compact header: the mileage (tap to update); no photo (D138).  Add Entry is the button at the bottom (D143).
+            AnimatedVisibility(headerShown) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     // Tapping the mileage opens Update mileage (no separate button; issue #85).
@@ -173,18 +197,13 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                         Text(miles(v.current_mileage, v.mileage_unit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         // No VIN line here (D139): it's in Specs and Edit vehicle.
                     }
-                    androidx.compose.material3.Button({ nav.navigate("entry-edit/$id/new") },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
-                        UiIcon("plus", androidx.compose.ui.Modifier.size(18.dp), MaterialTheme.colorScheme.onPrimary)
-                        androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
-                        Text("Add Service", style = MaterialTheme.typography.labelLarge)
-                    }
                 }
                 // (The action chips moved to the More tab, the last one.)
                 // (No "Coming up" card: Reminders is the first tab and lists the same things.)
             }
+            }
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
-                TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t, fontWeight = FontWeight.SemiBold) }) }
+                TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = { Text(t, fontWeight = FontWeight.SemiBold) }) }
             }
             when (tab) {
                 0 -> RemindersTab(nav, v)
@@ -319,14 +338,16 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
                 Text(money(v.purchase_price_cents, repo.store.currency), fontWeight = FontWeight.SemiBold)
             }
         }
-        if (shown.isEmpty() && !(active == "expense" && v.purchase_price_cents != null)) item { Text("No records yet. Tap “Add Service”.", color = LocalExtra.current.muted) }
+        if (shown.isEmpty() && !(active == "expense" && v.purchase_price_cents != null)) item { Text("No records yet. Tap “Add Entry”.", color = LocalExtra.current.muted) }
         items(shown, key = { it.id }) { e ->
             ListRow(onClick = { nav.navigate("entry/${e.id}") }) {
                 TypeBadge(e.type_key, e.kind)
                 Column(Modifier.weight(1f)) {
                     Text(e.custom_type.ifBlank { if (e.type_key == "custom" && e.description.isNotBlank()) e.description else Catalog.typeLabel(ctx, e.type_key) }, fontWeight = FontWeight.Bold)
                     if (e.description.isNotBlank()) Text(e.description, maxLines = 2)
-                    Text(listOfNotNull(prettyDate(e.date), e.mileage?.let { miles(it, v.mileage_unit) }, if (e.performed_by == "shop") e.shop_name.ifBlank { "Shop" } else "DIY")
+                    Text(listOfNotNull(prettyDate(e.date), e.mileage?.let { miles(it, v.mileage_unit) }, if (e.performed_by == "shop") e.shop_name.ifBlank { "Shop" } else "DIY",
+                        // how long a DIY job took (D143), from the Service Board timer or typed in
+                        if (e.performed_by != "shop") com.ratchetwrench.app.domain.JobTime.durText(e.minutes).takeIf { it.isNotEmpty() }?.let { "took $it" } else null)
                         .joinToString(" · "), color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Column(horizontalAlignment = Alignment.End) { KindPill(e.kind); Text(money(e.cost_cents, repo.store.currency), fontWeight = FontWeight.SemiBold) }
@@ -448,7 +469,7 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
     var shopping by remember { mutableStateOf<Pair<String, List<com.ratchetwrench.app.domain.ShopItem>>?>(null) }
     fun shopItems(r: Reminder) = if (shopOn) com.ratchetwrench.app.domain.Shopping.itemsFor(r.type_key, shopCtx, Catalog.get(ctx)) else emptyList()
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { PrimaryButton("Add reminder", "plus") { creating = true } }
+        item { PrimaryButton("Add Reminder", "plus") { creating = true } }
         // Pulse: open trouble codes, just under the button (the code and what it means; no readings).
         if (openCodes > 0) item { com.ratchetwrench.app.ui.screens.pulse.ReminderCodesCard(nav, v) }
         if (rems.isEmpty()) item { Text("Example: oil change every 5,000 ${v.mileage_unit} or 6 months, whichever comes first.", color = LocalExtra.current.muted) }

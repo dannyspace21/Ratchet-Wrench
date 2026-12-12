@@ -104,17 +104,14 @@ fun ShoppingListScreen(nav: NavHostController) {
     val shown = live.filter { filter == ALL || (if (filter == GENERAL) it.vehicle_id == null else it.vehicle_id == filter) }
     val bought = live.count { it.purchased }
 
+    // The + on the bottom bar adds an item (D143); it adds it for the vehicle shown here.
+    androidx.compose.runtime.SideEffect { com.ratchetwrench.app.ui.TopScreens.basketVehicle.value = if (filter == ALL || filter == GENERAL) "none" else filter }
     Scaffold(
         topBar = {
-            TopBar("Shopping Basket", onBack = { nav.safeBack() }) {
+            // One of the four main screens: a back arrow only when opened from inside a vehicle or a reminder.
+            TopBar("Shopping Basket", onBack = if (com.ratchetwrench.app.ui.openedFromInside(nav)) ({ nav.safeBack() }) else null) {
                 if (bought > 0) TextButton({ confirmClear = true }) { Text("Remove bought") }
             }
-        },
-        floatingActionButton = {
-            val target = if (filter == ALL || filter == GENERAL) "none" else filter
-            ExtendedFloatingActionButton(onClick = { nav.navigate("shopping-item/new?vehicle=$target") },
-                modifier = Modifier.semantics { contentDescription = "Add item" },
-                icon = { UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer) }, text = { Text("Add item") })
         },
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),

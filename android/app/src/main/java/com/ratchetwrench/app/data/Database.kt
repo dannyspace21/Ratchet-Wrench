@@ -81,6 +81,10 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE deleted_at IS NULL ORDER BY date DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<Entry>>
 
+    /** Every record of every vehicle (Service Board: "you usually take…" and the Done cards). */
+    @Query("SELECT * FROM entries WHERE deleted_at IS NULL")
+    fun observeAll(): Flow<List<Entry>>
+
     @Query("SELECT * FROM entries WHERE id = :id")
     fun observe(id: String): Flow<Entry?>
 
@@ -260,12 +264,38 @@ interface ShoppingDao {
 }
 
 @Dao
+interface JobDao {
+    @Query("UPDATE jobs SET dirty = 1")
+    suspend fun markAllDirty()
+
+    @Query("SELECT * FROM jobs WHERE deleted_at IS NULL ORDER BY created_at")
+    fun observeAll(): Flow<List<Job>>
+
+    @Query("SELECT * FROM jobs WHERE deleted_at IS NULL")
+    suspend fun all(): List<Job>
+
+    @Query("SELECT * FROM jobs WHERE id = :id")
+    suspend fun get(id: String): Job?
+
+    @Query("SELECT * FROM jobs WHERE dirty = 1")
+    suspend fun dirty(): List<Job>
+
+    @Upsert suspend fun upsert(item: Job)
+
+    @Query("DELETE FROM jobs WHERE id = :id")
+    suspend fun remove(id: String)
+}
+
+@Dao
 interface RecallDao {
     @Query("UPDATE vehicle_recalls SET dirty = 1")
     suspend fun markAllDirty()
 
     @Query("SELECT * FROM vehicle_recalls WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
     fun observeFor(vehicleId: String): Flow<List<VehicleRecall>>
+
+    @Query("SELECT * FROM vehicle_recalls WHERE deleted_at IS NULL")
+    fun observeAll(): Flow<List<VehicleRecall>>
 
     @Query("SELECT * FROM vehicle_recalls WHERE id = :id")
     fun observe(id: String): Flow<VehicleRecall?>
@@ -320,19 +350,21 @@ interface ScheduleDao {
 // automatic migration never touches existing data.
 // Version 2 added the shopping list table (an automatic migration: new
 // table only, nothing existing changes, so no data is touched).
+// Version 10 (D143): the Service Board's jobs table, entries.minutes and shopping_items.job_id — additions only (automatic).
 // Version 9 (D142): Pulse data syncs — sync columns on diag_codes/diag_events, readings move to obd_snapshots (MIGRATION_8_9, by hand
 // because the readings are regrouped).
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
         ShoppingItem::class, VehicleRecall::class, EntryPart::class, ScheduleDoc::class, ScheduleItem::class, ScheduleSetting::class,
-        DiagCode::class, DiagEvent::class, ObdSnapshot::class],
-    version = 9,
+        DiagCode::class, DiagEvent::class, ObdSnapshot::class, Job::class],
+    version = 10,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
         androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5), androidx.room.AutoMigration(from = 5, to = 6),
-        androidx.room.AutoMigration(from = 6, to = 7), androidx.room.AutoMigration(from = 7, to = 8)],
+        androidx.room.AutoMigration(from = 6, to = 7), androidx.room.AutoMigration(from = 7, to = 8),
+        androidx.room.AutoMigration(from = 9, to = 10)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicles(): VehicleDao
@@ -347,6 +379,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recalls(): RecallDao
     abstract fun schedule(): ScheduleDao
     abstract fun diag(): DiagDao
+    abstract fun jobs(): JobDao
 
     /** Before the first sync with a server, queue everything made on this
      *  phone so it is uploaded (photos taken here are queued separately). */
@@ -354,7 +387,7 @@ abstract class AppDatabase : RoomDatabase() {
         vehicles().markAllDirty(); specs().markAllDirty(); entries().markAllDirty(); entryParts().markAllDirty(); reminders().markAllDirty()
         odometer().markAllDirty(); parts().markAllDirty(); shopping().markAllDirty(); recalls().markAllDirty()
         schedule().markDocsDirty(); schedule().markItemsDirty(); schedule().markSettingsDirty()
-        diag().markCodesDirty(); diag().markEventsDirty(); diag().markSnapshotsDirty()
+        diag().markCodesDirty(); diag().markEventsDirty(); diag().markSnapshotsDirty(); jobs().markAllDirty()
     }
 
     /** Remove every record (used when you sign out). */

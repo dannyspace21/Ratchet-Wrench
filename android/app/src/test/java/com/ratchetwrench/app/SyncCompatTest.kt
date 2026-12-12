@@ -225,4 +225,45 @@ class SyncCompatTest {
         assertEquals(700.0, t.single().value, 0.0)
         assertEquals(java.time.Instant.parse("2026-12-01T10:00:00Z").toEpochMilli(), t.single().at)
     }
+
+    /** D143: a 2.3 computer gets the Service Board's jobs, the job time and the basket item's job; an older one gets none of them. */
+    @Test fun jobsAndJobTimeGoToA23Computer() = runBlocking {
+        connect(startServer(features = listOf("itemized_costs", "entry_parts", "diagnostics", "jobs")))
+        val repo = Repository(ctx); seed(repo)
+        val vid = "00000000-0000-4000-8000-0000000000a1"
+        val db = AppDatabase.get(ctx)
+        val e = db.entries().get("00000000-0000-4000-8000-0000000000b1")!!
+        repo.saveEntry(e.copy(performed_by = "diy", minutes = 85), isNew = false)
+        repo.saveJob(com.ratchetwrench.app.data.Job(id = "00000000-0000-4000-8000-0000000000f1", vehicle_id = vid, title = "Wipers", status = "in_progress",
+            started_at = "2026-12-12T15:00:00Z"))
+        repo.saveShoppingItem(com.ratchetwrench.app.data.ShoppingItem(id = "00000000-0000-4000-8000-0000000000f2", vehicle_id = vid,
+            job_id = "00000000-0000-4000-8000-0000000000f1", description = "Wiper blades"))
+        SyncEngine(ctx).run()
+        assertNull(SecureStore(ctx).lastSyncError)
+        assertEquals("85", pushes.flatMap { it["entries"]?.jsonArray.orEmpty() }.single().jsonObject["minutes"].toString())
+        val job = pushes.flatMap { it["jobs"]?.jsonArray.orEmpty() }.single().jsonObject
+        assertEquals("\"in_progress\"", job["status"].toString())
+        assertEquals("null", job["entry_id"].toString())
+        assertFalse("phone-only fields stay home", job.containsKey("dirty") || job.containsKey("created_at"))
+        val jobPush = pushes.indexOfFirst { it.containsKey("jobs") }; val shopPush = pushes.indexOfFirst { it.containsKey("shopping") }
+        assertTrue("the job goes before the basket item that points to it", jobPush in 0 until shopPush)
+        assertEquals("\"00000000-0000-4000-8000-0000000000f1\"", pushes[shopPush]["shopping"]!!.jsonArray.single().jsonObject["job_id"].toString())
+        assertTrue(db.jobs().dirty().isEmpty())
+    }
+
+    @Test fun jobsAndJobTimeWaitForAnOlderComputer() = runBlocking {
+        connect(startServer(features = listOf("itemized_costs", "entry_parts", "diagnostics")))
+        val repo = Repository(ctx); seed(repo)
+        val vid = "00000000-0000-4000-8000-0000000000a1"
+        val db = AppDatabase.get(ctx)
+        val e = db.entries().get("00000000-0000-4000-8000-0000000000b1")!!
+        repo.saveEntry(e.copy(performed_by = "diy", minutes = 40), isNew = false)
+        repo.saveJob(com.ratchetwrench.app.data.Job(vehicle_id = vid, title = "Wipers"))
+        SyncEngine(ctx).run()
+        assertNull(SecureStore(ctx).lastSyncError)
+        assertFalse("no job time sent", pushes.flatMap { it["entries"]?.jsonArray.orEmpty() }.single().jsonObject.containsKey("minutes"))
+        assertTrue("no jobs sent", pushes.none { it.containsKey("jobs") })
+        assertEquals("the time is kept on the phone", 40, db.entries().get(e.id)!!.minutes)
+        assertEquals("the job waits, still queued", 1, db.jobs().dirty().size)
+    }
 }

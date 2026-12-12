@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -253,7 +254,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
         if (frodo) frodoHeader(c)
         if (entries.isNotEmpty() || obdData) item {
             // one connected box, the same as History's filter (issue #50); it slides sideways when wider than the screen
-            val sauron = listOf("overview" to "Overview", "spending" to "Spending", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts")
+            val sauron = listOf("overview" to "Overview", "spending" to "Spending", "workshop" to "Workshop Time", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts")
             val sections = if (frodo) sauron.take(1) + listOf("pulse" to "Pulse Readings", "codes" to "Trouble Codes") + sauron.drop(1) else sauron
             val barScroll = rememberScrollState()
             val perItem = with(androidx.compose.ui.platform.LocalDensity.current) { 130.dp.toPx() }
@@ -412,6 +413,64 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
         }
         }
         // ---- spending section
+        // ---- Workshop Time (D143): what the Service Board's timer recorded on DIY jobs (all records, like the web).
+        if (section == "workshop") {
+            val labelOf: (String) -> String = { k -> Catalog.typeLabel(ctx, k) }
+            val sys = com.ratchetwrench.app.domain.JobTime.bySystem(entries) { k -> catalog.types.firstOrNull { it.key == k }?.category }
+            if (sys.isEmpty()) item {
+                AlphaCard(c) {
+                    AText("Workshop Time", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                    AText("No timed DIY jobs yet. Time a job on the Service Board, or enter Time to complete on a DIY record, and your hours appear here.", c.ink2, 13.sp)
+                }
+            } else {
+                val tr = com.ratchetwrench.app.domain.JobTime.trends(entries, labelOf)
+                item {
+                    AlphaCard(c) {
+                        AText("Getting faster", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                        AText("Jobs you have timed at least twice", c.ink3, 12.sp)
+                        if (tr.isEmpty()) AText("Time the same job twice to see if you are getting faster.", c.ink2, 13.sp)
+                        tr.forEach { t ->
+                            val d: (Int) -> String = { com.ratchetwrench.app.domain.JobTime.durText(it) }
+                            val word = when { t.change < 0 -> "${d(-t.change)} faster"; t.change > 0 -> "${d(t.change)} slower"; else -> "same time" }
+                            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    AText(t.name, c.ink, 13.sp, FontWeight.Medium)
+                                    AText("${t.times.size} times · first ${d(t.times.first().second)} · last ${d(t.times.last().second)}", c.ink3, 12.sp)
+                                }
+                                AText(word, if (t.change < 0) c.acc else c.ink2, 13.sp, FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+                item {
+                    val max = sys.maxOf { it.second }.toLong()
+                    AlphaCard(c) {
+                        AText("Hours by system", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                        sys.forEach { (name, m) -> Bar(c, name, m.toLong(), max, com.ratchetwrench.app.domain.JobTime.durText(m)) }
+                    }
+                }
+                item {
+                    val months = com.ratchetwrench.app.domain.JobTime.byMonth(entries, today.year)
+                    val top = (months.maxOrNull() ?: 0).coerceAtLeast(1)
+                    AlphaCard(c) {
+                        AText("Hours by month, ${today.year}", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                        AText(com.ratchetwrench.app.domain.JobTime.durText(months.sum()).ifEmpty { "none yet" }, c.ink3, 12.sp)
+                        Row(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = "Hours worked each month of ${today.year}" },
+                            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+                            months.forEachIndexed { i, m ->
+                                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
+                                        Box(Modifier.fillMaxWidth().fillMaxHeight((m.toFloat() / top).coerceAtLeast(0.02f))
+                                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(Brush.verticalGradient(listOf(c.acc, c.acc2))))
+                                    }
+                                    AText("JFMAMJJASOND"[i].toString(), c.ink3, 11.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (section == "spending") {
         item {
             val kinds = AlphaCalc.byKind(list); val kmax = kinds.maxOfOrNull { it.cents } ?: 1L
