@@ -985,3 +985,6 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 
 ## D136 — The Docker installer fixes the common "Docker isn't running" stops itself (release 2.1.15)
 - `install.sh` now tells "permission denied" (re-runs the Docker commands with sudo) from "Docker isn't running" (opens Docker Desktop on a Mac, starts the service on Linux, then waits up to two minutes) instead of stopping at the first check with a message.
+
+## D137 — README matches the one-command Docker installer (release 2.1.16)
+- The README and docs/DOCKER.md describe the installer as it now behaves: it starts Docker and uses sudo itself, and running it again updates the app.
