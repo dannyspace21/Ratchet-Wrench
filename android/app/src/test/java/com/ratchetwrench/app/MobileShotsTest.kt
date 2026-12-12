@@ -106,4 +106,25 @@ class MobileShotsTest {
         runCatching { click("Back"); shot("p12-garage", scrolls = 1) }.onFailure { println("SHOT FAILED garage: ${it.message}") }
         runCatching { click("Settings"); shot("p13-settings", scrolls = 2) }.onFailure { println("SHOT FAILED settings: ${it.message}") }
     }
+
+    /** D139: the Garage away from home (the computer doesn't answer): just the grey cloud beside the basket. */
+    @Test fun awayFromHome() {
+        Assume.assumeTrue(out != null)
+        click("Start on this phone"); wait("No vehicles yet")
+        click("Add vehicle"); wait("Save vehicle")
+        rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
+        rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
+        rule.onAllNodes(hasText("Year") and hasSetTextAction())[0].performTextInput("2015")
+        rule.onAllNodes(hasText("Current mileage") and hasSetTextAction())[0].performTextInput("48210")
+        click("Save vehicle"); wait("Add Service"); shot("s02-vehicle-header")
+        val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
+        store.serverUrl = "http://127.0.0.1:9"; store.allowHttpLocal = true
+        com.ratchetwrench.app.data.SecureStore.tokenForTests = "t"
+        try {
+            store.token = "t"; store.mode = "server"
+            click("Back")
+            wait("Can't reach your computer. Tap to try again"); shot("s01-garage-away")
+            click("Can't reach your computer. Tap to try again"); wait("Still can't reach your computer"); shot("s03-garage-retry")
+        } finally { store.mode = "local"; com.ratchetwrench.app.data.SecureStore.tokenForTests = null }
+    }
 }

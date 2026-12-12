@@ -76,7 +76,11 @@ class SyncEngine(private val context: Context) {
         "schedule_settings" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "conditions", "answers"),
     )
 
+    /** The updated_at of each record as it was sent, so an edit made while the sync runs isn't overwritten by the reply. */
+    private val sentStamp = HashMap<String, String>()
+
     private fun <T> toPush(kind: String, ser: KSerializer<T>, item: T): JsonObject {
+        if (item is Synced) sentStamp[item.id] = item.updated_at
         val full = json.encodeToJsonElement(ser, item).jsonObject
         val out = full.filterKeys { it in allowed.getValue(kind) }.toMutableMap()
         // A server from before itemized costs refuses the three extra fields (and with them the whole batch): leave them out;
@@ -128,6 +132,7 @@ class SyncEngine(private val context: Context) {
             throw com.ratchetwrench.app.data.ApiException(401, store.lastSyncError!!)
         }
         try {
+            api.ping()   // the computer isn't there (away from home): stop now, not after 15 seconds
             api.serverEntryKinds().takeIf { it.isNotEmpty() }?.let { store.serverEntryKinds = it.joinToString(",") }
             api.serverFeatures()?.let { store.serverFeatures = it.joinToString(",").ifEmpty { "none" } }
             push()
@@ -283,10 +288,14 @@ class SyncEngine(private val context: Context) {
                 val server = json.decodeFromJsonElement(ser, rec)
                 if (server.id != id) remove(id)
                 val local = get(server.id)
+                // Changed on the phone after it was sent (e.g. Update mileage while this sync ran): keep that edit; it goes next sync.
+                if (local != null && local.dirty && sentStamp[server.id]?.let { it != local.updated_at } == true) continue
                 // Keep the phone-only photo path when the server copy comes back.
                 upsert(clean(mergeLocal(server, local)))
             } else {
-                get(id)?.let { upsert(clean(it)) }
+                val local = get(id)
+                if (local != null && local.dirty && sentStamp[id]?.let { it != local.updated_at } == true) continue
+                local?.let { upsert(clean(it)) }
             }
         }
     }

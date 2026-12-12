@@ -165,10 +165,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                     // Tapping the mileage opens Update mileage (no separate button; issue #85).
                     Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "Update mileage") { showMileage = true }.padding(vertical = 4.dp)) {
                         Text(miles(v.current_mileage, v.mileage_unit), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        // The name is already in the top bar: only show what adds something.
-                        val sub = v.vin.ifBlank { null }?.let { "VIN $it" } ?: ""
-                        if (sub.isNotBlank()) Text(sub, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        // No VIN line here (D139): it's in Specs and Edit vehicle.
                     }
                     androidx.compose.material3.Button({ nav.navigate("entry-edit/$id/new") },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
@@ -199,7 +196,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         AlertDialog(onDismissRequest = { showMileage = false }, title = { Text("Update mileage") },
             text = { Field("Current mileage (${v.mileage_unit})", text, { text = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true) },
             confirmButton = { TextButton({
-                text.filter { it.isDigit() }.toIntOrNull()?.let { m -> scope.launch { repo.addOdometer(v.id, LocalDate.now().toString(), m) } }
+                text.filter { it.isDigit() }.toIntOrNull()?.let { m -> scope.launch { repo.setCurrentMileage(v.id, m) } }
                 showMileage = false
             }) { Text("Save") } },
             dismissButton = { TextButton({ showMileage = false }) { Text("Cancel") } })

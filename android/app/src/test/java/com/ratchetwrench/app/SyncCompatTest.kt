@@ -39,6 +39,8 @@ class SyncCompatTest {
     private var server: HttpServer? = null
     /** Every POST /api/sync body the fake server received. */
     private val pushes = mutableListOf<JsonObject>()
+    /** Runs while the fake server handles a push: stands in for the person editing on the phone mid-sync. */
+    private var duringPush: (() -> Unit)? = null
 
     @After fun cleanUp() {
         server?.stop(0)
@@ -64,6 +66,7 @@ class SyncCompatTest {
             }
             val body = Json.parseToJsonElement(ex.requestBody.readBytes().decodeToString()).jsonObject
             pushes += body
+            duringPush?.invoke(); duringPush = null
             // An older server refuses what it doesn't know: the cost breakdown, and the parts list.
             val unknown = features == null && (body["entry_parts"] != null ||
                 body["entries"]?.jsonArray?.any { e -> e.jsonObject.keys.any { it.endsWith("_cost_cents") && it != "cost_cents" } } == true)
@@ -141,5 +144,23 @@ class SyncCompatTest {
         SyncEngine(ctx).run()
         assertTrue("the waiting part went up", pushes.any { it["entry_parts"] != null })
         assertFalse(db.entryParts().get("00000000-0000-4000-8000-0000000000c1")!!.dirty)
+    }
+
+    /** D139: Update mileage saved while a sync was running used to be overwritten by the computer's (older) reply to that sync. */
+    @Test fun anEditMadeDuringASyncIsKeptAndSentNextTime() = runBlocking {
+        connect(startServer(features = listOf("itemized_costs", "entry_parts")))
+        val repo = Repository(ctx)
+        val v = Vehicle(id = "00000000-0000-4000-8000-0000000000a2", make = "Lexus", model = "RC 350", current_mileage = 48000)
+        repo.saveVehicle(v)
+        duringPush = { runBlocking { Thread.sleep(5); repo.setCurrentMileage(v.id, 48500) } }   // typed while the first push is on its way
+        SyncEngine(ctx).run()
+        val db = AppDatabase.get(ctx)
+        val after = db.vehicles().get(v.id)!!
+        assertEquals("the new mileage is kept", 48500, after.current_mileage)
+        assertTrue("and still queued for the computer", after.dirty)
+        SyncEngine(ctx).run()
+        val sent = pushes.last()["vehicles"]!!.jsonArray.single().jsonObject
+        assertEquals("the next sync sends it", "48500", sent["current_mileage"].toString())
+        assertFalse("then it's synced", db.vehicles().get(v.id)!!.dirty)
     }
 }

@@ -755,26 +755,26 @@ class ScreensTest {
         waitForText("Add Service")
     }
 
-    /** Sync problem banner: small, Resync, fix link after a failed retry, and ✕ to dismiss. */
+    /** Computer not reachable (D139): pulling down tries, the grey cloud stays (no bar); tapping it tries again and says so briefly. */
     @Test
-    fun syncBannerIsCompactAndDismissible() {
+    fun unreachableCloudRetriesAndPointsToSettings() {
         click("Start on this phone")
         waitForText("No vehicles yet")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"   // nothing listens there
         store.allowHttpLocal = true
         com.ratchetwrench.app.data.SecureStore.tokenForTests = "t"
+        val cloud = "Can't reach your computer. Tap to try again"
         try {
             store.token = "t"
             store.mode = "server"
             // Pull to refresh = a sync attempt.
             rule.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction())[0].performTouchInput { swipeDown() }
-            waitForText("Not synced with your computer")
-            click("Resync")
+            rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription(cloud).fetchSemanticsNodes().isNotEmpty() }
+            org.junit.Assert.assertTrue("no bar", rule.onAllNodesWithText("Not synced with your computer").fetchSemanticsNodes().isEmpty())
+            tapIcon(cloud)
             waitForText("Still can't reach your computer")
-            waitForText("Fix in Settings")
-            tapIcon("Dismiss")
-            waitGone("Still can't reach your computer")
+            waitForText("Settings")
         } finally {
             // Don't leave this test's "signed in" state for the next tests.
             store.mode = "local"
@@ -844,6 +844,28 @@ class ScreensTest {
         org.junit.Assert.assertTrue("no Mileage tile", rule.onAllNodesWithText("Mileage").fetchSemanticsNodes().isEmpty())
     }
 
+    /** Update mileage (tap the mileage) saves what was typed: a higher reading, and a lower one that corrects a mistake. */
+    @Test
+    fun updateMileageSaves() {
+        startPhoneOnlyWithVehicle()   // 42,000 mi
+        val repo = com.ratchetwrench.app.data.Repository(ApplicationProvider.getApplicationContext<Context>())
+        fun mileage() = kotlinx.coroutines.runBlocking { repo.db.vehicles().observeAll().first().first().current_mileage }
+        fun step() = repeat(20) { rule.mainClock.advanceTimeByFrame(); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }
+        for (target in listOf(43500, 43100)) {
+            rule.mainClock.autoAdvance = false
+            rule.onNode(androidx.compose.ui.test.SemanticsMatcher("click label is Update mileage") { it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }?.label == "Update mileage" }).performClick()
+            step()
+            val box = rule.onAllNodes(hasText("Current mileage", substring = true) and hasSetTextAction())[0]
+            box.performTextClearance(); box.performTextInput(target.toString()); step()
+            rule.onAllNodesWithText("Save")[0].performClick(); step()
+            rule.mainClock.autoAdvance = true
+            runCatching { rule.waitUntil(10_000) { mileage() == target } }
+            val odo = kotlinx.coroutines.runBlocking { repo.db.odometer().observeFor(repo.db.vehicles().observeAll().first().first().id).first().map { it.mileage } }
+            org.junit.Assert.assertEquals("saving $target (readings $odo)", target, mileage())
+            waitForText(java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(target), substring = true)
+        }
+    }
+
     /** Settings → Sync: every button full width, one per line ("Sign in again" was squeezed to the right). */
     @Test
     fun syncButtonsAreFullWidth() {
@@ -867,6 +889,29 @@ class ScreensTest {
                 org.junit.Assert.assertEquals("all Sync buttons the same width: $widths", widths[0], w, 1f)
                 org.junit.Assert.assertTrue("buttons span the card ($w of $screen)", w > screen * 0.7f)
             }
+        } finally {
+            store.mode = "local"
+            com.ratchetwrench.app.data.SecureStore.tokenForTests = null
+        }
+    }
+
+    /** Away from home (the computer doesn't answer): no "Not synced" bar, just the quiet grey cloud beside the basket (D139). */
+    @Test
+    fun unreachableComputerShowsOnlyTheCloud() {
+        click("Start on this phone")
+        waitForText("No vehicles yet")
+        val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
+        store.serverUrl = "http://127.0.0.1:9"     // nothing listens there: the connection is refused at once
+        store.allowHttpLocal = true
+        com.ratchetwrench.app.data.SecureStore.tokenForTests = "t"
+        try {
+            store.token = "t"
+            store.mode = "server"
+            click("Settings"); waitForText("Appearance")
+            tapIcon("Back")                            // the Garage opens again and tries to sync
+            rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Can't reach your computer. Tap to try again").fetchSemanticsNodes().isNotEmpty() }
+            org.junit.Assert.assertTrue("no Not synced bar when simply away",
+                rule.onAllNodesWithText("Not synced with your computer").fetchSemanticsNodes().isEmpty())
         } finally {
             store.mode = "local"
             com.ratchetwrench.app.data.SecureStore.tokenForTests = null

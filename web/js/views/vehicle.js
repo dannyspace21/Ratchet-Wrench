@@ -46,7 +46,6 @@ export async function vehicleView(main, { params }) {
     h("span", { class: "vbar-title", role: "heading", "aria-level": "1" }, title));
   // The title is the full vehicle (year, make, model, trim) with the mileage under it; no photo and no Edit button here:
   // editing starts from the pencil on the Garage card (D138).
-  const sub = v.vin ? `VIN ${v.vin}` : "";
   const head = h("div", { class: "card vhead" },
     h("div", { class: "row between vhead-main" },
       h("div", { class: "row vhead-id" },
@@ -54,7 +53,7 @@ export async function vehicleView(main, { params }) {
           // Tapping the mileage opens Update mileage (issue #85: no separate button or chip).
           h("button", { class: "kpi kpi-btn", type: "button", "aria-label": "Update mileage", title: "Update mileage", onclick: () => logMileage(v) },
             h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)),
-          sub ? h("p", { class: "muted vhead-sub" }, sub) : null)),
+          /* no VIN line (D139): it's in Specs and Edit vehicle */)),
       h("div", { class: "btn-row vhead-btns" },
         h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"))));
 
@@ -92,7 +91,11 @@ async function logMileage(v) {
     actions: [{ label: "Cancel", value: false }, { label: "Save", primary: true, value: true }] });
   if (!ok) return;
   try {
-    await api("/api/odometer", { method: "POST", body: { vehicle_id: v.id, date: d.input.value, mileage: parseIntOrNull(m.input.value) } });
+    const miles = parseIntOrNull(m.input.value);
+    await api("/api/odometer", { method: "POST", body: { vehicle_id: v.id, date: d.input.value, mileage: miles } });
+    // A lower reading for today corrects the current mileage (a reading only ever raises it on its own). D139.
+    if (miles !== null && d.input.value === today() && v.current_mileage !== null && miles < v.current_mileage)
+      await api(`/api/vehicles/${v.id}`, { method: "PATCH", body: { current_mileage: miles } });
     toast("Mileage saved");
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   } catch (e) { showError(e); }

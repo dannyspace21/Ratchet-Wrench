@@ -1096,8 +1096,21 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       && (await page.locator(".vhead img, .vhead .type-badge").count()) === 0);
     const add = await page.getByRole("link", { name: "Add Service" }).boundingBox(), tabs = await page.locator("nav.tabs").boundingBox();
     check("phone: the title bar, mileage, Add Service and the tabs fit in the top third of the screen", add && tabs && tabs.y < 282, `tabs at ${tabs && tabs.y}`);
+    check("phone: no VIN line under the mileage (D139)", !(await page.locator(".vhead").innerText()).includes("VIN"));
     await page.getByRole("button", { name: "Update mileage" }).click();
     check("phone: tapping the mileage opens Update mileage (issue #85)", await page.locator(".modal", { hasText: "Update mileage" }).isVisible());
+    {
+      // D139: what is typed is saved, even a lower number that corrects a typo.
+      const before = await page.evaluate(async (id) => (await (await fetch(`/api/vehicles/${id}`)).json()).current_mileage, vid);
+      const box = page.locator(".modal label.field", { hasText: "Current mileage" }).locator("input");
+      await box.fill(String(before - 100));
+      await page.locator(".modal").getByRole("button", { name: "Save" }).click();
+      await page.waitForTimeout(800);
+      const after = await page.evaluate(async (id) => (await (await fetch(`/api/vehicles/${id}`)).json()).current_mileage, vid);
+      check("Update mileage saves a lower (corrected) mileage", after === before - 100, `${before} -> ${after}`);
+      check("the header shows the saved mileage", (await page.locator(".vhead").innerText()).includes((before - 100).toLocaleString("en-US")));
+      await page.getByRole("button", { name: "Update mileage" }).click();
+    }
     await page.getByRole("button", { name: "Cancel" }).click();
     await go(page, `${BASE}/#/v/${vid}/more`); await page.waitForSelector(".more-tile");
     check("phone: More shows its tiles two to a row", await page.locator(".more-tile").evaluateAll((t) => t.length >= 2 && Math.round(t[0].getBoundingClientRect().top) === Math.round(t[1].getBoundingClientRect().top) && t[0].getBoundingClientRect().width < innerWidth / 2));
