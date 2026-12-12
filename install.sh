@@ -15,9 +15,28 @@ say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\n\033[31mProblem: %s\033[0m\n' "$*" >&2; exit 1; }
 
 command -v docker >/dev/null 2>&1 || fail "Docker is not installed. Install it first (Linux: https://docs.docker.com/engine/install/ · Mac/Windows: Docker Desktop), then run this command again."
-docker info >/dev/null 2>&1 || fail "Docker is installed but not running, or this user may not use it. Start Docker Desktop (or 'sudo systemctl start docker'), or run the same command with sudo in front of 'bash'."
-if docker compose version >/dev/null 2>&1; then DC="docker compose"
-elif command -v docker-compose >/dev/null 2>&1; then DC="docker-compose"
+# Docker must be running and usable by this user.  Fix what can be fixed without asking.
+SUDO=""
+err="$(docker info 2>&1 >/dev/null || true)"
+if [ -n "$err" ]; then
+  case "$err" in
+    *"permission denied"*)
+      command -v sudo >/dev/null 2>&1 || fail "This user isn't allowed to use Docker. Run the command as root, or add yourself to the 'docker' group."
+      say "This user can't use Docker directly; using sudo (you may be asked for your password)."
+      SUDO="sudo" ;;
+    *)
+      say "Docker isn't running. Trying to start it…"
+      case "$(uname -s)" in
+        Darwin) open -a Docker >/dev/null 2>&1 || true ;;
+        Linux)  (sudo systemctl start docker || systemctl start docker) >/dev/null 2>&1 || true ;;
+      esac
+      for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; printf '.'; sleep 2; done; echo
+      docker info >/dev/null 2>&1 || fail "Docker still isn't running. Open Docker Desktop and wait until it says it is running (or on Linux: sudo systemctl start docker), then paste the command again." ;;
+  esac
+fi
+if [ -n "$SUDO" ] && ! $SUDO docker info >/dev/null 2>&1; then fail "Docker isn't usable even with sudo. Check that Docker is installed and running."; fi
+if $SUDO docker compose version >/dev/null 2>&1; then DC="$SUDO docker compose"
+elif command -v docker-compose >/dev/null 2>&1; then DC="$SUDO docker-compose"
 else fail "Docker Compose is missing. Install the 'docker-compose-plugin' package (or update Docker Desktop), then run this command again."; fi
 
 say "1/3  Downloading Ratchet Wrench's settings file into $DIR"

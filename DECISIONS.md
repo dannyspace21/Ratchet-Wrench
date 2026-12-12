@@ -982,3 +982,6 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - A `.env` file is optional. With no admin password set, the Docker image (`RW_AUTO_SETUP=true`) makes a one-time setup code at start-up, prints it in the logs, and the first account is created in the browser (the setup page asks for the code when it isn't in the address).
 - `RW_COOKIE_SECURE` now defaults to `false` in the compose file so login works over plain http on a home network; with HTTPS in front, set it to `true` (docs/HTTPS.md).
 - Fixed the folder name typo (`Rachet-Wrench`) that stopped the old steps at the first command.
+
+## D136 — The Docker installer fixes the common "Docker isn't running" stops itself (release 2.1.15)
+- `install.sh` now tells "permission denied" (re-runs the Docker commands with sudo) from "Docker isn't running" (opens Docker Desktop on a Mac, starts the service on Linux, then waits up to two minutes) instead of stopping at the first check with a message.
