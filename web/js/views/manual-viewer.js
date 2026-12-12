@@ -149,7 +149,8 @@ export function manualViewer(body, att) {
   (async () => {
     try {
       const pdf = await pdfjs();
-      const loading = pdf.getDocument({ url: fileUrl, withCredentials: true, standardFontDataUrl: new URL("standard_fonts/", BASE).href,
+      // isEvalSupported: false: the reader never builds code from a PDF (the page's security policy forbids it anyway).
+      const loading = pdf.getDocument({ url: fileUrl, withCredentials: true, isEvalSupported: false, standardFontDataUrl: new URL("standard_fonts/", BASE).href,
         wasmUrl: new URL("wasm/", BASE).href });
       loading.onProgress = ({ loaded, total }) => {
         if (total) status.textContent = `Opening the manual… ${Math.round((loaded / total) * 100)}%`;

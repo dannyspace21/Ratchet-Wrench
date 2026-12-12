@@ -837,6 +837,8 @@ class ScreensTest {
         click("Read Warranty")
         waitForText("Found 2 coverages · uncheck any that don't apply")
         click("Save 2 Coverages")
+        // The saved page (not the review, which shows the terms too).
+        waitForText("Set the date")
         waitForText("5 years / 60,000 mi", substring = true)
         val vid = kotlinx.coroutines.runBlocking { repo.db.vehicles().observeAll().first().first().id }
         kotlinx.coroutines.runBlocking {

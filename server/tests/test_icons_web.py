@@ -42,5 +42,9 @@ def test_web_app_has_no_inline_scripts_or_styles(client):
     assert not re.search(r"<script(?![^>]*\bsrc=)", html), "inline <script> found"
     assert "style=" not in html and "<style" not in html
     for js in (ROOT / "web").rglob("*.js"):
+        # Our own code only: the bundled PDF reader (web/vendor/pdfjs-*) is a third-party library, run with eval turned
+        # off (isEvalSupported: false) under a page policy that forbids it anyway.  Daniel approved this (2.5, D146).
+        if "vendor" in js.relative_to(ROOT / "web").parts:
+            continue
         text = js.read_text(encoding="utf-8")
         assert ".innerHTML" not in text and "eval(" not in text and "new Function" not in text, js.name

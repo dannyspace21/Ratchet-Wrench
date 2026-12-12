@@ -170,7 +170,9 @@ fun DocImport(v: Vehicle, kind: String, state: DocReads.State, onCancelImport: (
     val saved = atts.filter { it.deleted_at == null && it.content_type == "application/pdf" && it.category == "manual" &&
         (it.localPath?.let { p -> File(p).exists() } == true || (it.has_file && repo.store.mode == "server")) }
         .sortedByDescending { it.created_at }
-    var how by rememberSaveable { mutableStateOf(if (saved.isNotEmpty()) "saved" else "pdf") }
+    // Until the owner picks, a PDF already in Documents is offered first (the list loads a moment after the screen).
+    var picked0 by rememberSaveable { mutableStateOf<String?>(null) }
+    val how = picked0?.takeIf { it != "saved" || saved.isNotEmpty() } ?: if (saved.isNotEmpty()) "saved" else "pdf"
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var links by rememberSaveable { mutableStateOf("") }
     val pastes = remember { mutableStateListOf("") }
@@ -201,7 +203,7 @@ fun DocImport(v: Vehicle, kind: String, state: DocReads.State, onCancelImport: (
             add("pdf" to "Upload PDF"); add("link" to "From link"); add("text" to "Paste text")
         }
         // Four choices can be wider than a small phone: the row slides sideways (no scroll bar).
-        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { Segmented(options, how) { how = it } }
+        Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { Segmented(options, how) { picked0 = it } }
         val canPdf = com.ratchetwrench.app.data.PdfText.supported
         when (how) {
             "saved" -> {

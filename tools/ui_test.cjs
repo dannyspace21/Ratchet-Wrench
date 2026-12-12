@@ -913,8 +913,10 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("Sauron has its own icon (scan-eye), different from Metrics (issue #73)", (await tabIcon("Sauron")) === "u-scan_eye" && (await tabIcon("Metrics")) !== (await tabIcon("Sauron")));
     check("Parts has its own icon, not the Settings look-alike (issue #74)", (await tabIcon("Parts")) === "u-part");
     await go(page, `${BASE}/#/v/${vid}/docs`); await page.reload();
-    await page.waitForSelector("text=Door sticker photos", { timeout: 15000 }).catch(() => {});
-    check("Documents no longer repeats the Manufacturer Website link in its Owner's manual section", !(await page.locator("section.card", { hasText: "Owner's manual" }).first().innerText()).includes("Manufacturer Website"));
+    await page.waitForSelector("main .docs-t, main .empty", { timeout: 15000 }).catch(() => {});
+    check("Documents lists files with Open and Delete, and no Manufacturer Website link (issue #116)",
+      !(await page.locator("main").innerText()).includes("Manufacturer Website") &&
+      ((await page.locator("main .docs-t").count()) === 0 || (await page.locator("main .docs-t button", { hasText: "Delete" }).count()) >= 1));
     await go(page, `${BASE}/#/v/${vid}/sticker`); await page.reload();
     await page.waitForSelector("main h1", { timeout: 15000 }).catch(() => {});
     const stk = await page.locator("main").innerText();
@@ -1031,11 +1033,14 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
       return { is: is.id, pages };
     }, doc.pages);
     await go(page, `${BASE}/#/v/${ids.is}/specs`); await page.reload();
-    await page.waitForSelector(".duo-btn");
-    check("Specs shows Owner's Manual and Service Schedule side by side", (await page.locator(".duo-btn").allInnerTexts()).map((t) => t.trim()).join("|").startsWith("Owner's Manual|Service Schedule"));
-    await page.locator(".duo-btn", { hasText: "Service Schedule" }).click();
-    await page.waitForSelector("text=No Schedule Yet", { timeout: 10000 });
-    check("an empty schedule offers Add Document", (await page.getByRole("button", { name: "Add Document" }).count()) === 1);
+    await page.waitForSelector(".dtiles");
+    check("Specs shows the Owner's Manual, Service Schedule and Warranty tiles (issue #116)",
+      (await page.locator(".dtiles .dt").allInnerTexts()).map((t) => t.trim()).join("|") === "Owner's Manual|Service Schedule|Warranty");
+    check("nothing is imported yet: no green dots", (await page.locator(".dtiles .st.ok").count()) === 0);
+    await page.locator(".dtiles .dt", { hasText: "Service Schedule" }).click();
+    await page.waitForSelector("text=Find it", { timeout: 10000 });
+    check("an empty schedule shows Find it / Read it, with no Add Document or Replace button",
+      (await page.getByRole("button", { name: "Read Schedule" }).count()) === 1 && (await page.getByRole("button", { name: /Add Document|Replace/ }).count()) === 0);
     const read = async (vehicle) => page.evaluate(async ([v, pages]) => {
       const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
       const fd = new FormData(); for (const t of pages) fd.append("text", t);
@@ -1050,19 +1055,21 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("Check Items shows the page text above what was read", (await page.locator(".modal .sched-quote cite").innerText()).includes("p. "));
     await page.locator(".modal button", { hasText: /^Accept All Stated/ }).click();
     while (await page.locator(".modal", { hasText: "Check Items" }).count()) { await page.locator(".modal button", { hasText: /^Accept$/ }).click(); await page.waitForTimeout(80); }
-    await page.waitForSelector(".sched-row", { timeout: 10000 });
-    await page.locator("[aria-label=Show] button", { hasText: "All" }).click();
-    const n = await page.waitForFunction(() => document.querySelectorAll(".sched-row .pill").length > 5, null, { timeout: 5000 }).then(() => true).catch(() => false);
-    check("accepted items are listed with a status", n, String(await page.locator(".sched-row").count()));
-    check("Next Up shows the first item", (await page.locator(".sched-hero h2").count()) === 1);
+    await page.waitForSelector(".grid-t", { timeout: 10000 });
+    check("the saved schedule opens on the Mileage grid with the next milestone highlighted (issue #118)",
+      (await page.locator(".grid-t th.now").count()) === 1 && (await page.locator(".grid-t .gdot").count()) > 5);
+    check("Service Schedule has a green dot once imported", (await page.locator(".dtiles .dt", { hasText: "Service Schedule" }).locator(".st.ok").count()) === 1);
+    await page.locator(".seg button", { hasText: "Next due" }).click();
+    await page.waitForSelector(".data-t tr.hov", { timeout: 5000 });
+    check("Next due lists the services with a status", (await page.locator(".data-t tr.hov .pill").count()) > 5, String(await page.locator(".data-t tr.hov").count()));
     await page.locator(".drive-chip").click();
     await page.waitForSelector(".modal", { hasText: "How You Drive" });
     await page.locator(".modal label", { hasText: "Dusty" }).locator("input").check();
     await page.locator(".modal button", { hasText: "Done" }).click();
     await page.waitForSelector(".drive-chip:has-text('Dusty')", { timeout: 10000 });
     check("driving conditions are saved", true);
-    await page.locator("[aria-label=Show] button", { hasText: "All" }).click();
-    await page.locator(".sched-row", { hasText: "Replace cabin air filter" }).first().click();
+    if (!(await page.locator(".data-t tr.hov").count())) await page.locator(".seg button", { hasText: "Next due" }).click();
+    await page.locator(".data-t tr.hov", { hasText: "Replace cabin air filter" }).first().click();
     await page.waitForSelector(".modal .sched-facts");
     check("the item sheet shows the rule and the page", (await page.locator(".modal .sched-facts").innerText()).includes("Every") && (await page.locator(".modal .sched-quote").count()) === 1);
     await page.locator(".modal button", { hasText: "Log Service" }).click();
