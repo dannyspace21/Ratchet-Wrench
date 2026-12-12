@@ -38,7 +38,8 @@ Run what applies before you commit. Report the counts.
 
 ## Deploying
 - Work on the designated dev branch `claude/ratchet-wrench-tracker-q1olt9`, commit, and push it.
-- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.2.N`, where N comes from the CI run number; see D122 and D142).
+- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.3.N`: `.github/version-base` holds the series and the run that was `.0`; see D122, D142, D143).
+- **Test build without releasing:** start the release workflow by hand on the dev branch (`gh api -X POST repos/dannyspace21/ratchet-wrench/actions/workflows/android.yml/dispatches -f ref=<branch>`). Off `main` it builds and tests everything and publishes nothing. Use it when this machine can't build the phone app (Google's Android downloads are blocked here). Each run uses a run number, so set `.github/version-base` right before the real release.
 - Before a release: add release notes at the **top** of `android/app/src/main/assets/release_notes.json` for the exact version, then run `python3 android/release_notes.py check <version>`. CI refuses to publish without it.
 - Record each user-visible decision in `DECISIONS.md` (next number after the last one).
 - After the release run finishes, verify it succeeded and that `main` and the dev branch point at the same commit (`git ls-remote origin main claude/ratchet-wrench-tracker-q1olt9`).
@@ -62,5 +63,6 @@ Run what applies before you commit. Report the counts.
 
 ## Open items to remember
 - Issue #86 (report choices) is complete: all four stages released (last in 2.1.10) and closed.
+- Issue #99: Ledger, Service Board, phone bottom bar and job time shipped together as 2.3 (D143). Close only after Daniel confirms.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

@@ -182,7 +182,6 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
                 androidx.compose.material3.ExtendedFloatingActionButton(onClick = { nav.navigate("entry-edit/$id/new") },
-                    modifier = Modifier.semantics { contentDescription = "Add Entry" },
                     icon = { UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer) }, text = { Text("Add Entry") })
             }
         },
