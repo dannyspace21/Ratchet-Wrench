@@ -1002,3 +1002,6 @@ The desktop app *is* the existing server plus web app, packaged to run on a PC. 
 - The VIN line under the mileage inside a vehicle is gone (Android and web). The VIN stays in Specs and Edit vehicle.
 - Update mileage: what you type becomes the current mileage, even when it is lower (correcting a typo). Before, a reading only ever raised it. On the web this applies to a reading dated today.
 - Bug fixed: an edit saved while a sync was running (for example Update mileage right after opening the app) was overwritten by the computer's reply to that sync. The phone now keeps any record changed after it was sent and sends it next time. Covered by `SyncCompatTest.anEditMadeDuringASyncIsKeptAndSentNextTime`.
+
+## D140 — README trimmed to highlights (release 2.1.19)
+- Cut the README from ~227 lines to ~90: a tight highlights list, six screenshots in place of ~20, and the deep feature detail left in the docs it links to. Kept the owner's voice and all install instructions. Removed a broken duplicated screenshot table. Documentation only; no app change.
