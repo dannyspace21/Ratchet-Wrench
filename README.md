@@ -196,6 +196,7 @@ Ratchet Wrench checks reminders every hour and alerts you when one becomes *due 
 Security was the top priority. Highlights:
 - **Logins and sessions:** Argon2id password hashing, account lockout and rate limiting, expiring login tokens.
 - **Web protections:** strict security headers, closed CORS.
+- **Penetration tested:** scanned with the tools in SECURITY.md §6 and given an AI-assisted penetration test in December 2026 (self-run, not an independent audit).
 - **File uploads:** checked by their real content type, with GPS and other metadata stripped from photos, and untrusted PDFs read in a sandbox.
 - **Server container:** runs as non-root with a read-only filesystem.
 - **Android app:** the login token is encrypted with the Android Keystore, and HTTPS is enforced.
