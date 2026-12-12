@@ -206,7 +206,7 @@ def get_user_settings(user: User = Depends(current_user), db: Session = Depends(
 def put_user_settings(body: schemas.SettingsIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     s = get_or_create_settings(db, user)
     for key, value in body.model_dump(exclude_unset=True).items():
-        if value is not None:
+        if value is not None or key == "shop_rate_cents":  # the shop rate can be cleared (D143)
             setattr(s, key, " ".join(value.split()) if key == "report_name" else value)
     now = utcnow()
     s.updated_at = now

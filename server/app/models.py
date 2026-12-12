@@ -134,6 +134,8 @@ class UserSettings(Base):
     quick_services: Mapped[str] = mapped_column(String(600), default="")
     # "Prepared by" on the complete report's cover (issue #86); empty = the line is left out.
     report_name: Mapped[str] = mapped_column(String(120), default="")
+    # What a shop charges per hour, in cents (D143): Metrics multiplies your DIY hours by it.  NULL = not set.
+    shop_rate_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     server_modified_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
@@ -220,6 +222,8 @@ class Entry(SyncMixin, Base):
     # The owner looked at this record's category and chose "Keep as is" in the review panel (issue #67).  Kept with the record,
     # so every device agrees; it used to live only on the device where the button was pressed.
     kind_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    # How long the job took, in minutes (D143): from the Service Board's timer, or typed.  NULL = not timed.
+    minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class EntryPart(SyncMixin, Base):
@@ -327,6 +331,28 @@ class ShoppingItem(SyncMixin, Base):
     spec: Mapped[str] = mapped_column(String(200), default="")  # e.g. "0W-20 full synthetic, 5 qt"
     quantity: Mapped[int] = mapped_column(Integer, default=1)
     purchased: Mapped[bool] = mapped_column(Boolean, default=False)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    job_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # the Service Board job it's for (D143)
+
+
+class Job(SyncMixin, Base):
+    """A job on the Service Board (D143): work you plan to do, from "Get parts" to "Done".
+
+    Reminders that are due and open recalls show on the board by themselves; a Job row exists once you act on one
+    (or add your own).  Only Done changes anything else: it is the History entry (entry_id) that resets the reminder.
+    status: up | parts | in_progress | done.  started_at is when the timer started (in_progress only)."""
+
+    __tablename__ = "jobs"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(128), default="")
+    type_key: Mapped[str] = mapped_column(String(64), default="custom")
+    reminder_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    recall_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="up")
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    done_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    entry_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     notes: Mapped[str] = mapped_column(Text, default="")
 
 

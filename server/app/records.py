@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import schemas
-from .models import Attachment, DiagCode, DiagEvent, Entry, EntryPart, OdometerReading, Part, Reminder, ScheduleDoc, ScheduleItem, ScheduleSetting, ShoppingItem, User, Vehicle, ObdSnapshot, VehicleRecall, VehicleSpec, utcnow
+from .models import Attachment, DiagCode, Job, DiagEvent, Entry, EntryPart, OdometerReading, Part, Reminder, ScheduleDoc, ScheduleItem, ScheduleSetting, ShoppingItem, User, Vehicle, ObdSnapshot, VehicleRecall, VehicleSpec, utcnow
 from .reminders import mark_done_from_entry
 from .spec_parts import apply_spec
 from .uploads import delete_stored
@@ -51,6 +51,7 @@ ENTITIES: dict[str, tuple[type, type[BaseModel]]] = {
     "diag_codes": (DiagCode, schemas.DiagCodeIn),
     "diag_events": (DiagEvent, schemas.DiagEventIn),
     "obd_snapshots": (ObdSnapshot, schemas.ObdSnapshotIn),
+    "jobs": (Job, schemas.JobIn),
 }
 
 # Columns never sent to clients (internal bookkeeping / storage details).
@@ -72,6 +73,7 @@ REQUIRED_ON_CREATE = {
     "diag_codes": ("vehicle_id", "code"),
     "diag_events": ("vehicle_id",),
     "obd_snapshots": ("vehicle_id",),
+    "jobs": ("vehicle_id", "title"),
 }
 
 
@@ -133,7 +135,7 @@ def soft_delete(db: Session, obj, when: datetime | None = None) -> None:
     children = []
     if isinstance(obj, Vehicle):
         for model in (VehicleSpec, Entry, EntryPart, Reminder, OdometerReading, Part, Attachment, ShoppingItem, VehicleRecall,
-                      ScheduleDoc, ScheduleItem, ScheduleSetting, DiagCode, DiagEvent, ObdSnapshot):
+                      ScheduleDoc, ScheduleItem, ScheduleSetting, DiagCode, DiagEvent, ObdSnapshot, Job):
             children += db.scalars(select(model).where(model.vehicle_id == obj.id, model.deleted_at.is_(None))).all()
     elif isinstance(obj, VehicleSpec):
         apply_spec(db, obj)  # its auto part goes too
@@ -265,13 +267,22 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
     if kind == "shopping":
         # Links to a reminder / saved part are only hints: one that isn't
         # yours (or no longer exists) is dropped instead of losing the item.
-        for field, ref in (("reminder_id", Reminder), ("part_id", Part)):
+        for field, ref in (("reminder_id", Reminder), ("part_id", Part), ("job_id", Job)):
             if values.get(field):
                 row = db.get(ref, values[field])
                 if row is None or row.owner_id != user.id:
                     values[field] = None
         if "description" in values and not str(values["description"] or "").strip():
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Describe the item.")
+    if kind == "jobs":
+        # Links to a reminder, recall or entry are hints: one that isn't yours (or is gone) is dropped, never the job.
+        for field, ref in (("reminder_id", Reminder), ("recall_id", VehicleRecall), ("entry_id", Entry)):
+            if values.get(field):
+                row = db.get(ref, values[field])
+                if row is None or row.owner_id != user.id:
+                    values[field] = None
+        if "title" in values and not str(values["title"] or "").strip():
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Name the job.")
     if kind == "attachments" and values.get("entry_id"):
         get_owned(db, Entry, values["entry_id"], user)
     if kind == "entry_parts":

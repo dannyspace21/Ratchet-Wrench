@@ -50,6 +50,8 @@ def _sort(kind: str, rows: list) -> list:
         return sorted(rows, key=lambda r: r.first_seen, reverse=True)
     if kind == "diag_events":
         return sorted(rows, key=lambda r: r.at, reverse=True)
+    if kind == "jobs":  # oldest first: the order they were added to the board
+        return sorted(rows, key=lambda r: r.created_at)
     if kind == "obd_snapshots":  # oldest first: the order a chart draws them
         return sorted(rows, key=lambda r: r.at)
     return rows

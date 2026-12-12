@@ -88,6 +88,8 @@ class SettingsIn(Strict):
     quick_services: Annotated[str, Field(max_length=600, pattern=r"^[a-z0-9_,]*$")] | None = None
     # "Prepared by" on the complete report's cover; "" leaves the line out (issue #86).
     report_name: Annotated[str, Field(max_length=120)] | None = None
+    # What a shop charges per hour, in cents (D143); null clears it.
+    shop_rate_cents: Annotated[int, Field(ge=0, le=10_000_000)] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -180,6 +182,7 @@ class EntryIn(SyncFields):
     notes: Text | None = None
     source: Literal["manual", "carfax"] | None = None
     kind_confirmed: bool | None = None
+    minutes: Annotated[int, Field(ge=0, le=100_000)] | None = None
 
     @field_validator("type_key")
     @classmethod
@@ -252,6 +255,27 @@ class ShoppingItemIn(SyncFields):
     spec: Annotated[str, Field(max_length=200)] | None = None
     quantity: Annotated[int, Field(ge=1, le=999)] | None = None
     purchased: bool | None = None
+    notes: Text | None = None
+    job_id: UUIDStr | None = None
+
+    @field_validator("type_key")
+    @classmethod
+    def valid_type(cls, v):
+        return _known_type(v)
+
+
+class JobIn(SyncFields):
+    """A Service Board job (D143)."""
+
+    vehicle_id: UUIDStr | None = None
+    title: Annotated[str, Field(max_length=128)] | None = None
+    type_key: str | None = None
+    reminder_id: UUIDStr | None = None
+    recall_id: UUIDStr | None = None
+    status: Literal["up", "parts", "in_progress", "done"] | None = None
+    started_at: dt.datetime | None = None
+    done_at: dt.datetime | None = None
+    entry_id: UUIDStr | None = None
     notes: Text | None = None
 
     @field_validator("type_key")
@@ -399,6 +423,7 @@ class SyncPushIn(Strict):
     diag_codes: Annotated[list[DiagCodeIn], Field(max_length=500)] = []
     diag_events: Annotated[list[DiagEventIn], Field(max_length=500)] = []
     obd_snapshots: Annotated[list[ObdSnapshotIn], Field(max_length=2000)] = []
+    jobs: Annotated[list[JobIn], Field(max_length=500)] = []
 
 
 class StickerFieldIn(Strict):

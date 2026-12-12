@@ -84,6 +84,25 @@ def _report_name(conn: Connection) -> None:
     add_column(conn, "user_settings", "report_name", "VARCHAR(120) NOT NULL DEFAULT ''")
 
 
+def _service_board(conn: Connection) -> None:
+    """D143: Service Board jobs, the time a job took (entries.minutes), a basket item's job, and the shop labor rate."""
+    conn.exec_driver_sql(
+        "CREATE TABLE IF NOT EXISTS jobs ("
+        "id VARCHAR(36) NOT NULL PRIMARY KEY, owner_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
+        "created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, deleted_at DATETIME, server_modified_at DATETIME NOT NULL, "
+        "vehicle_id VARCHAR(36) NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE, "
+        "title VARCHAR(128) NOT NULL, type_key VARCHAR(64) NOT NULL, reminder_id VARCHAR(36), recall_id VARCHAR(36), "
+        "status VARCHAR(12) NOT NULL, started_at DATETIME, done_at DATETIME, entry_id VARCHAR(36), notes TEXT NOT NULL)")
+    for column in ("owner_id", "server_modified_at", "vehicle_id"):
+        conn.exec_driver_sql(f"CREATE INDEX IF NOT EXISTS ix_jobs_{column} ON jobs ({column})")
+    if conn.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='entries'").first():
+        add_column(conn, "entries", "minutes", "INTEGER")
+    if conn.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='shopping_items'").first():
+        add_column(conn, "shopping_items", "job_id", "VARCHAR(36)")
+    if conn.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_settings'").first():
+        add_column(conn, "user_settings", "shop_rate_cents", "INTEGER")
+
+
 # (target version, description, function).  Append only; never edit a released step.
 MIGRATIONS: list[tuple[int, str, Step]] = [
     (2, "itemized costs on entries (parts / labor / other)", _itemized_costs),
@@ -92,6 +111,7 @@ MIGRATIONS: list[tuple[int, str, Step]] = [
     (5, "owner kept a record's category (entries.kind_confirmed)", _kind_confirmed),
     (6, "Quick Log services shared between devices (user_settings.quick_services)", _quick_services),
     (7, "Prepared-by name on the report cover (user_settings.report_name)", _report_name),
+    (8, "Service Board jobs, job minutes, basket item job, shop labor rate", _service_board),
 ]
 
 
