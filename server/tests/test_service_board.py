@@ -98,3 +98,23 @@ def test_upgrade_adds_jobs_and_columns(tmp_path):
         assert "minutes" in cols("entries") and "job_id" in cols("shopping_items") and "shop_rate_cents" in cols("user_settings")
         assert {"status", "started_at", "entry_id"} <= cols("jobs")
         assert c.exec_driver_sql("SELECT id FROM entries").scalar() == "e1"
+
+
+def test_web_files_are_revalidated_so_updates_load(client):
+    """2.3.0: browsers kept old scripts after an update, so new top-bar links opened the Garage."""
+    r = client.get("/js/app.js")
+    assert r.status_code == 200
+    assert r.headers.get("cache-control") == "no-cache"
+    assert client.get("/api/health").headers.get("cache-control") == "no-store"
+
+
+def test_page_loads_scripts_from_a_content_named_folder(client):
+    """After an update the page points at new script addresses, so no browser can run the old ones."""
+    import re
+    html = client.get("/").text
+    m = re.search(r'src="/w/([0-9a-f]{12})/js/app\.js"', html)
+    assert m, html[:400]
+    assert f'href="/w/{m.group(1)}/css/app.css"' in html
+    assert client.get(f"/w/{m.group(1)}/js/app.js").status_code == 200
+    assert client.get(f"/w/{m.group(1)}/js/views/board-view.js").status_code == 200
+    assert client.get("/").headers["cache-control"] == "no-cache"

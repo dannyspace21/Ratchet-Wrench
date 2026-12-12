@@ -42,6 +42,15 @@ log = logging.getLogger("ratchetwrench")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
+def _web_tag(web_dir: Path) -> str:
+    """A short fingerprint of the web app's scripts and styles; changes whenever any of them changes."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in sorted(p for d in ("js", "css") for p in (web_dir / d).rglob("*") if p.is_file()):
+        h.update(f.relative_to(web_dir).as_posix().encode()); h.update(f.read_bytes())
+    return h.hexdigest()[:12]
+
+
 def _repo_path(name: str) -> Path:
     """Find a top-level folder (web, icons, brand) — repo, Docker or desktop app."""
     return asset_path(name)
@@ -182,6 +191,11 @@ def create_app() -> FastAPI:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
+        else:
+            # Web app files: always check with the server (cheap: unchanged files answer 304).  Without this, browsers
+            # guessed how long to keep old scripts, so after an update the new top bar ran old code (2.3.0: Service
+            # Board and Ledger opened the Garage).
+            response.headers.setdefault("Cache-Control", "no-cache")
         return response
 
     # --- CORS: closed unless you list extra origins in .env -----------
@@ -234,7 +248,21 @@ def create_app() -> FastAPI:
     # --- Shared assets and the web app -----------------------------------
     for name in ("icons", "brand"):
         app.mount(f"/{name}", StaticFiles(directory=_repo_path(name)), name=name)
-    app.mount("/", StaticFiles(directory=_repo_path("web"), html=True), name="web")
+    # The page's scripts and styles load from a folder named after their content (/w/<tag>/...), so after an update
+    # the browser fetches the new files instead of running old ones it kept (2.3.0: Service Board and Ledger opened
+    # the Garage because the browser still ran the 2.2 scripts).  The page itself is never kept.
+    web_dir = _repo_path("web")
+    tag = _web_tag(web_dir)
+
+    def _index() -> HTMLResponse:
+        html = (web_dir / "index.html").read_text(encoding="utf-8")
+        html = html.replace('src="/js/', f'src="/w/{tag}/js/').replace('href="/css/', f'href="/w/{tag}/css/')
+        return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+    app.add_api_route("/", _index, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/index.html", _index, methods=["GET"], include_in_schema=False)
+    app.mount(f"/w/{tag}", StaticFiles(directory=web_dir), name="web-tagged")
+    app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
     return app
 
 
