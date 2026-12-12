@@ -71,10 +71,18 @@ def main() -> int:
             return 0
         result: dict = {"pages": pages}
         if mode == "text":
+            # "progress": one "p <done> <total>" line on stderr per page, for a long read's progress bar (issue #115).
+            report = len(sys.argv) > 3 and sys.argv[3] == "progress"
             texts = []
-            for page in reader.pages:
-                text = page.extract_text() or ""
+            for n, page in enumerate(reader.pages, start=1):
+                try:
+                    text = page.extract_text() or ""
+                except Exception:
+                    text = ""  # one damaged page doesn't stop a 600-page manual
                 texts.append(text[:MAX_TEXT_CHARS_PER_PAGE])
+                if report:
+                    sys.stderr.write(f"p {n} {pages}\n")
+                    sys.stderr.flush()
             result["text"] = texts
         elif mode == "layout":
             layouts = [_page_layout(page) for page in reader.pages]

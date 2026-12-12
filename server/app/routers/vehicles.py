@@ -214,11 +214,16 @@ def sticker_apply(vehicle_id: str, body: schemas.StickerApplyIn, user: User = De
 # Owner's manual -> fluid specs
 # ---------------------------------------------------------------------------
 async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachment_id: str | None, file: UploadFile | None,
-                            urls: str | None, text: list[str] | None, label: str = "Owner's manual"):
+                            urls: str | None, text: list[str] | None, label: str = "Owner's manual",
+                            data: bytes | None = None, job=None):
     """The pages of a manual the owner chose: a PDF saved on the vehicle, a new
     PDF (saved), links (PDFs saved, web pages read) or pasted text.  Shared by
-    Specs (fluids) and the Service Schedule.  Returns (pages, where, titles, saved)."""
-    from ..manual_fetch import LinkError, parse_links, read_link
+    Specs (fluids), the Service Schedule and the Warranty.  Returns (pages, where, titles, saved).
+
+    `data` is an uploaded PDF already read (a background read job, issue #115);
+    `job` (read_jobs.ReadJob) gets the download and page progress and can cancel."""
+    from ..manual_fetch import NO_PROGRESS, LinkError, parse_links, read_link
+    from ..uploads import read_pdf_text
     from ..uploads import store_bytes
     from .attachments import manual_caption
 
@@ -233,7 +238,12 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
     saved: list[Attachment] = []
 
     async def read_pdf(data: bytes, name: str) -> None:
-        result = await asyncio.to_thread(run_pdf_worker, data, "text", settings.max_pdf_pages, settings.manual_parse_timeout_s)
+        if job is not None:
+            job.reading(0, None)
+            result = await asyncio.to_thread(read_pdf_text, data, settings.max_pdf_pages, settings.manual_parse_timeout_s,
+                                             job.reading, job.cancelled)
+        else:
+            result = await asyncio.to_thread(run_pdf_worker, data, "text", settings.max_pdf_pages, settings.manual_parse_timeout_s)
         for n, t in enumerate(result.get("text", []), start=1):
             pages.append(t)
             titles.append(None)
@@ -249,13 +259,15 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
         db.commit()
         return att
 
-    if file is not None:
+    if file is not None and data is None:
         data = await read_limited(file, settings.max_pdf_mb * 1024 * 1024)
+    if data is not None:
         if sniff_type(data[:16]) != "application/pdf":
             raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Please choose the owner's manual as a PDF.")
+        # Read first: only a PDF that could be read is kept (and a Cancel leaves nothing behind).
+        await read_pdf(data, "")
         stored = await asyncio.to_thread(store_bytes, data, True, False)
         saved.append(save_pdf(stored, label, f"{label}.pdf"))
-        await read_pdf(data, "")
     elif attachment_id:
         att = get_owned(db, Attachment, attachment_id, user)
         if att.vehicle_id != vehicle.id or att.content_type != "application/pdf" or not att.has_file:
@@ -272,15 +284,15 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from None
         for n, link in enumerate(links, start=1):
             try:
-                got_all = await asyncio.to_thread(read_link, link, settings.max_pdf_mb * 1024 * 1024, prefer)
+                got_all = await asyncio.to_thread(read_link, link, settings.max_pdf_mb * 1024 * 1024, prefer, job or NO_PROGRESS)
             except LinkError as e:
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Link {n}: {e}") from None
             for got in got_all:
                 host = urllib.parse.urlsplit(got.url).hostname or "link"
                 if got.kind == "pdf":
+                    await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
                     stored = await asyncio.to_thread(store_bytes, got.data, True, False)
                     saved.append(save_pdf(stored, manual_caption(host, got.url), got.url.rsplit("/", 1)[-1] or "manual.pdf"))
-                    await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
                 else:
                     pages.append(got.text)
                     titles.append(got.title or None)
@@ -311,10 +323,15 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     (attachment_id), a new PDF (file; saved), links pasted by the owner
     (urls, one per line: PDFs are saved, web pages are read), or text pasted
     by the owner.  Nothing is saved to Specs until /manual/apply."""
-    from ..manual_specs import find_specs
-
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     pages, where, titles, saved = await read_manual_pages(db, user, vehicle, attachment_id, file, urls, text)
+    return manual_result(db, user, vehicle, pages, where, titles, saved)
+
+
+def manual_result(db: Session, user: User, vehicle: Vehicle, pages: list, where: list, titles: list, saved: list) -> dict:
+    """The specs found in a manual's pages, for the review screen."""
+    from ..manual_specs import find_specs
+
     rows = db.scalars(select(VehicleSpec).where(
         VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
     current = {s.key: s for s in rows}

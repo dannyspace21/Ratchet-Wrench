@@ -256,4 +256,36 @@ class DatabaseUpgradeTest {
         }
         AppDatabase.resetForTests()
     }
+
+    /** D146: a version-10 database (release 2.4) gets the warranty table, data intact. */
+    @Test fun version10DatabaseUpgradesToWarrantyWithoutLosingData() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        AppDatabase.resetForTests()
+        val file = ctx.getDatabasePath("ratchet-wrench.db")
+        file.parentFile?.mkdirs(); file.delete()
+        val schema = Json.parseToJsonElement(File("schemas/com.ratchetwrench.app.data.AppDatabase/10.json").readText())
+            .jsonObject["database"]!!.jsonObject
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            for (e in schema["entities"]!!.jsonArray) {
+                val table = e.jsonObject["tableName"]!!.jsonPrimitive.content
+                old.execSQL(e.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                e.jsonObject["indices"]?.jsonArray?.forEach { i ->
+                    old.execSQL(i.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { old.execSQL(it.jsonPrimitive.content) }
+            old.execSQL("INSERT INTO jobs (id, vehicle_id, title, type_key, status, notes, created_at, updated_at, dirty) VALUES " +
+                "('j1', 'v1', 'Wipers', 'wipers', 'up', '', '2026-11-01T10:00:00Z', '2026-11-01T10:00:00Z', 0)")
+            old.version = 10
+        }
+        val db = AppDatabase.get(ctx)
+        runBlocking {
+            assertEquals("Wipers", db.jobs().get("j1")!!.title)
+            db.warranty().upsert(com.ratchetwrench.app.data.WarrantyItem(id = "w1", vehicle_id = "v1", key = "basic", name = "Basic",
+                months = 36, distance = 36000, unit = "mi", start_date = "2024-03-01"))
+            assertEquals(36000, db.warranty().get("w1")!!.distance)
+            assertEquals(1, db.warranty().forVehicle("v1").size)
+        }
+        AppDatabase.resetForTests()
+    }
 }

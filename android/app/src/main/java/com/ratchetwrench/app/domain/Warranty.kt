@@ -1,0 +1,143 @@
+// Warranty.kt — the warranty (issue #117).
+//   * WarrantyReader: the coverages in a booklet's text (IDENTICAL rules to server/app/warranty.py);
+//   * Warranty.status: how much of a coverage is left, by date or distance, whichever ends first
+//     (IDENTICAL to web/js/warranty.js).
+// Both are checked against catalog/warranty_tests.json.
+package com.ratchetwrench.app.domain
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.floor
+
+data class FoundCoverage(val key: String, val name: String, val months: Int, val distance: Long?, val unit: String,
+                         val page: String, val quote: String)
+
+object WarrantyReader {
+    private val KINDS = listOf(
+        Triple("emissions_performance", "Emissions: performance", "emissions?\\s+(?:control\\s+)?(?:system\\s+)?performance"),
+        Triple("emissions_california", "Emissions: California", "california\\s+emissions?"),
+        Triple("emissions", "Emissions: defects", "emissions?"),
+        Triple("hybrid", "Hybrid or EV battery", "hybrid|high[\\s-]voltage|ev\\s+battery|electric\\s+vehicle\\s+(?:battery|components?)"),
+        Triple("restraints", "Seat belts and airbags", "seat\\s*belts?|air\\s*bags?|restraint"),
+        Triple("corrosion", "Corrosion (rust-through)", "corrosion|perforation|rust[\\s-]through"),
+        Triple("powertrain", "Powertrain", "power\\s*train|drive\\s*train"),
+        Triple("accessories", "Accessories", "accessor(?:y|ies)"),
+        Triple("parts", "Replacement parts", "replacement\\s+parts?|genuine\\s+parts?"),
+        Triple("audio", "Audio and navigation", "audio|navigation"),
+        Triple("tires", "Tires", "\\btires?\\b"),
+        Triple("roadside", "Roadside assistance", "roadside"),
+        Triple("basic", "Basic (bumper to bumper)", "bumper[\\s-]to[\\s-]bumper|basic|new\\s+vehicle\\s+limited|comprehensive|limited\\s+warranty\\s+coverage"),
+    ).map { (k, n, p) -> Triple(k, n, Regex(p, RegexOption.IGNORE_CASE)) }
+
+    private val WORDS = mapOf("one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8,
+        "nine" to 9, "ten" to 10, "eleven" to 11, "twelve" to 12, "fifteen" to 15, "twenty" to 20)
+    private const val N = "(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
+    private const val TIME = "$N[\\s-]*(years?|yrs?\\.?|months?|mos?\\.?)"
+    private const val DIST = "(\\d{1,3}(?:,\\d{3})+|\\d{4,7})[\\s-]*(miles?|mi\\b|kilometers?|kilometres?|km\\b)"
+    private const val UNLIMITED = "(?:unlimited|any|regardless[\\s-]+of)[\\s-]+(?:miles?|mileage|kilometers?|kilometres?|km|distance)"
+    private val TIME_FIRST = Regex("$TIME(?:[^.\\n]{0,40}?(?:$DIST|($UNLIMITED)))?", RegexOption.IGNORE_CASE)
+    private val DIST_FIRST = Regex("$DIST[^.\\n]{0,25}?$TIME", RegexOption.IGNORE_CASE)
+    private val WORTH = Regex("warrant|coverage|covered|years?|months?", RegexOption.IGNORE_CASE)
+    private val WARRANTY_WORD = Regex("warrant|coverage|covered", RegexOption.IGNORE_CASE)
+
+    private fun num(s: String): Int = WORDS[s.lowercase()] ?: s.toInt()
+    private fun months(n: String, unit: String) = num(n) * (if (unit.lowercase().startsWith("mo")) 1 else 12)
+    private fun dist(n: String, unit: String): Pair<Long, String> = n.replace(",", "").toLong() to (if (unit.lowercase().startsWith("k")) "km" else "mi")
+
+    private class Term(val months: Int, val distance: Long?, val unit: String)
+
+    private fun term(line: String): Term? {
+        var best: Pair<Int, Term>? = null
+        var timeOnly = false
+        DIST_FIRST.find(line)?.let { m ->
+            val (d, u) = dist(m.groupValues[1], m.groupValues[2])
+            best = m.range.first to Term(months(m.groupValues[3], m.groupValues[4]), d, u)
+        }
+        TIME_FIRST.find(line)?.let { m ->
+            val b = best
+            if (b == null || m.range.first < b.first) {
+                val mo = months(m.groupValues[1], m.groupValues[2])
+                when {
+                    m.groupValues[3].isNotEmpty() -> { val (d, u) = dist(m.groupValues[3], m.groupValues[4]); best = m.range.first to Term(mo, d, u) }
+                    m.groupValues[5].isNotEmpty() -> best = m.range.first to Term(mo, null, "")
+                    b == null -> { best = m.range.first to Term(mo, null, ""); timeOnly = true }
+                }
+            }
+        }
+        val t = best?.second ?: return null
+        // A bare "2 years" with no distance and no "unlimited" is too loose unless the line is about a warranty.
+        if (timeOnly && !WARRANTY_WORD.containsMatchIn(line)) return null
+        if (t.months !in 1..600) return null
+        return t
+    }
+
+    private fun kind(text: String): Pair<String, String>? = KINDS.firstOrNull { it.third.containsMatchIn(text) }?.let { it.first to it.second }
+
+    /** Each coverage found, in the order printed. */
+    fun find(pages: List<String>): List<FoundCoverage> {
+        val found = LinkedHashMap<String, FoundCoverage>()
+        pages.forEachIndexed { pi, page ->
+            val lines = page.lines().filter { it.isNotBlank() }.map { it.trim().split(Regex("\\s+")).joinToString(" ") }
+            lines.forEachIndexed { i, line ->
+                if (!WORTH.containsMatchIn(line)) return@forEachIndexed
+                val t = term(line) ?: return@forEachIndexed
+                val cut = listOfNotNull(TIME_FIRST.find(line)?.range?.first, DIST_FIRST.find(line)?.range?.first).minOrNull() ?: line.length
+                var k = kind(line.substring(0, cut)) ?: kind(line)
+                var j = i - 1
+                while (k == null && j >= 0 && j >= i - 3) { k = kind(lines[j]); j-- }
+                if (k == null || k.first in found) return@forEachIndexed
+                found[k.first] = FoundCoverage(k.first, k.second, t.months, t.distance, t.unit, (pi + 1).toString(), line.take(300))
+            }
+        }
+        return found.values.toList()
+    }
+}
+
+/** How much of a coverage is left. */
+data class WarrantyStatus(val state: String, val endsDate: String?, val endsD: Long?, val left: Double?, val endedBy: String?)
+
+object Warranty {
+    private const val KM_PER_MI = 1.609344
+
+    /** months/distance/unit: the term; startDate/startMileage: the in-service date and mileage; unit: the vehicle's. */
+    fun status(months: Int?, distance: Long?, distUnit: String, startDate: String?, startMileage: Long?, today: String,
+               mileage: Long?, unitIn: String): WarrantyStatus {
+        val unit = if (unitIn == "km") "km" else "mi"
+        var endsDate: String? = null
+        var endsD: Long? = null
+        val parts = mutableListOf<Triple<String, Double, Boolean>>()
+        if (months != null && months > 0 && startDate != null) {
+            val start = LocalDate.parse(startDate)
+            val end = start.plusMonths(months.toLong())
+            endsDate = end.toString()
+            val total = ChronoUnit.DAYS.between(start, end).toDouble()
+            val left = ChronoUnit.DAYS.between(LocalDate.parse(today), end).toDouble()
+            parts += Triple("date", if (total > 0) (left / total).coerceIn(0.0, 1.0) else 0.0, left <= 0)
+        }
+        if (distance != null && distance > 0) {
+            val u = distUnit.ifEmpty { unit }
+            val d = if (u == unit) distance else floor((if (unit == "km") distance * KM_PER_MI else distance / KM_PER_MI) + 0.5).toLong()
+            val end = (startMileage ?: 0L) + d
+            endsD = end
+            if (mileage != null) parts += Triple("distance", ((end - mileage).toDouble() / d).coerceIn(0.0, 1.0), mileage >= end)
+        }
+        val none = WarrantyStatus("unknown", endsDate, endsD, null, null)
+        if (parts.isEmpty()) return none
+        val ended = parts.filter { it.third }
+        if (startDate == null && months != null && months > 0 && ended.isEmpty()) return none
+        if (ended.isNotEmpty()) return WarrantyStatus("ended", endsDate, endsD, 0.0, ended[0].first)
+        return WarrantyStatus("active", endsDate, endsD, floor(parts.minOf { it.second } * 1000 + 0.5) / 1000, null)
+    }
+
+    /** "5 years / 60,000 mi", "15 years, any miles". */
+    fun termText(months: Int?, distance: Long?, unit: String): String {
+        val m = months ?: 0
+        val time = if (m == 0) "" else if (m % 12 == 0) "${m / 12} year${if (m == 12) "" else "s"}" else "$m months"
+        val dist = if (distance != null && distance > 0) "%,d %s".format(java.util.Locale.US, distance, unit.ifEmpty { "mi" }) else ""
+        return when {
+            time.isNotEmpty() && dist.isNotEmpty() -> "$time / $dist"
+            time.isNotEmpty() -> "$time, any ${if (unit == "km") "distance" else "miles"}"
+            else -> dist.ifEmpty { "As printed" }
+        }
+    }
+}

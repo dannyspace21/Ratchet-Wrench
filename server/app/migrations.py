@@ -103,6 +103,19 @@ def _service_board(conn: Connection) -> None:
         add_column(conn, "user_settings", "shop_rate_cents", "INTEGER")
 
 
+def _warranty(conn: Connection) -> None:
+    """Issue #117: warranty coverages read from a booklet."""
+    conn.exec_driver_sql(
+        "CREATE TABLE IF NOT EXISTS warranty_items ("
+        "id VARCHAR(36) NOT NULL PRIMARY KEY, owner_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
+        "created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, deleted_at DATETIME, server_modified_at DATETIME NOT NULL, "
+        "vehicle_id VARCHAR(36) NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE, attachment_id VARCHAR(36), "
+        "\"key\" VARCHAR(32) NOT NULL, name VARCHAR(128) NOT NULL, months INTEGER, distance INTEGER, unit VARCHAR(2) NOT NULL, "
+        "start_date DATE, start_mileage INTEGER, page VARCHAR(32) NOT NULL, quote TEXT NOT NULL, sort INTEGER NOT NULL)")
+    for column in ("owner_id", "server_modified_at", "vehicle_id"):
+        conn.exec_driver_sql(f"CREATE INDEX IF NOT EXISTS ix_warranty_items_{column} ON warranty_items ({column})")
+
+
 # (target version, description, function).  Append only; never edit a released step.
 MIGRATIONS: list[tuple[int, str, Step]] = [
     (2, "itemized costs on entries (parts / labor / other)", _itemized_costs),
@@ -112,6 +125,7 @@ MIGRATIONS: list[tuple[int, str, Step]] = [
     (6, "Quick Log services shared between devices (user_settings.quick_services)", _quick_services),
     (7, "Prepared-by name on the report cover (user_settings.report_name)", _report_name),
     (8, "Service Board jobs, job minutes, basket item job, shop labor rate", _service_board),
+    (9, "warranty coverages (warranty_items)", _warranty),
 ]
 
 

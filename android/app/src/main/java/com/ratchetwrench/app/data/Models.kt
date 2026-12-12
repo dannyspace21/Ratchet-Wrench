@@ -381,6 +381,32 @@ data class Job(
     @Transient override val dirty: Boolean = false,
 ) : Synced
 
+/**
+ * One warranty coverage kept from a booklet (D146, issue #117): its term and the in-service date and mileage it counts from.
+ * How much is left is worked out when shown (domain/Warranty.kt), never stored.  distance null = unlimited.
+ */
+@Serializable
+@Entity(tableName = "warranty_items", indices = [Index("vehicle_id")])
+data class WarrantyItem(
+    @PrimaryKey override val id: String = newId(),
+    val vehicle_id: String,
+    val attachment_id: String? = null,
+    val key: String = "",
+    val name: String = "",
+    val months: Int? = null,
+    val distance: Int? = null,
+    val unit: String = "",
+    val start_date: String? = null,
+    val start_mileage: Int? = null,
+    val page: String = "",
+    val quote: String = "",
+    val sort: Int = 0,
+    val created_at: String = nowIso(),
+    override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @Transient override val dirty: Boolean = false,
+) : Synced
+
 /** The server's answer to GET /api/sync. */
 @Serializable
 data class SyncPull(
@@ -403,5 +429,6 @@ data class SyncPull(
     val diag_events: List<DiagEvent> = emptyList(),
     val obd_snapshots: List<ObdSnapshot> = emptyList(),
     val jobs: List<Job> = emptyList(),
+    val warranty_items: List<WarrantyItem> = emptyList(),
     val settings: UserSettings? = null,
 )

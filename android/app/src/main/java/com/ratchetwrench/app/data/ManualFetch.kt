@@ -35,7 +35,7 @@ object ManualFetch {
     const val MAX_LINKS = 20
     const val MAX_TOPICS = 30
     private const val MAX_REDIRECTS = 3
-    private const val USER_AGENT = "RatchetWrench (owner's manual reader)"
+    private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 RatchetWrench"
 
     /** A downloaded page: a PDF (bytes) or a web page / text (plain text). */
     class Fetched(val url: String, val kind: String, val data: ByteArray = ByteArray(0), val text: String = "",
@@ -46,6 +46,9 @@ object ManualFetch {
      * safety cap for the phone's storage; there is no practical limit for a real owner's manual.
      */
     const val MAX_PDF_BYTES = 1_000_000_000L
+
+    /** The size the website gave for the PDF being downloaded on this thread (0 = not said): shown as "12.4 of 38.6 MB". */
+    val lastSize: ThreadLocal<Long> = ThreadLocal.withInitial { 0L }
 
     /**
      * Copy [input] to [out] (after the already-read [head]), stopping with a LinkError past [cap] bytes.  [onProgress] gets the
@@ -136,7 +139,9 @@ object ManualFetch {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder().dns(publicDns).followRedirects(false).followSslRedirects(false)
-            .connectTimeout(20, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build()
+            // No limit on the whole download (issue #115: a 600-page manual took longer than the old 60 s and was cut off);
+            // only a site that stops sending for a minute is given up on.
+            .connectTimeout(30, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS).build()
     }
 
     fun checkUrl(url: String): HttpUrl {
@@ -165,8 +170,10 @@ object ManualFetch {
         var url = start
         repeat(MAX_REDIRECTS + 1) {
             val u = checkUrl(url)
+            // A browser's headers: some makers' file servers refuse or stall requests that don't look like a browser (issue #115).
             val req = Request.Builder().url(u).header("User-Agent", USER_AGENT)
-                .header("Accept", "application/pdf,text/html;q=0.9,text/plain;q=0.8").get().build()
+                .header("Accept", "application/pdf,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5")
+                .header("Accept-Language", "en-US,en;q=0.9").get().build()
             val (code, location, ctypeFull, body, headers, pdfFile) = try {
                 client.newCall(req).execute().use { res ->
                     val stream = res.body.byteStream()
@@ -177,6 +184,7 @@ object ManualFetch {
                     val first = head.toByteArray()
                     if (res.code == 200 && workDir != null && first.size >= 5 && String(first, 0, 5, Charsets.ISO_8859_1) == "%PDF-") {
                         val f = java.io.File.createTempFile("manual-", ".pdf", workDir)
+                        res.body.contentLength().takeIf { it > 0 }?.let { lastSize.set(it) }
                         try { streamToFile(first, stream, f, MAX_PDF_BYTES, onProgress) } catch (e: Throwable) { f.delete(); throw e }
                         Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", ByteArray(0), res.headers.toString(), f)
                     } else {

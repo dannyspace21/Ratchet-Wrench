@@ -9,8 +9,9 @@
 //   #/e/<id>               one entry;  #/e/<id>/edit to change it
 //   #/v/<id>/sticker       door-jamb sticker scan + review
 //   #/v/<id>/carfax        Carfax import + review
-//   #/v/<id>/manual        owner's manual -> fluid specs + review
-//   #/v/<id>/schedule      the maker's Service Schedule (issue #82)
+//   #/v/<id>/manual        Owner's Manual: import (fluid specs + review), then its pages (#116)
+//   #/v/<id>/schedule      Service Schedule: import, then the mileage grid / next due (#82, #118)
+//   #/v/<id>/warranty      Warranty: import, then the coverage table (#117)
 //   #/shopping             the shopping list
 //   #/board                the Service Board (D143)
 //   #/ledger               the Ledger: every record in one table (issue #99); ?v=<vehicle>&year=<yyyy>
@@ -22,10 +23,10 @@ import { loginView, setupView } from "./views/login.js";
 import { dashboardView } from "./views/dashboard.js";
 import { vehicleView, vehicleFormView } from "./views/vehicle.js";
 import { entryFormView, entryDetailView } from "./views/entry.js";
-import { stickerView, carfaxView, manualView } from "./views/scan.js";
+import { stickerView, carfaxView } from "./views/scan.js";
 import { settingsView, iconsView } from "./views/settings.js";
 import { shoppingListView } from "./views/shopping-list.js";
-import { scheduleView } from "./views/schedule-view.js";
+import { docHubView } from "./views/docs-hub.js";
 import { boardView } from "./views/board-view.js";
 import { ledgerView } from "./views/ledger-view.js";
 
@@ -39,8 +40,7 @@ const routes = [
   [new RegExp(`^/v/${UUID}/entry/new$`), entryFormView, { nav: "home" }],
   [new RegExp(`^/v/${UUID}/sticker$`), stickerView, { nav: "home" }],
   [new RegExp(`^/v/${UUID}/carfax$`), carfaxView, { nav: "home" }],
-  [new RegExp(`^/v/${UUID}/manual$`), manualView, { nav: "home" }],
-  [new RegExp(`^/v/${UUID}/schedule$`), scheduleView, { nav: "home" }],
+  [new RegExp(`^/v/${UUID}/(manual|schedule|warranty)$`), docHubView, { nav: "home" }],
   [new RegExp(`^/v/${UUID}(?:/(history|specs|reminders|parts|metrics|alpha|pulse|frodo|odometer|docs|more))?$`), vehicleView, { nav: "home" }],
   [new RegExp(`^/e/${UUID}/edit$`), entryFormView, { nav: "home", entryEdit: true }],
   [new RegExp(`^/e/${UUID}$`), entryDetailView, { nav: "home" }],

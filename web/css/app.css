@@ -951,3 +951,82 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .about-card { display: grid; justify-items: center; gap: 4px; padding: 8px 0 16px; text-align: center; }
 /* Forms on a computer end with Cancel, so there is no back link at the top (issue #110). */
 @media (min-width: 641px) { .form-back { display: none; } }
+
+/* ---------- Owner's Manual, Service Schedule, Warranty and Documents (issues #115-#118) ---------- */
+.grow { flex: 1; min-width: 0; }
+.center { text-align: center; }
+.dtiles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.dt { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
+.dt:hover, .dt.on { border-color: var(--brand); }
+.dt .i { width: 18px; height: 18px; color: var(--brand); }
+.dt .st { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.dt .st.ok { background: var(--ok); }
+.g2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.step h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.step h2 i { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-style: normal; font-size: .8rem;
+  display: grid; place-items: center; flex: none; }
+.stack.tight { gap: 8px; }
+.prog { display: flex; align-items: center; gap: 16px; }
+.wrench-loader.small { width: 56px; height: 56px; margin: 0; flex: none; }
+.pbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin: 8px 0 4px; }
+.pbar i { display: block; height: 100%; width: 5%; background: var(--brand); transition: width .3s ease; }
+@media (prefers-reduced-motion: reduce) { .pbar i { transition: none; } }
+.bar2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bar2.gone { padding: 10px 14px; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
+.remind { display: flex; gap: 12px; align-items: flex-start; border-left: 4px solid var(--brand); }
+.remind > .i { width: 22px; height: 22px; color: var(--brand); flex: none; }
+.remind p { margin: 4px 0 0; }
+/* Tables: the schedule's next-due list, the warranty and the documents. */
+.tbl { overflow-x: auto; padding: 0; }
+.data-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.data-t th, .data-t td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-t th { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.data-t .n { text-align: right; white-space: nowrap; }
+.data-t tr.hov { cursor: pointer; }
+.data-t tr.hov:hover td { background: var(--surface-2); }
+.data-t .pill + .pill { margin-left: 4px; }
+.btn-row.end { justify-content: flex-end; flex-wrap: nowrap; }
+.doc-name { display: flex; gap: 10px; align-items: center; }
+.doc-name > .i { width: 22px; height: 22px; color: var(--muted); flex: none; }
+.doc-name div { display: grid; }
+.warr .w-left { width: 28%; min-width: 180px; }
+.wbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-bottom: 4px; }
+.wbar i { display: block; height: 100%; background: var(--ok); }
+.wbar.x i { background: var(--muted); }
+.warr .quote { font-style: italic; }
+.chk { width: 18px; height: 18px; }
+/* The mileage grid: the next milestone highlighted, the ones behind you faded. */
+.grid-wrap { overflow-x: auto; }
+.grid-t { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.grid-t th, .grid-t td { padding: 8px 6px; border-bottom: 1px solid var(--border); }
+.grid-t .svc { position: sticky; left: 0; background: var(--surface); text-align: left; min-width: 220px; max-width: 300px; z-index: 1; }
+.grid-t .svc span { display: block; }
+.grid-t .c { text-align: center; min-width: 48px; font-size: .85rem; }
+.grid-t th.c { font-weight: 700; color: var(--muted); }
+.grid-t .now { background: var(--brand-soft); }
+.grid-t th.now { color: var(--brand-strong); }
+.grid-t .nx { display: block; font-size: .7rem; font-weight: 600; }
+.grid-t .past { opacity: .45; }
+.gdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); vertical-align: middle; }
+.grid-key { margin: 10px 0 0; }
+/* The manual's pages: contents on the left, the toolbar line, the page. */
+.viewer { display: grid; grid-template-columns: 220px minmax(0, 1fr); padding: 0; overflow: hidden; }
+.toc { border-right: 1px solid var(--border); background: var(--surface-2); padding: 10px; max-height: 78vh; overflow: auto; }
+.toc a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: .9rem; }
+.toc a:hover { background: var(--surface); }
+.toc a.on { background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
+.toc a .p { color: var(--muted); font-size: .75rem; }
+.vmain { min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+.vtool { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.vtool .page-in { width: 72px; min-height: 36px; }
+.vtool .search-in { width: 200px; min-height: 36px; }
+.vtool .sp { flex: 1; }
+.pagewrap { background: #525659; padding: 18px; max-height: 78vh; overflow: auto; display: grid; justify-items: center; align-items: start; outline: none; }
+.pdf-page { background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .4); }
+.pdf-loading { display: grid; justify-items: center; gap: 8px; color: #e5e7eb; padding: 40px 0; }
+.pdf-loading .muted { color: #e5e7eb; }
+@media (max-width: 760px) {
+  .viewer { grid-template-columns: 1fr; }
+  .toc { border-right: 0; border-bottom: 1px solid var(--border); max-height: 160px; }
+}

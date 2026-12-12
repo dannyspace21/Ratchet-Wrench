@@ -1,15 +1,16 @@
-// schedule-view.js — the Service Schedule (issue #82): #/v/<id>/schedule
+// schedule-view.js — the Service Schedule's sheets and notes (issue #82), used by the Service
+// Schedule screen in docs-hub.js (#/v/<id>/schedule, issue #118).
 //
 // The maker's maintenance schedule for one vehicle, read from its owner's
 // manual or separate guide (server/app/schedules.py).  What is due, and in
 // which order, comes from ../schedule.js (the same rules as the phone).
 // Nothing the reader found counts until the owner accepts it (Check Items).
 
-import { api, getCatalog } from "../api.js";
-import { h, icon, mount, modal, toast, showError, confirmBox, dateText, miles, today, vehicleName, segmented, filePicker, emptyState } from "../ui.js";
+import { api } from "../api.js";
+import { h, icon, modal, toast, showError, confirmBox, dateText, miles, vehicleName } from "../ui.js";
 import * as S from "../schedule.js";
 
-const STATE = {
+export const STATE = {
   overdue: ["Overdue", "overdue"], soon: ["Due Soon", "due_soon"], car: ["Set by Car", "info"], oil: ["With Oil Change", "info"],
   ok: ["Upcoming", "ok"], unknown: ["Not Started", ""], manual: ["See Manual", ""], done: ["Complete", "ok"],
 };
@@ -17,14 +18,6 @@ const DOC_STATE = { included: ["Schedule in It", "ok"], points_elsewhere: ["Poin
 const DOC_TYPE = { owners_manual: "Owner's Manual", maintenance_guide: "Maintenance Guide", service_book: "Service Book", supplement: "Supplement" };
 const refresh = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
 const num = (n) => Number(n).toLocaleString();
-
-async function load(id) {
-  const [v, catalog, docs, items, settings, history, vehicles] = await Promise.all([
-    api(`/api/vehicles/${id}`), getCatalog(), api(`/api/schedule_docs?vehicle_id=${id}`), api(`/api/schedule_items?vehicle_id=${id}`),
-    api(`/api/schedule_settings?vehicle_id=${id}`), api(`/api/entries?vehicle_id=${id}`), api("/api/vehicles")]);
-  const live = (x) => !x.deleted_at;
-  return { v, catalog, docs: docs.filter(live), items: items.filter(live), settings: settings.find(live) || null, history, vehicles: vehicles.filter(live) };
-}
 
 /** A rule as the manual states it ("Every 5,000 mi or 6 months"). */
 export function ruleText(rule) {
@@ -39,7 +32,7 @@ export function ruleText(rule) {
 }
 
 /** When a line is due, in words. */
-function dueText(row, unit) {
+export function dueText(row, unit) {
   const d = row.due;
   const at = [d.due_d != null ? `at ${miles(d.due_d, unit)}` : "", d.due_date ? `by ${dateText(d.due_date)}` : ""].filter(Boolean).join(" or ");
   if (d.state === "overdue") return d.left_d != null && d.left_d < 0 ? `Overdue by ${miles(-d.left_d, unit)}` : `Overdue since ${dateText(d.due_date)}`;
@@ -51,18 +44,9 @@ function dueText(row, unit) {
   return "Log it once to start counting";
 }
 
-export async function scheduleView(main, { params }) {
-  const [id] = params;
-  const d = await load(id);
-  const { v, docs, items } = d;
-  const unit = v.mileage_unit || "mi";
-  const back = h("a", { class: "back", href: `#/v/${id}/specs` }, icon("u-chevron_left"), vehicleName(v));
-  const head = h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Service Schedule")));
-  if (!docs.length) {
-    mount(main, back, head, emptyState("u-book", "No Schedule Yet", "Add the owner's manual or the maintenance guide. Each item it lists is checked by you before it counts.",
-      h("button", { class: "btn primary", type: "button", onclick: () => addDocument(d) }, icon("u-plus"), "Add Document")));
-    return;
-  }
+/** The notes above the schedule: a document that doesn't fit, a guide still needed, lines to check, questions to answer. */
+export function scheduleNotices(d) {
+  const { docs, items } = d;
   const inUse = docs.filter((x) => x.in_use);
   const useItems = items.filter((i) => inUse.some((x) => x.id === i.doc_id));
   const pending = useItems.filter((i) => i.review === "pending");
@@ -71,7 +55,6 @@ export async function scheduleView(main, { params }) {
   const hasSchedule = inUse.some((x) => x.state === "included" || x.state === "partial");
   const pointer = inUse.find((x) => x.state === "points_elsewhere" || (x.state === "partial" && x.points_to));
   const mismatch = docs.filter((x) => x.fit === "mismatch");
-
   const notices = [];
   for (const x of mismatch) notices.push(h("div", { class: "notice" }, icon("u-warning"),
     h("div", { class: "grow" }, h("p", {}, h("strong", {}, `${x.title || "A document"} doesn't match this vehicle.`), " Its items aren't used."),
@@ -83,54 +66,11 @@ export async function scheduleView(main, { params }) {
   else if (unanswered.length) notices.push(h("div", { class: "notice info" }, icon("u-info"),
     h("div", { class: "grow" }, h("p", {}, `${unanswered.length} question${unanswered.length === 1 ? "" : "s"} about this vehicle decide which items apply.`),
       h("button", { class: "btn small primary", type: "button", onclick: () => setUp(d, qs) }, "Set Up Schedule"))));
-
-  const rows = S.view({ items: useItems, history: d.history, settings: d.settings, vehicle: v, today: today() });
   const conds = [...new Set(inUse.flatMap((x) => String(x.conditions || "").split(",").filter(Boolean)))];
   const on = String(d.settings?.conditions || "").split(",").filter(Boolean);
-  const driving = conds.length ? h("button", { class: "btn small drive-chip", type: "button", "aria-haspopup": "dialog", onclick: () => drivingSheet(d, conds, useItems) },
-    `Driving: ${on.length ? (on.length === 1 ? S.CONDITIONS.find(([k]) => k === on[0])?.[1] || on[0] : `${on.length} conditions`) : "Normal"}`, icon("u-chevron_down")) : null;
-
-  // Next Up is shown once, above the list.
-  const next = rows.find((r) => ["overdue", "soon", "ok"].includes(r.due.state));
-  const list = h("div", { class: "sched-list" });
-  const filters = { due: (r) => r.due.state === "overdue" || r.due.state === "soon", all: () => true, done: (r) => !!r.due.last || r.due.state === "done" };
-  let filter = rows.some((r) => r !== next && filters.due(r)) ? "due" : "all";
-  const draw = () => {
-    const shown = rows.filter((r) => r !== next && filters[filter](r));
-    mount(list, shown.length ? shown.map((r) => itemRow(d, r, unit))
-      : h("p", { class: "muted center" }, filter === "due" ? (next ? "Nothing else is due." : "Nothing is due.") : filter === "done" ? "Nothing logged yet." : "No accepted items yet."));
-  };
-  const chips = segmented([{ value: "due", label: "Due" }, { value: "all", label: "All" }, { value: "done", label: "Done" }], filter, (x) => { filter = x; draw(); }, "Show");
-  draw();
-
-  const hero = heroCard(d, next, v, unit);
-  const footer = h("p", { class: "muted small sched-source" }, `From ${inUse.map((x) => x.title || DOC_TYPE[x.doc_type] || "Document").join(", ") || "no document"} · `,
-    h("button", { class: "linkish", type: "button", onclick: () => documentsSheet(d) }, "Source"));
-  mount(main, back, head, h("div", { class: "stack" }, ...notices,
-    rows.length ? h("div", { class: "row between wrap" }, chips, driving) : null,
-    rows.length ? hero : null, rows.length ? h("div", { class: "card flat" }, list) : null, footer));
-}
-
-function heroCard(d, r, v, unit) {
-  if (!r) return null;
-  const last = r.due.last;
-  let pct = null;
-  if (last?.mileage != null && r.due.due_d != null && v.current_mileage != null && r.due.due_d > last.mileage)
-    pct = Math.max(0, Math.min(1, (v.current_mileage - last.mileage) / (r.due.due_d - last.mileage)));
-  const [label, cls] = STATE[r.due.state];
-  return h("button", { class: `card sched-hero ${cls}`, type: "button", onclick: () => itemSheet(d, r, unit) }, h("p", { class: "muted small" }, "Next Up"),
-    h("div", { class: "row between" }, h("h2", {}, r.item.name), h("span", { class: `pill ${cls}` }, label)),
-    h("p", {}, dueText(r, unit)),
-    pct != null ? h("div", { class: "meter", role: "meter", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct * 100)), "aria-label": "Distance used since last done" },
-      h("span", { style: `width:${Math.round(pct * 100)}%` })) : null);
-}
-
-function itemRow(d, r, unit) {
-  const [label, cls] = STATE[r.due.state];
-  return h("button", { class: "sched-row", type: "button", onclick: () => itemSheet(d, r, unit) },
-    h("span", { class: `dot ${cls}`, "aria-hidden": "true" }),
-    h("span", { class: "grow" }, h("strong", {}, r.item.name), h("span", { class: "muted small" }, dueText(r, unit) + (r.check ? " · Check it applies" : ""))),
-    h("span", { class: `pill ${cls}` }, label));
+  if (conds.length) notices.push(h("div", {}, h("button", { class: "btn small drive-chip", type: "button", "aria-haspopup": "dialog", onclick: () => drivingSheet(d, conds, useItems) },
+    `Driving: ${on.length ? (on.length === 1 ? S.CONDITIONS.find(([k]) => k === on[0])?.[1] || on[0] : `${on.length} conditions`) : "Normal"}`, icon("u-chevron_down"))));
+  return notices;
 }
 
 function docOf(d, item) { return d.docs.find((x) => x.id === item.doc_id); }
@@ -141,7 +81,7 @@ function quoteBlock(d, item) {
     h("cite", {}, [doc?.title || "Manual", item.page].filter(Boolean).join(" · "))) : null;
 }
 
-async function itemSheet(d, r, unit) {
+export async function itemSheet(d, r, unit) {
   const it = r.item;
   const t = ruleText(it.rule);
   const typeLabel = d.catalog.types.find((x) => x.key === it.type_key)?.label;
@@ -284,7 +224,7 @@ function guideCard(d, doc) {
     h("div", {}, h("button", { class: "btn primary", type: "button", onclick: () => addDocument(d, "Add Guide") }, icon("u-plus"), "Add Guide")));
 }
 
-async function documentsSheet(d) {
+export async function documentsSheet(d) {
   const rows = d.docs.map((x) => {
     const [label, cls] = x.fit === "mismatch" ? ["Doesn't Fit", "overdue"] : DOC_STATE[x.state] || ["", ""];
     return h("div", { class: "doc-row" }, icon("u-book"),
@@ -325,39 +265,7 @@ async function fitSheet(d, doc) {
   try { await api(`/api/schedule_docs/${doc.id}/move`, { method: "POST", body: fd }); toast("Document moved"); refresh(); } catch (e) { showError(e); }
 }
 
-async function addDocument(d, title = "Add Document") {
-  const atts = await api(`/api/attachments?vehicle_id=${d.v.id}`).catch(() => []);
-  const saved = atts.filter((a) => !a.deleted_at && a.category === "manual" && a.has_file);
-  const picker = filePicker({ accept: "application/pdf", multiple: false, label: "Maintenance guide or owner's manual (PDF)" });
-  const urls = h("textarea", { class: "input", rows: 3, maxlength: 8000, placeholder: "https://…/maintenance-guide.pdf", "aria-label": "Link to the document" });
-  const radios = saved.map((a, i) => ({ a, r: h("input", { type: "radio", name: "sched-doc", value: a.id, checked: i === 0 }) }));
-  const panes = {
-    saved: saved.length ? h("div", { class: "stack tight" }, radios.map(({ a, r }) => h("label", { class: "check" }, r,
-      h("span", {}, a.caption || a.original_name || "Manual", h("span", { class: "muted small" }, a.page_count ? ` · ${a.page_count} pages` : ""))))) : null,
-    pdf: picker.el,
-    link: h("div", { class: "stack" }, urls, h("p", { class: "muted small" }, "Public https links only. If the site needs you to sign in, download the PDF and upload it.")),
-  };
-  let mode = saved.length ? "saved" : "pdf";
-  const box = h("div", {});
-  const show = (k) => { mode = k; mount(box, panes[k]); };
-  const seg = segmented([["saved", "Saved"], ["pdf", "Upload PDF"], ["link", "Link"]].filter(([k]) => panes[k]).map(([value, label]) => ({ value, label })), mode, show, "Where the document is");
-  show(mode);
-  const ok = await modal({ title, body: h("div", { class: "stack" },
-    h("p", { class: "muted small" }, "The owner's manual, or the separate maintenance or warranty guide some makers use."), seg, box),
-  actions: [{ label: "Cancel", value: false }, { label: "Read Document", primary: true, value: true }] });
-  if (!ok) return;
-  const fd = new FormData();
-  if (mode === "saved") fd.append("attachment_id", radios.find((x) => x.r.checked)?.a.id || "");
-  else if (mode === "pdf") { const [f] = picker.files(); if (!f) { toast("Choose the PDF first", "error"); return; } fd.append("file", f); }
-  else { if (!urls.value.trim()) { toast("Paste the link first", "error"); return; } fd.append("urls", urls.value); }
-  toast("Reading the document…");
-  try {
-    const res = await api(`/api/vehicles/${d.v.id}/schedule/read`, { method: "POST", body: fd });
-    const doc = res.doc;
-    const what = doc.fit === "mismatch" ? "It doesn't match this vehicle"
-      : doc.state === "points_elsewhere" ? "It points to another guide for the schedule"
-        : doc.state === "none_found" ? "No schedule found in it" : `${res.items.filter((i) => i.review === "pending").length} items to check`;
-    toast(`${doc.title || "Document"} read · ${what}`);
-    refresh();
-  } catch (e) { showError(e); }
+/** Another document (a maintenance guide the manual points to): the import screen. */
+function addDocument(d) {
+  location.hash = `#/v/${d.v.id}/schedule?import=1`;
 }

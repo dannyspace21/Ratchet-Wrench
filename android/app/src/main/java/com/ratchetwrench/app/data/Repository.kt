@@ -30,6 +30,7 @@ class Repository(private val context: Context) {
 
     suspend fun saveVehicle(v: Vehicle) {
         db.vehicles().upsert(v.copy(updated_at = nowIso(), dirty = true))
+        addDueReminders(v.id)
         requestSync()
     }
 
@@ -145,6 +146,7 @@ class Repository(private val context: Context) {
         // Any new record of this type (maintenance OR repair, e.g. a brake job
         // logged as a repair) moves matching reminders' "last done" forward.
         if (isNew) markRemindersDone(e)
+        addDueReminders(e.vehicle_id)
         requestSync()
     }
 
@@ -300,7 +302,114 @@ class Repository(private val context: Context) {
         java.util.UUID.nameUUIDFromBytes("ratchet-wrench:schedule-settings:$vehicleId".toByteArray(Charsets.UTF_8)).toString()
 
     suspend fun saveScheduleItem(i: ScheduleItem) {
-        db.schedule().upsertItem(i.copy(name = i.name.trim().take(255), updated_at = nowIso(), dirty = true)); requestSync()
+        db.schedule().upsertItem(i.copy(name = i.name.trim().take(255), updated_at = nowIso(), dirty = true))
+        addDueReminders(i.vehicle_id)
+        requestSync()
+    }
+
+    /**
+     * Save the reviewed schedule (issue #118): the ticked lines are accepted, the rest don't apply.  A schedule that has the
+     * maker's table takes over from an older one (what you logged stays; the older one stays in Source).
+     */
+    suspend fun saveScheduleReview(doc: ScheduleDoc, accepted: Map<String, Boolean>) {
+        val now = nowIso()
+        for (i in db.schedule().itemsOf(doc.id)) {
+            val keep = accepted[i.id] ?: continue
+            db.schedule().upsertItem(i.copy(review = if (keep) "accepted" else "not_applicable", updated_at = now, dirty = true))
+        }
+        if (doc.state == "included" || doc.state == "partial") {
+            for (old in db.schedule().docsFor(doc.vehicle_id)) {
+                if (old.id != doc.id && old.in_use && (old.state == "included" || old.state == "partial"))
+                    db.schedule().upsertDoc(old.copy(in_use = false, updated_at = now, dirty = true))
+            }
+        }
+        addDueReminders(doc.vehicle_id)
+        requestSync()
+    }
+
+    /**
+     * The services due at the next milestone go to Reminders by themselves from 3,000 mi (5,000 km) before it (issue #118) —
+     * the same reminders, with the same ids, as the computer adds, so the two never double up.  They show on the Service
+     * Board under Coming up like any reminder.  A reminder the owner deleted, or already has for that service, is left alone.
+     */
+    suspend fun addDueReminders(vehicleId: String): Int {
+        val v = db.vehicles().get(vehicleId) ?: return 0
+        if (v.deleted_at != null || v.current_mileage == null) return 0
+        val inUse = db.schedule().docsFor(vehicleId).filter { it.in_use }.map { it.id }.toSet()
+        if (inUse.isEmpty()) return 0
+        val lines = db.schedule().itemsFor(vehicleId).filter { it.doc_id in inUse }.sortedBy { it.sort }.map {
+            com.ratchetwrench.app.domain.SchedLine(it.id, it.name, it.rule, it.type_key, it.review, it.duty, it.applies, it.sort, it.deleted_at != null)
+        }
+        val settings = db.schedule().setting(scheduleSettingsId(vehicleId))?.takeIf { it.deleted_at == null }
+        val shown = com.ratchetwrench.app.domain.Schedule.shown(lines, settings?.conditions, settings?.answers)
+        val ever = db.reminders().everFor(vehicleId)
+        val due = com.ratchetwrench.app.domain.ScheduleGrid.dueReminders(shown, v.mileage_unit, v.current_mileage.toLong(), ever.map { it.id }.toSet(),
+            ever.filter { it.deleted_at == null && it.type_key.isNotEmpty() && it.type_key != "custom" }.map { it.type_key }.toSet())
+        val now = nowIso()
+        for (d in due) {
+            db.reminders().upsert(Reminder(id = d.id, vehicle_id = vehicleId, type_key = d.typeKey, title = d.title, interval_miles = d.interval.toInt(),
+                interval_months = d.months, last_done_mileage = d.lastDone.toInt(), enabled = true, notes = d.notes,
+                created_at = now, updated_at = now, dirty = true))
+        }
+        if (due.isNotEmpty()) requestSync()
+        return due.size
+    }
+
+    // ------------------------------------------------------------ warranty (issue #117)
+    /**
+     * Keep the coverages the owner ticked.  A newer booklet updates the coverage it shares with the old one (same kind);
+     * the rest stay.  Every coverage counts from the same in-service date and mileage.
+     */
+    suspend fun saveWarranty(vehicleId: String, attachmentId: String?, found: List<com.ratchetwrench.app.domain.FoundCoverage>,
+                             startDate: String?, startMileage: Int) {
+        val now = nowIso()
+        val have = db.warranty().forVehicle(vehicleId)
+        for ((n, c) in found.withIndex()) {
+            val old = have.firstOrNull { it.key == c.key }
+            db.warranty().upsert(WarrantyItem(id = old?.id ?: newId(), vehicle_id = vehicleId, attachment_id = attachmentId, key = c.key,
+                name = c.name.take(128), months = c.months, distance = c.distance?.toInt(), unit = if (c.distance == null) "" else c.unit,
+                start_date = startDate, start_mileage = startMileage, page = c.page.take(32), quote = c.quote.take(2000), sort = n,
+                created_at = old?.created_at ?: now, updated_at = now, dirty = true))
+        }
+        requestSync()
+    }
+
+    /** Change the in-service date and mileage every coverage counts from. */
+    suspend fun setWarrantyStart(vehicleId: String, startDate: String?, startMileage: Int) {
+        val now = nowIso()
+        for (w in db.warranty().forVehicle(vehicleId)) db.warranty().upsert(w.copy(start_date = startDate, start_mileage = startMileage, updated_at = now, dirty = true))
+        requestSync()
+    }
+
+    // ------------------------------------------------------------ documents (issue #116)
+    /**
+     * Keep a PDF that was read with the vehicle's documents (it uploads to the computer at the next sync).
+     * caption: "Owner's manual", "Warranty booklet", "Maintenance document", or a link's caption (ManualFiles.caption).
+     */
+    suspend fun keepDocument(vehicleId: String, file: java.io.File, caption: String, pages: Int?): String = withContext(Dispatchers.IO) {
+        val dir = java.io.File(context.filesDir, "manuals").apply { mkdirs() }
+        val dest = java.io.File(dir, "manual-${System.currentTimeMillis()}.pdf").also { file.copyTo(it, overwrite = true) }
+        val a = Attachment(vehicle_id = vehicleId, category = "manual", content_type = "application/pdf", original_name = caption.take(255),
+            caption = caption, localPath = dest.path, has_file = false, size_bytes = dest.length().coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            page_count = pages)
+        db.attachments().upsert(a)
+        requestSync()
+        a.id
+    }
+
+    /**
+     * Delete a file from Documents.  Only the file goes: the specs, schedule, reminders and warranty saved from it stay
+     * (issue #116).  Its copy on this phone is erased now; the computer's at the next sync.
+     */
+    suspend fun deleteDocument(id: String) {
+        val a = db.attachments().get(id) ?: return
+        withContext(Dispatchers.IO) {
+            a.localPath?.let { java.io.File(it).delete() }
+            com.ratchetwrench.app.data.DocCache.forget(context, id)
+        }
+        if (a.has_file) db.attachments().upsert(a.copy(localPath = null, deleted_at = nowIso(), updated_at = nowIso(), dirty = true))
+        else db.attachments().remove(id)   // never reached a computer
+        requestSync()
     }
 
     suspend fun saveScheduleSettings(vehicleId: String, conditions: String? = null, answers: String? = null) {
@@ -350,7 +459,7 @@ class Repository(private val context: Context) {
         }
         val now = nowIso()
         val prev = db.schedule().docsFor(vehicleId).firstOrNull { it.sha256 == sha }
-        val attachmentId = source.pdf?.let { keepPdf(vehicleId, it, source.caption) }
+        val attachmentId = source.pdf?.let { keepDocument(vehicleId, it, source.caption, source.pages.size) } ?: source.attachmentId
         val (fit, rows) = com.ratchetwrench.app.domain.ScheduleReader.fitCheck(info.identity, info.models, info.years, vehicle.year, vehicle.model)
         val docId = prev?.id ?: newId()
         val doc = ScheduleDoc(
@@ -375,13 +484,6 @@ class Repository(private val context: Context) {
         ensureScheduleSettings(vehicleId, now)
         requestSync()
         return doc
-    }
-
-    /** Keep a PDF read for a schedule with the vehicle's documents (it uploads to the computer at the next sync). */
-    private suspend fun keepPdf(vehicleId: String, file: java.io.File, caption: String): String = withContext(Dispatchers.IO) {
-        val dir = java.io.File(context.filesDir, "manuals").apply { mkdirs() }
-        val dest = java.io.File(dir, "manual-${System.currentTimeMillis()}.pdf").also { file.copyTo(it, overwrite = true) }
-        addPhoto(vehicleId, null, "manual", dest.path, "application/pdf", caption)
     }
 
     /** Keep a document that doesn't fit for another of the owner's vehicles (checked against that one), on this phone. */
@@ -496,6 +598,7 @@ class Repository(private val context: Context) {
     suspend fun addOdometer(vehicleId: String, date: String, mileage: Int) {
         db.odometer().upsert(OdometerReading(vehicle_id = vehicleId, date = date, mileage = mileage, dirty = true))
         bumpMileage(vehicleId, mileage)
+        addDueReminders(vehicleId)
         requestSync()
     }
 
@@ -504,6 +607,7 @@ class Repository(private val context: Context) {
         db.odometer().upsert(OdometerReading(vehicle_id = vehicleId, date = LocalDate.now().toString(), mileage = mileage, dirty = true))
         val v = db.vehicles().get(vehicleId)
         if (v != null && v.current_mileage != mileage) db.vehicles().upsert(v.copy(current_mileage = mileage, updated_at = nowIso(), dirty = true))
+        addDueReminders(vehicleId)
         requestSync()
     }
 

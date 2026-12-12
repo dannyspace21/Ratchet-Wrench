@@ -107,7 +107,8 @@ import java.time.LocalDate
 // (Mileage is updated by tapping the mileage beside the photo; no separate tab.)
 // "More" (last) holds the things you do now and then: door sticker, Carfax, report, manufacturer site (issue #85, D134).
 // Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
-private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "More")
+// Documents (issue #116) comes right after Specs: every file read there, with Open and Delete.
+private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
@@ -218,6 +219,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 5 -> com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
                 6 -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v, frodo = true)
                 7 -> SpecsTab(nav, v)
+                8 -> DocumentsTab(v)
                 else -> MoreTab(v, ownersUrl, onOpen = { nav.navigate(it) }, onWebsite = { openLink(ctx, ownersUrl) })
             }
         }
@@ -399,7 +401,7 @@ private fun SpecsTab(nav: NavHostController, v: Vehicle) {
     val fromManual = Catalog.get(ctx).manual_specs.toSet()
     val defs = Catalog.get(ctx).specs.filter { byKey.containsKey(it.key) || (if (v.kind == "motorcycle") it.key !in carOnly else it.key !in bikeOnly) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { SpecsDuo(nav, v) }
+        item { DocTiles(nav, v) }
         // Paint code known but no colour name: suggest one from the curated table.
         val code = byKey["paint_code"]?.value
         val colour = if (!code.isNullOrBlank() && byKey["paint_color"]?.value.isNullOrBlank())
@@ -539,6 +541,79 @@ fun ReminderEditor(v: Vehicle, r: Reminder?, onClose: () -> Unit) {
 }
 
 /** The More tab: the things you do now and then, as tiles two to a row (issue #85). No Mileage tile: tap the mileage beside the photo. */
+/**
+ * Documents (issue #116): every file the owner gave the app for this vehicle — manuals, warranty booklets, maintenance
+ * guides, the Carfax report, photos — with what it is used for, Open and Delete.  Deleting a file never deletes what was
+ * saved from it: the specs, schedule, reminders and warranty stay, and Specs offers the import again.
+ */
+@Composable
+private fun DocumentsTab(v: Vehicle) {
+    val repo = LocalRepo.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val atts by repo.db.attachments().observeForVehicle(v.id).collectAsState(initial = emptyList())
+    val docs by repo.db.schedule().observeDocs(v.id).collectAsState(initial = emptyList())
+    val warranty by repo.db.warranty().observeFor(v.id).collectAsState(initial = emptyList())
+    val files = atts.filter { it.deleted_at == null && it.category != "vehicle_photo" && it.fileHere() }.sortedByDescending { it.created_at }
+    val used = com.ratchetwrench.app.domain.Documents.uses(files.map { it.toDocFile() },
+        docs.map { com.ratchetwrench.app.domain.DocSchedule(it.id, it.attachment_id, it.doc_type, it.in_use, it.deleted_at != null) }, warranty.map { it.attachment_id })
+    var deleting by remember { mutableStateOf<com.ratchetwrench.app.data.Attachment?>(null) }
+    var opening by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val x = LocalExtra.current
+    fun name(a: com.ratchetwrench.app.data.Attachment) = com.ratchetwrench.app.domain.ManualFiles.title(a.caption).ifBlank { a.original_name }.ifBlank { "File" }
+    fun size(n: Int) = if (n >= 1_048_576) "%.1f MB".format(java.util.Locale.US, n / 1_048_576.0) else "${maxOf(1, n / 1024)} KB"
+    fun open(a: com.ratchetwrench.app.data.Attachment) {
+        opening = a.id; note = null
+        scope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) { com.ratchetwrench.app.data.DocCache.get(ctx, repo.store, a) }
+                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(uri, a.content_type)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Open").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: android.content.ActivityNotFoundException) { note = "No app on this phone opens this kind of file." }
+            catch (e: Exception) { note = e.message ?: "The file couldn't be opened." }
+            finally { opening = null }
+        }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        note?.let { SectionCard { Text(it, color = x.repair) } }
+        if (files.isEmpty()) {
+            Text("No documents yet. PDFs you read in Specs (the owner's manual, the schedule, the warranty), your Carfax report and photos show up here.",
+                color = x.muted, modifier = Modifier.padding(8.dp))
+        }
+        files.forEach { a ->
+            val pdf = a.content_type == "application/pdf"
+            val u = used[a.id].orEmpty()
+            SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    UiIcon(if (pdf) "report" else "image", Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(name(a), fontWeight = FontWeight.SemiBold)
+                        Text(listOfNotNull(if (pdf) "PDF" else "Photo", a.page_count?.let { "$it pages" }, a.size_bytes.takeIf { it > 0 }?.let { size(it) },
+                            prettyDocDate(a.created_at)?.let { "Added $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = x.muted)
+                    }
+                }
+                if (u.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (k in listOf("manual", "schedule", "warranty")) if (k in u) com.ratchetwrench.app.ui.Pill(docKind(k).title, x.inspectSoft, x.inspect)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(if (opening == a.id) "Opening…" else "Open", "external", Modifier.weight(1f), enabled = opening == null) { open(a) }
+                    SecondaryButton("Delete", "trash", Modifier.weight(1f)) { deleting = a }
+                }
+            }
+        }
+    }
+    deleting?.let { a ->
+        val u = used[a.id].orEmpty()
+        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete “${name(a)}”?") },
+            text = { Text("The file is erased from this phone" + (if (repo.store.mode == "server") " and your computer" else "") +
+                (if (u.isNotEmpty()) ". What you saved from it stays: the specs, schedule, reminders and warranty from it are kept. You can import a new one any time, and it updates them where needed." else ".")) },
+            confirmButton = { TextButton({ deleting = null; scope.launch { repo.deleteDocument(a.id) } }) { Text("Delete", color = x.repair) } },
+            dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } })
+    }
+}
+
 @Composable
 private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onWebsite: () -> Unit) {
     val tiles = buildList {

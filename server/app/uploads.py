@@ -173,13 +173,18 @@ def clean_image(data: bytes, sniffed: str) -> tuple[bytes, str, int, int, bytes]
 # ---------------------------------------------------------------------------
 # Step 4: PDFs, in a sandboxed helper process
 # ---------------------------------------------------------------------------
-def _limit_child_resources() -> None:  # pragma: no cover - runs in the child
-    """Runs inside the helper process just before it starts: cap its memory
-    to 1 GB and its CPU time, so a malicious PDF can't exhaust the server."""
-    timeout = get_settings().pdf_parse_timeout_s
-    resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))
-    resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout + 1))
-    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+def _limits(cpu_s: int, mem_gb: int = 1):
+    """What runs inside the helper process just before it starts: cap its memory
+    and its CPU time, so a malicious PDF can't exhaust the server.  The CPU cap
+    follows the time allowed for this read: a 600-page manual needs minutes,
+    and a fixed 30 s cap stopped it part way (issue #115)."""
+
+    def apply() -> None:  # pragma: no cover - runs in the child
+        resource.setrlimit(resource.RLIMIT_AS, (mem_gb * 1024**3, mem_gb * 1024**3))
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s + 1))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+
+    return apply
 
 
 def minimal_env(**extra: str) -> dict[str, str]:
@@ -217,7 +222,7 @@ def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None =
             input=data,
             capture_output=True,
             timeout=timeout or settings.pdf_parse_timeout_s,
-            preexec_fn=_limit_child_resources if resource is not None else None,  # noqa: PLW1509
+            preexec_fn=_limits(timeout or settings.pdf_parse_timeout_s) if resource is not None else None,  # noqa: PLW1509
             env=minimal_env(),  # -I + almost-empty environment: no outside influence
             check=False,
         )
@@ -225,6 +230,75 @@ def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None =
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "The PDF took too long to read and was rejected.") from None
     try:
         result = json.loads(proc.stdout.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        result = {}
+    if proc.returncode != 0 or "error" in result or "pages" not in result:
+        message = result.get("error") if isinstance(result.get("error"), str) else "The PDF could not be read."
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, message)
+    return result
+
+
+class PdfCancelled(Exception):
+    """The owner pressed Cancel while a PDF was being read."""
+
+
+def read_pdf_text(data: bytes, max_pages: int, timeout: int, on_page=None, cancelled=None) -> dict:
+    """Like run_pdf_worker(data, "text"), for a long read in the background
+    (issue #115): reports each page read (on_page(done, total)), stops the
+    helper at once when cancelled() turns true, and allows 2 GB and the whole
+    `timeout` of CPU.  Errors are HTTPExceptions with a friendly message."""
+    import threading
+    import time
+
+    worker = Path(__file__).with_name("pdf_worker.py")
+    if getattr(sys, "frozen", False):
+        argv = [sys.executable, "--pdf-worker", "text", str(max_pages), "progress"]
+    else:
+        argv = [sys.executable, "-I", str(worker), "text", str(max_pages), "progress"]
+    # Reviewed: fixed argument list, no shell, isolated interpreter, empty environment (as run_pdf_worker).
+    proc = subprocess.Popen(  # noqa: S603  # nosemgrep
+        argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        preexec_fn=_limits(timeout, 2) if resource is not None else None,  # noqa: PLW1509
+        env=minimal_env())
+    out: list[bytes] = []
+
+    def feed() -> None:
+        try:
+            proc.stdin.write(data)
+            proc.stdin.close()
+        except OSError:
+            pass  # the helper stopped early (bad PDF or cancelled): its answer says why
+
+    def collect() -> None:
+        out.append(proc.stdout.read())
+
+    def progress() -> None:
+        for line in proc.stderr:
+            parts = line.split()
+            if len(parts) == 3 and parts[0] == b"p" and on_page is not None:
+                try:
+                    on_page(int(parts[1]), int(parts[2]))
+                except ValueError:
+                    pass
+
+    threads = [threading.Thread(target=f, daemon=True) for f in (feed, collect, progress)]
+    for t in threads:
+        t.start()
+    started = time.monotonic()
+    while proc.poll() is None:
+        if cancelled is not None and cancelled():
+            proc.kill()
+            proc.wait()
+            raise PdfCancelled
+        if time.monotonic() - started > timeout:
+            proc.kill()
+            proc.wait()
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"The PDF took longer than {timeout // 60} minutes to read and was stopped.")
+        time.sleep(0.2)
+    for t in threads:
+        t.join(timeout=5)
+    try:
+        result = json.loads((out[0] if out else b"").decode("utf-8") or "{}")
     except (UnicodeDecodeError, json.JSONDecodeError):
         result = {}
     if proc.returncode != 0 or "error" in result or "pages" not in result:

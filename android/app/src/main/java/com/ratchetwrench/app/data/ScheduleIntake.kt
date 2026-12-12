@@ -12,7 +12,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object ScheduleIntake {
     /** What a read needs: the page text, the PDF it came from (kept with the vehicle), the link, and the PDF's caption. */
-    class Source(val pages: List<String>, val pdf: File? = null, val url: String = "", val caption: String = "Maintenance document")
+    class Source(val pages: List<String>, val pdf: File? = null, val url: String = "", val caption: String = "Maintenance document",
+                 /** The PDF in Documents it was read from (when it was already there). */
+                 val attachmentId: String? = null)
 
     /** The manual size limit for links (same as the Specs reader). */
     const val MAX_LINK_BYTES = 40 * 1024 * 1024

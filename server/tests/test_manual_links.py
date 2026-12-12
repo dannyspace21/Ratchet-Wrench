@@ -55,7 +55,8 @@ class _FakeResponse:
         return list(self._h.items())
 
     def read(self, n):
-        return self._b[:n]
+        out, self._b = self._b[:n], self._b[n:]
+        return out
 
 
 def _fake_web(monkeypatch, routes):
@@ -115,7 +116,7 @@ def test_scan_from_links_and_from_pasted_text(client, admin, monkeypatch):
     v = make_vehicle(client, admin)
     pages = {"https://owners.example.com/p1": "<p>Engine oil: Oil grade 0W-20</p>",
              "https://owners.example.com/p2": "<p>Brake fluid DOT 4</p>"}
-    monkeypatch.setattr(mf, "fetch", lambda url, max_bytes: mf.Fetched(url, "text", text=html_to_text(pages[url])))
+    monkeypatch.setattr(mf, "fetch", lambda url, max_bytes, progress=None: mf.Fetched(url, "text", text=html_to_text(pages[url])))
     r = client.post(f"/api/vehicles/{v['id']}/manual/scan", headers=admin, data={"urls": "\n".join(pages)})
     assert r.status_code == 200, r.text
     found = {s["key"]: s["options"][0] for s in r.json()["specs"]}
@@ -200,7 +201,7 @@ def test_table_of_contents_link_follows_spec_topics(client, admin, monkeypatch):
     topic = c["html_to_text"][0]["html"]
     seen = []
 
-    def fake_fetch(url, max_bytes):
+    def fake_fetch(url, max_bytes, progress=None):
         seen.append(url)
         if url == toc["base_url"]:
             return mf.Fetched(url, "text", text=html_to_text(toc["html"]), html=toc["html"])

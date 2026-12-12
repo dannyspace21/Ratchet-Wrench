@@ -41,7 +41,7 @@ def test_uploaded_manual_pdf_can_be_deleted_and_specs_stay(client, admin):
 
 def test_manual_from_a_link_keeps_its_link_and_can_be_read_again(client, admin, monkeypatch):
     pdf = _manual_pdf(TOYOTA_STYLE)
-    monkeypatch.setattr(mf, "fetch", lambda url, max_bytes: mf.Fetched(url, "pdf", data=pdf))
+    monkeypatch.setattr(mf, "fetch", lambda url, max_bytes, progress=None: mf.Fetched(url, "pdf", data=pdf))
     v = make_vehicle(client, admin, year=2015)
     r = client.post(f"/api/vehicles/{v['id']}/manual/scan", headers=admin, data={"urls": URL})
     att = r.json()["attachment"]

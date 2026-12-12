@@ -198,6 +198,14 @@ object Schedule {
 
     fun startDate(v: SchedVehicle): String? = if (v.purchaseType == "new" && !v.purchaseDate.isNullOrEmpty()) v.purchaseDate else null
 
+    /** The accepted lines that apply to the vehicle, in their own order (a severe-conditions line replaces its normal one). */
+    fun shown(lines: List<SchedLine>, conditions: String?, answersRaw: String?): List<SchedLine> {
+        val answers = parsePairs(answersRaw)
+        val ok = lines.filter { applies(it, conditions, answers).first }
+        val severe = ok.filter { it.duty == "severe" }.map { "${it.name}|${it.applies}" }.toSet()
+        return ok.filter { it.duty.isNotEmpty() || "${it.name}|${it.applies}" !in severe }
+    }
+
     /** Every line to show, in order. */
     fun view(lines: List<SchedLine>, history: List<SchedRecord>, conditions: String?, answersRaw: String?, v: SchedVehicle,
              today: String): List<SchedRow> {

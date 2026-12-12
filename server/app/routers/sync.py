@@ -33,7 +33,7 @@ router = APIRouter(prefix="/api/sync", tags=["sync"])
 
 # Push order matters: parents (vehicles) before children (entries...).
 PUSH_ORDER = ["vehicles", "entries", "entry_parts", "specs", "reminders", "odometer", "parts", "attachments", "recalls", "jobs", "shopping",
-              "schedule_docs", "schedule_items", "schedule_settings", "diag_codes", "diag_events", "obd_snapshots"]
+              "schedule_docs", "schedule_items", "schedule_settings", "diag_codes", "diag_events", "obd_snapshots", "warranty_items"]
 OVERLAP = timedelta(seconds=5)
 
 

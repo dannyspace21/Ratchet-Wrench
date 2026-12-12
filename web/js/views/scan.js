@@ -4,7 +4,7 @@
 //    field (keep / edit / reject) -> save as "From door sticker".
 //  * Carfax: upload the PDF -> proposed entries -> review every row ->
 //    save the approved ones.
-//  * Owner's manual: pick the saved manual (or upload one) -> fluid types and
+//  * Owner's manual: (read on the import screen, docs-hub.js) the fluid types and
 //    capacities found in it, each with its page and the line it came from ->
 //    pick / edit / skip each -> save as "From owner's manual".
 //
@@ -242,106 +242,8 @@ export const MANUAL_SECTIONS = [
   "Air conditioning — refrigerant type and amount",
 ];
 
-export async function manualView(main, { params }) {
-  const [id] = params;
-  const [v, catalog, atts, links] = await Promise.all([api(`/api/vehicles/${id}`), getCatalog(), api(`/api/attachments?vehicle_id=${id}`),
-    api(`/api/vehicles/${id}/links`).catch(() => ({}))]);
-  const labels = Object.fromEntries(catalog.specs.map((s) => [s.key, s.label]));
-  // A manual saved from a link keeps the link at the end of its caption; deleting the PDF leaves the link.
-  const linkOf = (a) => /https?:\/\/\S+$/.exec((a.caption || "").trim())?.[0] || null;
-  const manuals = atts.filter((a) => a.category === "manual" && (a.has_file || linkOf(a)));
-  const results = h("div", {});
-
-  // Where to find the manual: the maker's owner site (when known).
-  const portal = h("section", { class: "card stack" }, h("h2", {}, "1. Find your manual"),
-    links.owners
-      ? h("p", {}, `${v.make}'s owner website has the manuals. Sign in if asked, then download the PDF, or copy the link(s) to the manual's pages.`)
-      : h("p", {}, `Search the web for “${[v.year, v.make, v.model].filter(Boolean).join(" ")} owner's manual” on the manufacturer's website.`),
-    links.owners ? h("div", {}, h("a", { class: "btn", href: links.owners, target: "_blank", rel: "noopener noreferrer" }, icon("u-external"), `Open ${v.make} owner website`)) : null,
-    h("details", { class: "manual-tips" }, h("summary", {}, "Which parts of the manual have the specs?"),
-      h("ul", { class: "small" }, MANUAL_SECTIONS.map((x) => h("li", {}, x)))));
-
-  // How to give it to us: a PDF, links, or pasted text.
-  const mode = { value: manuals.length ? "saved" : "pdf" };
-  const refresh = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
-  const choices = manuals.map((a, i) => {
-    const radio = h("input", { type: "radio", name: "manual", value: a.id, checked: i === 0 });
-    const link = linkOf(a);
-    const name = (link ? (a.caption || "").replace(link, "") : (a.caption || "")).trim() || a.original_name || "Owner's manual";
-    const label = h("label", { class: "check" }, radio, h("span", {}, name,
-      a.has_file ? h("span", { class: "muted small" }, ` · ${dateText(a.created_at)}${a.page_count ? ` · ${a.page_count} pages` : ""}`)
-        : h("span", { class: "muted small" }, " · link only — the PDF was deleted; it is read again from the link")));
-    // The person decides whether the PDF stays on this computer.  Deleting it never touches the specs, and a link is kept.
-    const del = a.has_file ? h("button", { class: "btn small ghost", type: "button", "aria-label": `Delete the saved PDF: ${name}`, onclick: async () => {
-      const ok = await confirmBox("Delete the saved PDF?",
-        `The PDF will be deleted from this computer. The specs you saved from it stay exactly as they are.${link ? " The link is kept, so you can read the manual again." : ""}`, "Delete PDF");
-      if (!ok) return;
-      try { await api(`/api/attachments/${a.id}/file`, { method: "DELETE" }); toast(link ? "PDF deleted — the link is kept" : "PDF deleted"); refresh(); } catch (e) { showError(e); }
-    } }, icon("u-trash"), "Delete PDF") : null;
-    return { a, link, radio, el: h("div", { class: "row between" }, label, del) };
-  });
-  const picker = filePicker({ accept: "application/pdf", multiple: false, label: "Owner's manual (PDF)" });
-  const urls = h("textarea", { class: "input", rows: 4, maxlength: 8000, placeholder: "https://…/owners-manual.pdf\nor several pages, one link per line", "aria-label": "Links to the manual" });
-  // Paste one or more sections (web manuals like Audi's split them over many pages).
-  const pastedBox = h("div", { class: "stack" });
-  const pastes = [];
-  const addPaste = () => {
-    const ta = h("textarea", { class: "input", rows: 7, maxlength: 150000, "aria-label": `Manual text, section ${pastes.length + 1}`,
-      placeholder: pastes.length ? "Paste another section (e.g. Light bulbs, Tires, Wiper blades)" : "Copy the “Technical data” / “Specifications” section of the manual and paste it here" });
-    pastes.push(ta); pastedBox.append(ta); return ta;
-  };
-  addPaste();
-  const addPasteBtn = h("button", { class: "btn small", type: "button", onclick: () => addPaste().focus() }, icon("u-plus"), "Add another section");
-  const panes = {
-    saved: choices.length ? h("div", { class: "stack" }, choices.map((c) => c.el)) : null,
-    pdf: h("div", { class: "stack" }, picker.el, h("p", { class: "muted small" }, "Saved with the vehicle's documents — you can delete the PDF from the Saved manual tab whenever you like (the specs you approve stay). Scanned paper pages (photos, no text) can't be read — use links or paste the text instead.")),
-    links: h("div", { class: "stack" }, urls, h("p", { class: "muted small" },
-      "Your Ratchet Wrench server downloads only these links (public https websites — never your home network). A PDF is saved with the vehicle's documents (you can delete it later; the link is kept); web pages are just read. If the site needs you to sign in, download the PDF and upload it instead.")),
-    text: h("div", { class: "stack" }, pastedBox, h("div", {}, addPasteBtn),
-      h("p", { class: "muted small" }, "Works with any manual, including web manuals that only open in a browser (Audi, VW, Mercedes, BMW…): open it, select the text, copy, paste. Add as many sections as you like.")),
-  };
-  const tabs = [["saved", "Saved manual"], ["pdf", "Upload PDF"], ["links", "From links"], ["text", "Paste text"]].filter(([k]) => panes[k]);
-  const paneBox = h("div", {});
-  const show = (k) => { mode.value = k; mount(paneBox, panes[k]); };
-  const tabRow = segmented(tabs.map(([value, label]) => ({ value, label })), mode.value, show, "How to read the manual");
-  show(mode.value);
-
-  const readBtn = h("button", { class: "btn primary", type: "button", onclick: async () => {
-    const fd = new FormData();
-    if (mode.value === "saved") {
-      const c = choices.find((x) => x.radio.checked);
-      if (c.a.has_file) fd.append("attachment_id", c.a.id); else fd.append("urls", c.link);   // a link-only manual is read from its link again
-    }
-    else if (mode.value === "pdf") {
-      const [file] = picker.files();
-      if (!file) { toast("Choose the PDF first", "error"); return; }
-      fd.append("file", file);
-    } else if (mode.value === "links") {
-      if (!urls.value.trim()) { toast("Paste at least one link", "error"); return; }
-      fd.append("urls", urls.value);
-    } else {
-      const texts = pastes.map((t) => t.value).filter((t) => t.trim());
-      if (!texts.length) { toast("Paste the manual's text first", "error"); return; }
-      for (const t of texts) fd.append("text", t);
-    }
-    readBtn.disabled = true;
-    readBtn.replaceChildren("Reading… (a long manual can take a minute or two)");
-    try {
-      const r = await api(`/api/vehicles/${id}/manual/scan`, { method: "POST", body: fd });
-      picker.clear();
-      showManualReview(results, v, r, labels);
-    } catch (e) { showError(e); } finally { readBtn.disabled = false; readBtn.replaceChildren(icon("u-book"), "Read manual"); }
-  } }, icon("u-book"), "Read manual");
-
-  mount(main, h("a", { class: "back", href: `#/v/${id}/specs` }, icon("u-chevron_left"), vehicleName(v)),
-    h("div", { class: "page-head" }, h("div", {}, h("h1", {}, "Fill from owner's manual"),
-      h("p", { class: "sub muted" }, "Finds the oil, coolant, transmission and brake fluid types and capacities in your manual. You pick and confirm each one."))),
-    h("div", { class: "stack-lg" }, portal,
-      h("section", { class: "card stack" }, h("h2", {}, "2. Read it"), tabRow, paneBox, h("div", {}, readBtn)), results));
-}
-
 /** One block per spec: the values found (with page and line), pick one, edit it, or skip it. */
-export function showManualReview(container, v, result, labels) {
+export function showManualReview(container, v, result, labels, { after = null } = {}) {
   const blocks = result.specs.map((s) => {
     // A value from the VIN wins over the manual: shown, but not replaced from here.
     const keep = h("input", { type: "checkbox", checked: !s.current && !s.locked, disabled: !!s.locked, "aria-label": `Save ${labels[s.key] || s.label}` });
@@ -368,7 +270,7 @@ export function showManualReview(container, v, result, labels) {
     try {
       await api(`/api/vehicles/${v.id}/manual/apply`, { method: "POST", body: { fields } });
       toast(`${fields.length} spec${fields.length === 1 ? "" : "s"} saved`);
-      location.hash = `#/v/${v.id}/specs`;
+      if (after) after(); else location.hash = `#/v/${v.id}/specs`;
     } catch (e) { showError(e); save.disabled = false; }
   } }, icon("u-check"), "Save selected");
   const none = result.readable_pages === 0
@@ -378,6 +280,7 @@ export function showManualReview(container, v, result, labels) {
     h("div", { class: "section-title" }, h("h2", {}, "Review what was found"), h("span", { class: "pill" }, `${result.readable_pages} of ${result.pages} page${result.pages === 1 ? "" : "s"} read`)),
     blocks.length ? h("p", { class: "muted" }, "Each value shows where it came from and the line it was found on. Check it against the manual, pick the right one, fix it if needed. Specs that already have a value are unticked. Nothing is saved until you press Save.") : null,
     blocks.length ? h("div", {}, blocks.map((b) => b.block)) : h("div", { class: "notice" }, icon("u-warning"), h("p", {}, none)),
-    blocks.length ? h("div", { class: "btn-row" }, save, h("a", { class: "btn", href: `#/v/${v.id}/specs` }, "Cancel")) : null));
+    blocks.length ? h("div", { class: "btn-row" }, save, after ? h("button", { class: "btn", type: "button", onclick: after }, "Cancel")
+      : h("a", { class: "btn", href: `#/v/${v.id}/specs` }, "Cancel")) : h("div", {}, after ? h("button", { class: "btn", type: "button", onclick: after }, "OK") : null)));
   container.scrollIntoView({ behavior: "smooth" });
 }

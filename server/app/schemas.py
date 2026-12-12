@@ -369,6 +369,23 @@ class ScheduleSettingIn(SyncFields):
     answers: Annotated[str, Field(pattern=r"^[a-z0-9_=;]{0,1000}$")] | None = None
 
 
+class WarrantyItemIn(SyncFields):
+    """One warranty coverage (issue #117)."""
+
+    vehicle_id: UUIDStr | None = None
+    attachment_id: UUIDStr | None = None
+    key: Annotated[str, Field(pattern=r"^[a-z0-9_]{0,32}$")] | None = None
+    name: Annotated[str, Field(min_length=1, max_length=128)] | None = None
+    months: Annotated[int, Field(ge=1, le=600)] | None = None
+    distance: Annotated[int, Field(ge=1, le=10_000_000)] | None = None
+    unit: Literal["mi", "km", ""] | None = None
+    start_date: dt.date | None = None
+    start_mileage: Mileage | None = None
+    page: Annotated[str, Field(max_length=32)] | None = None
+    quote: Text | None = None
+    sort: Annotated[int, Field(ge=0, le=1000000)] | None = None
+
+
 DTC = Annotated[str, Field(pattern=r"^[PCBU][0-3][0-9A-F]{3}$")]
 # "rpm=750.0;coolant=90.0": known keys only, numbers only (nothing a page could show as markup).
 READINGS = Annotated[str, Field(pattern=r"^([a-z0-9_]{1,16}=-?[0-9]+(\.[0-9]+)?([eE]-?[0-9]+)?(;|$))*$", max_length=1000)]
@@ -424,6 +441,7 @@ class SyncPushIn(Strict):
     diag_events: Annotated[list[DiagEventIn], Field(max_length=500)] = []
     obd_snapshots: Annotated[list[ObdSnapshotIn], Field(max_length=2000)] = []
     jobs: Annotated[list[JobIn], Field(max_length=500)] = []
+    warranty_items: Annotated[list[WarrantyItemIn], Field(max_length=500)] = []
 
 
 class StickerFieldIn(Strict):

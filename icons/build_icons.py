@@ -371,6 +371,8 @@ UI_ICONS: dict[str, list[str]] = {
     # Lucide "factory" (ISC): the manufacturer's website.
     "factory": ["M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z", "M17 18h1", "M12 18h1", "M7 18h1"],
     "book": ["M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5A2.5 2.5 0 0 0 4 20.5z", "M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"],
+    # Warranty (issue #117): a shield with a tick.
+    "shield": ["M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z", "M8.5 12l2.5 2.5 4.5-4.5"],
     "report": ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", line(8, 13, 16, 13), line(8, 17, 13, 17)],
     "search": [circle(11, 11, 7), line(16, 16, 21, 21)],
     "edit": ["M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"],

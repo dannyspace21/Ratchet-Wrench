@@ -16,7 +16,9 @@ able to reach the router, NAS or the server itself):
     in a private one afterwards), with normal certificate checking for the
     real host name;
   * redirects are followed by hand (max 3) and every hop is checked again;
-  * size limit (RW_MAX_PDF_MB), 20 s timeout per request, max 20 links;
+  * size limit (RW_MAX_PDF_MB), max 20 links.  A big manual (600+ pages,
+    40 MB) may take minutes: there is no limit on the whole download, only on
+    a connection that stops sending for TIMEOUT_S (issue #115);
   * only PDF and HTML/text are accepted; HTML is turned into plain text
     (scripts and styles dropped) — nothing in it is ever run.
 """
@@ -34,8 +36,30 @@ from html.parser import HTMLParser
 
 MAX_LINKS = 20
 MAX_REDIRECTS = 3
-TIMEOUT_S = 20
-USER_AGENT = "RatchetWrench (self-hosted owner's manual reader)"
+TIMEOUT_S = 60
+CHUNK = 256 * 1024
+# Makers' download sites (Honda's, behind Akamai) stall or refuse a request that doesn't look like a browser's,
+# which showed up as a time-out after 20 s (issue #115).  The owner's server fetches the owner's own manual on
+# their behalf, so it asks the way their browser would.
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "application/pdf,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "identity",
+}
+
+
+class Progress:
+    """Hooks a long read reports to (a background read job, issue #115).  The default does nothing."""
+
+    def bytes(self, done: int, total: int | None) -> None:  # noqa: D102
+        pass
+
+    def cancelled(self) -> bool:  # noqa: D102
+        return False
+
+
+NO_PROGRESS = Progress()
 
 
 class LinkError(ValueError):
@@ -144,13 +168,37 @@ class _PinnedHTTPS(http.client.HTTPSConnection):
         self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
 
 
-def fetch(url: str, max_bytes: int) -> Fetched:
+class Cancelled(Exception):
+    """The owner pressed Cancel."""
+
+
+def _read_body(res, max_bytes: int, progress: Progress) -> bytes:
+    """The whole body, in chunks, reporting progress and stopping on Cancel."""
+    total = res.getheader("Content-Length")
+    total = int(total) if total and total.isdigit() else None
+    if total is not None and total > max_bytes:
+        raise LinkError("That file is too large.")
+    buf = bytearray()
+    while True:
+        if progress.cancelled():
+            raise Cancelled
+        chunk = res.read(CHUNK)
+        if not chunk:
+            break
+        buf += chunk
+        if len(buf) > max_bytes:
+            raise LinkError("That file is too large.")
+        progress.bytes(len(buf), total)
+    return bytes(buf)
+
+
+def fetch(url: str, max_bytes: int, progress: Progress = NO_PROGRESS) -> Fetched:
     for _ in range(MAX_REDIRECTS + 1):
         u = _check_url(url)
         conn = _PinnedHTTPS(u.hostname, _public_address(u.hostname))
         try:
             path = urllib.parse.urlunsplit(("", "", u.path or "/", u.query, ""))
-            conn.request("GET", path, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf,text/html;q=0.9,text/plain;q=0.8"})
+            conn.request("GET", path, headers=HEADERS)
             res = conn.getresponse()
             if res.status in (301, 302, 303, 307, 308):
                 loc = res.getheader("Location")
@@ -163,10 +211,11 @@ def fetch(url: str, max_bytes: int) -> Fetched:
             if res.status != 200:
                 raise LinkError(f"The website answered {res.status} for {u.hostname}{u.path[:60]}." +
                                 (" It may need you to sign in — download the PDF and upload it instead." if res.status in (401, 403) else ""))
-            data = res.read(max_bytes + 1)
-            if len(data) > max_bytes:
-                raise LinkError("That file is too large.")
+            data = _read_body(res, max_bytes, progress)
             ctype = (res.getheader("Content-Type") or "").split(";")[0].strip().lower()
+        except TimeoutError:
+            raise LinkError(f"{u.hostname} stopped sending for {TIMEOUT_S} seconds. Try again, or download the PDF in your "
+                            "browser and use Upload PDF.") from None
         except (OSError, http.client.HTTPException, ssl.SSLError) as e:
             if isinstance(e, LinkError):
                 raise
@@ -302,12 +351,14 @@ def topic_text(text: str, title: str) -> str:
     return text[:m.start()] if m else text
 
 
-def read_link(url: str, max_bytes: int, prefer: str | None = None) -> list[Fetched]:
+def read_link(url: str, max_bytes: int, prefer: str | None = None, progress: Progress = NO_PROGRESS) -> list[Fetched]:
     """The pasted link, plus — if it's a table of contents — its spec topics."""
-    first = fetch(url, max_bytes)
+    first = fetch(url, max_bytes, progress)
     out = [first]
     if first.kind == "text" and first.html:
         for topic_url, title in topic_links(first.html, first.url, prefer):
+            if progress.cancelled():
+                raise Cancelled
             try:
                 page = fetch(topic_url, max_bytes)
             except LinkError:

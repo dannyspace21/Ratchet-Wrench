@@ -17,7 +17,8 @@ import { generateReport } from "./report-dialog.js";
 import { reviewPanel } from "./review-panel.js";
 import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
-import { view as scheduleRows } from "../schedule.js";
+import { imported, uses } from "../documents.js";
+import { docTiles } from "./docs-hub.js";
 import { loadPulse, pulseTab, diagHistoryList, reminderCodesCard } from "./pulse-view.js";
 
 // In the order you use them: what's due, what fits, what was done, the specs.
@@ -200,9 +201,8 @@ async function specsTab(body, v, { catalog }) {
   const fromManual = new Set(catalog.manual_specs || []);
   const actions = v.vin ? h("div", { class: "btn-row" },
     h("button", { class: "btn small", type: "button", onclick: () => decodeIntoSpecs(v) }, icon("u-barcode"), "Fill from VIN")) : null;
-  const duo = h("div", { class: "duo" },
-    h("a", { class: "duo-btn", href: `#/v/${v.id}/manual` }, icon("u-book"), h("span", {}, "Owner's Manual")),
-    h("a", { class: "duo-btn", href: `#/v/${v.id}/schedule` }, icon("u-calendar"), h("span", {}, "Service Schedule"), await scheduleCount(v)));
+  // Owner's Manual, Service Schedule and Warranty: small buttons, a green dot when imported (issue #116).
+  const duo = docTiles(v.id, await docState(v.id));
   // Paint code known but no colour name: suggest one from the curated table.
   const code = rows.find((r) => r.key === "paint_code")?.value;
   const colour = rows.find((r) => r.key === "paint_color");
@@ -228,18 +228,15 @@ async function specsTab(body, v, { catalog }) {
         h("button", { class: "btn small ghost", type: "button", "aria-label": `Edit ${r.label}`, onclick: () => editSpec(v, r, sources, fromManual.has(r.key)) }, icon("u-edit")))))))));
 }
 
-/** The Service Schedule button's pill: how many items are overdue or due soon (issue #82). */
-async function scheduleCount(v) {
+/** What is imported for the vehicle (documents.js). */
+async function docState(id) {
   try {
-    const [items, settings, history] = await Promise.all([api(`/api/schedule_items?vehicle_id=${v.id}`), api(`/api/schedule_settings?vehicle_id=${v.id}`), api(`/api/entries?vehicle_id=${v.id}`)]);
-    const rows = scheduleRows({ items: items.filter((i) => !i.deleted_at), history, settings: settings.find((x) => !x.deleted_at), vehicle: v, today: today() });
-    const over = rows.filter((r) => r.due.state === "overdue").length, soon = rows.filter((r) => r.due.state === "soon").length;
-    return over ? h("span", { class: "pill overdue" }, `${over} Overdue`) : soon ? h("span", { class: "pill due_soon" }, `${soon} Soon`) : null;
-  } catch { return null; }
+    const [atts, docs, items, warranty] = await Promise.all([api(`/api/attachments?vehicle_id=${id}`), api(`/api/schedule_docs?vehicle_id=${id}`),
+      api(`/api/schedule_items?vehicle_id=${id}`), api(`/api/warranty_items?vehicle_id=${id}`)]);
+    return imported(atts, docs, items, warranty);
+  } catch { return { manual: null, schedule: false, warranty: false, gone: {} }; }
 }
 
-/** VIN, year, make, model and trim live on the vehicle itself (they're the
- *  page title too); shown at the top of Specs, edited with Edit vehicle. */
 function vehicleGroup(v) {
   const edit = () => { location.hash = `#/v/${v.id}/edit`; };
   return h("div", { class: "spec-group" }, h("h3", {}, "Vehicle"),
@@ -454,42 +451,50 @@ async function editPart(v, p, catalog) {
 }
 
 // ---------------------------------------------------------------------------
-// Documents tab: owner's manual, sticker photos, Carfax reports, receipts
+// Documents tab: every file the vehicle has — manuals, warranty booklets, the Carfax report, sticker photos
+// (issue #116).  Open or Delete each.  Deleting never deletes what was saved from it: the specs,
+// schedule, reminders and warranty stay; Specs then offers the import again.
 // ---------------------------------------------------------------------------
+const DOC_USE = { manual: "Owner's Manual", schedule: "Service Schedule", warranty: "Warranty" };
+const DOC_FROM = { manual: "Read in Specs", sticker: "Door Sticker", carfax: "Import Carfax", receipt: "History", photo: "History" };
+
 async function docsTab(body, v) {
-  const [atts, links] = await Promise.all([api(`/api/attachments?vehicle_id=${v.id}`), api(`/api/vehicles/${v.id}/links`)]);
-  const byCat = (c) => atts.filter((a) => a.category === c && a.has_file);
-  const picker = filePicker({ accept: "application/pdf", multiple: false, label: "Upload owner's manual (PDF)" });
-  const uploadBtn = h("button", { class: "btn primary", type: "button", onclick: async () => {
-    const [file] = picker.files();
-    if (!file) { toast("Choose a PDF first", "error"); return; }
-    const fd = new FormData();
-    fd.append("file", file); fd.append("vehicle_id", v.id); fd.append("category", "manual"); fd.append("caption", "Owner's manual");
-    uploadBtn.disabled = true;
-    try { await api("/api/attachments", { method: "POST", body: fd }); toast("Manual uploaded"); window.dispatchEvent(new HashChangeEvent("hashchange")); }
-    catch (e) { showError(e); } finally { uploadBtn.disabled = false; }
-  } }, icon("u-upload"), "Upload");
-
-  const fileRow = (a) => h("div", { class: "item" },
-    h("span", { class: "type-badge neutral" }, icon(a.content_type === "application/pdf" ? "u-report" : "u-image", "lg")),
-    h("div", { class: "main" }, h("span", { class: "title" }, a.caption || a.original_name || a.category),
-      h("span", { class: "meta" }, dateText(a.created_at), a.page_count ? `${a.page_count} pages` : null, `${Math.max(1, Math.round(a.size_bytes / 1024))} KB`)),
-    h("div", { class: "btn-row" }, h("a", { class: "btn small", href: `/api/attachments/${a.id}/file`, target: "_blank", rel: "noopener" }, icon("u-download"), "Open"),
-      h("button", { class: "btn small ghost", type: "button", "aria-label": "Delete file", onclick: async () => {
-        if (await confirmBox("Delete file?", "The file is erased from the server.")) { await api(`/api/attachments/${a.id}`, { method: "DELETE" }); window.dispatchEvent(new HashChangeEvent("hashchange")); }
-      } }, icon("u-trash"))));
-
-  const gallery = (list) => h("div", { class: "gallery" }, list.map((a) =>
-    h("a", { href: `/api/attachments/${a.id}/file`, target: "_blank", rel: "noopener" }, h("img", { src: `/api/attachments/${a.id}/thumb`, alt: a.caption || "Photo", loading: "lazy" }))));
-
-  mount(body, h("div", { class: "stack-lg" },
-    h("section", { class: "card" }, h("h2", {}, "Owner's manual"),
-      h("div", { class: "stack" },
-        byCat("manual").map(fileRow), picker.el, h("div", {}, uploadBtn))),
-    h("section", { class: "card" }, h("h2", {}, "Door sticker photos"),
-      byCat("sticker").length ? gallery(byCat("sticker")) : h("p", { class: "muted" }, "None yet — use “Door Sticker”.")),
-    h("section", { class: "card" }, h("h2", {}, "Carfax reports & receipts"),
-      [...byCat("carfax"), ...byCat("receipt")].length ? h("div", { class: "list" }, [...byCat("carfax"), ...byCat("receipt")].map(fileRow)) : h("p", { class: "muted" }, "None yet."))));
+  const [atts, docs, warranty] = await Promise.all([api(`/api/attachments?vehicle_id=${v.id}`), api(`/api/schedule_docs?vehicle_id=${v.id}`),
+    api(`/api/warranty_items?vehicle_id=${v.id}`)]);
+  const used = uses(atts, docs, warranty);
+  const files = atts.filter((a) => !a.deleted_at && a.has_file && a.category !== "vehicle_photo")
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const name = (a) => {
+    const link = /https?:\/\/\S+$/.exec((a.caption || "").trim())?.[0];
+    return ((link ? a.caption.replace(link, "") : a.caption) || "").trim() || a.original_name || "File";
+  };
+  const del = async (a) => {
+    const u = [...(used[a.id] || [])];
+    const ok = await confirmBox(`Delete “${name(a)}”?`, `The file is erased from your server.${u.length
+      ? " What you saved from it stays: the specs, schedule, reminders and warranty from it are kept. You can import a new one any time, and it updates them where needed." : ""}`, "Delete");
+    if (!ok) return;
+    try { await api(`/api/attachments/${a.id}`, { method: "DELETE" }); toast("Deleted"); window.dispatchEvent(new HashChangeEvent("hashchange")); } catch (e) { showError(e); }
+  };
+  if (!files.length) {
+    mount(body, emptyState("u-book", "No Documents Yet", "PDFs you read in Specs (the owner's manual, the schedule, the warranty) and your Carfax report and sticker photos show up here.",
+      h("a", { class: "btn primary", href: `#/v/${v.id}/specs` }, "Go to Specs")));
+    return;
+  }
+  mount(body, h("section", { class: "card tbl" }, h("table", { class: "data-t docs-t" },
+    h("thead", {}, h("tr", {}, h("th", {}, "Document"), h("th", {}, "Used for"), h("th", { class: "n" }, "Pages"), h("th", { class: "n" }, "Size"), h("th", {}, "Added"), h("th", {}, ""))),
+    h("tbody", {}, files.map((a) => {
+      const pdf = a.content_type === "application/pdf";
+      const u = [...(used[a.id] || [])];
+      return h("tr", {},
+        h("td", {}, h("div", { class: "doc-name" }, icon(pdf ? "u-report" : "u-image"), h("div", {}, h("strong", {}, name(a)),
+          h("span", { class: "muted small" }, `${pdf ? "PDF" : "Photo"} · ${DOC_FROM[a.category] || "Added"}`)))),
+        h("td", {}, u.length ? u.map((k) => h("span", { class: "pill info" }, DOC_USE[k])) : h("span", { class: "muted" }, "—")),
+        h("td", { class: "n" }, a.page_count ?? "—"), h("td", { class: "n" }, size(a.size_bytes || 0)), h("td", {}, dateText(a.created_at)),
+        h("td", { class: "n" }, h("div", { class: "btn-row end" },
+          h("a", { class: "btn small", href: `/api/attachments/${a.id}/file`, target: "_blank", rel: "noopener" }, icon("u-external"), "Open"),
+          h("button", { class: "btn small danger", type: "button", onclick: () => del(a) }, icon("u-trash"), "Delete"))));
+    })))));
 }
 
 // ===========================================================================

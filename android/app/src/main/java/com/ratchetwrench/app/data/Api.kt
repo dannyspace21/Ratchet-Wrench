@@ -191,6 +191,29 @@ class Api(private val store: SecureStore) {
         }
     }
 
+    /** Download to a file, in pieces (a 600-page manual is never held in memory); onBytes(done, total) — total 0 when not said. */
+    fun download(path: String, out: File, onBytes: ((Long, Long) -> Unit)? = null) {
+        client.newCall(request(path).get().build()).execute().use { res ->
+            if (!res.isSuccessful) throw ApiException(res.code, "Download failed (${res.code}).")
+            val total = res.body.contentLength().coerceAtLeast(0)
+            val tmp = File(out.path + ".part")
+            try {
+                res.body.byteStream().use { input ->
+                    tmp.outputStream().use { o ->
+                        val buf = ByteArray(64 * 1024); var done = 0L; var last = 0L
+                        while (true) {
+                            val n = input.read(buf); if (n < 0) break
+                            o.write(buf, 0, n); done += n
+                            if (onBytes != null && done - last >= 256 * 1024) { last = done; onBytes(done, total) }
+                        }
+                        onBytes?.invoke(done, total)
+                    }
+                }
+                if (!tmp.renameTo(out)) { tmp.copyTo(out, overwrite = true); tmp.delete() }
+            } catch (e: Throwable) { tmp.delete(); throw e }
+        }
+    }
+
     /** Upload one file as multipart/form-data. */
     fun upload(path: String, file: File, mime: String, fields: Map<String, String>): String {
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)

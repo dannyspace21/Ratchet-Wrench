@@ -74,6 +74,16 @@
         <receiver android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver" tools:node="remove" />
         <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver" tools:node="remove" tools:ignore="MissingClass" />
 
+        <!-- Opens a saved owner's manual or other document in another PDF app ("Open PDF", issue #116).
+             Not exported: another app gets one file, read-only, only when the owner taps Open. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/shared_files" />
+        </provider>
+
         <!-- Receives the result of installing an app update.  Not exported:
              only Android's installer can reach it (via our PendingIntent). -->
         <receiver android:name=".update.InstallResultReceiver" android:exported="false" />

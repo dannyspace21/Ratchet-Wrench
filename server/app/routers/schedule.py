@@ -62,6 +62,11 @@ async def schedule_read(vehicle_id: str, attachment_id: str | None = Form(None),
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     pages, _where, _titles, saved = await read_manual_pages(db, user, vehicle, attachment_id, file, urls, text,
                                                             label="Maintenance document")
+    return await schedule_result(db, user, vehicle, pages, saved, urls)
+
+
+async def schedule_result(db: Session, user: User, vehicle: Vehicle, pages: list, saved: list, urls: str | None) -> dict:
+    """Save what a document says about the schedule: its lines wait ("pending") for the owner's review."""
     require_pages(pages)
     info = await asyncio.to_thread(read_document, pages)
     att = saved[0] if saved else None

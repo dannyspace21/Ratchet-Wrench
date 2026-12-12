@@ -1,0 +1,321 @@
+{
+ "_comment": "Warranty (issue #117). \"read\": the coverages found in a warranty booklet's text (server/app/warranty.py and Android domain/WarrantyReader.kt must both give these). \"status\": how much of a coverage is left, by date or distance, whichever ends first (web/js/warranty.js and Android domain/Warranty.kt). Booklet texts are written in the style of real Honda, Toyota and Hyundai booklets.",
+ "read": [
+  {
+   "name": "Honda booklet",
+   "pages": [
+    "2019 Honda Warranty Information\nContents\nNew Vehicle Limited Warranty .......... 4\nPowertrain Limited Warranty .......... 8",
+    "New Vehicle Limited Warranty\nThis warranty covers any repair or replacement of a part that is defective for 3 years or 36,000 miles, whichever comes first.\nPowertrain Limited Warranty\nThe powertrain is covered for 5 years or 60,000 miles, whichever comes first.",
+    "Outer Body Rust-Through Limited Warranty\nOuter body panels that rust through from the inside are covered for 5 years, regardless of mileage.\nSeat Belt Limited Warranty\nSeat belts are covered for 15 years, unlimited miles.",
+    "Federal Emissions Defects Warranty\nCertain emissions parts: 8 years or 80,000 miles, whichever comes first."
+   ],
+   "expect": [
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 36,
+     "distance": 36000,
+     "unit": "mi",
+     "page": "2"
+    },
+    {
+     "key": "powertrain",
+     "name": "Powertrain",
+     "months": 60,
+     "distance": 60000,
+     "unit": "mi",
+     "page": "2"
+    },
+    {
+     "key": "corrosion",
+     "name": "Corrosion (rust-through)",
+     "months": 60,
+     "distance": null,
+     "unit": "",
+     "page": "3"
+    },
+    {
+     "key": "restraints",
+     "name": "Seat belts and airbags",
+     "months": 180,
+     "distance": null,
+     "unit": "",
+     "page": "3"
+    },
+    {
+     "key": "emissions",
+     "name": "Emissions: defects",
+     "months": 96,
+     "distance": 80000,
+     "unit": "mi",
+     "page": "4"
+    }
+   ]
+  },
+  {
+   "name": "Toyota months",
+   "pages": [
+    "Basic Coverage\nThe basic coverage period is 36 months or 36,000 miles, whichever occurs first.\nPowertrain Coverage\n60 months or 60,000 miles, whichever occurs first.\nCorrosion Perforation\nCoverage is 60 months, regardless of mileage."
+   ],
+   "expect": [
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 36,
+     "distance": 36000,
+     "unit": "mi",
+     "page": "1"
+    },
+    {
+     "key": "powertrain",
+     "name": "Powertrain",
+     "months": 60,
+     "distance": 60000,
+     "unit": "mi",
+     "page": "1"
+    },
+    {
+     "key": "corrosion",
+     "name": "Corrosion (rust-through)",
+     "months": 60,
+     "distance": null,
+     "unit": "",
+     "page": "1"
+    }
+   ]
+  },
+  {
+   "name": "Hyundai distance first",
+   "pages": [
+    "America's Best Warranty\n10-year/100,000-mile Powertrain Limited Warranty\n5-year/60,000-mile New Vehicle Limited Warranty\n7-year/unlimited-mile anti-perforation warranty"
+   ],
+   "expect": [
+    {
+     "key": "powertrain",
+     "name": "Powertrain",
+     "months": 120,
+     "distance": 100000,
+     "unit": "mi",
+     "page": "1"
+    },
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 60,
+     "distance": 60000,
+     "unit": "mi",
+     "page": "1"
+    },
+    {
+     "key": "corrosion",
+     "name": "Corrosion (rust-through)",
+     "months": 84,
+     "distance": null,
+     "unit": "",
+     "page": "1"
+    }
+   ]
+  },
+  {
+   "name": "Kilometres",
+   "pages": [
+    "Comprehensive warranty: 3 years or 60,000 km, whichever comes first.\nPowertrain warranty: 5 years or 100,000 km."
+   ],
+   "expect": [
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 36,
+     "distance": 60000,
+     "unit": "km",
+     "page": "1"
+    },
+    {
+     "key": "powertrain",
+     "name": "Powertrain",
+     "months": 60,
+     "distance": 100000,
+     "unit": "km",
+     "page": "1"
+    }
+   ]
+  },
+  {
+   "name": "No terms",
+   "pages": [
+    "Maintenance schedule\nReplace engine oil every 7,500 miles or 12 months.\nYour warranty is described in a separate booklet."
+   ],
+   "expect": []
+  }
+ ],
+ "status": [
+  {
+   "item": {
+    "months": 36,
+    "distance": 36000,
+    "unit": "mi"
+   },
+   "ctx": {
+    "start_date": "2019-04-12",
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 64800,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "ended",
+    "ends_date": "2022-04-12",
+    "ends_d": 36000,
+    "left": 0.0,
+    "ended_by": "date"
+   }
+  },
+  {
+   "item": {
+    "months": 60,
+    "distance": null,
+    "unit": ""
+   },
+   "ctx": {
+    "start_date": "2023-01-31",
+    "start_mileage": 5,
+    "today": "2026-12-12",
+    "mileage": 40000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "active",
+    "ends_date": "2028-01-31",
+    "ends_d": null,
+    "left": 0.227,
+    "ended_by": null
+   }
+  },
+  {
+   "item": {
+    "months": 96,
+    "distance": 80000,
+    "unit": "mi"
+   },
+   "ctx": {
+    "start_date": "2019-04-12",
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 64800,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "active",
+    "ends_date": "2027-04-12",
+    "ends_d": 80000,
+    "left": 0.041,
+    "ended_by": null
+   }
+  },
+  {
+   "item": {
+    "months": 96,
+    "distance": 80000,
+    "unit": "mi"
+   },
+   "ctx": {
+    "start_date": "2019-04-12",
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 81000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "ended",
+    "ends_date": "2027-04-12",
+    "ends_d": 80000,
+    "left": 0.0,
+    "ended_by": "distance"
+   }
+  },
+  {
+   "item": {
+    "months": 60,
+    "distance": 100000,
+    "unit": "km"
+   },
+   "ctx": {
+    "start_date": "2024-06-01",
+    "start_mileage": 1000,
+    "today": "2026-12-12",
+    "mileage": 30000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "active",
+    "ends_date": "2029-06-01",
+    "ends_d": 63137,
+    "left": 0.494,
+    "ended_by": null
+   }
+  },
+  {
+   "item": {
+    "months": 36,
+    "distance": 60000,
+    "unit": "mi"
+   },
+   "ctx": {
+    "start_date": null,
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 20000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "unknown",
+    "ends_date": null,
+    "ends_d": 60000,
+    "left": null,
+    "ended_by": null
+   }
+  },
+  {
+   "item": {
+    "months": 36,
+    "distance": 30000,
+    "unit": "mi"
+   },
+   "ctx": {
+    "start_date": null,
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 31000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "ended",
+    "ends_date": null,
+    "ends_d": 30000,
+    "left": 0.0,
+    "ended_by": "distance"
+   }
+  },
+  {
+   "item": {
+    "months": 180,
+    "distance": null,
+    "unit": ""
+   },
+   "ctx": {
+    "start_date": "2019-04-12",
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": null,
+    "unit": "km"
+   },
+   "expect": {
+    "state": "active",
+    "ends_date": "2034-04-12",
+    "ends_d": null,
+    "left": 0.489,
+    "ended_by": null
+   }
+  }
+ ]
+}

@@ -173,6 +173,10 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE deleted_at IS NULL")
     suspend fun all(): List<Reminder>
 
+    /** Every reminder of a vehicle, deleted ones too (a schedule reminder the owner deleted isn't added again). */
+    @Query("SELECT * FROM reminders WHERE vehicle_id = :vehicleId")
+    suspend fun everFor(vehicleId: String): List<Reminder>
+
     @Query("SELECT * FROM reminders WHERE vehicle_id = :vehicleId AND type_key = :typeKey AND deleted_at IS NULL")
     suspend fun forType(vehicleId: String, typeKey: String): List<Reminder>
 
@@ -287,6 +291,29 @@ interface JobDao {
 }
 
 @Dao
+interface WarrantyDao {
+    @Query("UPDATE warranty_items SET dirty = 1")
+    suspend fun markAllDirty()
+
+    @Query("SELECT * FROM warranty_items WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY sort, name")
+    fun observeFor(vehicleId: String): Flow<List<WarrantyItem>>
+
+    @Query("SELECT * FROM warranty_items WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY sort, name")
+    suspend fun forVehicle(vehicleId: String): List<WarrantyItem>
+
+    @Query("SELECT * FROM warranty_items WHERE id = :id")
+    suspend fun get(id: String): WarrantyItem?
+
+    @Query("SELECT * FROM warranty_items WHERE dirty = 1")
+    suspend fun dirty(): List<WarrantyItem>
+
+    @Upsert suspend fun upsert(item: WarrantyItem)
+
+    @Query("DELETE FROM warranty_items WHERE id = :id")
+    suspend fun remove(id: String)
+}
+
+@Dao
 interface RecallDao {
     @Query("UPDATE vehicle_recalls SET dirty = 1")
     suspend fun markAllDirty()
@@ -351,13 +378,15 @@ interface ScheduleDao {
 // Version 2 added the shopping list table (an automatic migration: new
 // table only, nothing existing changes, so no data is touched).
 // Version 10 (D143): the Service Board's jobs table, entries.minutes and shopping_items.job_id — additions only (automatic).
+// Version 11 (D146): the warranty_items table — an addition only, written by hand (MIGRATION_10_11) because version 10's
+// schema file was never exported, which an automatic migration needs.
 // Version 9 (D142): Pulse data syncs — sync columns on diag_codes/diag_events, readings move to obd_snapshots (MIGRATION_8_9, by hand
 // because the readings are regrouped).
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
         ShoppingItem::class, VehicleRecall::class, EntryPart::class, ScheduleDoc::class, ScheduleItem::class, ScheduleSetting::class,
-        DiagCode::class, DiagEvent::class, ObdSnapshot::class, Job::class],
-    version = 10,
+        DiagCode::class, DiagEvent::class, ObdSnapshot::class, Job::class, WarrantyItem::class],
+    version = 11,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
@@ -380,6 +409,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun schedule(): ScheduleDao
     abstract fun diag(): DiagDao
     abstract fun jobs(): JobDao
+    abstract fun warranty(): WarrantyDao
 
     /** Before the first sync with a server, queue everything made on this
      *  phone so it is uploaded (photos taken here are queued separately). */
@@ -388,6 +418,7 @@ abstract class AppDatabase : RoomDatabase() {
         odometer().markAllDirty(); parts().markAllDirty(); shopping().markAllDirty(); recalls().markAllDirty()
         schedule().markDocsDirty(); schedule().markItemsDirty(); schedule().markSettingsDirty()
         diag().markCodesDirty(); diag().markEventsDirty(); diag().markSnapshotsDirty(); jobs().markAllDirty()
+        warranty().markAllDirty()
     }
 
     /** Remove every record (used when you sign out). */
@@ -398,12 +429,23 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "ratchet-wrench.db")
-                .addMigrations(MIGRATION_8_9)
+                .addMigrations(MIGRATION_8_9, MIGRATION_10_11)
                 .build().also { instance = it }
         }
 
         /** Tests only: close the database so the next test starts fresh. */
         @androidx.annotation.VisibleForTesting
         fun resetForTests() = synchronized(this) { instance?.close(); instance = null }
+    }
+}
+
+/** Version 11 (D146): the warranty coverage table, exactly as Room would create it. */
+val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `warranty_items` (`id` TEXT NOT NULL, `vehicle_id` TEXT NOT NULL, `attachment_id` TEXT, " +
+            "`key` TEXT NOT NULL, `name` TEXT NOT NULL, `months` INTEGER, `distance` INTEGER, `unit` TEXT NOT NULL, `start_date` TEXT, " +
+            "`start_mileage` INTEGER, `page` TEXT NOT NULL, `quote` TEXT NOT NULL, `sort` INTEGER NOT NULL, `created_at` TEXT NOT NULL, " +
+            "`updated_at` TEXT NOT NULL, `deleted_at` TEXT, `dirty` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_warranty_items_vehicle_id` ON `warranty_items` (`vehicle_id`)")
     }
 }

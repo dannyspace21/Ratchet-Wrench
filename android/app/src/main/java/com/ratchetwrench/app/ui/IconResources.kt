@@ -123,6 +123,7 @@ val UI_ICON_RES: Map<String, Int> = mapOf(
     "scan_eye" to R.drawable.ic_ui_scan_eye,
     "factory" to R.drawable.ic_ui_factory,
     "book" to R.drawable.ic_ui_book,
+    "shield" to R.drawable.ic_ui_shield,
     "report" to R.drawable.ic_ui_report,
     "search" to R.drawable.ic_ui_search,
     "edit" to R.drawable.ic_ui_edit,

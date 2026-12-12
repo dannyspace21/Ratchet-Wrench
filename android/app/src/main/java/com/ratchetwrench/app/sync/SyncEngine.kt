@@ -19,6 +19,7 @@ import com.ratchetwrench.app.data.Attachment
 import com.ratchetwrench.app.data.Entry
 import com.ratchetwrench.app.data.EntryPart
 import com.ratchetwrench.app.data.Job
+import com.ratchetwrench.app.data.WarrantyItem
 import com.ratchetwrench.app.data.JsonFormat
 import com.ratchetwrench.app.data.OdometerReading
 import com.ratchetwrench.app.data.Part
@@ -74,6 +75,9 @@ class SyncEngine(private val context: Context) {
         // Service Board (D143): the jobs on the board.  Only a computer from 2.3 knows them ("jobs" in its features).
         "jobs" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "title", "type_key", "reminder_id", "recall_id", "status",
             "started_at", "done_at", "entry_id", "notes"),
+        // Warranty coverage (D146): kept from a booklet.  Only a computer from 2.5 knows it ("warranty" in its features).
+        "warranty_items" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "attachment_id", "key", "name", "months", "distance",
+            "unit", "start_date", "start_mileage", "page", "quote", "sort"),
         "recalls" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "campaign", "component", "summary", "consequence",
             "remedy", "report_date", "park_it", "status", "done_date", "entry_id", "notes"),
         // Service Schedule (issue #82): the computer reads documents; the phone sends the owner's review, links and answers.
@@ -104,6 +108,7 @@ class SyncEngine(private val context: Context) {
         // A newer one gets them as explicit nulls too, so clearing the time reaches it.
         if (kind == "entries") { if (store.serverHas("jobs")) out.putIfAbsent("minutes", kotlinx.serialization.json.JsonNull) else out.remove("minutes") }
         if (kind == "shopping") { if (store.serverHas("jobs")) out.putIfAbsent("job_id", kotlinx.serialization.json.JsonNull) else out.remove("job_id") }
+        if (kind == "warranty_items") for (k in listOf("attachment_id", "months", "distance", "start_date", "start_mileage")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
         if (kind == "jobs") for (k in listOf("reminder_id", "recall_id", "started_at", "done_at", "entry_id")) out.putIfAbsent(k, kotlinx.serialization.json.JsonNull)
         // A server from before purchase information refuses those four fields too: leave them out (they stay on this phone, see keepPurchase).
         if (kind == "vehicles" && !store.serverHas("purchase_info")) for (k in PURCHASE) out.remove(k)
@@ -157,6 +162,7 @@ class SyncEngine(private val context: Context) {
             pushEntryParts()
             kotlinx.coroutines.runBlocking { pushRecalls() }
             kotlinx.coroutines.runBlocking { pushJobs() }
+            kotlinx.coroutines.runBlocking { pushWarranty() }
             pushShopping()
             kotlinx.coroutines.runBlocking { pushSchedule() }
             kotlinx.coroutines.runBlocking { pushDiagnostics() }
@@ -242,6 +248,16 @@ class SyncEngine(private val context: Context) {
         if (items.isEmpty()) return
         val res = sendOr422(JsonObject(mapOf("jobs" to JsonArray(items.map { toPush("jobs", Job.serializer(), it) })))) ?: return
         applyResults(res["jobs"], Job.serializer(), { db.jobs().upsert(it) }, { db.jobs().remove(it) }, { db.jobs().get(it) }) { it.copy(dirty = false) }
+    }
+
+    /** Warranty coverage (D146).  A computer from before 2.5 doesn't know it: it waits on the phone (still queued) until it is updated. */
+    private suspend fun pushWarranty() {
+        if (!store.serverHas("warranty")) return
+        val waiting = db.vehicles().dirty().map { it.id }.toSet()
+        val items = db.warranty().dirty().filter { it.vehicle_id !in waiting }
+        if (items.isEmpty()) return
+        val res = sendOr422(JsonObject(mapOf("warranty_items" to JsonArray(items.map { toPush("warranty_items", WarrantyItem.serializer(), it) })))) ?: return
+        applyResults(res["warranty_items"], WarrantyItem.serializer(), { db.warranty().upsert(it) }, { db.warranty().remove(it) }, { db.warranty().get(it) }) { it.copy(dirty = false) }
     }
 
     /**
@@ -444,6 +460,7 @@ class SyncEngine(private val context: Context) {
             db.shopping().upsert(if (store.serverHas("jobs")) srv else srv.copy(job_id = db.shopping().get(srv.id)?.job_id))
         }
         merge(data.jobs, { db.jobs().get(it) }) { db.jobs().upsert(it) }
+        merge(data.warranty_items, { db.warranty().get(it) }) { db.warranty().upsert(it) }
         merge(data.recalls, { db.recalls().get(it) }) { db.recalls().upsert(it) }
         merge(data.schedule_docs, { db.schedule().doc(it) }) { db.schedule().upsertDoc(it) }
         merge(data.schedule_items, { db.schedule().item(it) }) { db.schedule().upsertItem(it) }

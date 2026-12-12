@@ -703,7 +703,10 @@ class ScreensTest {
         }
     }
 
-    /** Issue #82: Specs → Service Schedule; Check Items one at a time; How You Drive; the item sheet's Log Service. */
+    /**
+     * Issues #82, #118: Specs → Service Schedule; the services read wait for review on the grid (less certain ones unticked);
+     * Save; the Mileage grid and Next due; How You Drive; the item sheet's Log Service.
+     */
     @Test
     fun serviceSchedule() {
         startPhoneOnlyWithVehicle()
@@ -725,18 +728,20 @@ class ScreensTest {
         click("Specs")
         waitForText("Owner's Manual")
         click("Service Schedule")
-        waitForText("4 items to check against the pages they came from.")
-        click("Check Items")
-        waitForText("Read As")
-        waitForText("Warranty and Services Guide · p. 48")
-        click("Accept All Stated (3)")
-        waitForText("Read with less certainty", substring = true)
-        click("Doesn't Apply")
-        waitForText("Next Up")
+        waitForText("4 services to check before they count.")
+        click("Review")
+        waitForText("Found 4 services · check the grid, then save")
+        // The less certain line starts unticked: three are saved, it doesn't apply.
+        click("Save 3 Services")
+        waitForText("Mileage grid")
         kotlinx.coroutines.runBlocking {
             org.junit.Assert.assertEquals("accepted", repo.db.schedule().item("i1")?.review)
             org.junit.Assert.assertEquals("not_applicable", repo.db.schedule().item("i4")?.review)
         }
+        // The grid lists the services that apply; Next due is the other layout.
+        waitForText("Replace engine air filter")
+        click("Next due")
+        waitForText("Next Up")
         // How You Drive: dusty roads add the dusty-roads line.
         org.junit.Assert.assertTrue(rule.onAllNodesWithText("Inspect drive belt").fetchSemanticsNodes().isEmpty())
         click("Driving: Normal")
@@ -802,16 +807,62 @@ class ScreensTest {
             rule.onAllNodes(hasText("Coolant type") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().isNotEmpty())
     }
 
-    /** "Share → Ratchet Wrench" with manual text: goes to the manual screen of the (only) vehicle. */
+    /** "Share → Ratchet Wrench" with manual text: goes to the Owner's Manual of the (only) vehicle and is read there. */
     @Test
     fun sharedManualTextOpensTheManualScreen() {
         startPhoneOnlyWithVehicle()
         rule.runOnIdle { SharedManualText.pending.value = "Technical data\nLow beam H7" }
         // Read right here on the phone (no computer needed).
-        waitForText("Fill from owner's manual")
-        waitForText("Review what was found", substring = true)
+        waitForText("Owner's Manual")
+        waitForText("pick what to save", substring = true)
         waitForText("H7 · pasted text")
         org.junit.Assert.assertNull("the shared text was taken", SharedManualText.pending.value)
+    }
+
+    /**
+     * Issue #117: Specs → Warranty, read from pasted text on the phone; the coverages are ticked to keep and saved; then each
+     * shows its term.  Issue #116: a PDF in Documents can be deleted, and what was saved from it stays.
+     */
+    @Test
+    fun warrantyIsReadOnThePhoneAndDocumentsKeepsWhatWasSaved() {
+        startPhoneOnlyWithVehicle()
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val repo = com.ratchetwrench.app.data.Repository(ctx)
+        click("Specs")
+        click("Warranty")
+        waitForText("Find it")
+        click("Paste text")
+        type("Pasted text", "New Vehicle Limited Warranty\nThis warranty covers any repair or replacement of a part that is defective for 3 years or 36,000 miles, whichever comes first.\n" +
+            "Powertrain Limited Warranty\nThe powertrain is covered for 5 years or 60,000 miles, whichever comes first.")
+        click("Read Warranty")
+        waitForText("Found 2 coverages · uncheck any that don't apply")
+        click("Save 2 Coverages")
+        waitForText("5 years / 60,000 mi", substring = true)
+        val vid = kotlinx.coroutines.runBlocking { repo.db.vehicles().observeAll().first().first().id }
+        kotlinx.coroutines.runBlocking {
+            org.junit.Assert.assertEquals(listOf("basic", "powertrain"), repo.db.warranty().forVehicle(vid).map { it.key })
+            // A booklet kept in Documents, used for the warranty.
+            val f = java.io.File(ctx.filesDir, "manuals/booklet.pdf").apply { parentFile!!.mkdirs(); writeBytes("%PDF-1.4 test".toByteArray()) }
+            val id = repo.keepDocument(vid, f, "Warranty booklet", 2)
+            for (w in repo.db.warranty().forVehicle(vid)) repo.db.warranty().upsert(w.copy(attachment_id = id))
+        }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        click("Documents")
+        waitForText("Warranty booklet")
+        click("Delete")
+        waitForText("What you saved from it stays", substring = true)
+        rule.onAllNodes(hasText("Delete") and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().size.let { n ->
+            rule.onAllNodes(hasText("Delete") and androidx.compose.ui.test.hasClickAction())[n - 1].performClick() }
+        rule.waitForIdle()
+        waitGone("Warranty booklet")
+        kotlinx.coroutines.runBlocking {
+            org.junit.Assert.assertEquals("the coverages stay", 2, repo.db.warranty().forVehicle(vid).size)
+        }
+        // The warranty page says its document is gone; nothing saved was lost.
+        click("Specs")
+        click("Warranty")
+        waitForText("The document this came from was deleted. What you saved stays.")
+        waitForText("5 years / 60,000 mi", substring = true)
     }
 
     /** #7: Import Carfax is on the phone's vehicle screen; without a computer it says what's needed. */
@@ -1003,7 +1054,7 @@ class ScreensTest {
     /**
      * Issue #89: Service Schedule with no saved manuals and with several.  An unreachable link gives a message (it
      * used to close the app), pasted text is read without the screen freezing, and the phone's Back button steps
-     * back through Check Items and then leaves the screen.
+     * back through the review and then leaves the screen.
      */
     @Test fun serviceScheduleReadsWithNoManuals() = serviceScheduleReads(manuals = 0)
     @Test fun serviceScheduleReadsWithManualsSaved() = serviceScheduleReads(manuals = 2)
@@ -1025,24 +1076,25 @@ class ScreensTest {
             .jsonObject["docs"]!!.jsonObject["ford_f150_2017"]!!.jsonObject["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
         click("Specs")
         click("Service Schedule")
-        click("Add Document")
-        waitForText("Read Link")
+        // Nothing imported yet: Find it / Read it, with the PDFs already in Documents offered first.
+        waitForText("Find it")
         for (n in 1..manuals) waitForText("Saved manual $n")
         // A link that can't be reached: a message, and the app is still here.
-        type("Link to the document", "https://ratchet-wrench-test.invalid/schedule.pdf")
-        click("Read Link")
-        rule.waitUntil(30_000) { rule.onAllNodesWithText("Link 1:", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        waitForText("Service Schedule")
-        // Pasted text is read on the phone, and its items wait to be checked.
-        click("Add Document")
-        waitForText("Read Pasted Text")
-        rule.onAllNodes(hasText("Or paste the schedule text") and hasSetTextAction())[0].performScrollTo().performTextInput(pages.joinToString("\n"))
-        click("Read Pasted Text")
-        rule.waitUntil(30_000) { rule.onAllNodesWithText("Read As").fetchSemanticsNodes().isNotEmpty() }
-        // Back steps out of Check Items to the schedule, then leaves the screen.
+        click("From link")
+        type("Link (one per line)", "https://ratchet-wrench-test.invalid/schedule.pdf")
+        click("Read Schedule")
+        rule.waitUntil(30_000) { rule.onAllNodesWithText("ratchet-wrench-test.invalid", substring = true).fetchSemanticsNodes().any { true } &&
+            rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
+        waitForText("Read it")
+        // Pasted text is read on the phone, in the background, and its services wait for review on the grid.
+        click("Paste text")
+        type("Pasted text", pages.joinToString("\n"))
+        click("Read Schedule")
+        rule.waitUntil(30_000) { rule.onAllNodesWithText("Found 54 services", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        // Back steps out of the review to the schedule, then leaves the screen.
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        waitForText("Check Items")
-        waitGone("Read As")
+        waitForText("54 services to check before they count.")
+        waitGone("Found 54 services · check the grid, then save")
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         waitForText("Owner's Manual")
         kotlinx.coroutines.runBlocking {

@@ -1,9 +1,10 @@
-// ScheduleUi.kt — the Service Schedule (issue #82), the same screens as the web app:
-// Next Up and the due items, How You Drive, Set Up Schedule (one question per
-// screen), Check Items (one at a time, with the page text), the item sheet,
-// the documents with their status, and the fit check.  What is due comes from
-// domain/Schedule.kt (the same rules as the web app).  Documents are read by
-// the computer; everything else works offline and syncs.
+// ScheduleUi.kt — the Service Schedule (issues #82, #118), the same screens as the web app:
+// Find it / Read it (DocImport), the review grid with tick boxes, then two layouts behind a switch —
+// the Mileage grid (every service, one column per milestone) and Next due — plus the reminder card for
+// the next milestone, How You Drive, Set Up Schedule (one question per screen), the item sheet, the
+// documents with their status, and the fit check.  What is due comes from domain/Schedule.kt and
+// domain/ScheduleGrid.kt (the same rules as the web app).  Everything is read and works on the phone,
+// offline, and syncs.
 package com.ratchetwrench.app.ui.screens
 
 import android.net.Uri
@@ -12,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +57,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -69,7 +75,10 @@ import com.ratchetwrench.app.data.PdfText
 import com.ratchetwrench.app.data.ScheduleDoc
 import com.ratchetwrench.app.data.ScheduleItem
 import com.ratchetwrench.app.data.Vehicle
+import com.ratchetwrench.app.domain.GridLine
 import com.ratchetwrench.app.domain.SchedLine
+import com.ratchetwrench.app.domain.ScheduleGrid
+import com.ratchetwrench.app.ui.Segmented
 import com.ratchetwrench.app.domain.SchedRecord
 import com.ratchetwrench.app.domain.SchedRow
 import com.ratchetwrench.app.domain.SchedVehicle
@@ -174,7 +183,6 @@ fun ScheduleCountPill(v: Vehicle) {
 @Composable
 fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
     val repo = LocalRepo.current
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val v = repo.db.vehicles().observe(vehicleId).collectAsState(initial = null).value
     val docs by repo.db.schedule().observeDocs(vehicleId).collectAsState(initial = emptyList())
@@ -182,73 +190,76 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
     val settings by repo.db.schedule().observeSettings(vehicleId).collectAsState(initial = null)
     val history by repo.db.entries().observeFor(vehicleId).collectAsState(initial = emptyList())
     val vehicles by repo.db.vehicles().observeAll().collectAsState(initial = emptyList())
-    var sheet by remember { mutableStateOf<String?>(null) }          // item:<id> | drive | docs | fit:<id> | add
-    var mode by rememberSaveable { mutableStateOf("list") }          // list | setup | check
+    val key = com.ratchetwrench.app.data.DocReads.key(vehicleId, "schedule")
+    val read by com.ratchetwrench.app.data.DocReads.state(key).collectAsState()
+    val has = rememberImported(vehicleId)
+    var sheet by remember { mutableStateOf<String?>(null) }          // item:<id> | drive | docs | fit:<id>
+    var mode by rememberSaveable { mutableStateOf("list") }          // list | setup | review
+    var reviewDoc by rememberSaveable { mutableStateOf<String?>(null) }
+    var importing by rememberSaveable { mutableStateOf(false) }
+    var layout by rememberSaveable { mutableStateOf("grid") }        // grid | next (issue #118)
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
-    var reading by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    // A read that finished: its services open for review, or it says why there are none.
+    LaunchedEffect(read) {
+        val r = ((read as? com.ratchetwrench.app.data.DocReads.State.Done)?.result as? com.ratchetwrench.app.data.DocResult.Schedule) ?: return@LaunchedEffect
+        com.ratchetwrench.app.data.DocReads.clear(key)
+        val d = r.doc
+        val n = repo.db.schedule().itemsOf(d.id).count { it.review == "pending" }
+        error = when {
+            d.fit == "mismatch" -> "${d.title.ifBlank { "This document" }} is for a different vehicle, so its items aren't used."
+            n > 0 -> null
+            d.state == "points_elsewhere" -> "${d.title.ifBlank { "This document" }} puts the schedule in another document" + (if (d.points_to.isNotBlank()) ": ${d.points_to}" else "") + ". Read that one too."
+            repo.db.schedule().itemsOf(d.id).isNotEmpty() -> "Everything in it was already checked."
+            else -> "No maintenance schedule was found in ${d.title.ifBlank { "it" }}."
+        }
+        if (n > 0 && d.fit != "mismatch") { reviewDoc = d.id; mode = "review"; importing = false }
+    }
+    // The services due at the next milestone go to Reminders by themselves (also done whenever the mileage changes).
+    LaunchedEffect(v?.current_mileage, items.size) { runCatching { repo.addDueReminders(vehicleId) } }
     if (v == null) return
     val unit = v.mileage_unit
     val inUse = docs.filter { it.in_use }
     val useItems = items.filter { i -> inUse.any { it.id == i.doc_id } }
     val pending = useItems.filter { it.review == "pending" }
+    val accepted = useItems.any { it.review == "accepted" }
     val qs = Schedule.questions(useItems.map { it.toLine() }, settings?.answers)
     val rows = Schedule.view(useItems.map { it.toLine() }, history.map { SchedRecord(it.type_key, it.date, it.mileage?.toLong(), it.deleted_at != null) },
         settings?.conditions, settings?.answers, v.toSched(), LocalDate.now().toString())
+    val shown = Schedule.shown(useItems.map { it.toLine() }, settings?.conditions, settings?.answers)
     val byId = items.associateBy { it.id }
+    val reviewing = reviewDoc?.let { id -> docs.firstOrNull { it.id == id } }
+    val reviewItems = items.filter { it.doc_id == reviewDoc && it.review == "pending" }
+    val reading = read is com.ratchetwrench.app.data.DocReads.State.Running
 
-    /** Read a document on this phone: [load] gets its text (a PDF, a saved manual, a link or pasted text). */
-    fun read(load: suspend () -> com.ratchetwrench.app.data.ScheduleIntake.Source) {
-        busy = "Reading the document…"; error = null; sheet = null
-        reading?.cancel()
-        reading = scope.launch {
-            try {
-                val d = repo.readScheduleDocument(vehicleId, load())
-                val n = repo.db.schedule().itemsOf(d.id).count { it.review == "pending" }
-                busy = null
-                error = when {
-                    d.fit == "mismatch" -> "${d.title.ifBlank { "The document" }} doesn't match this vehicle."
-                    d.state == "points_elsewhere" -> null
-                    d.state == "none_found" -> "No schedule was found in ${d.title.ifBlank { "the document" }}."
-                    else -> null
-                }
-                if (n > 0 && d.fit != "mismatch") mode = "check"
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                busy = null; throw e
-            } catch (e: Throwable) {
-                // Anything that goes wrong is said on the screen; it never closes the app (issue #89).
-                busy = null; error = e.message?.takeIf { it.isNotBlank() } ?: "The document couldn't be read."
-            } finally { reading = null }
-        }
-    }
-
-    // Set Up Schedule and Check Items are pages inside this screen: they slide in and out like screens do,
+    // Set Up Schedule and the review are pages inside this screen: they slide in and out like screens do,
     // and the phone's Back button steps back through them (Motion.kt).
-    val page = when { mode == "setup" && qs.isNotEmpty() -> "setup"; mode == "check" && pending.isNotEmpty() -> "check"; else -> "list" }
-    PageTransition(page, depth = { if (it == "list") 0 else 1 }) { p ->
+    val page = when {
+        mode == "setup" && qs.isNotEmpty() -> "setup"
+        mode == "review" && reviewing != null && reviewItems.isNotEmpty() -> "review"
+        importing || reading || (!accepted && pending.isEmpty()) -> "import"
+        else -> "list"
+    }
+    PageTransition(page, depth = { if (it == "list" || it == "import") 0 else 1 }) { p ->
         when (p) {
         // (a page sliding away can be drawn once more after its last item is gone, so each one checks it has something)
         "setup" -> if (qs.isNotEmpty()) SetUpSchedule(v, qs, inUse, onDone = { mode = "list" })
-        "check" -> if (pending.isNotEmpty()) CheckItems(pending, docs, onDone = { mode = "list" })
+        "review" -> if (reviewing != null && reviewItems.isNotEmpty()) ScheduleReview(v, reviewing, reviewItems, onDone = { mode = "list"; reviewDoc = null })
+        "import" -> Scaffold(topBar = { TopBar("Service Schedule", onBack = { if (importing && accepted) importing = false else nav.safeBack() }) }) { pad ->
+            Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                error?.let { e -> SectionCard { Text(e, color = LocalExtra.current.repair) } }
+                val pointer = inUse.firstOrNull { it.state == "points_elsewhere" }
+                if (pointer != null && !reading) GuideNeeded(pointer, items, onAdd = null)
+                DocImport(v, "schedule", read, onCancelImport = if (importing && accepted) ({ importing = false }) else null)
+            }
+        }
         else -> Scaffold(topBar = { TopBar("Service Schedule", onBack = { nav.safeBack() }) }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            busy?.let { b -> item { SectionCard {
-                Text(b); LinearProgressIndicator(Modifier.fillMaxWidth())
-                // A long read can be stopped (leaving the screen stops it too).
-                if (reading != null) TextButton({ reading?.cancel(); reading = null; busy = null }) { Text("Cancel") }
-            } } }
+            busy?.let { b -> item { SectionCard { Text(b); LinearProgressIndicator(Modifier.fillMaxWidth()) } } }
             error?.let { e -> item { SectionCard { Text(e, color = LocalExtra.current.repair) } } }
-            if (docs.isEmpty()) {
-                item {
-                    SectionCard {
-                        Text("No Schedule Yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Add the owner's manual or the maintenance guide. Each item it lists is checked by you before it counts.", color = LocalExtra.current.muted)
-                        PrimaryButton("Add Document", "plus", Modifier.fillMaxWidth()) { sheet = "add" }
-                    }
-                }
-                return@LazyColumn
-            }
+            if (has.goneSchedule) item { GoneLine { importing = true; error = null } }
             for (d in docs.filter { it.fit == "mismatch" }) item(key = "mm-" + d.id) {
                 SectionCard {
                     Text("${d.title.ifBlank { "A document" }} doesn't match this vehicle. Its items aren't used.", fontWeight = FontWeight.SemiBold)
@@ -257,11 +268,11 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
             }
             val hasSchedule = inUse.any { it.state == "included" || it.state == "partial" }
             val pointer = inUse.firstOrNull { it.state == "points_elsewhere" || (it.state == "partial" && it.points_to.isNotBlank()) }
-            if (pointer != null && !hasSchedule) item { GuideNeeded(pointer, items) { sheet = "add" } }
+            if (pointer != null && !hasSchedule) item { GuideNeeded(pointer, items) { importing = true; error = null } }
             if (pending.isNotEmpty()) item {
                 SectionCard {
-                    Text("${pending.size} item${if (pending.size == 1) "" else "s"} to check against the pages they came from.")
-                    PrimaryButton("Check Items", modifier = Modifier.fillMaxWidth()) { mode = "check" }
+                    Text("${pending.size} service${if (pending.size == 1) "" else "s"} to check before ${if (pending.size == 1) "it counts" else "they count"}.")
+                    PrimaryButton("Review", modifier = Modifier.fillMaxWidth()) { reviewDoc = pending.first().doc_id; mode = "review" }
                 }
             } else if (qs.any { it.second == null }) item {
                 SectionCard {
@@ -270,7 +281,29 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                     PrimaryButton("Set Up Schedule", modifier = Modifier.fillMaxWidth()) { mode = "setup" }
                 }
             }
-            if (rows.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Segmented(listOf("grid" to "Mileage grid", "next" to "Next due"), layout) { layout = it }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val pages = inUse.map { it.state_page }.filter { it.isNotBlank() }
+                        Text("From ${inUse.joinToString(", ") { it.title.ifBlank { DOC_TYPE[it.doc_type] ?: "the document" } }.ifBlank { "no document" }}" +
+                            (if (pages.isNotEmpty()) ", ${pages.joinToString(", ")}" else "") + " · ",
+                            style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted, modifier = Modifier.weight(1f, fill = false))
+                        TextButton({ sheet = "docs" }) { Text("Source") }
+                    }
+                }
+            }
+            if (shown.isNotEmpty()) item { RemindCard(v, shown) }
+            if (layout == "grid") {
+                item {
+                    if (shown.isEmpty()) Text("No accepted items yet.", color = LocalExtra.current.muted, modifier = Modifier.fillMaxWidth().padding(12.dp))
+                    else SectionCard {
+                        ScheduleGridView(shown.map { byId[it.id] }.filterNotNull(), unit, v.current_mileage?.toLong())
+                        Text("A dot: due at that mileage. The highlighted column is your next milestone; faded ones are behind you" +
+                            (v.current_mileage?.let { " (${miles(it, unit)} now)." } ?: "."), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                    }
+                }
+            } else if (rows.isNotEmpty()) {
                 val next = rows.firstOrNull { it.due.state in setOf("overdue", "soon", "ok") }
                 val due = { r: SchedRow -> r.due.state == "overdue" || r.due.state == "soon" }
                 val f = filter ?: if (rows.any { it !== next && due(it) }) "due" else "all"
@@ -287,12 +320,12 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                     SecondaryButton("Driving: $label", "chevron_down") { sheet = "drive" }
                 }
                 if (next != null) item { NextUp(next, v, unit) { sheet = "item:" + next.line.id } }
-                val shown = rows.filter { it !== next && when (f) { "due" -> due(it); "done" -> it.due.last != null || it.due.state == "done"; else -> true } }
-                if (shown.isEmpty()) item {
+                val list = rows.filter { it !== next && when (f) { "due" -> due(it); "done" -> it.due.last != null || it.due.state == "done"; else -> true } }
+                if (list.isEmpty()) item {
                     Text(when (f) { "due" -> if (next != null) "Nothing else is due." else "Nothing is due."; "done" -> "Nothing logged yet."; else -> "No accepted items yet." },
                         color = LocalExtra.current.muted, modifier = Modifier.fillMaxWidth().padding(12.dp))
                 }
-                items(shown, key = { "row-" + it.line.id }) { r ->
+                items(list, key = { "row-" + it.line.id }) { r ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                         .clickable { sheet = "item:" + r.line.id }.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -304,14 +337,7 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                         statePill(r.due.state)
                     }
                 }
-            }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text("From ${inUse.joinToString(", ") { it.title.ifBlank { DOC_TYPE[it.doc_type] ?: "Document" } }.ifBlank { "no document" }} · ",
-                        style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                    TextButton({ sheet = "docs" }) { Text("Source") }
-                }
-            }
+            } else item { Text("No accepted items yet.", color = LocalExtra.current.muted, modifier = Modifier.fillMaxWidth().padding(12.dp)) }
         }
     }
         }
@@ -328,17 +354,123 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
         s == "drive" -> DrivingSheet(inUse.flatMap { it.conditions.split(",") }.filter { it.isNotBlank() }.distinct(), useItems, settings?.conditions ?: "", close) { c ->
             scope.launch { repo.saveScheduleSettings(vehicleId, conditions = c) }; close()
         }
-        s == "docs" -> DocumentsSheet(docs, close, onAdd = { sheet = "add" }, onFit = { d -> sheet = "fit:" + d.id }, onRemove = { d -> scope.launch { repo.removeScheduleDoc(d) } })
+        s == "docs" -> DocumentsSheet(docs, close, onFit = { d -> sheet = "fit:" + d.id }, onRemove = { d -> scope.launch { repo.removeScheduleDoc(d) } })
         s.startsWith("fit:") -> {
             val d = docs.firstOrNull { it.id == s.removePrefix("fit:") } ?: return
-            FitSheet(d, vehicles.filter { it.id != vehicleId && it.deleted_at == null }, close, onAdd = { sheet = "add" }) { target ->
+            FitSheet(d, vehicles.filter { it.id != vehicleId && it.deleted_at == null }, close, onAdd = { close(); importing = true; error = null }) { target ->
                 close(); busy = "Moving the document…"
                 scope.launch {
                     try { repo.moveScheduleDoc(d, target); busy = null } catch (e: Exception) { busy = null; error = e.message }
                 }
             }
         }
-        s == "add" -> AddDocumentSheet(vehicleId, close, onRead = { load -> read(load) })
+    }
+}
+
+/** The next milestone's services: added to Reminders by themselves from 3,000 mi (5,000 km) before it (issue #118). */
+@Composable
+private fun RemindCard(v: Vehicle, shown: List<SchedLine>) {
+    val mileage = v.current_mileage?.toLong() ?: return
+    val unit = if (v.mileage_unit == "km") "km" else "mi"
+    val g = ScheduleGrid.grid(shown.map { GridLine(it.id, it.rule, it.typeKey) }, unit, mileage)
+    val next = g.next ?: return
+    val due = shown.filter { next in (g.hits[it.id] ?: emptyList()) }
+    if (due.isEmpty()) return
+    val away = next - mileage
+    val lead = ScheduleGrid.LEAD.getValue(unit)
+    val near = away <= lead
+    val x = LocalExtra.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (near) x.okSoft else MaterialTheme.colorScheme.surfaceVariant)
+        .padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            UiIcon("bell", Modifier.size(20.dp), if (near) x.ok else MaterialTheme.colorScheme.primary)
+            Text("${miles(next.toInt(), unit)} service is coming up", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        }
+        Text("${miles(away.toInt(), unit)} away", style = MaterialTheme.typography.bodySmall, color = x.muted)
+        Text(due.joinToString(" · ") { it.name })
+        Text(if (near) "Added to Reminders. They also show on the Service Board under Coming up."
+             else "From ${miles(lead.toInt(), unit)} before a milestone, its services are added to Reminders by themselves.",
+            style = MaterialTheme.typography.bodySmall, color = x.muted)
+    }
+}
+
+/**
+ * The mileage grid (issue #118): every service down the side (that column stays put), one column per milestone,
+ * a dot where it is due.  The next milestone's column is highlighted and the ones behind are faded; it opens on the
+ * next one and slides sideways with a finger (no scroll bar).  [checks]: tick boxes for the review.
+ */
+@Composable
+fun ScheduleGridView(lines: List<ScheduleItem>, unit: String, mileage: Long?, checks: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>? = null) {
+    val g = remember(lines, unit, mileage) { ScheduleGrid.grid(lines.map { GridLine(it.id, it.rule, it.type_key) }, unit, mileage) }
+    val scroll = rememberScrollState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val cell = 52.dp
+    val head = 46.dp
+    val rowH = 60.dp
+    val nextIdx = g.cols.indexOf(g.next ?: -1L)
+    LaunchedEffect(nextIdx) { if (nextIdx > 1) scroll.scrollTo(with(density) { (cell * (nextIdx - 1)).roundToPx() }) }
+    val x = LocalExtra.current
+    val hl = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+    fun past(p: Long) = mileage != null && p <= mileage
+    Row(Modifier.fillMaxWidth()) {
+        Column(Modifier.width(if (checks != null) 168.dp else 140.dp)) {
+            Box(Modifier.height(head), contentAlignment = Alignment.CenterStart) { Text("Service", style = MaterialTheme.typography.labelMedium, color = x.muted) }
+            for (l in lines) {
+                val (first, then) = scheduleRuleText(l.rule)
+                Row(Modifier.height(rowH).fillMaxWidth().then(if (checks != null) Modifier.clickable { checks[l.id] = !(checks[l.id] ?: false) } else Modifier),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    if (checks != null) androidx.compose.material3.Checkbox(checks[l.id] ?: false, { checks[l.id] = it })
+                    Column(Modifier.weight(1f).padding(end = 6.dp)) {
+                        Text(l.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(if (first != null) "First $first, then ${then.replaceFirstChar { it.lowercase() }}" else then,
+                            style = MaterialTheme.typography.labelSmall, color = x.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        Row(Modifier.weight(1f).horizontalScroll(scroll)) {
+            for (p in g.cols) {
+                val now = p == g.next
+                Column(Modifier.width(cell).background(if (now) hl else Color.Transparent).alpha(if (past(p) && !now) 0.45f else 1f),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.height(head), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(ScheduleGrid.colText(p), style = MaterialTheme.typography.labelMedium, fontWeight = if (now) FontWeight.Bold else FontWeight.Normal)
+                        if (now) Text("next", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                    for (l in lines) {
+                        Box(Modifier.height(rowH).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            if (g.hits[l.id]?.contains(p) == true) Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .semantics { contentDescription = "${l.name} at ${miles(p.toInt(), unit)}" })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** After reading: the services found, as the grid with tick boxes; Save accepts the ticked ones, the rest don't apply. */
+@Composable
+private fun ScheduleReview(v: Vehicle, doc: ScheduleDoc, pending: List<ScheduleItem>, onDone: () -> Unit) {
+    val repo = LocalRepo.current
+    val scope = rememberCoroutineScope()
+    val checks = remember(doc.id) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>().apply { pending.forEach { put(it.id, it.confidence == "stated") } } }
+    var busy by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler { onDone() }
+    Scaffold(topBar = { TopBar("Service Schedule", onBack = onDone) }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Found ${pending.size} service${if (pending.size == 1) "" else "s"} · check the grid, then save", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Untick anything that doesn't apply to this vehicle. Lines read with less certainty start unticked: check them against ${doc.title.ifBlank { "the document" }}${if (doc.state_page.isNotBlank()) ", ${doc.state_page}" else ""}.",
+                style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+            SectionCard { ScheduleGridView(pending, v.mileage_unit, v.current_mileage?.toLong(), checks) }
+            val n = checks.values.count { it }
+            PrimaryButton(if (n == 0) "Save Schedule" else "Save $n Service${if (n == 1) "" else "s"}", "check", Modifier.fillMaxWidth(), enabled = !busy) {
+                busy = true
+                scope.launch { repo.saveScheduleReview(doc, pending.associate { it.id to (checks[it.id] ?: false) }); onDone() }
+            }
+            SecondaryButton("Later", modifier = Modifier.fillMaxWidth(), onClick = onDone)
+        }
     }
 }
 
@@ -494,86 +626,8 @@ private fun SetUpSchedule(v: Vehicle, qs: List<Pair<String, String?>>, inUse: Li
     }
 }
 
-private fun readAsRows(it: ScheduleItem): List<Pair<String, String>> {
-    val (first, then) = scheduleRuleText(it.rule)
-    val cond = if (it.duty == "special") "Special driving conditions" else Schedule.CONDITIONS.firstOrNull { c -> c.first == it.duty }?.second
-    val ap = Schedule.parsePairs(it.applies).map { (k, v) -> Schedule.QUESTIONS[k]?.options?.firstOrNull { o -> o.first == v }?.second ?: v.replace('_', ' ') }
-    return listOfNotNull("Item" to it.name, first?.let { f -> "First" to f }, (if (first != null) "Then" else "When") to then,
-        cond?.let { c -> "Only When" to c }, ap.takeIf { a -> a.isNotEmpty() }?.let { a -> "Only For" to a.joinToString(", ") })
-}
-
 @Composable
-private fun CheckItems(pending: List<ScheduleItem>, docs: List<ScheduleDoc>, onDone: () -> Unit) {
-    val repo = LocalRepo.current
-    val scope = rememberCoroutineScope()
-    // The list shrinks as items are accepted: the first one waiting is always shown.
-    val it = pending.first()
-    val total = remember { pending.size }
-    val stated = pending.filter { p -> p.confidence == "stated" }
-    var editing by remember(it.id) { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler { onDone() }
-    Scaffold(topBar = { TopBar("Check Items", onBack = onDone) }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            LinearProgressIndicator(progress = { (total - pending.size + 1f) / total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
-            Text("${total - pending.size + 1} of $total" + if (it.confidence == "review") " · Read with less certainty" else "",
-                color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-            Quote(it, docs)
-            Text("Read As", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            readAsRows(it).forEach { (k, v) -> Fact(k, v) }
-            PrimaryButton("Accept", "check", Modifier.fillMaxWidth()) { scope.launch { repo.saveScheduleItem(it.copy(review = "accepted")) } }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton("Edit", modifier = Modifier.weight(1f)) { editing = true }
-                SecondaryButton("Doesn't Apply", modifier = Modifier.weight(1f)) { scope.launch { repo.saveScheduleItem(it.copy(review = "not_applicable")) } }
-            }
-            if (stated.size > 1) TextButton({ scope.launch { stated.forEach { s -> repo.saveScheduleItem(s.copy(review = "accepted")) } } }, Modifier.fillMaxWidth()) {
-                Text("Accept All Stated (${stated.size})")
-            }
-        }
-    }
-    if (editing) EditItemDialog(it, onClose = { editing = false })
-}
-
-@Composable
-private fun EditItemDialog(it: ScheduleItem, onClose: () -> Unit) {
-    val repo = LocalRepo.current
-    val scope = rememberCoroutineScope()
-    val r = Schedule.parseRule(it.rule)
-    val every = r.t == "every"
-    var name by remember { mutableStateOf(it.name) }
-    var dist by remember { mutableStateOf(r.d?.toLong()?.toString() ?: "") }
-    var months by remember { mutableStateOf(r.m?.toString() ?: "") }
-    AlertDialog(onDismissRequest = onClose, title = { Text("Edit Item") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field("Item", name, { name = it })
-                if (every) {
-                    Field("Every (${r.u ?: "mi"})", dist, { s -> dist = s.filter { c -> c.isDigit() } }, numeric = true)
-                    Field("Every (Months)", months, { s -> months = s.filter { c -> c.isDigit() } }, numeric = true)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton({
-                val d = dist.toLongOrNull()?.takeIf { x -> x > 0 }; val m = months.toIntOrNull()?.takeIf { x -> x > 0 }
-                if (every && d == null && m == null) return@TextButton
-                val rule = if (!every) it.rule else ruleJson(it.rule, d, m)
-                scope.launch { repo.saveScheduleItem(it.copy(name = name.ifBlank { it.name }, rule = rule, review = "accepted", confidence = "stated")) }
-                onClose()
-            }) { Text("Accept") }
-        },
-        dismissButton = { TextButton(onClose) { Text("Cancel") } })
-}
-
-/** The rule with a new distance and months (other fields kept). */
-fun ruleJson(raw: String, d: Long?, m: Int?): String {
-    val o = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(raw).jsonObject.toMutableMap() }.getOrDefault(mutableMapOf())
-    if (d != null) o["d"] = kotlinx.serialization.json.JsonPrimitive(d) else o.remove("d")
-    if (m != null) o["m"] = kotlinx.serialization.json.JsonPrimitive(m) else o.remove("m")
-    return kotlinx.serialization.json.JsonObject(o).toString()
-}
-
-@Composable
-private fun GuideNeeded(doc: ScheduleDoc, items: List<ScheduleItem>, onAdd: () -> Unit) {
+private fun GuideNeeded(doc: ScheduleDoc, items: List<ScheduleItem>, onAdd: (() -> Unit)?) {
     val x = LocalExtra.current
     val monitor = items.firstOrNull { it.doc_id == doc.id && Schedule.parseRule(it.rule).t == "monitor" }
     SectionCard {
@@ -584,13 +638,13 @@ private fun GuideNeeded(doc: ScheduleDoc, items: List<ScheduleItem>, onAdd: () -
         Text("The ${doc.title.ifBlank { "manual" }} puts the schedule in another document" + (if (doc.points_to.isNotBlank()) ": ${doc.points_to}." else "."))
         if (doc.state_quote.isNotBlank()) QuoteBox(doc.state_quote, listOf(doc.title, doc.state_page).filter { it.isNotBlank() }.joinToString(" · "))
         if (monitor != null) Text("Until then: ${monitor.name} — ${scheduleRuleText(monitor.rule).second}.", color = x.muted, style = MaterialTheme.typography.bodySmall)
-        PrimaryButton("Add Guide", "plus", Modifier.fillMaxWidth(), onClick = onAdd)
+        if (onAdd != null) PrimaryButton("Read the Guide", "book", Modifier.fillMaxWidth(), onClick = onAdd)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DocumentsSheet(docs: List<ScheduleDoc>, onClose: () -> Unit, onAdd: () -> Unit, onFit: (ScheduleDoc) -> Unit, onRemove: (ScheduleDoc) -> Unit) {
+private fun DocumentsSheet(docs: List<ScheduleDoc>, onClose: () -> Unit, onFit: (ScheduleDoc) -> Unit, onRemove: (ScheduleDoc) -> Unit) {
     val x = LocalExtra.current
     var removing by remember { mutableStateOf<ScheduleDoc?>(null) }
     ModalBottomSheet(onDismissRequest = onClose) {
@@ -616,7 +670,7 @@ private fun DocumentsSheet(docs: List<ScheduleDoc>, onClose: () -> Unit, onAdd: 
             }
             Text("Schedule in It: the schedule is in this document. Points to Guide: it names another document that has it. Partly: some items, and it points elsewhere for the rest. None Found: no schedule in it. Doesn't Fit: it is for a different model or year.",
                 style = MaterialTheme.typography.bodySmall, color = x.muted)
-            PrimaryButton("Add Document", "plus", Modifier.fillMaxWidth(), onClick = onAdd)
+            Text("To use a different document, delete its file in Documents and import the new one.", style = MaterialTheme.typography.bodySmall, color = x.muted)
         }
     }
     removing?.let { d ->
@@ -663,84 +717,4 @@ private fun FitSheet(doc: ScheduleDoc, others: List<Vehicle>, onClose: () -> Uni
             }
         },
         confirmButton = {}, dismissButton = { TextButton({ choosing = false }) { Text("Cancel") } })
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddDocumentSheet(vehicleId: String, onClose: () -> Unit, onRead: (suspend () -> com.ratchetwrench.app.data.ScheduleIntake.Source) -> Unit) {
-    val repo = LocalRepo.current
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val atts by repo.db.attachments().observeForVehicle(vehicleId).collectAsState(initial = emptyList())
-    // A saved manual can be read here if its file is on this phone; otherwise the computer sends it when it's connected.
-    val saved = atts.filter { a ->
-        a.category == "manual" && a.deleted_at == null &&
-            (a.localPath?.let { File(it).exists() } == true || repo.store.mode == "server")
-    }
-    var link by remember { mutableStateOf("") }
-    var pasted by remember { mutableStateOf("") }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val f = withContext(Dispatchers.IO) {
-                File(ctx.cacheDir, "schedule-upload.pdf").also { out -> ctx.contentResolver.openInputStream(uri)!!.use { i -> out.outputStream().use { i.copyTo(it) } } }
-            }
-            onRead { com.ratchetwrench.app.data.ScheduleIntake.fromPdf(f) }
-        }
-    }
-    ModalBottomSheet(onDismissRequest = onClose) {
-        Column(Modifier.imePadding().padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Add Document", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("The owner's manual, or the separate maintenance or warranty guide some makers use. It's read on this phone, so no computer is needed.", color = LocalExtra.current.muted)
-            for (a in saved) SecondaryButton(a.caption.ifBlank { "Owner's Manual" }, "book", Modifier.fillMaxWidth()) {
-                onRead {
-                    val local = a.localPath?.let { File(it) }?.takeIf { it.exists() }
-                    val f = local ?: withContext(Dispatchers.IO) {
-                        File(ctx.cacheDir, "schedule-saved.pdf").also { it.writeBytes(Api(repo.store).bytes("/api/attachments/${a.id}/file")) }
-                    }
-                    try { com.ratchetwrench.app.data.ScheduleIntake.fromSaved(f, a.caption.ifBlank { "Owner's Manual" }) }
-                    finally { if (local == null) f.delete() }
-                }
-            }
-            val canPdf = com.ratchetwrench.app.data.PdfText.supported
-            PrimaryButton("Upload PDF", "upload", Modifier.fillMaxWidth(), enabled = canPdf) { pick.launch(arrayOf("application/pdf")) }
-            if (!canPdf) {
-                Text("This phone's Android version can't read PDF text (it needs Android 15). Read a link to the manual, or paste its text below.", color = LocalExtra.current.muted)
-            }
-            Field("Link to the document", link, { link = it }, hint = "Public https links only")
-            SecondaryButton("Read Link", "link", Modifier.fillMaxWidth(), enabled = link.startsWith("https://")) {
-                onRead {
-                    // The engine size (when known) picks which engine's pages to read first in a big web manual.
-                    val prefer = repo.db.specs().find(vehicleId, "displacement_l")?.value?.trim()?.toDoubleOrNull()?.let { "%.1f".format(java.util.Locale.US, it) }
-                    com.ratchetwrench.app.data.ScheduleIntake.fromLinks(link.trim(), ctx.cacheDir, prefer)
-                }
-            }
-            Field("Or paste the schedule text", pasted, { pasted = it.take(com.ratchetwrench.app.data.ScheduleIntake.MAX_PASTE) }, singleLine = false,
-                maxLines = 8, hint = "Copy the maintenance table from the document")
-            SecondaryButton("Read Pasted Text", "report", Modifier.fillMaxWidth(), enabled = pasted.isNotBlank()) {
-                onRead { com.ratchetwrench.app.data.ScheduleIntake.fromText(pasted) }
-            }
-        }
-    }
-}
-
-/** Owner's Manual and Service Schedule, side by side at the top of Specs (issue #82). */
-@Composable
-fun SpecsDuo(nav: NavHostController, v: Vehicle) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        DuoButton("Owner's Manual", "book", Modifier.weight(1f)) { nav.navigate("manual/${v.id}") }
-        DuoButton("Service Schedule", "calendar", Modifier.weight(1f), pill = { ScheduleCountPill(v) }) { nav.navigate("schedule/${v.id}") }
-    }
-}
-
-@Composable
-private fun DuoButton(text: String, icon: String, modifier: Modifier, pill: @Composable () -> Unit = {}, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-        .clickable(role = Role.Button, onClick = onClick).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            UiIcon(icon, Modifier.size(20.dp), MaterialTheme.colorScheme.primary); Spacer(Modifier.width(8.dp))
-            Text(text, fontWeight = FontWeight.Bold)
-        }
-        pill()
-    }
 }

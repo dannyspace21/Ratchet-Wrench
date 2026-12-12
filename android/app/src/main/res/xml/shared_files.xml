@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folders "Open PDF" can hand to another app (one file at a time, read-only): kept documents. -->
+<paths>
+    <files-path name="manuals" path="manuals/" />
+    <files-path name="documents" path="doc-cache/" />
+</paths>

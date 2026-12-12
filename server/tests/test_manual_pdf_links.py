@@ -6,7 +6,7 @@ from test_manual_specs import TOYOTA_STYLE, _manual_pdf
 
 
 def _fake_pdf_link(monkeypatch, data):
-    monkeypatch.setattr(mf, "fetch", lambda url, max_bytes: mf.Fetched(url, "pdf", data=data))
+    monkeypatch.setattr(mf, "fetch", lambda url, max_bytes, progress=None: mf.Fetched(url, "pdf", data=data))
 
 
 def test_same_pdf_link_read_twice_and_on_two_cars(client, admin, monkeypatch):

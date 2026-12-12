@@ -242,3 +242,71 @@ export function suggest(key, specs) {
   if (key === "turbo" && v("turbo")) return /no|none|false/.test(v("turbo")) ? "no" : "yes";
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// Mileage grid (issue #118): every service the schedule lists, one column per
+// milestone.  The same rules on Android (domain/Schedule.kt) and on the server
+// (server/app/schedule_grid.py, for the reminders it adds); all three are
+// checked against catalog/schedule_grid_tests.json.
+// ---------------------------------------------------------------------------
+
+/** How far before a milestone its services are added to Reminders. */
+export const LEAD = { mi: 3000, km: 5000 };
+const MAX_COLS = 40;
+
+/** A rule's distances in the vehicle's unit. */
+function distances(rule, unit) {
+  const r = parseRule(rule);
+  const f = (r.u || unit) === unit ? 1 : (unit === "km" ? KM_PER_MI : 1 / KM_PER_MI);
+  const c = (x) => (x == null || x === 0 ? null : Math.round(x * f));
+  return { t: r.t, d: Array.isArray(r.d) ? r.d.map(c).filter((x) => x) : c(r.d), fd: c(r.fd) };
+}
+
+/**
+ * The grid for the lines shown (items as returned by view(), in that order).
+ * Returns {step, cols, next, hits: {item id: [col, ...]}}.
+ */
+export function grid(items, unit, mileage) {
+  unit = unit === "km" ? "km" : "mi";
+  const ds = items.map((it) => ({ it, r: distances(it.rule, unit) }));
+  const steps = ds.filter((x) => (x.r.t === "every" || x.r.t === "monitor") && x.r.d).map((x) => x.r.d);
+  let step = steps.length ? Math.min(...steps) : 0;
+  if (!step) {
+    const pts = ds.filter((x) => x.r.t === "points").flatMap((x) => x.r.d);
+    step = pts.length ? Math.min(...pts) : 0;
+  }
+  if (!step) step = unit === "km" ? 10000 : 5000;
+  let end = Math.max(8 * step, Math.ceil((mileage || 0) / step) * step + 4 * step);
+  for (const x of ds) {
+    if (x.r.t === "points") end = Math.max(end, ...x.r.d);
+    if (x.r.fd) end = Math.max(end, x.r.fd);
+  }
+  end = Math.min(Math.ceil(end / step) * step, MAX_COLS * step);
+  const cols = [];
+  for (let p = step; p <= end; p += step) cols.push(p);
+  const tol = step / 2;
+  const at = (r, p) => {
+    if ((r.t === "every" || r.t === "monitor") && r.d) {
+      const start = r.fd || r.d;
+      if (p < start - tol) return false;
+      const rem = (((p - start) % r.d) + r.d) % r.d;
+      return rem < tol || r.d - rem < tol;
+    }
+    if (r.t === "points") return r.d.some((q) => Math.abs(p - q) < tol);
+    return false;
+  };
+  const oil = ds.find((x) => x.it.type_key === "oil_change" && x.r.t === "every" && x.r.d);
+  const hits = {};
+  for (const x of ds) {
+    const r = x.r.t === "with" ? (oil ? oil.r : null) : x.r;
+    hits[x.it.id] = r ? cols.filter((p) => at(r, p)) : [];
+  }
+  const next = cols.find((p) => p > (mileage ?? -1)) ?? null;
+  return { step, cols, next, hits };
+}
+
+/** The lines due at the next milestone once the vehicle is within LEAD of it (they go to Reminders). */
+export function remindNow(g, unit, mileage) {
+  if (g.next == null || mileage == null || g.next - mileage > LEAD[unit === "km" ? "km" : "mi"]) return [];
+  return Object.keys(g.hits).filter((id) => g.hits[id].includes(g.next));
+}

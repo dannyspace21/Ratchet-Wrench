@@ -495,3 +495,28 @@ class ScheduleSetting(SyncMixin, Base):
     vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
     conditions: Mapped[str] = mapped_column(String(255), default="")  # "towing,dusty"
     answers: Mapped[str] = mapped_column(Text, default="")             # "drivetrain=awd;tires=same_size"
+
+
+# ---------------------------------------------------------------------------
+# Warranty (issue #117)
+# ---------------------------------------------------------------------------
+class WarrantyItem(SyncMixin, Base):
+    """One warranty coverage read from a booklet (warranty.py) and kept by the
+    owner: its term, the in-service date and mileage it counts from, and
+    where it was printed.  How much is left is worked out when shown
+    (web/js/warranty.js, Android domain/Warranty.kt)."""
+
+    __tablename__ = "warranty_items"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    attachment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)   # the booklet it came from
+    key: Mapped[str] = mapped_column(String(32), default="")          # basic | powertrain | corrosion | emissions...
+    name: Mapped[str] = mapped_column(String(128), default="")
+    months: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    distance: Mapped[int | None] = mapped_column(Integer, nullable=True)  # NULL = unlimited
+    unit: Mapped[str] = mapped_column(String(2), default="")             # mi | km ("" when unlimited)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # in-service date
+    start_mileage: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page: Mapped[str] = mapped_column(String(32), default="")
+    quote: Mapped[str] = mapped_column(Text, default="")
+    sort: Mapped[int] = mapped_column(Integer, default=0)

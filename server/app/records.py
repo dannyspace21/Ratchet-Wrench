@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import schemas
-from .models import Attachment, DiagCode, Job, DiagEvent, Entry, EntryPart, OdometerReading, Part, Reminder, ScheduleDoc, ScheduleItem, ScheduleSetting, ShoppingItem, User, Vehicle, ObdSnapshot, VehicleRecall, VehicleSpec, utcnow
+from .models import Attachment, DiagCode, Job, DiagEvent, Entry, EntryPart, OdometerReading, Part, Reminder, ScheduleDoc, ScheduleItem, ScheduleSetting, ShoppingItem, User, Vehicle, ObdSnapshot, VehicleRecall, VehicleSpec, WarrantyItem, utcnow
 from .reminders import mark_done_from_entry
 from .spec_parts import apply_spec
 from .uploads import delete_stored
@@ -52,6 +52,7 @@ ENTITIES: dict[str, tuple[type, type[BaseModel]]] = {
     "diag_events": (DiagEvent, schemas.DiagEventIn),
     "obd_snapshots": (ObdSnapshot, schemas.ObdSnapshotIn),
     "jobs": (Job, schemas.JobIn),
+    "warranty_items": (WarrantyItem, schemas.WarrantyItemIn),
 }
 
 # Columns never sent to clients (internal bookkeeping / storage details).
@@ -74,6 +75,7 @@ REQUIRED_ON_CREATE = {
     "diag_events": ("vehicle_id",),
     "obd_snapshots": ("vehicle_id",),
     "jobs": ("vehicle_id", "title"),
+    "warranty_items": ("vehicle_id", "name"),
 }
 
 
@@ -135,7 +137,7 @@ def soft_delete(db: Session, obj, when: datetime | None = None) -> None:
     children = []
     if isinstance(obj, Vehicle):
         for model in (VehicleSpec, Entry, EntryPart, Reminder, OdometerReading, Part, Attachment, ShoppingItem, VehicleRecall,
-                      ScheduleDoc, ScheduleItem, ScheduleSetting, DiagCode, DiagEvent, ObdSnapshot, Job):
+                      ScheduleDoc, ScheduleItem, ScheduleSetting, DiagCode, DiagEvent, ObdSnapshot, Job, WarrantyItem):
             children += db.scalars(select(model).where(model.vehicle_id == obj.id, model.deleted_at.is_(None))).all()
     elif isinstance(obj, VehicleSpec):
         apply_spec(db, obj)  # its auto part goes too
@@ -325,6 +327,13 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
         _bump_vehicle_mileage(db, obj.vehicle_id, obj.mileage)
     elif kind == "specs":
         apply_spec(db, obj)  # e.g. oil filter part number -> Parts tab
+    if kind in ("vehicles", "entries", "odometer", "schedule_items", "schedule_settings", "schedule_docs") and obj.deleted_at is None:
+        # Near the next milestone, its services go to Reminders (issue #118).
+        from .schedule_grid import add_due_reminders
+
+        vehicle = obj if kind == "vehicles" else db.get(Vehicle, obj.vehicle_id)
+        if vehicle is not None and vehicle.deleted_at is None:
+            add_due_reminders(db, user, vehicle)
     db.commit()
     return obj, True
 

@@ -35,7 +35,7 @@ from .config import asset_path, get_settings
 from .database import get_db, init_db, session_scope
 from .schemas import ENTRY_KINDS
 from .models import User
-from .routers import attachments, auth, bugs, items, schedule, sync, vehicles
+from .routers import attachments, auth, bugs, imports, items, schedule, sync, vehicles
 from .security import current_user, hash_password, user_from_cookie
 
 log = logging.getLogger("ratchetwrench")
@@ -60,9 +60,11 @@ STATIC_DIR = Path(__file__).with_name("static")
 
 # The Content-Security-Policy tells the browser to load scripts, styles,
 # images and data ONLY from this server.  No inline scripts, no third-party
-# CDNs, no framing by other sites.
+# CDNs, no framing by other sites.  'wasm-unsafe-eval' lets the manual viewer's PDF
+# library (web/vendor/pdfjs-*) decode some scanned images with WebAssembly; it
+# allows no eval of JavaScript.
 CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; "
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; "
     "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "
     "frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self'"
 )
@@ -120,7 +122,7 @@ async def lifespan(_app: FastAPI):
 
 
 # The only requests that carry files: photos / receipts / PDFs, and the manual, sticker and Carfax readers.
-_UPLOAD_PATH = re.compile(r"^/api/(attachments|vehicles/[^/]+/(manual|sticker|carfax)/[^/]+)/?$")
+_UPLOAD_PATH = re.compile(r"^/api/(attachments|vehicles/[^/]+/(manual|sticker|carfax|schedule|read)/[^/]+)/?$")
 
 
 class BodySizeLimit:
@@ -213,8 +215,8 @@ def create_app() -> FastAPI:
                        upload_max_bytes=(max(settings.max_image_mb * 6, settings.max_pdf_mb) + 2) * 1024 * 1024)
 
     # --- API routes ------------------------------------------------------
-    for r in (auth.router, attachments.router, vehicles.router, schedule.router, sync.router, items.router, bugs.router,
-              bugs.feature_router):
+    for r in (auth.router, attachments.router, vehicles.router, schedule.router, imports.router, sync.router, items.router,
+              bugs.router, bugs.feature_router):
         app.include_router(r)
 
     @app.get("/api/health", tags=["meta"])
@@ -224,7 +226,7 @@ def create_app() -> FastAPI:
         # Ownership expense) before it sends them; older servers don't list it.
         # features: newer record details this server understands (itemized costs, parts per entry); older servers don't list it,
         # so an app can tell and never sends what an older server would refuse.
-        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS), "features": ["itemized_costs", "entry_parts", "purchase_info", "kind_confirmed", "quick_services", "schedules", "report_name", "diagnostics", "jobs"]}
+        return {"status": "ok", "entry_kinds": list(ENTRY_KINDS), "features": ["itemized_costs", "entry_parts", "purchase_info", "kind_confirmed", "quick_services", "schedules", "report_name", "diagnostics", "jobs", "warranty"]}
 
     @app.get("/api/catalog", tags=["meta"])
     def catalog() -> dict:
