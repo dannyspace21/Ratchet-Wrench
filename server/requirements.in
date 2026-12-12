@@ -11,5 +11,5 @@ pillow==13.0.0            # image decoding/re-encoding (strips EXIF/GPS)
 pillow-heif==1.9.0        # HEIC photo support for Pillow
 pypdf==7.1.1              # reading PDFs (Carfax import, manual page count)
 fpdf2==2.9.0              # generating the history report PDF
-anthropic==2.14.0         # official SDK, used ONLY by the optional AI vision mode
+anthropic==2.16.0         # official SDK, used ONLY by the optional AI vision mode
 segno==1.6.6              # QR codes for "connect your phone" (pure Python, no dependencies)
