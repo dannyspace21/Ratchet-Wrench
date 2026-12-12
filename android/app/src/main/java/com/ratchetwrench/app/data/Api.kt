@@ -231,6 +231,15 @@ class Api(private val store: SecureStore) {
      * classes (Inspection, Ownership expense) doesn't list the field: it knows maintenance and repair only.
      * Empty = couldn't tell (offline, not a Ratchet Wrench server).
      */
+    /**
+     * Quick "is the computer there?" check before a sync: gives up after about 2 seconds instead of the usual 15, so away
+     * from home the app stops trying at once (D139).  Throws the network error when it can't be reached.
+     */
+    fun ping() {
+        val quick = client.newBuilder().connectTimeout(2, TimeUnit.SECONDS).readTimeout(4, TimeUnit.SECONDS).callTimeout(5, TimeUnit.SECONDS).build()
+        quick.newCall(request("/api/health").get().build()).execute().use { }
+    }
+
     fun serverEntryKinds(): List<String> = try {
         val h = json.parseToJsonElement(get("/api/health")).jsonObject
         if (h["status"]?.jsonPrimitive?.content != "ok") emptyList()

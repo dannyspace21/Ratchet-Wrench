@@ -1,6 +1,8 @@
 // GarageScreen.kt — the home screen: what's due, your vehicles, recent work.
 package com.ratchetwrench.app.ui.screens
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.aspectRatio
@@ -83,16 +85,29 @@ fun GarageScreen(nav: NavHostController) {
     val scope = rememberCoroutineScope()
     val vehicles by repo.db.vehicles().observeAll().collectAsState(initial = emptyList())
     val reminders by repo.db.reminders().observeAll().collectAsState(initial = emptyList())
-    var refreshing by remember { mutableStateOf(false) }
+    // Syncing is quiet (D139): the spinner shows only when you pull the Garage down yourself.  Otherwise a small icon beside
+    // the basket turns while it syncs, and becomes a grey cloud when the computer can't be reached (away from home).
+    var refreshing by remember { mutableStateOf(false) }       // pulled down: the spinner
+    var syncing by remember { mutableStateOf(false) }          // any sync running: the turning icon
+    var unreachable by remember { mutableStateOf(false) }      // the computer didn't answer: the grey cloud
     var syncError by remember { mutableStateOf<String?>(null) }
     var syncHidden by remember { mutableStateOf(false) }       // ✕ pressed (until the app is reopened)
     var retriedAndFailed by remember { mutableStateOf(false) } // "Resync" pressed and it failed again
+    val snack = remember { androidx.compose.material3.SnackbarHostState() }
 
-    suspend fun refresh() {
-        refreshing = true
-        syncError = try { withContext(Dispatchers.IO) { SyncEngine(ctx).run() }; null }
-            catch (e: Exception) { repo.store.lastSyncError ?: (e.message ?: "Couldn't sync.") }
-        refreshing = false
+    suspend fun refresh(pulled: Boolean = false) {
+        if (syncing) return
+        syncing = true
+        if (pulled) refreshing = true
+        try {
+            withContext(Dispatchers.IO) { SyncEngine(ctx).run() }
+            syncError = null; unreachable = false
+        } catch (e: Exception) {
+            syncError = repo.store.lastSyncError ?: (e.message ?: "Couldn't sync.")
+            // Just away from home (no answer): only the cloud.  Anything else (signed out, older computer) keeps the bar.
+            unreachable = e is java.net.ConnectException || e is java.net.NoRouteToHostException || e is java.net.UnknownHostException ||
+                e is java.io.InterruptedIOException
+        } finally { syncing = false; refreshing = false }
     }
     // Crash details saved last time (if the app closed unexpectedly).
     var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
@@ -143,6 +158,17 @@ fun GarageScreen(nav: NavHostController) {
     Scaffold(
         topBar = {
             TopBarImpl("Garage", null) {
+                // (the sync state is read first, so the bar redraws when it changes even if the phone was connected just now)
+                if ((syncing || unreachable) && repo.store.mode == "server") SyncStatusIcon(syncing, unreachable) {
+                    scope.launch {
+                        refresh()
+                        if (unreachable) {
+                            val r = snack.showSnackbar("Still can't reach your computer", actionLabel = "Settings",
+                                duration = androidx.compose.material3.SnackbarDuration.Short)
+                            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) nav.navigate("settings")
+                        }
+                    }
+                }
                 // The shopping list (with how many things are still to buy).
                 val toBuy by repo.db.shopping().observeAll().collectAsState(initial = emptyList())
                 val count = toBuy.count { !it.purchased }
@@ -158,6 +184,7 @@ fun GarageScreen(nav: NavHostController) {
                 }
             }
         },
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snack) { androidx.compose.material3.Snackbar(it, actionColor = androidx.compose.ui.graphics.Color(0xFFFFA36B)) } },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = { nav.navigate("vehicle-edit/new") },
                 // Material 3 doesn't pass the button's text on to screen readers; say it explicitly.
@@ -166,14 +193,14 @@ fun GarageScreen(nav: NavHostController) {
                 text = { Text("Add vehicle") })
         },
     ) { pad ->
-        PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refresh() } }, modifier = Modifier.padding(pad)) {
+        PullToRefreshBox(isRefreshing = refreshing, onRefresh = { scope.launch { refresh(pulled = true) } }, modifier = Modifier.padding(pad)) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { UpdateBanner() }
                 // Compact: the phone often isn't near the computer.  Resync, a short
                 // fix link after a failed retry (details are in Settings), and ✕ to hide
                 // it until the next sync problem.
-                if (syncError != null && !syncHidden) item {
+                if (syncError != null && !unreachable && !syncHidden) item {
                     androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant) {
                         Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically,
@@ -187,7 +214,7 @@ fun GarageScreen(nav: NavHostController) {
                                     modifier = Modifier.clickable { nav.navigate("settings") }.padding(vertical = 2.dp))
                             }
                             androidx.compose.material3.TextButton({ scope.launch { refresh(); retriedAndFailed = syncError != null } },
-                                enabled = !refreshing) { Text(if (refreshing) "Syncing…" else "Resync") }
+                                enabled = !syncing) { Text(if (syncing) "Syncing…" else "Resync") }
                             androidx.compose.material3.IconButton({ syncHidden = true }) {
                                 UiIcon("x", Modifier.size(18.dp), LocalExtra.current.muted, description = "Dismiss")
                             }
@@ -209,6 +236,29 @@ fun GarageScreen(nav: NavHostController) {
                 }
             }
         }
+    }
+}
+
+/**
+ * The quiet sync status beside the basket (D139): a small turning icon while it syncs, a grey cloud with a line through it
+ * when the computer can't be reached (tap it to try again), and nothing once it's synced.
+ */
+@Composable
+private fun SyncStatusIcon(syncing: Boolean, unreachable: Boolean, onRetry: () -> Unit) {
+    val muted = LocalExtra.current.muted
+    when {
+        syncing -> {
+            val turn = androidx.compose.animation.core.rememberInfiniteTransition(label = "sync")
+            val angle by turn.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "angle")
+            androidx.compose.foundation.layout.Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                UiIcon("sync", Modifier.size(20.dp).graphicsLayer { rotationZ = angle }, muted, description = "Syncing with your computer")
+            }
+        }
+        unreachable -> androidx.compose.material3.IconButton(onRetry) {
+            UiIcon("cloud_off", Modifier.size(22.dp), muted, description = "Can't reach your computer. Tap to try again")
+        }
+        else -> {}
     }
 }
 

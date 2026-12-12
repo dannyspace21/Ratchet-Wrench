@@ -443,6 +443,14 @@ class Repository(private val context: Context) {
         requestSync()
     }
 
+    /** Update mileage: what is typed IS the current mileage now, even when it's lower (correcting a typo). D139. */
+    suspend fun setCurrentMileage(vehicleId: String, mileage: Int) {
+        db.odometer().upsert(OdometerReading(vehicle_id = vehicleId, date = LocalDate.now().toString(), mileage = mileage, dirty = true))
+        val v = db.vehicles().get(vehicleId)
+        if (v != null && v.current_mileage != mileage) db.vehicles().upsert(v.copy(current_mileage = mileage, updated_at = nowIso(), dirty = true))
+        requestSync()
+    }
+
     suspend fun deleteOdometer(id: String) {
         val o = db.odometer().get(id) ?: return
         db.odometer().upsert(o.copy(deleted_at = nowIso(), updated_at = nowIso(), dirty = true)); requestSync()
