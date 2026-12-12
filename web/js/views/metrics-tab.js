@@ -12,6 +12,7 @@
 // that equals the tile — so you can see how every number was reached.
 // All numbers come from metrics.js (tested against hand-worked cases).
 
+import { loadPulse, diagMetricsCard } from "./pulse-view.js";
 import { api } from "../api.js";
 import { KIND_PLURAL } from "../kinds.js";
 import { h, mount, money, dateText, emptyState } from "../ui.js";
@@ -46,7 +47,8 @@ function tooltip() {
 }
 
 export async function metricsTab(body, v, { catalog, label }) {
-  const entries = await api(`/api/entries?vehicle_id=${v.id}`);
+  const [entries, pulse] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), loadPulse(v.id, { snapshots: false })]);
+  const diag = diagMetricsCard(v, pulse);   // Diagnostics from Pulse (D142), shown even before there is any history
   const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
   const nameOf = (e) => (e.type_key === "custom" && e.custom_type) || label[e.type_key] || "Custom / other";
   const groupLabel = Object.fromEntries(catalog.metric_groups.map((g) => [g.key, g.label]));
@@ -56,7 +58,7 @@ export async function metricsTab(body, v, { catalog, label }) {
   window.addEventListener("hashchange", () => tip.remove(), { once: true });
 
   if (!entries.filter((e) => !e.deleted_at).length) {
-    mount(body, emptyState("u-list", "No history yet", "Metrics appear once you log maintenance or repairs.",
+    mount(body, diag, emptyState("u-list", "No history yet", "Metrics appear once you log maintenance or repairs.",
       h("a", { class: "btn primary", href: `#/v/${v.id}/entry/new` }, "Add Service")));
     return;
   }
@@ -67,7 +69,7 @@ export async function metricsTab(body, v, { catalog, label }) {
   let shown = PAGE;
 
   const root = h("div", { class: "mx" });
-  mount(body, root);
+  mount(body, diag, root);
 
   const set = (changes, newView = null) => {
     Object.assign(f, changes);

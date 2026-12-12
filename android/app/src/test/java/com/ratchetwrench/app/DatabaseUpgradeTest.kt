@@ -11,6 +11,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.ratchetwrench.app.data.AppDatabase
 import com.ratchetwrench.app.data.ShoppingItem
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -163,9 +164,53 @@ class DatabaseUpgradeTest {
             assertEquals("IS 350", db.vehicles().get("v1")?.model)
             db.diag().upsertCode(com.ratchetwrench.app.data.DiagCode(id = "c1", vehicle_id = "v1", code = "P0420", status = "stored", description = "Catalyst",
                 first_seen = "2026-01-01T00:00:00Z", last_seen = "2026-01-01T00:00:00Z"))
-            db.diag().addTelemetry(listOf(com.ratchetwrench.app.data.Telemetry(vehicle_id = "v1", at = 1L, key = "rpm", value = 750.0)))
+            db.diag().putSnapshot(com.ratchetwrench.app.data.ObdSnapshot.of("v1", 1L, mapOf("rpm" to 750.0)))
             assertEquals("P0420", db.diag().openCodes("v1").single().code)
-            assertEquals(1, db.diag().telemetryCount("v1"))
+            assertEquals(1, db.diag().snapshotCount("v1"))
+        }
+        AppDatabase.resetForTests()
+    }
+
+    /** D142 (2.2.0): a version-8 database (release 2.1.20) keeps its codes, clear events and readings, and all of them are queued to sync. */
+    @Test fun version8DatabaseUpgradesToSyncedPulseWithoutLosingReadings() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        AppDatabase.resetForTests()
+        val file = ctx.getDatabasePath("ratchet-wrench.db")
+        file.parentFile?.mkdirs(); file.delete()
+        val schema = Json.parseToJsonElement(File("schemas/com.ratchetwrench.app.data.AppDatabase/8.json").readText())
+            .jsonObject["database"]!!.jsonObject
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            for (e in schema["entities"]!!.jsonArray) {
+                val table = e.jsonObject["tableName"]!!.jsonPrimitive.content
+                old.execSQL(e.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                e.jsonObject["indices"]?.jsonArray?.forEach { i ->
+                    old.execSQL(i.jsonObject["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+                }
+            }
+            schema["setupQueries"]!!.jsonArray.forEach { old.execSQL(it.jsonPrimitive.content) }
+            val cols = schema["entities"]!!.jsonArray.first { it.jsonObject["tableName"]!!.jsonPrimitive.content == "vehicles" }
+                .jsonObject["fields"]!!.jsonArray.map { it.jsonObject["columnName"]!!.jsonPrimitive.content }
+            val values = cols.map { c -> when (c) { "id" -> "'v1'"; "make" -> "'Lexus'"; "model" -> "'IS 350'"; "year" -> "2022"; "current_mileage" -> "21000"
+                "deleted_at", "photo_attachment_id", "purchase_price_cents", "purchase_date", "purchase_mileage" -> "NULL"; "dirty" -> "0"; else -> "''" } }
+            old.execSQL("INSERT INTO vehicles (${cols.joinToString { "`$it`" }}) VALUES (${values.joinToString()})")
+            old.execSQL("INSERT INTO diag_codes (id, vehicle_id, code, status, description, first_seen, last_seen, mileage, freeze, cleared_at, cleared_by, in_history) " +
+                "VALUES ('c1', 'v1', 'P0420', 'stored', 'Catalyst', '2026-11-01T10:00:00Z', '2026-11-02T10:00:00Z', 20900, 'rpm=1850.0', NULL, NULL, 1)")
+            old.execSQL("INSERT INTO diag_events (id, vehicle_id, at, kind, codes, mileage) VALUES ('e1', 'v1', '2026-11-03T10:00:00Z', 'cleared', 'P0420', 20950)")
+            old.execSQL("INSERT INTO telemetry (vehicle_id, at, `key`, value) VALUES ('v1', 1764583200000, 'rpm', 750.0), ('v1', 1764583200000, 'coolant', 90.0), " +
+                "('v1', 1764583260000, 'rpm', 800.0)")
+            old.version = 8
+        }
+        val db = AppDatabase.get(ctx)
+        runBlocking {
+            val code = db.diag().code("c1")!!
+            assertEquals(true, code.dirty); assertEquals("2026-11-02T10:00:00Z", code.updated_at); assertEquals("2026-11-01T10:00:00Z", code.created_at)
+            assertEquals(listOf("e1"), db.diag().dirtyEvents().map { it.id })
+            val snaps = db.diag().dirtySnapshots()
+            assertEquals(2, snaps.size)
+            assertEquals("rpm=750.0;coolant=90.0", snaps[0].readings)
+            assertEquals("2025-12-01T10:00:00Z", snaps[0].at)
+            assertEquals(3, db.diag().observeTelemetry("v1").first().size)
+            db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE name = 'telemetry'").use { assertEquals(0, it.count) }
         }
         AppDatabase.resetForTests()
     }

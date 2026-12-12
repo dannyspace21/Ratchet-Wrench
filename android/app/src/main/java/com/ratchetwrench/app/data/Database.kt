@@ -320,11 +320,13 @@ interface ScheduleDao {
 // automatic migration never touches existing data.
 // Version 2 added the shopping list table (an automatic migration: new
 // table only, nothing existing changes, so no data is touched).
+// Version 9 (D142): Pulse data syncs — sync columns on diag_codes/diag_events, readings move to obd_snapshots (MIGRATION_8_9, by hand
+// because the readings are regrouped).
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
         ShoppingItem::class, VehicleRecall::class, EntryPart::class, ScheduleDoc::class, ScheduleItem::class, ScheduleSetting::class,
-        DiagCode::class, DiagEvent::class, Telemetry::class],
-    version = 8,
+        DiagCode::class, DiagEvent::class, ObdSnapshot::class],
+    version = 9,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
@@ -352,6 +354,7 @@ abstract class AppDatabase : RoomDatabase() {
         vehicles().markAllDirty(); specs().markAllDirty(); entries().markAllDirty(); entryParts().markAllDirty(); reminders().markAllDirty()
         odometer().markAllDirty(); parts().markAllDirty(); shopping().markAllDirty(); recalls().markAllDirty()
         schedule().markDocsDirty(); schedule().markItemsDirty(); schedule().markSettingsDirty()
+        diag().markCodesDirty(); diag().markEventsDirty(); diag().markSnapshotsDirty()
     }
 
     /** Remove every record (used when you sign out). */
@@ -362,6 +365,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "ratchet-wrench.db")
+                .addMigrations(MIGRATION_8_9)
                 .build().also { instance = it }
         }
 

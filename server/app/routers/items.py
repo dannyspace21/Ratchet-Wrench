@@ -46,6 +46,12 @@ def _sort(kind: str, rows: list) -> list:
         return sorted(rows, key=lambda r: (r.report_date is not None, r.report_date or date.min), reverse=True)
     if kind == "shopping":  # still to buy first, then oldest first
         return sorted(rows, key=lambda r: (r.purchased, r.created_at))
+    if kind == "diag_codes":  # newest first (D142)
+        return sorted(rows, key=lambda r: r.first_seen, reverse=True)
+    if kind == "diag_events":
+        return sorted(rows, key=lambda r: r.at, reverse=True)
+    if kind == "obd_snapshots":  # oldest first: the order a chart draws them
+        return sorted(rows, key=lambda r: r.at)
     return rows
 
 

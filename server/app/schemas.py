@@ -345,6 +345,41 @@ class ScheduleSettingIn(SyncFields):
     answers: Annotated[str, Field(pattern=r"^[a-z0-9_=;]{0,1000}$")] | None = None
 
 
+DTC = Annotated[str, Field(pattern=r"^[PCBU][0-3][0-9A-F]{3}$")]
+# "rpm=750.0;coolant=90.0": known keys only, numbers only (nothing a page could show as markup).
+READINGS = Annotated[str, Field(pattern=r"^([a-z0-9_]{1,16}=-?[0-9]+(\.[0-9]+)?([eE]-?[0-9]+)?(;|$))*$", max_length=1000)]
+
+
+class DiagCodeIn(SyncFields):
+    """A trouble code the phone's adapter read (Pulse, D142)."""
+
+    vehicle_id: UUIDStr | None = None
+    code: DTC | None = None
+    status: Literal["stored", "pending", "permanent"] | None = None
+    description: Annotated[str, Field(max_length=255)] | None = None
+    first_seen: dt.datetime | None = None
+    last_seen: dt.datetime | None = None
+    mileage: Annotated[int, Field(ge=0, le=10_000_000)] | None = None
+    freeze: READINGS | None = None
+    cleared_at: dt.datetime | None = None
+    cleared_by: Literal["you", "car"] | None = None
+    in_history: bool | None = None
+
+
+class DiagEventIn(SyncFields):
+    vehicle_id: UUIDStr | None = None
+    at: dt.datetime | None = None
+    kind: Literal["cleared"] | None = None
+    codes: Annotated[str, Field(pattern=r"^([PCBU][0-3][0-9A-F]{3}(,|$))*$", max_length=500)] | None = None
+    mileage: Annotated[int, Field(ge=0, le=10_000_000)] | None = None
+
+
+class ObdSnapshotIn(SyncFields):
+    vehicle_id: UUIDStr | None = None
+    at: dt.datetime | None = None
+    readings: READINGS | None = None
+
+
 class SyncPushIn(Strict):
     """A batch of changes from the phone.  Max 500 records per kind per call."""
 
@@ -361,6 +396,9 @@ class SyncPushIn(Strict):
     schedule_docs: Annotated[list[ScheduleDocIn], Field(max_length=500)] = []
     schedule_items: Annotated[list[ScheduleItemIn], Field(max_length=2000)] = []
     schedule_settings: Annotated[list[ScheduleSettingIn], Field(max_length=500)] = []
+    diag_codes: Annotated[list[DiagCodeIn], Field(max_length=500)] = []
+    diag_events: Annotated[list[DiagEventIn], Field(max_length=500)] = []
+    obd_snapshots: Annotated[list[ObdSnapshotIn], Field(max_length=2000)] = []
 
 
 class StickerFieldIn(Strict):

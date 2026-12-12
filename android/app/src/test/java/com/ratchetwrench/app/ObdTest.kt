@@ -17,6 +17,10 @@ import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdParse
 import com.ratchetwrench.app.domain.obd.Pids
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -149,5 +153,17 @@ class ObdTest {
             assertTrue(k, Regex("^[PCBU][0-3][0-9A-F]{3}$").matches(k))
             assertTrue(k, (v as kotlinx.serialization.json.JsonPrimitive).content.isNotBlank())
         }
+    }
+
+    /** D142: the phone and the web show a reading, and rate a code, the same way (catalog/pulse_tests.json, also run by web/tests/pulse.test.mjs). */
+    @Test fun readingTextAndSeverityMatchTheWeb() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "catalog/pulse_tests.json").isFile }
+        val t = kotlinx.serialization.json.Json.parseToJsonElement(java.io.File(root, "catalog/pulse_tests.json").readText()).jsonObject
+        for (c in t["readings"]!!.jsonArray.map { it.jsonObject }) {
+            val p = Pids.byKey.getValue(c["key"]!!.jsonPrimitive.content)
+            assertEquals(c.toString(), c["text"]!!.jsonPrimitive.content, Pids.text(p, c["metric"]!!.jsonPrimitive.double, c["unit"]!!.jsonPrimitive.content))
+        }
+        for (c in t["severity"]!!.jsonArray.map { it.jsonObject })
+            assertEquals(c.toString(), c["level"]!!.jsonPrimitive.content, DtcText.severity(c["code"]!!.jsonPrimitive.content, c["status"]!!.jsonPrimitive.content))
     }
 }

@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import schemas
-from .models import Attachment, Entry, EntryPart, OdometerReading, Part, Reminder, ScheduleDoc, ScheduleItem, ScheduleSetting, ShoppingItem, User, Vehicle, VehicleRecall, VehicleSpec, utcnow
+from .models import Attachment, DiagCode, DiagEvent, Entry, EntryPart, OdometerReading, Part, Reminder, ScheduleDoc, ScheduleItem, ScheduleSetting, ShoppingItem, User, Vehicle, ObdSnapshot, VehicleRecall, VehicleSpec, utcnow
 from .reminders import mark_done_from_entry
 from .spec_parts import apply_spec
 from .uploads import delete_stored
@@ -48,6 +48,9 @@ ENTITIES: dict[str, tuple[type, type[BaseModel]]] = {
     "schedule_docs": (ScheduleDoc, schemas.ScheduleDocIn),
     "schedule_items": (ScheduleItem, schemas.ScheduleItemIn),
     "schedule_settings": (ScheduleSetting, schemas.ScheduleSettingIn),
+    "diag_codes": (DiagCode, schemas.DiagCodeIn),
+    "diag_events": (DiagEvent, schemas.DiagEventIn),
+    "obd_snapshots": (ObdSnapshot, schemas.ObdSnapshotIn),
 }
 
 # Columns never sent to clients (internal bookkeeping / storage details).
@@ -66,6 +69,9 @@ REQUIRED_ON_CREATE = {
     "schedule_docs": ("vehicle_id",),
     "schedule_items": ("vehicle_id", "doc_id", "name"),
     "schedule_settings": ("vehicle_id",),
+    "diag_codes": ("vehicle_id", "code"),
+    "diag_events": ("vehicle_id",),
+    "obd_snapshots": ("vehicle_id",),
 }
 
 
@@ -127,7 +133,7 @@ def soft_delete(db: Session, obj, when: datetime | None = None) -> None:
     children = []
     if isinstance(obj, Vehicle):
         for model in (VehicleSpec, Entry, EntryPart, Reminder, OdometerReading, Part, Attachment, ShoppingItem, VehicleRecall,
-                      ScheduleDoc, ScheduleItem, ScheduleSetting):
+                      ScheduleDoc, ScheduleItem, ScheduleSetting, DiagCode, DiagEvent, ObdSnapshot):
             children += db.scalars(select(model).where(model.vehicle_id == obj.id, model.deleted_at.is_(None))).all()
     elif isinstance(obj, VehicleSpec):
         apply_spec(db, obj)  # its auto part goes too

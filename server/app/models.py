@@ -355,6 +355,52 @@ class VehicleRecall(SyncMixin, Base):
 
 
 # ---------------------------------------------------------------------------
+# Pulse (issue #21, D142): what the phone's OBD-II adapter read.  Only the phone
+# talks to the car; the server keeps a copy so the web app shows the same data.
+# ---------------------------------------------------------------------------
+class DiagCode(SyncMixin, Base):
+    """One trouble code on one vehicle, from the first time it was read until
+    it was cleared (by the owner, or because the car stopped reporting it)."""
+
+    __tablename__ = "diag_codes"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(8))                     # P0420
+    status: Mapped[str] = mapped_column(String(12), default="stored")  # stored | pending | permanent
+    description: Mapped[str] = mapped_column(String(255), default="")
+    first_seen: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    mileage: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    freeze: Mapped[str] = mapped_column(String(1000), default="")    # "rpm=2140.0;coolant=83.0" (metric)
+    cleared_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    cleared_by: Mapped[str | None] = mapped_column(String(8), nullable=True)  # you | car
+    in_history: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class DiagEvent(SyncMixin, Base):
+    """"Codes cleared": when, which codes, and the mileage then."""
+
+    __tablename__ = "diag_events"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    kind: Mapped[str] = mapped_column(String(16), default="cleared")
+    codes: Mapped[str] = mapped_column(String(500), default="")      # "P0420,P0171"
+    mileage: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ObdSnapshot(SyncMixin, Base):
+    """One saved reading of every live value at one moment (about once a
+    minute while the phone is connected), for Frodo's charts."""
+
+    __tablename__ = "obd_snapshots"
+
+    vehicle_id: Mapped[str] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    readings: Mapped[str] = mapped_column(String(1000), default="")  # "rpm=750.0;coolant=90.0" (metric)
+
+
+# ---------------------------------------------------------------------------
 # Manufacturer maintenance schedules (issue #82)
 # ---------------------------------------------------------------------------
 class ScheduleDoc(SyncMixin, Base):

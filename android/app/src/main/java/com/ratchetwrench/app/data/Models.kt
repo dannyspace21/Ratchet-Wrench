@@ -369,5 +369,8 @@ data class SyncPull(
     val schedule_docs: List<ScheduleDoc> = emptyList(),
     val schedule_items: List<ScheduleItem> = emptyList(),
     val schedule_settings: List<ScheduleSetting> = emptyList(),
+    val diag_codes: List<DiagCode> = emptyList(),
+    val diag_events: List<DiagEvent> = emptyList(),
+    val obd_snapshots: List<ObdSnapshot> = emptyList(),
     val settings: UserSettings? = null,
 )

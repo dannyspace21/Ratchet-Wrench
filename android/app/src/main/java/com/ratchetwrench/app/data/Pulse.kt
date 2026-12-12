@@ -68,7 +68,7 @@ object DiagMerge {
             val frozen = read.freeze[f.code]?.entries?.joinToString(";") { "${it.key}=${it.value}" }.orEmpty()
             val old = byCode[f.code]
             if (old != null) save.add(old.copy(status = f.status, last_seen = now, freeze = old.freeze.ifEmpty { frozen }))
-            else DiagCode(vehicle_id = vehicleId, code = f.code, status = f.status, description = describe(f.code), first_seen = now, last_seen = now,
+            else DiagCode(vehicle_id = vehicleId, code = f.code, status = f.status, description = describe(f.code).take(255), first_seen = now, last_seen = now,
                 mileage = mileage, freeze = frozen).also { save.add(it); new.add(it) }
         }
         val still = read.codes.map { it.code }.toSet()
@@ -152,7 +152,8 @@ object Pulse {
 
     const val SAVE_EVERY_MS = 60_000L
     const val CODES_EVERY_MS = 60_000L
-    const val KEEP_READINGS = 20_000
+    /** About 80 hours of driving, one snapshot a minute (the computer keeps them all). */
+    const val KEEP_SNAPSHOTS = 5_000
 
     fun hasPermission(context: Context) = Build.VERSION.SDK_INT < 31 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
@@ -193,8 +194,9 @@ object Pulse {
                     _live.value = got
                     if (now - lastSave >= SAVE_EVERY_MS) {
                         lastSave = now
-                        db.diag().addTelemetry(got.map { (k, x) -> Telemetry(vehicle_id = vehicleId, at = now, key = k, value = x) })
-                        if (db.diag().telemetryCount(vehicleId) > KEEP_READINGS + 2000) db.diag().trimTelemetry(vehicleId, KEEP_READINGS)
+                        val snap = ObdSnapshot.of(vehicleId, now, got)
+                        if (snap.readings.isNotEmpty()) db.diag().putSnapshot(snap)
+                        if (db.diag().snapshotCount(vehicleId) > KEEP_SNAPSHOTS + 100) db.diag().trimSnapshots(vehicleId, KEEP_SNAPSHOTS)
                     }
                     delay(roundMs)
                 }
@@ -258,9 +260,13 @@ object Pulse {
         val mileage = db.vehicles().get(vid)?.current_mileage
         db.diag().upsertEvent(DiagEvent(vehicle_id = vid, at = now, codes = cleared.joinToString(",") { it.code }, mileage = mileage))
         runCatching { saveCodes(context.applicationContext, vid, e.readCodes(), notify = false) }
+        syncSoon(context)
         val left = db.diag().openCodes(vid).size
         if (left == 0) "Codes cleared. They're saved in History." else "Codes cleared. $left can only clear on its own once the car confirms the fix."
     }
+
+    /** Send new and cleared codes to the computer soon (when the phone is set up with one); readings go with the regular sync. */
+    fun syncSoon(context: Context) { runCatching { com.ratchetwrench.app.sync.SyncWorker.runSoon(context.applicationContext) } }
 
     /** Save a read; returns the new codes (and notifies about them when [notify]). */
     suspend fun saveCodes(context: Context, vehicleId: String, read: CodeRead, notify: Boolean): List<DiagCode> {
@@ -268,6 +274,7 @@ object Pulse {
         val v = db.vehicles().get(vehicleId)
         val r = DiagMerge.merge(vehicleId, db.diag().openCodes(vehicleId), read, Instant.now().toString(), v?.current_mileage) { DtcCatalog.describe(context, it) }
         r.save.forEach { db.diag().upsertCode(it) }
+        if (r.new.isNotEmpty() || r.save.any { !it.open }) syncSoon(context)
         if (notify && r.new.isNotEmpty() && v != null) com.ratchetwrench.app.sync.PulseCheckWorker.notifyNew(context, v, r.new)
         return r.new
     }

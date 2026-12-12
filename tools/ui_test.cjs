@@ -1080,6 +1080,56 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.keyboard.press("Escape");
   });
 
+  // Pulse (D142): what the phone's OBD-II adapter read arrives by sync and shows on the web, read-only where it talks to the car.
+  await step("pulse from the phone (D142)", async () => {
+    const pushed = await page.evaluate(async (v) => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const u = () => crypto.randomUUID();
+      const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({
+        diag_codes: [
+          { id: u(), vehicle_id: v, code: "P0420", status: "stored", description: "Catalyst system efficiency below threshold (bank 1)", first_seen: "2026-12-01T10:00:00Z",
+            last_seen: "2026-12-02T10:00:00Z", mileage: 42100, freeze: "rpm=1850.0;coolant=88.0", in_history: false },
+          { id: u(), vehicle_id: v, code: "P0171", status: "pending", description: "System too lean (bank 1)", first_seen: "2026-11-01T10:00:00Z",
+            last_seen: "2026-11-02T10:00:00Z", cleared_at: "2026-11-03T10:00:00Z", cleared_by: "you", in_history: true }],
+        diag_events: [{ id: u(), vehicle_id: v, at: "2026-11-03T10:00:00Z", kind: "cleared", codes: "P0171", mileage: 41900 }],
+        obd_snapshots: [{ id: u(), vehicle_id: v, at: "2026-12-02T10:00:00Z", readings: "rpm=750.0;coolant=90.0;voltage=14.2;speed=0.0" },
+          { id: u(), vehicle_id: v, at: "2026-12-02T10:01:00Z", readings: "rpm=800.0;coolant=91.0;voltage=14.1;speed=10.0" }] }) });
+      return r.status;
+    }, vid);
+    check("the phone's Pulse records sync to the server", pushed === 200, String(pushed));
+    await go(page, `${BASE}/#/`); await page.reload(); await page.waitForSelector(".vcard");
+    check("Garage: the vehicle card shows its open codes in orange, linking to Pulse", (await page.locator(".vcard-codes").first().innerText()).includes("1 pending code")
+      && /\/pulse$/.test(await page.locator(".vcard-codes").first().getAttribute("href")));
+    await go(page, `${BASE}/#/v/${vid}/pulse`); await page.waitForSelector(".pulse-tiles", { timeout: 15000 });
+    const txt = await page.locator("main").innerText();
+    check("Pulse tab: the last readings, in the vehicle's units", txt.includes("800 rpm") && txt.includes("196°F") && txt.includes("14.1 V") && txt.includes("6 mph"), txt.slice(0, 400));
+    check("Pulse tab: the open code with its description and status", txt.includes("P0420") && txt.includes("Catalyst system efficiency") && txt.includes("Stored"));
+    check("Pulse tab: no Connect or Clear Codes here; it says clearing is done on the phone", (await page.getByRole("button", { name: /Clear Codes|Connect/ }).count()) === 0
+      && txt.includes("Clearing codes is done on the phone"));
+    await page.locator("details.freeze summary").first().click();
+    check("Pulse tab: the freeze frame opens with readable values", (await page.locator("details.freeze").first().innerText()).includes("1,850 rpm"));
+    check("Pulse tab: earlier codes and 'Codes cleared' are listed", txt.includes("Earlier codes") && txt.includes("Codes cleared") && txt.includes("P0171"));
+    await page.getByRole("button", { name: "Add to History" }).click();
+    await page.waitForTimeout(800);
+    const inHistory = await page.evaluate(async (v) => (await (await fetch(`/api/diag_codes?vehicle_id=${v}`)).json()).filter((c) => c.in_history).length, vid);
+    check("Add to History saves on the server (and syncs to the phone)", inHistory === 2 && (await page.getByRole("button", { name: "Add to History" }).count()) === 0, String(inHistory));
+    await go(page, `${BASE}/#/v/${vid}/history`); await page.reload(); await page.waitForSelector(".seg, [role=group], .segmented", { timeout: 15000 }).catch(() => {});
+    await page.getByRole("button", { name: "Diagnostics" }).click();
+    const hist = await page.locator("main").innerText();
+    check("History: a Diagnostics filter lists the codes and when they were cleared", hist.includes("P0420") && hist.includes("Codes cleared"), hist.slice(0, 300));
+    await page.getByRole("button", { name: "Maintenance" }).click();
+    await go(page, `${BASE}/#/v/${vid}/reminders`); await page.waitForSelector(".rem-head");
+    check("Reminders: the open codes show under Add reminder", (await page.locator(".codes-card").innerText()).includes("P0420"));
+    await go(page, `${BASE}/#/v/${vid}/metrics`); await page.waitForSelector(".diag-card", { timeout: 15000 });
+    check("Metrics: a Diagnostics card counts the codes and clears", /Times cleared/.test(await page.locator(".diag-card").innerText()));
+    await go(page, `${BASE}/#/v/${vid}/frodo`); await page.waitForSelector(".al-tabs, .frodo-head", { timeout: 15000 });
+    check("Frodo: Pulse Readings and Trouble Codes sections", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 1 && (await page.getByRole("tab", { name: "Trouble Codes" }).count()) === 1);
+    await page.getByRole("tab", { name: "Pulse Readings" }).click();
+    check("Frodo: each saved reading has a chart with low, average and high", (await page.locator("svg.pulse-chart").count()) >= 4 && (await page.locator("main").innerText()).includes("low 750 rpm"));
+    await go(page, `${BASE}/#/v/${vid}/alpha`); await page.waitForSelector(".al-tabs", { timeout: 15000 });
+    check("Sauron itself isn't changed (no Pulse sections)", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 0);
+  });
+
   for (const [name, hash] of [["vehicle history", `#/v/${vid}/history`], ["edit vehicle", `#/v/${vid}/edit`], ["add entry", `#/v/${vid}/entry/new`],
     ["door sticker", `#/v/${vid}/sticker`], ["Carfax import", `#/v/${vid}/carfax`], ["owner's manual", `#/v/${vid}/manual`], ["service schedule", `#/v/${vid}/schedule`],
     ["add vehicle", "#/v/new"], ["icon set", "#/icons"], ["shopping", "#/shopping"], ["settings", "#/settings"], ["garage", "#/"]]) {
@@ -1118,7 +1168,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("phone: More shows its tiles two to a row", await page.locator(".more-tile").evaluateAll((t) => t.length >= 2 && Math.round(t[0].getBoundingClientRect().top) === Math.round(t[1].getBoundingClientRect().top) && t[0].getBoundingClientRect().width < innerWidth / 2));
     check("phone: the More tab is scrolled into view when chosen", await page.locator("nav.tabs a.active").evaluate((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     const tooWide = [];
-    for (const t of ["reminders", "parts", "history", "metrics", "alpha", "specs", "docs", "more"]) {
+    for (const t of ["reminders", "parts", "history", "metrics", "alpha", "pulse", "frodo", "specs", "docs", "more"]) {
       await go(page, `${BASE}/#/v/${vid}/${t}`); await page.waitForTimeout(800);
       const over = await wide(); if (over > 0) tooWide.push(`${t} +${over}px`);
     }

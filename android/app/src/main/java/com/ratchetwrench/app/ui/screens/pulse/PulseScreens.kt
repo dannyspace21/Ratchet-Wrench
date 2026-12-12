@@ -97,7 +97,7 @@ fun TroubleCodesScreen(nav: NavHostController, vehicleId: String) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val allIn = open.isNotEmpty() && open.all { it.in_history }
                         SecondaryButton(if (allIn) "In History" else "Add to History", "check", Modifier.weight(1f), enabled = open.isNotEmpty() && !allIn && busy == null) {
-                            scope.launch { repo.db.diag().addOpenToHistory(vehicleId); say("Added to History > Diagnostics.") }
+                            scope.launch { repo.db.diag().addOpenToHistory(vehicleId); Pulse.syncSoon(ctx); say("Added to History > Diagnostics.") }
                         }
                         Button({ confirm = true }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = on && open.isNotEmpty() && busy == null,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)) {

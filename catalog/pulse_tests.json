@@ -1,0 +1,22 @@
+{
+  "_about": "Pulse readings and code severity, shared by the phone (ObdTest) and the web (web/tests/pulse.test.mjs). D142. Readings are saved in metric; a vehicle kept in miles shows °F, mph and miles.",
+  "readings": [
+    {"key": "rpm", "metric": 1726.0, "unit": "mi", "text": "1,726 rpm"},
+    {"key": "coolant", "metric": 90.0, "unit": "mi", "text": "194°F"},
+    {"key": "coolant", "metric": 90.0, "unit": "km", "text": "90°C"},
+    {"key": "voltage", "metric": 14.2, "unit": "mi", "text": "14.2 V"},
+    {"key": "speed", "metric": 100.0, "unit": "mi", "text": "62 mph"},
+    {"key": "speed", "metric": 100.0, "unit": "km", "text": "100 km/h"},
+    {"key": "stft1", "metric": -3.1, "unit": "mi", "text": "-3.1%"},
+    {"key": "clr_dist", "metric": 1000.0, "unit": "mi", "text": "621 mi"},
+    {"key": "maf", "metric": 12.34, "unit": "km", "text": "12.3 g/s"},
+    {"key": "runtime", "metric": 12345.0, "unit": "mi", "text": "12,345 s"}
+  ],
+  "severity": [
+    {"code": "P0301", "status": "stored", "level": "high"},
+    {"code": "P0217", "status": "pending", "level": "high"},
+    {"code": "P0171", "status": "pending", "level": "low"},
+    {"code": "P0420", "status": "stored", "level": "medium"},
+    {"code": "P0420", "status": "permanent", "level": "medium"}
+  ]
+}

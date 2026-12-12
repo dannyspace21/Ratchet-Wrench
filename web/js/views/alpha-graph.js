@@ -22,7 +22,7 @@ const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 const nameOf = (n) => (n.kind === "record" ? dateText(n.date) : n.label);
 const LEGEND = [["--acc", "Vehicle"], ["--g-sys", "System"], ["--k-maint", "Component / maintenance"], ["--k-rep", "Repair"], ["--k-insp", "Inspection"], ["--g-oem", "OEM part"], ["--g-aft", "Aftermarket part"], ["--g-brand", "Brand"], ["--g-prov", "Shop"]];
 
-export function graphSection({ catalog, v, openHref }) {
+export function graphSection({ catalog, v, openHref, extend = null }) {
   const unit = v.mileage_unit || "mi";
   const stage = h("div", { class: "al-gstage" });
   const listBox = h("div", { class: "al-glist" });
@@ -439,6 +439,7 @@ export function graphSection({ catalog, v, openHref }) {
     last = [list, entryParts, savedParts, specs, system, vehicleLabel, by];
     const view = partsView(list, entryParts, savedParts, specs, catalog, system);
     graph = buildGraph(list, view, vehicleLabel, catalog);
+    if (extend) graph = extend(graph);   // Frodo: what Pulse read (D142)
     // With "DIY only" every record is yours, so a "You (DIY)" node would say what the filter already says: leave it out.
     if (by === "diy") graph = { ...graph, nodes: graph.nodes.filter((n) => n.id !== "prov:you"), edges: graph.edges.filter((e) => e.from !== "prov:you" && e.to !== "prov:you") };
     byId = new Map(graph.nodes.map((n) => [n.id, n]));

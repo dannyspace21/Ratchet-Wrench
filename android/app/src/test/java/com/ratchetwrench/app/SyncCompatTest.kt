@@ -15,6 +15,7 @@ import com.ratchetwrench.app.data.SecureStore
 import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.sync.SyncEngine
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -41,6 +42,8 @@ class SyncCompatTest {
     private val pushes = mutableListOf<JsonObject>()
     /** Runs while the fake server handles a push: stands in for the person editing on the phone mid-sync. */
     private var duringPush: (() -> Unit)? = null
+    /** Extra kinds the fake server's GET /api/sync returns (e.g. ,"diag_codes":[…]). */
+    private var pullExtra = ""
 
     @After fun cleanUp() {
         server?.stop(0)
@@ -62,7 +65,7 @@ class SyncCompatTest {
         }
         s.createContext("/api/sync") { ex ->
             if (ex.requestMethod == "GET") {
-                reply(ex, 200, """{"server_time":"2026-01-01T00:00:00Z","next_since":"2026-01-01T00:00:00Z"}"""); return@createContext
+                reply(ex, 200, """{"server_time":"2026-01-01T00:00:00Z","next_since":"2026-01-01T00:00:00Z"$pullExtra}"""); return@createContext
             }
             val body = Json.parseToJsonElement(ex.requestBody.readBytes().decodeToString()).jsonObject
             pushes += body
@@ -162,5 +165,64 @@ class SyncCompatTest {
         val sent = pushes.last()["vehicles"]!!.jsonArray.single().jsonObject
         assertEquals("the next sync sends it", "48500", sent["current_mileage"].toString())
         assertFalse("then it's synced", db.vehicles().get(v.id)!!.dirty)
+    }
+
+    /** D142 (2.2.0): Pulse records — trouble codes, "Codes cleared" and saved readings — reach a computer that knows them. */
+    @Test fun pulseCodesEventsAndReadingsGoToTheComputer() = runBlocking {
+        connect(startServer(features = listOf("itemized_costs", "entry_parts", "diagnostics")))
+        val repo = Repository(ctx); seed(repo)
+        val vid = "00000000-0000-4000-8000-0000000000a1"
+        val db = AppDatabase.get(ctx)
+        db.diag().upsertCode(com.ratchetwrench.app.data.DiagCode(vehicle_id = vid, code = "P0420", status = "stored", description = "Catalyst",
+            first_seen = "2026-12-01T10:00:00Z", last_seen = "2026-12-01T10:00:00Z", mileage = 42100, freeze = "rpm=1850.0;coolant=88.0", in_history = true))
+        db.diag().upsertEvent(com.ratchetwrench.app.data.DiagEvent(vehicle_id = vid, at = "2026-12-01T11:00:00Z", codes = "P0420", mileage = 42110))
+        db.diag().putSnapshot(com.ratchetwrench.app.data.ObdSnapshot.of(vid, 1_764_583_200_000L, mapOf("rpm" to 750.0, "voltage" to 14.2, "bad" to Double.NaN)))
+        SyncEngine(ctx).run()
+        assertNull(SecureStore(ctx).lastSyncError)
+        val code = pushes.flatMap { it["diag_codes"]?.jsonArray.orEmpty() }.single().jsonObject
+        assertEquals("\"P0420\"", code["code"].toString())
+        assertEquals("\"rpm=1850.0;coolant=88.0\"", code["freeze"].toString())
+        assertFalse("phone-only fields stay home", code.containsKey("dirty") || code.containsKey("created_at"))
+        assertEquals("\"P0420\"", pushes.flatMap { it["diag_events"]?.jsonArray.orEmpty() }.single().jsonObject["codes"].toString())
+        val snap = pushes.flatMap { it["obd_snapshots"]?.jsonArray.orEmpty() }.single().jsonObject
+        assertEquals("\"rpm=750.0;voltage=14.2\"", snap["readings"].toString())
+        assertTrue(db.diag().dirtyCodes().isEmpty() && db.diag().dirtyEvents().isEmpty() && db.diag().dirtySnapshots().isEmpty())
+    }
+
+    /** A computer older than 2.2.0 never gets Pulse records (it would refuse the batch); they wait on the phone and go after it is updated. */
+    @Test fun pulseRecordsWaitForAnOlderComputer() = runBlocking {
+        connect(startServer(features = listOf("itemized_costs", "entry_parts")))
+        val repo = Repository(ctx); seed(repo)
+        val db = AppDatabase.get(ctx)
+        db.diag().upsertCode(com.ratchetwrench.app.data.DiagCode(vehicle_id = "00000000-0000-4000-8000-0000000000a1", code = "P0171", status = "pending",
+            description = "Lean", first_seen = "2026-12-01T10:00:00Z", last_seen = "2026-12-01T10:00:00Z"))
+        SyncEngine(ctx).run()
+        assertTrue(pushes.none { it.containsKey("diag_codes") })
+        assertEquals(1, db.diag().dirtyCodes().size)
+        server!!.stop(0); pushes.clear()
+        connect(startServer(features = listOf("itemized_costs", "entry_parts", "diagnostics")))
+        SyncEngine(ctx).run()
+        assertTrue(pushes.any { it.containsKey("diag_codes") })
+        assertTrue(db.diag().dirtyCodes().isEmpty())
+    }
+
+    /** Codes and readings from the computer (another phone, or after reinstalling) land on this phone, not marked to send back. */
+    @Test fun pulseRecordsFromTheComputerArriveOnThePhone() = runBlocking {
+        val vid = "00000000-0000-4000-8000-0000000000a1"
+        pullExtra = ""","diag_codes":[{"id":"00000000-0000-4000-8000-0000000000d1","vehicle_id":"$vid","code":"P0300","status":"stored",""" +
+            """"description":"Random misfire","first_seen":"2026-12-01T10:00:00Z","last_seen":"2026-12-01T10:00:00Z","mileage":null,"freeze":"",""" +
+            """"cleared_at":null,"cleared_by":null,"in_history":false,"created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z",""" +
+            """"deleted_at":null,"owner_id":"u1","server_modified_at":"2026-12-01T10:00:00Z"}],""" +
+            """"obd_snapshots":[{"id":"00000000-0000-4000-8000-0000000000e1","vehicle_id":"$vid","at":"2026-12-01T10:00:00+00:00","readings":"rpm=700.0",""" +
+            """"created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z","deleted_at":null}]"""
+        connect(startServer(features = listOf("itemized_costs", "entry_parts", "diagnostics")))
+        val repo = Repository(ctx); seed(repo)
+        SyncEngine(ctx).run()
+        val db = AppDatabase.get(ctx)
+        val c = db.diag().openCodes(vid).single()
+        assertEquals("P0300", c.code); assertFalse(c.dirty)
+        val t = db.diag().observeTelemetry(vid).first()
+        assertEquals(700.0, t.single().value, 0.0)
+        assertEquals(java.time.Instant.parse("2026-12-01T10:00:00Z").toEpochMilli(), t.single().at)
     }
 }

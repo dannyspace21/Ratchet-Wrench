@@ -14,6 +14,8 @@ import { timelineSection } from "./alpha-timeline.js";
 import { partsSection } from "./alpha-parts.js";
 import { graphSection } from "./alpha-graph.js";
 import { ownershipSection } from "./alpha-ownership.js";
+import { loadPulse, pulseReadingsSection, troubleCodesSection, diagMetricsCard } from "./pulse-view.js";
+import { extendGraph } from "../pulse.js";
 
 const KIND_COLOR = { maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" };
 const RANGES = [["all", "All time"], ["5y", "5 years"], ["2y", "2 years"], ["1y", "12 months"]];
@@ -25,11 +27,21 @@ const st = (el, props) => { for (const k in props) el.style.setProperty(k, props
 const plain = (c) => money(c).replace(/[.,]00(?=\D*$)/, "");
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-export async function alphaTab(body, v, { catalog, label }) {
-  const [entries, recalls, reminders, entryParts, savedParts, specs] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/recalls?vehicle_id=${v.id}`).catch(() => []), api(`/api/reminders?vehicle_id=${v.id}`).catch(() => []),
-    api(`/api/entry_parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/specs?vehicle_id=${v.id}`).catch(() => [])]);
+/** Sauron, or (frodo) "Will It Work, Frodo?": Sauron's test copy with what Pulse read from the car added (D141, web since D142). */
+export async function alphaTab(body, v, { catalog, label, frodo = false }) {
+  const pulseP = frodo ? loadPulse(v.id) : Promise.resolve(null);
+  const [entries, recalls, reminders, entryParts, savedParts, specs, pulse] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/recalls?vehicle_id=${v.id}`).catch(() => []), api(`/api/reminders?vehicle_id=${v.id}`).catch(() => []),
+    api(`/api/entry_parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/specs?vehicle_id=${v.id}`).catch(() => []), pulseP]);
   const live = entries.filter((e) => !e.deleted_at);
   const root = h("div", { class: "alpha" });
+  const head = frodo ? h("div", { class: "al-w frodo-head" }, h("h2", {}, "Will It Work, Frodo?"),
+    h("p", { class: "al-cov" }, "Sauron's test copy: the same views, plus what Pulse on the phone read from the car (saved readings and trouble codes), in the charts and the knowledge graph. Sauron itself isn't changed.")) : null;
+  if (frodo && !live.length) {
+    // No records yet: the Pulse sections still have something to show.
+    mount(body, h("div", { class: "alpha" }, head, h("section", { "aria-label": "Pulse Readings" }, h("h2", { class: "frodo-sub" }, "Pulse Readings"), pulseReadingsSection(v, pulse)),
+      h("section", { "aria-label": "Trouble Codes" }, h("h2", { class: "frodo-sub" }, "Trouble Codes"), troubleCodesSection(v, pulse))));
+    return;
+  }
   if (!live.length) {
     mount(body, h("div", { class: "alpha" }, h("div", { class: "al-empty" }, h("h2", {}, "No history yet"),
       h("p", {}, "Sauron builds its charts from your records. Add a maintenance, repair, inspection or expense and it appears here."),
@@ -66,7 +78,7 @@ export async function alphaTab(body, v, { catalog, label }) {
   const section = (id, title, ...kids) => h("section", { id: `al-${id}`, "aria-label": title }, ...kids);
   const widget = (title, right, ...kids) => h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("h2", {}, title), right), ...kids);
 
-  const overview = section("overview", "Overview", kpis,
+  const overview = section("overview", "Overview", frodo ? diagMetricsCard(v, pulse) : null, kpis,
     h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("div", {}, h("h2", {}, "Spending over time"), cov1), legend), chartBox),
     h("div", { class: "al-row2" },
       widget("Spending by system", h("span", { class: "al-cov" }, "Click a system to filter everything"), barsBox),
@@ -81,19 +93,23 @@ export async function alphaTab(body, v, { catalog, label }) {
 
   const maint = maintenanceSections({ root, live, reminders, catalog, v, openHref: (id) => `#/e/${id}` });
 
-  const gr = graphSection({ catalog, v, openHref: (id) => `#/e/${id}` });
+  const gr = graphSection({ catalog, v, openHref: (id) => `#/e/${id}`, extend: frodo ? (g) => extendGraph(g, pulse.codes, pulse.snaps, v.mileage_unit || "mi") : null });
   const ow = ownershipSection({ v, live, today: T });
   const pt = partsSection({ catalog, v, openHref: (id) => `#/e/${id}` });
   const tl = timelineSection({ root, live, catalog, label, v, openHref: (id) => `#/e/${id}` });
 
   // The filters stay on top for every section; each section is its own tab, so nothing is a very long scroll.
-  const TABS = [["overview", "Overview", overview], ["spending", "Spending", spending], ["ownership", "Ownership Cost", ow.el], ["maintenance", "Maintenance Intelligence", maint.maintenance], ["graph", "Knowledge Graph", gr.el],
+  const TABS = [["overview", "Overview", overview],
+    ...(frodo ? [["pulse", "Pulse Readings", section("pulse", "Pulse Readings", pulseReadingsSection(v, pulse))],
+      ["codes", "Trouble Codes", section("codes", "Trouble Codes", troubleCodesSection(v, pulse))]] : []),
+    ["spending", "Spending", spending], ["ownership", "Ownership Cost", ow.el], ["maintenance", "Maintenance Intelligence", maint.maintenance], ["graph", "Knowledge Graph", gr.el],
     ["timeline", "Timeline", tl.el], ["components", "Components", maint.comps], ["parts", "Parts", pt.el]];
-  let tab = tabMemory.get(v.id) || "overview";
+  const memKey = frodo ? `frodo:${v.id}` : v.id;
+  let tab = tabMemory.get(memKey) || "overview";
   if (!TABS.some((t) => t[0] === tab)) tab = "overview";
-  const tabBar = h("div", { class: "al-tabs", role: "tablist", "aria-label": "Sauron sections" });
+  const tabBar = h("div", { class: "al-tabs", role: "tablist", "aria-label": frodo ? "Frodo sections" : "Sauron sections" });
   function showTab(k, focus = false) {
-    tab = k; tabMemory.set(v.id, k);
+    tab = k; tabMemory.set(memKey, k);
     for (const [key, , sec] of TABS) { sec.hidden = key !== k; sec.setAttribute("role", "tabpanel"); sec.setAttribute("aria-labelledby", `al-tab-${key}`); }
     for (const b of tabBar.children) { const on = b.dataset.key === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); if (on) b.scrollIntoView?.({ inline: "nearest", block: "nearest" }); }
     render();   // the section that just appeared draws at its real width
@@ -110,7 +126,7 @@ export async function alphaTab(body, v, { catalog, label }) {
   }
 
   mount(body, mount(root,
-    h("div", { class: "al-main" }, tabBar, filterBar, active, ...TABS.map((t) => t[2]))));
+    h("div", { class: "al-main" }, head, tabBar, filterBar, active, ...TABS.map((t) => t[2]))));
 
   const set = (patch) => { F = { ...F, ...patch }; filters.set(v.id, F); render(); };
   const reset = () => { F = DEFAULT_FILTER(); filters.set(v.id, F); render(); };

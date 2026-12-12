@@ -38,7 +38,7 @@ Run what applies before you commit. Report the counts.
 
 ## Deploying
 - Work on the designated dev branch `claude/ratchet-wrench-tracker-q1olt9`, commit, and push it.
-- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.1.N`, where N comes from the CI run number; see D122).
+- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.2.N`, where N comes from the CI run number; see D122 and D142).
 - Before a release: add release notes at the **top** of `android/app/src/main/assets/release_notes.json` for the exact version, then run `python3 android/release_notes.py check <version>`. CI refuses to publish without it.
 - Record each user-visible decision in `DECISIONS.md` (next number after the last one).
 - After the release run finishes, verify it succeeded and that `main` and the dev branch point at the same commit (`git ls-remote origin main claude/ratchet-wrench-tracker-q1olt9`).

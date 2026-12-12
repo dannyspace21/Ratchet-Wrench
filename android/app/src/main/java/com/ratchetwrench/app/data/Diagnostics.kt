@@ -1,24 +1,34 @@
 // Diagnostics.kt — what Pulse (issue #21, D141) keeps: trouble codes, each time codes were cleared, and saved readings for Frodo.
-// These tables live ON THE PHONE only (like the adapter itself): nothing here is sent to the computer, so Pulse needs no server change
-// and works the same in phone-only mode.  Database version 8 only ADDS these three tables.
+// Since 2.2.0 (D142) all three sync to the computer like any other record, so the web shows them too.  Reading the car stays on the phone.
+// Database version 9 adds the sync columns to diag_codes and diag_events, and replaces the one-value-per-row telemetry table with
+// obd_snapshots (every value read at one moment in one row), copying the readings already saved.
 package com.ratchetwrench.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+import java.time.Instant
+import java.time.OffsetDateTime
 
 /**
  * One trouble code on one vehicle, from the first time it was read until it is cleared (by you, or because the car stopped reporting it).
  * [status] is the list it was last seen in: stored | pending | permanent.  [freeze] = "rpm=2140;coolant=91" (metric values, see Pids).
  * [in_history] = shown under History > Diagnostics ("Add to History", or saved automatically before Clear Codes).
  */
+@Serializable
 @Entity(tableName = "diag_codes", indices = [Index("vehicle_id")])
 data class DiagCode(
-    @PrimaryKey val id: String = newId(),
+    @PrimaryKey override val id: String = newId(),
     val vehicle_id: String,
     val code: String,
     val status: String,
@@ -31,7 +41,11 @@ data class DiagCode(
     /** "you" = Clear Codes on this phone; "car" = the car stopped reporting it. */
     val cleared_by: String? = null,
     val in_history: Boolean = false,
-) {
+    @ColumnInfo(defaultValue = "") val created_at: String = nowIso(),
+    @ColumnInfo(defaultValue = LOOKUP_TIME) override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @ColumnInfo(defaultValue = "1") @Transient override val dirty: Boolean = false,
+) : Synced {
     val open get() = cleared_at == null
     fun freezeValues(): Map<String, Double> = freeze.split(';').mapNotNull { kv ->
         val i = kv.indexOf('='); if (i <= 0) null else kv.substring(0, i) to (kv.substring(i + 1).toDoubleOrNull() ?: return@mapNotNull null)
@@ -39,59 +53,148 @@ data class DiagCode(
 }
 
 /** "Codes cleared": when, which codes, and the mileage then. */
+@Serializable
 @Entity(tableName = "diag_events", indices = [Index("vehicle_id")])
 data class DiagEvent(
-    @PrimaryKey val id: String = newId(),
+    @PrimaryKey override val id: String = newId(),
     val vehicle_id: String,
     val at: String,
     val kind: String = "cleared",
     val codes: String,
     val mileage: Int? = null,
-)
+    @ColumnInfo(defaultValue = "") val created_at: String = nowIso(),
+    @ColumnInfo(defaultValue = LOOKUP_TIME) override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @ColumnInfo(defaultValue = "1") @Transient override val dirty: Boolean = false,
+) : Synced
 
-/** One saved reading (metric value; see Pids) for Frodo's charts.  Saved about once a minute while connected; the newest 20,000 per vehicle are kept. */
-@Entity(tableName = "telemetry", indices = [Index(value = ["vehicle_id", "at"])])
-data class Telemetry(
-    @PrimaryKey(autoGenerate = true) val n: Long = 0,
+/** One saved reading (metric value; see Pids) for Frodo's charts: one value of an [ObdSnapshot], [at] in milliseconds. */
+data class Telemetry(val vehicle_id: String, val at: Long, val key: String, val value: Double)
+
+/**
+ * Every live value read at one moment ("rpm=750.0;coolant=90.0", metric; see Pids).  Saved about once a minute while connected;
+ * the phone keeps the newest [Pulse.KEEP_SNAPSHOTS] of a vehicle (the computer keeps them all).
+ */
+@Serializable
+@Entity(tableName = "obd_snapshots", indices = [Index(value = ["vehicle_id", "at"])])
+data class ObdSnapshot(
+    @PrimaryKey override val id: String = newId(),
     val vehicle_id: String,
-    val at: Long,
-    val key: String,
-    val value: Double,
-)
+    val at: String,
+    val readings: String,
+    val created_at: String = nowIso(),
+    override val updated_at: String = nowIso(),
+    override val deleted_at: String? = null,
+    @Transient override val dirty: Boolean = false,
+) : Synced {
+    fun values(): List<Telemetry> {
+        val ms = isoMillis(at) ?: return emptyList()
+        return readings.split(';').mapNotNull { kv ->
+            val i = kv.indexOf('='); if (i <= 0) null
+            else kv.substring(i + 1).toDoubleOrNull()?.let { Telemetry(vehicle_id, ms, kv.substring(0, i), it) }
+        }
+    }
+
+    companion object {
+        /** Only names and plain numbers (the computer refuses anything else). */
+        fun of(vehicleId: String, atMs: Long, values: Map<String, Double>) = ObdSnapshot(
+            vehicle_id = vehicleId, at = Instant.ofEpochMilli(atMs).toString(), dirty = true,
+            readings = values.filter { it.value.isFinite() && KEY.matches(it.key) }.entries.joinToString(";") { "${it.key}=${it.value}" })
+
+        private val KEY = Regex("[a-z0-9_]{1,16}")
+    }
+}
+
+/** An ISO time from the phone ("…Z") or the computer ("…+00:00") in milliseconds; null if it can't be read. */
+fun isoMillis(s: String): Long? = runCatching { Instant.parse(s).toEpochMilli() }.getOrNull()
+    ?: runCatching { OffsetDateTime.parse(s).toInstant().toEpochMilli() }.getOrNull()
+
+/** 8 -> 9: sync columns on codes and clear events; readings move from telemetry (one value per row) to obd_snapshots. */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (t in listOf("diag_codes", "diag_events")) {
+            db.execSQL("ALTER TABLE `$t` ADD COLUMN `created_at` TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE `$t` ADD COLUMN `updated_at` TEXT NOT NULL DEFAULT '$LOOKUP_TIME'")
+            db.execSQL("ALTER TABLE `$t` ADD COLUMN `deleted_at` TEXT")
+            db.execSQL("ALTER TABLE `$t` ADD COLUMN `dirty` INTEGER NOT NULL DEFAULT 1")
+        }
+        db.execSQL("UPDATE diag_codes SET created_at = first_seen, updated_at = COALESCE(cleared_at, last_seen)")
+        db.execSQL("UPDATE diag_events SET created_at = at, updated_at = at")
+        db.execSQL(SNAPSHOTS_SQL)
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_obd_snapshots_vehicle_id_at` ON `obd_snapshots` (`vehicle_id`, `at`)")
+        val grouped = LinkedHashMap<Pair<String, Long>, MutableMap<String, Double>>()
+        db.query("SELECT vehicle_id, at, `key`, value FROM telemetry ORDER BY at").use { c ->
+            while (c.moveToNext()) grouped.getOrPut(c.getString(0) to c.getLong(1)) { LinkedHashMap() }[c.getString(2)] = c.getDouble(3)
+        }
+        for ((k, values) in grouped) {
+            val s = ObdSnapshot.of(k.first, k.second, values)
+            if (s.readings.isEmpty()) continue
+            db.execSQL("INSERT INTO obd_snapshots (id, vehicle_id, at, readings, created_at, updated_at, deleted_at, dirty) VALUES (?, ?, ?, ?, ?, ?, NULL, 1)",
+                arrayOf(s.id, s.vehicle_id, s.at, s.readings, s.at, s.at))
+        }
+        db.execSQL("DROP TABLE IF EXISTS telemetry")
+    }
+
+    private val SNAPSHOTS_SQL = "CREATE TABLE IF NOT EXISTS `obd_snapshots` (`id` TEXT NOT NULL, `vehicle_id` TEXT NOT NULL, `at` TEXT NOT NULL, " +
+        "`readings` TEXT NOT NULL, `created_at` TEXT NOT NULL, `updated_at` TEXT NOT NULL, `deleted_at` TEXT, `dirty` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+}
 
 @Dao
 interface DiagDao {
-    @Query("SELECT * FROM diag_codes WHERE vehicle_id = :vehicleId ORDER BY first_seen DESC")
+    @Query("SELECT * FROM diag_codes WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY first_seen DESC")
     fun observeCodes(vehicleId: String): Flow<List<DiagCode>>
 
-    @Query("SELECT * FROM diag_codes WHERE cleared_at IS NULL")
+    @Query("SELECT * FROM diag_codes WHERE cleared_at IS NULL AND deleted_at IS NULL")
     fun observeOpenAll(): Flow<List<DiagCode>>
 
-    @Query("SELECT * FROM diag_codes WHERE vehicle_id = :vehicleId AND cleared_at IS NULL")
+    @Query("SELECT * FROM diag_codes WHERE vehicle_id = :vehicleId AND cleared_at IS NULL AND deleted_at IS NULL")
     suspend fun openCodes(vehicleId: String): List<DiagCode>
 
-    @Query("SELECT * FROM diag_codes WHERE vehicle_id = :vehicleId")
+    @Query("SELECT * FROM diag_codes WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
     suspend fun codes(vehicleId: String): List<DiagCode>
 
-    @Upsert suspend fun upsertCode(c: DiagCode)
+    /** Sync only: saves the record exactly as given.  Changes made on the phone go through [upsertCode]. */
+    @Upsert suspend fun putCode(c: DiagCode)
 
-    @Query("UPDATE diag_codes SET in_history = 1 WHERE vehicle_id = :vehicleId AND cleared_at IS NULL")
-    suspend fun addOpenToHistory(vehicleId: String)
+    /** A change made on the phone: marked to send to the computer. */
+    suspend fun upsertCode(c: DiagCode) = putCode(c.copy(updated_at = nowIso(), dirty = true))
 
-    @Query("SELECT * FROM diag_events WHERE vehicle_id = :vehicleId ORDER BY at DESC")
+    @Query("UPDATE diag_codes SET in_history = 1, updated_at = :now, dirty = 1 WHERE vehicle_id = :vehicleId AND cleared_at IS NULL AND deleted_at IS NULL AND in_history = 0")
+    suspend fun addOpenToHistoryAt(vehicleId: String, now: String)
+
+    suspend fun addOpenToHistory(vehicleId: String) = addOpenToHistoryAt(vehicleId, nowIso())
+
+    @Query("SELECT * FROM diag_codes WHERE id = :id") suspend fun code(id: String): DiagCode?
+    @Query("SELECT * FROM diag_codes WHERE dirty = 1") suspend fun dirtyCodes(): List<DiagCode>
+    @Query("DELETE FROM diag_codes WHERE id = :id") suspend fun removeCode(id: String)
+    @Query("UPDATE diag_codes SET dirty = 1") suspend fun markCodesDirty()
+
+    @Query("SELECT * FROM diag_events WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY at DESC")
     fun observeEvents(vehicleId: String): Flow<List<DiagEvent>>
 
-    @Upsert suspend fun upsertEvent(e: DiagEvent)
+    @Upsert suspend fun putEvent(e: DiagEvent)
+    suspend fun upsertEvent(e: DiagEvent) = putEvent(e.copy(updated_at = nowIso(), dirty = true))
+    @Query("SELECT * FROM diag_events WHERE id = :id") suspend fun event(id: String): DiagEvent?
+    @Query("SELECT * FROM diag_events WHERE dirty = 1") suspend fun dirtyEvents(): List<DiagEvent>
+    @Query("DELETE FROM diag_events WHERE id = :id") suspend fun removeEvent(id: String)
+    @Query("UPDATE diag_events SET dirty = 1") suspend fun markEventsDirty()
 
-    @androidx.room.Insert suspend fun addTelemetry(rows: List<Telemetry>)
+    @Upsert suspend fun putSnapshot(s: ObdSnapshot)
+    @Query("SELECT * FROM obd_snapshots WHERE id = :id") suspend fun snapshot(id: String): ObdSnapshot?
+    @Query("SELECT * FROM obd_snapshots WHERE dirty = 1 ORDER BY at LIMIT :limit") suspend fun dirtySnapshots(limit: Int = 2000): List<ObdSnapshot>
+    @Query("DELETE FROM obd_snapshots WHERE id = :id") suspend fun removeSnapshot(id: String)
+    @Query("UPDATE obd_snapshots SET dirty = 1") suspend fun markSnapshotsDirty()
 
-    @Query("SELECT * FROM telemetry WHERE vehicle_id = :vehicleId ORDER BY at")
-    fun observeTelemetry(vehicleId: String): Flow<List<Telemetry>>
+    @Query("SELECT * FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY at")
+    fun observeSnapshots(vehicleId: String): Flow<List<ObdSnapshot>>
 
-    @Query("SELECT COUNT(*) FROM telemetry WHERE vehicle_id = :vehicleId")
-    suspend fun telemetryCount(vehicleId: String): Int
+    /** Every saved value of a vehicle, oldest first (Frodo's charts). */
+    fun observeTelemetry(vehicleId: String): Flow<List<Telemetry>> = observeSnapshots(vehicleId).map { l -> l.flatMap { it.values() } }
 
-    /** Keep the newest [keep] readings of a vehicle. */
-    @Query("DELETE FROM telemetry WHERE vehicle_id = :vehicleId AND n NOT IN (SELECT n FROM telemetry WHERE vehicle_id = :vehicleId ORDER BY at DESC LIMIT :keep)")
-    suspend fun trimTelemetry(vehicleId: String, keep: Int)
+    @Query("SELECT COUNT(*) FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
+    suspend fun snapshotCount(vehicleId: String): Int
+
+    /** Keep the newest [keep] snapshots of a vehicle on the phone (the computer keeps every one it was sent). */
+    @Query("DELETE FROM obd_snapshots WHERE vehicle_id = :vehicleId AND id NOT IN (SELECT id FROM obd_snapshots WHERE vehicle_id = :vehicleId ORDER BY at DESC LIMIT :keep)")
+    suspend fun trimSnapshots(vehicleId: String, keep: Int)
 }

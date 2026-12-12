@@ -17,12 +17,16 @@ import { reviewPanel } from "./review-panel.js";
 import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
 import { view as scheduleRows } from "../schedule.js";
+import { loadPulse, pulseTab, diagHistoryList, reminderCodesCard } from "./pulse-view.js";
 
 // In the order you use them: what's due, what fits, what was done, the specs.
 // (Mileage is updated with the "Update mileage" button; no separate tab.)
 const TABS = [
   ["reminders", "Reminders", "u-bell"], ["parts", "Parts", "u-part"], ["history", "History", "u-list"],
-  ["metrics", "Metrics", "u-chart"], ["alpha", "Sauron", "u-scan_eye"], ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
+  ["metrics", "Metrics", "u-chart"], ["alpha", "Sauron", "u-scan_eye"],
+  // Pulse (D142): what the phone's OBD-II adapter read, synced here.  Frodo is Sauron's test copy with those readings and codes added.
+  ["pulse", "Pulse", "u-pulse"], ["frodo", "Frodo", "u-scan_eye"],
+  ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
   // Last: the things you do now and then (issue #85).  Mileage isn't here: tap the mileage in the header.
   ["more", "More", "u-grid"],
 ];
@@ -67,7 +71,8 @@ export async function vehicleView(main, { params }) {
   if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
   // Fixed allow-list of tab screens (anything else shows Reminders).
   const renderers = new Map([["history", historyTab], ["specs", specsTab], ["reminders", remindersTab],
-    ["parts", partsTab], ["metrics", metricsTab], ["alpha", alphaTab], ["docs", docsTab], ["more", moreTab]]);
+    ["parts", partsTab], ["metrics", metricsTab], ["alpha", alphaTab], ["docs", docsTab], ["more", moreTab],
+    ["pulse", pulseTab], ["frodo", (b, vv, ctx) => alphaTab(b, vv, { ...ctx, frodo: true })]]);
   const renderTab = renderers.get(tab) || remindersTab;
   await renderTab(body, v, { catalog, label, links });
 }
@@ -107,8 +112,8 @@ async function logMileage(v) {
 const historyFilter = new Map();
 
 async function historyTab(body, v, { label, catalog }) {
-  const [entries, atts, recalls] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/attachments?vehicle_id=${v.id}`),
-    api(`/api/recalls?vehicle_id=${v.id}`)]);
+  const [entries, atts, recalls, pulse] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/attachments?vehicle_id=${v.id}`),
+    api(`/api/recalls?vehicle_id=${v.id}`), loadPulse(v.id, { snapshots: false })]);
   const photos = {};
   for (const a of atts) if (a.entry_id && a.content_type.startsWith("image/")) (photos[a.entry_id] ||= []).push(a);
   // Only classes that have records get a button (plus the two everyone uses), so the bar stays short.  There is no "All": every record
@@ -116,6 +121,11 @@ async function historyTab(body, v, { label, catalog }) {
   const hasPrice = v.purchase_price_cents !== null && v.purchase_price_cents !== undefined;
   const kindButtons = KIND_ORDER.filter((k) => k === "maintenance" || k === "repair" || entries.some((e) => e.kind === k) || (k === "expense" && hasPrice))
     .map((k) => ({ value: k, label: KIND_PLURAL[k], icon: kindIcon(k) }));
+  // Diagnostics (D142): codes added to History from Pulse and each "Codes cleared", after Inspections, only when there are some.
+  if (pulse.codes.some((c) => c.in_history) || pulse.events.length) {
+    const at = kindButtons.findIndex((b) => b.value === "inspection");
+    kindButtons.splice(at >= 0 ? at + 1 : kindButtons.length, 0, { value: "diagnostics", label: "Diagnostics", icon: "u-pulse" });
+  }
   // Remember the chosen filter while the page re-draws (e.g. after marking a recall done); first time, the first kind that has records.
   let filter = historyFilter.get(v.id);
   if (!kindButtons.some((b) => b.value === filter) && filter !== "recalls") filter = KIND_ORDER.find((k) => entries.some((e) => e.kind === k)) || "maintenance";
@@ -131,6 +141,7 @@ async function historyTab(body, v, { label, catalog }) {
   };
   const draw = () => {
     if (filter === "recalls") { recallsPanel(list, v, entries, recalls); return; }
+    if (filter === "diagnostics") { diagHistoryList(list, v, pulse); return; }
     const shown = entries.filter((e) => e.kind === filter);
     const buy = filter === "expense" ? purchaseRow() : null;
     mount(list, buy, ...(shown.length ? shown.map((e) => entryItem(e, label, photos[e.id] || [], v)) : buy ? [] :
@@ -281,10 +292,11 @@ export function byUrgency(rems) {
 }
 
 async function remindersTab(body, v, { catalog, label }) {
-  const [rems, shopCtx] = await Promise.all([api(`/api/reminders?vehicle_id=${v.id}`), shoppingContext(v)]);
+  const [rems, shopCtx, pulse] = await Promise.all([api(`/api/reminders?vehicle_id=${v.id}`), shoppingContext(v), loadPulse(v.id, { snapshots: false })]);
   const add = h("button", { class: "btn primary", type: "button", onclick: () => editReminder(v, null, catalog) }, icon("u-plus"), "Add reminder");
   mount(body, h("div", { class: "stack" },
     h("div", { class: "row between rem-head" }, h("span", {}), add),
+    reminderCodesCard(v, pulse.codes),
     rems.length ? h("div", { class: "list" }, byUrgency(rems).map((r) => {
       const item = reminderItem(r, null, label);
       item.removeAttribute("href");

@@ -28,6 +28,9 @@ import com.ratchetwrench.app.data.VehicleRecall
 import com.ratchetwrench.app.data.ScheduleDoc
 import com.ratchetwrench.app.data.ScheduleItem
 import com.ratchetwrench.app.data.ScheduleSetting
+import com.ratchetwrench.app.data.DiagCode
+import com.ratchetwrench.app.data.DiagEvent
+import com.ratchetwrench.app.data.ObdSnapshot
 import com.ratchetwrench.app.data.Spec
 import com.ratchetwrench.app.data.SyncPull
 import com.ratchetwrench.app.data.Synced
@@ -74,6 +77,11 @@ class SyncEngine(private val context: Context) {
         "schedule_items" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "doc_id", "name", "rule", "duty", "applies",
             "confidence", "review", "type_key", "notes"),
         "schedule_settings" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "conditions", "answers"),
+        // Pulse (D142): what the phone's adapter read.  Connecting and clearing stay on the phone; the records go everywhere.
+        "diag_codes" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "code", "status", "description", "first_seen", "last_seen",
+            "mileage", "freeze", "cleared_at", "cleared_by", "in_history"),
+        "diag_events" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "at", "kind", "codes", "mileage"),
+        "obd_snapshots" to setOf("id", "updated_at", "deleted_at", "vehicle_id", "at", "readings"),
     )
 
     /** The updated_at of each record as it was sent, so an edit made while the sync runs isn't overwritten by the reply. */
@@ -140,6 +148,7 @@ class SyncEngine(private val context: Context) {
             pushShopping()
             kotlinx.coroutines.runBlocking { pushRecalls() }
             kotlinx.coroutines.runBlocking { pushSchedule() }
+            kotlinx.coroutines.runBlocking { pushDiagnostics() }
             kotlinx.coroutines.runBlocking { pushQuickServices(); pushReportName() }
             uploadPhotos()
             pull()
@@ -269,6 +278,43 @@ class SyncEngine(private val context: Context) {
     }
 
     /**
+     * Pulse records (trouble codes, "Codes cleared", saved readings) in their own requests.  A computer older than 2.2.0 doesn't know
+     * them: they wait on the phone (still dirty) and go once it is updated.  The vehicle must reach the computer first.
+     */
+    private suspend fun pushDiagnostics() {
+        if (!store.serverHas("diagnostics")) return
+        val d = db.diag()
+        val waiting = db.vehicles().dirty().map { it.id }.toSet()
+        fun ready(vid: String) = vid !in waiting
+        val codes = d.dirtyCodes().filter { ready(it.vehicle_id) }
+        val events = d.dirtyEvents().filter { ready(it.vehicle_id) }
+        val codeChunks = codes.chunked(500); val eventChunks = events.chunked(500)
+        for (i in 0 until maxOf(codeChunks.size, eventChunks.size)) {
+            val cs = codeChunks.getOrElse(i) { emptyList() }; val es = eventChunks.getOrElse(i) { emptyList() }
+            val res = sendOr422(JsonObject(mapOf(
+                "diag_codes" to JsonArray(cs.map { toPush("diag_codes", DiagCode.serializer(), it) }),
+                "diag_events" to JsonArray(es.map { toPush("diag_events", DiagEvent.serializer(), it) })))) ?: return
+            applyResults(res["diag_codes"], DiagCode.serializer(), { d.putCode(it) }, { d.removeCode(it) }, { d.code(it) }) { it.copy(dirty = false) }
+            applyResults(res["diag_events"], DiagEvent.serializer(), { d.putEvent(it) }, { d.removeEvent(it) }, { d.event(it) }) { it.copy(dirty = false) }
+        }
+        // Readings: up to 2,000 a request, oldest first, until all are sent (a long trip offline can leave thousands).
+        repeat(20) {
+            val snaps = d.dirtySnapshots(2000).filter { ready(it.vehicle_id) }
+            if (snaps.isEmpty()) return
+            val res = sendOr422(JsonObject(mapOf("obd_snapshots" to JsonArray(snaps.map { toPush("obd_snapshots", ObdSnapshot.serializer(), it) })))) ?: return
+            applyResults(res["obd_snapshots"], ObdSnapshot.serializer(), { d.putSnapshot(it) }, { d.removeSnapshot(it) }, { d.snapshot(it) }) { it.copy(dirty = false) }
+            if (snaps.size < 2000) return
+        }
+    }
+
+    /** POST /api/sync; null when the computer refuses the batch (an older one): the records stay queued. */
+    private fun sendOr422(body: JsonObject): kotlinx.serialization.json.JsonObject? {
+        val res = try { api.send("POST", "/api/sync", body) }
+            catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) return null else throw e }
+        return json.parseToJsonElement(res).jsonObject["results"]!!.jsonObject
+    }
+
+    /**
      * Store the server's answer for each pushed record:
      *  applied / kept_server_copy -> save the server's copy, clear "dirty"
      *  rejected                   -> clear "dirty" so it isn't retried forever
@@ -363,6 +409,9 @@ class SyncEngine(private val context: Context) {
         merge(data.schedule_docs, { db.schedule().doc(it) }) { db.schedule().upsertDoc(it) }
         merge(data.schedule_items, { db.schedule().item(it) }) { db.schedule().upsertItem(it) }
         merge(data.schedule_settings, { db.schedule().setting(it) }) { db.schedule().upsertSetting(it) }
+        merge(data.diag_codes, { db.diag().code(it) }) { db.diag().putCode(it.copy(dirty = false)) }
+        merge(data.diag_events, { db.diag().event(it) }) { db.diag().putEvent(it.copy(dirty = false)) }
+        merge(data.obd_snapshots, { db.diag().snapshot(it) }) { db.diag().putSnapshot(it.copy(dirty = false)) }
         data.settings?.let { s ->
             store.theme = s.theme
             store.distanceUnit = s.distance_unit

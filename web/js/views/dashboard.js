@@ -1,13 +1,15 @@
 // dashboard.js — the "Garage" home screen: totals, what's due soon, your
 // vehicles, and the latest work logged.
 
+import { openByVehicle, codesText } from "../pulse.js";
 import { api } from "../api.js";
 import { h, mount, icon, typeBadge, kindPill, money, dateText, vehicleName, vehicleFull, emptyState } from "../ui.js";
 import { getCatalog } from "../api.js";
 
 export async function dashboardView(main) {
-  const [vehicles, reminders, entries, catalog] = await Promise.all([
-    api("/api/vehicles"), api("/api/reminders"), api("/api/entries"), getCatalog()]);
+  const [vehicles, reminders, entries, catalog, diagCodes] = await Promise.all([
+    api("/api/vehicles"), api("/api/reminders"), api("/api/entries"), getCatalog(), api("/api/diag_codes").catch(() => [])]);
+  const codes = openByVehicle(diagCodes);
   const byId = Object.fromEntries(vehicles.map((v) => [v.id, v]));
   const label = Object.fromEntries(catalog.types.map((t) => [t.key, t.label]));
 
@@ -32,7 +34,7 @@ export async function dashboardView(main) {
     due.length ? h("div", { class: "list" }, due.slice(0, 6).map((r) => reminderItem(r, byId[r.vehicle_id], label)))
       : h("p", { class: "muted" }, "Nothing is due. Nice work!"));
 
-  const cards = vehicles.length ? h("div", { class: "grid vgrid" }, vehicles.map((v) => vehicleCard(v, reminders)))
+  const cards = vehicles.length ? h("div", { class: "grid vgrid" }, vehicles.map((v) => vehicleCard(v, reminders, codes[v.id] || 0)))
     : emptyState("u-car", "No vehicles yet", "Add your first car or motorcycle to start tracking.", h("a", { class: "btn primary", href: "#/v/new" }, "Add vehicle"));
 
   const recent = entries.slice(0, 6);
@@ -70,7 +72,7 @@ export function reminderItem(r, vehicle, label) {
     h("span", { class: "pill " + r.due.status }, statusText));
 }
 
-function vehicleCard(v, reminders) {
+function vehicleCard(v, reminders, codes = 0) {
   const mine = reminders.filter((r) => r.vehicle_id === v.id && ["overdue", "due_soon"].includes(r.due.status));
   const photo = v.photo_attachment_id
     ? h("img", { src: `/api/attachments/${v.photo_attachment_id}/thumb`, alt: "", loading: "lazy" })
@@ -86,5 +88,7 @@ function vehicleCard(v, reminders) {
       h("div", { class: "vcard-row" },
         h("span", { class: "kpi" }, h("b", {}, v.current_mileage !== null ? Number(v.current_mileage).toLocaleString() : "—"), h("span", { class: "muted" }, v.mileage_unit)),
         status ? h("span", { class: "pill " + status }, status === "overdue" ? "Overdue" : "Due soon") : null,
-        h("a", { class: "vcard-edit", href: `#/v/${v.id}/edit`, "aria-label": `Edit ${name}`, title: "Edit vehicle" }, icon("u-edit")))));
+        h("a", { class: "vcard-edit", href: `#/v/${v.id}/edit`, "aria-label": `Edit ${name}`, title: "Edit vehicle" }, icon("u-edit"))),
+      // Open trouble codes from Pulse on the phone (D142): an orange line that opens the vehicle's Pulse tab.
+      codes ? h("a", { class: "vcard-codes", href: `#/v/${v.id}/pulse` }, icon("u-warning"), codesText(codes)) : null));
 }

@@ -2,6 +2,21 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.2.0",
+      "date": "2026-12-12",
+      "new": [
+        "Ratchet Wrench 2.2: what Pulse reads from your car now reaches your computer too. Trouble codes, each time codes were cleared, and the saved readings sync from the phone like every other record.",
+        "On the web: a new Pulse tab shows the last readings, the open trouble codes with their freeze frames, and earlier codes. Add to History works there too and syncs back to the phone.",
+        "On the web: open codes show as an orange line on the Garage card and under Add reminder; History has the Diagnostics view; Metrics has the Diagnostics card.",
+        "On the web: Will It Work, Frodo? is there as well, with charts of every saved reading and Pulse's codes and readings in the knowledge graph.",
+        "Connecting to the adapter, live readings and Clear Codes stay on the phone, because they talk to the car. The web says so."
+      ],
+      "fixed": [
+        "Readings you already saved on the phone are kept and sent to your computer the first time it syncs after this update.",
+        "A computer that hasn't been updated yet doesn't get Pulse records (it would refuse them); they wait on the phone and go once it is updated."
+      ]
+    },
+    {
       "version": "2.1.20",
       "date": "2026-12-12",
       "new": [
