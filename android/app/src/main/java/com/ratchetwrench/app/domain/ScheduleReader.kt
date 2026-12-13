@@ -106,7 +106,7 @@ object ScheduleReader {
     private val EVERY_RE = rx("\\bevery\\s+$NUM\\s*$UNIT(?:\\s*\\([^)]*\\))?(?:\\s*(?:or|/)\\s*(\\w+)\\s+(months?|years?))?", true)
     private val EVERY_TIME_RE = rx("\\bevery\\s+(\\w+)\\s+(months?|years?)(?:\\s*(?:or|/)\\s*$NUM\\s*$UNIT)?", true)
     private val AT_RE = rx("\\bat\\s+$NUM\\s*$UNIT", true)
-    private val CHART_RE = rx("^(\\d{1,3})\\s+Months?\\s+or\\s+$NUM\\s+(Miles|Kilometers|Kilometres|km)\\b", true)
+    private val CHART_RE = rx("^(\\d{1,3})\\s+Months?\\s+or\\s+$NUM\\s+(Miles|Kilometers|Kilometres|km)(?:\\d)?\\b", true)
     private val HONDA_FT_RE = rx("\\bat\\s+$NUM\\s*$UNIT\\s+or\\s+(\\w+)\\s+years?,?\\s+thereafter\\s+every\\s+$NUM\\s*$UNIT\\s+or\\s+(\\w+)\\s+years?", true)
     private val FIRST_RE = rx("initial\\s+replacement\\s+(?:is\\s+)?at\\s+(\\w+)\\s+(months?|years?)\\s*(?:/|or)\\s*$NUM\\s*$UNIT", true)
     private val THEN_RE = rx("every\\s+(\\w+)\\s+(months?|years?)\\s*(?:/|or)\\s*$NUM\\s*$UNIT", true)
@@ -422,15 +422,28 @@ object ScheduleReader {
         }
         for ((i, t) in pages.withIndex()) {
             val lines = (t).lines().map { it.trimEnd() }
-            val heads = lines.mapIndexedNotNull { k, x -> at(CHART_RE, x.trim())?.let { k to it } }
+            val allHeads = lines.mapIndexedNotNull { k, x -> at(CHART_RE, x.trim())?.let { k to it } }
+            // A heading repeated further down the page is a running header: the later one is the chart's.
+            val heads = allHeads.filterIndexed { j, (_, m) ->
+                allHeads.drop(j + 1).none { (_, m2) -> g(m2, 1) == g(m, 1) && g(m2, 2) == g(m, 2) }
+            }
             if (heads.isEmpty()) continue
+            // Most guides print a chart's heading after its lines; some (2015 RC 350) print it first.
+            val firstBox = lines.indexOfFirst { it.trim().startsWith("❑") }.let { if (it < 0) lines.size else it }
+            val headingFirst = heads[0].first < firstBox
             anyChart = true
             unit = unitOf(g(heads[0].second, 3))
             var start = 0
             for ((h, pair) in heads.withIndex()) {
                 val (k, m) = pair
-                var seg: List<String> = lines.subList(start, k)
-                if (h == heads.size - 1) seg = lines.subList(start, k) + listOf("__RESET__") + lines.drop(k + 1)
+                var seg: List<String>
+                if (headingFirst) {
+                    seg = lines.subList(k + 1, if (h + 1 < heads.size) heads[h + 1].first else lines.size)
+                } else {
+                    seg = lines.subList(start, k)
+                    // The second column of a one-chart page comes after the heading: it is the normal list again.
+                    if (h == heads.size - 1) seg = lines.subList(start, k) + listOf("__RESET__") + lines.drop(k + 1)
+                }
                 val point = g(m, 1).toInt() to n(g(m, 2))
                 val heading = clean(lines[k])
                 var duty = ""
@@ -451,6 +464,9 @@ object ScheduleReader {
                         continue
                     }
                     if (s.startsWith("__")) {
+                        // An "Inspect the following" sub-list never belongs to a special-condition block: when one
+                        // follows that block's heading, the text has moved on to the chart's second column.
+                        duty = ""
                         val body = clean(s.trimStart('_', ' '))
                         cur = Cur("${prefix.ifEmpty { "Inspect" }} ${body.take(1).lowercase()}${body.drop(1)}", "")
                         items.add(cur)

@@ -14,7 +14,7 @@ import { h, icon, mount, modal, toast, showError, dateText, miles, today, segmen
 import { wrenchLoader } from "../wrench-loader.js";
 import * as S from "../schedule.js";
 import * as W from "../warranty.js";
-import { imported } from "../documents.js";
+import { docName, imported, uses } from "../documents.js";
 import { showManualReview, MANUAL_SECTIONS } from "./scan.js";
 import { scheduleNotices, itemSheet, ruleText, dueText, STATE, documentsSheet } from "./schedule-view.js";
 import { manualViewer } from "./manual-viewer.js";
@@ -97,6 +97,7 @@ function showImport(body, d, kind, { importNew = false } = {}) {
       h("ul", { class: "small" }, MANUAL_SECTIONS.map((s) => h("li", {}, s)))) : null);
 
   const pdfs = d.atts.filter((a) => a.category === "manual" && a.has_file && a.content_type === "application/pdf");
+  const used = uses(d.atts, d.docs, d.warranty);
   const radios = pdfs.map((a, i) => ({ a, r: h("input", { type: "radio", name: "read-saved", value: a.id, checked: i === 0 }) }));
   const picker = filePicker({ accept: "application/pdf", multiple: false, label: `${x.title} (PDF)` });
   const urls = h("textarea", { class: "input", rows: 3, maxlength: 8000, placeholder: "https://…/manual.pdf\nor several pages, one link per line", "aria-label": "Links" });
@@ -111,7 +112,7 @@ function showImport(body, d, kind, { importNew = false } = {}) {
   addPaste();
   const panes = {
     saved: pdfs.length ? h("div", { class: "stack tight" }, radios.map(({ a, r }) => h("label", { class: "check" }, r,
-      h("span", {}, a.caption || a.original_name || "PDF", h("span", { class: "muted small" },
+      h("span", {}, docName(a, used[a.id]), h("span", { class: "muted small" },
         [a.page_count ? ` · ${a.page_count} pages` : "", a.size_bytes ? ` · ${(a.size_bytes / 1048576).toFixed(1)} MB` : ""].join(""))))))
       : null,
     pdf: h("div", { class: "stack" }, picker.el, h("p", { class: "muted small" }, "Any size: a big manual just takes longer. Saved in Documents.")),

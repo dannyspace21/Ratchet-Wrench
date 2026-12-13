@@ -56,7 +56,7 @@ object DocReads {
     }
 
     /** The caption a kept PDF gets: how Documents tells a warranty booklet or maintenance guide from the owner's manual. */
-    val CAPTION = mapOf("manual" to "Owner's manual", "schedule" to "Maintenance document", "warranty" to "Warranty booklet")
+    val CAPTION = mapOf("manual" to "Owner's manual", "schedule" to "Service schedule", "warranty" to "Warranty booklet")
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val states = HashMap<String, MutableStateFlow<State>>()
@@ -214,7 +214,7 @@ object DocReads {
                                     val (p, w) = pdfPages(f, if (links.size > 1) "link ${n + 1}" else "")
                                     pages += p; where += w; titles += p.map { null }
                                     // The first PDF is kept in Documents, its link in the caption (so it can be read again).
-                                    if (pdf == null) { pdf = f; cap = ManualFiles.caption(host, g.url) } else f.delete()
+                                    if (pdf == null) { pdf = f; cap = ManualFiles.caption(host, g.url, caption) } else f.delete()
                                 } else {
                                     pages += g.text; titles += g.title.ifEmpty { null }
                                     where += g.title.ifEmpty { if (links.size > 1) "link ${n + 1} ($host)" else host }
@@ -222,8 +222,8 @@ object DocReads {
                             }
                         }
                     } catch (e: Throwable) { pdf?.delete(); throw e }
-                    // A warranty booklet or maintenance guide from a link keeps its own caption, so Documents doesn't take it for the manual.
-                    Got(pages, where, titles, pdf, if (kind == "manual") cap else caption, url, null)
+                    // The caption starts with what the file was added as, so Documents never takes a warranty booklet or schedule for the manual.
+                    Got(pages, where, titles, pdf, cap, url, null)
                 }
             }
         }

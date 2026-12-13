@@ -17,7 +17,7 @@ import { generateReport } from "./report-dialog.js";
 import { reviewPanel } from "./review-panel.js";
 import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
-import { imported, uses } from "../documents.js";
+import { docName, imported, uses } from "../documents.js";
 import { docTiles } from "./docs-hub.js";
 import { loadPulse, pulseTab, diagHistoryList, reminderCodesCard } from "./pulse-view.js";
 
@@ -465,10 +465,7 @@ async function docsTab(body, v) {
   const files = atts.filter((a) => !a.deleted_at && a.has_file && a.category !== "vehicle_photo")
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-  const name = (a) => {
-    const link = /https?:\/\/\S+$/.exec((a.caption || "").trim())?.[0];
-    return ((link ? a.caption.replace(link, "") : a.caption) || "").trim() || a.original_name || "File";
-  };
+  const name = (a) => docName(a, used[a.id]);
   const del = async (a) => {
     const u = [...(used[a.id] || [])];
     const ok = await confirmBox(`Delete “${name(a)}”?`, `The file is erased from your server.${u.length

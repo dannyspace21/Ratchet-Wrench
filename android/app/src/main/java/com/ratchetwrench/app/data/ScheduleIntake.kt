@@ -12,7 +12,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object ScheduleIntake {
     /** What a read needs: the page text, the PDF it came from (kept with the vehicle), the link, and the PDF's caption. */
-    class Source(val pages: List<String>, val pdf: File? = null, val url: String = "", val caption: String = "Maintenance document",
+    class Source(val pages: List<String>, val pdf: File? = null, val url: String = "", val caption: String = "Service schedule",
                  /** The PDF in Documents it was read from (when it was already there). */
                  val attachmentId: String? = null)
 
@@ -31,7 +31,7 @@ object ScheduleIntake {
         if (links.isEmpty()) throw LinkError("Paste a public https link to the document.")
         val pages = mutableListOf<String>()
         var pdf: File? = null
-        var caption = "Maintenance document"
+        var caption = "Service schedule"
         var url = ""
         for ((n, link) in links.withIndex()) {
             val got = try {
@@ -47,7 +47,7 @@ object ScheduleIntake {
                     // Keep the first PDF with the vehicle's documents, captioned with its link.
                     if (pdf == null) {
                         pdf = f
-                        caption = ManualFiles.caption(g.url.toHttpUrlOrNull()?.host ?: "link", g.url)
+                        caption = ManualFiles.caption(g.url.toHttpUrlOrNull()?.host ?: "link", g.url, "Service schedule")
                     }
                 } else {
                     pages += g.text

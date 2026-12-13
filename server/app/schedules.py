@@ -89,7 +89,7 @@ UNIT = r"(miles|mi\b|kilometers|kilometres|km\b)"
 EVERY_RE = re.compile(r"\bevery\s+" + NUM + r"\s*" + UNIT + r"(?:\s*\([^)]*\))?(?:\s*(?:or|/)\s*(\w+)\s+(months?|years?))?", re.I)
 EVERY_TIME_RE = re.compile(r"\bevery\s+(\w+)\s+(months?|years?)(?:\s*(?:or|/)\s*" + NUM + r"\s*" + UNIT + r")?", re.I)
 AT_RE = re.compile(r"\bat\s+" + NUM + r"\s*" + UNIT, re.I)
-CHART_RE = re.compile(r"^(\d{1,3})\s+Months?\s+or\s+" + NUM + r"\s+(Miles|Kilometers|Kilometres|km)\b", re.I)
+CHART_RE = re.compile(r"^(\d{1,3})\s+Months?\s+or\s+" + NUM + r"\s+(Miles|Kilometers|Kilometres|km)(?:\d)?\b", re.I)
 HONDA_FT_RE = re.compile(r"\bat\s+" + NUM + r"\s*" + UNIT + r"\s+or\s+(\w+)\s+years?,?\s+thereafter\s+every\s+" + NUM + r"\s*" + UNIT
                          + r"\s+or\s+(\w+)\s+years?", re.I)
 FIRST_RE = re.compile(r"initial\s+replacement\s+(?:is\s+)?at\s+(\w+)\s+(months?|years?)\s*(?:/|or)\s*" + NUM + r"\s*" + UNIT, re.I)
@@ -449,16 +449,25 @@ def read_charts(pages: list[str], labels: list[str]) -> list[dict]:
         lines = [x.rstrip() for x in (t or "").splitlines()]
         heads = [(n, CHART_RE.match(x.strip())) for n, x in enumerate(lines)]
         heads = [(n, m) for n, m in heads if m]
+        # A heading repeated further down the page is a running header: the later one is the chart's.
+        heads = [(n, m) for k, (n, m) in enumerate(heads)
+                 if not any(m2.group(1, 2) == m.group(1, 2) for _, m2 in heads[k + 1:])]
         if not heads:
             continue
         any_chart = True
         unit = _unit(heads[0][1].group(3))
         start = 0
+        # Most guides print a chart's heading after its lines; some (2015 RC 350) print it first.
+        first_box = next((n for n, x in enumerate(lines) if x.strip().startswith("❑")), len(lines))
+        heading_first = heads[0][0] < first_box
         for h, (n, m) in enumerate(heads):
-            seg = lines[start:n]
-            if h == len(heads) - 1:
-                # The second column of a one-chart page comes after the heading: it is the normal list again.
-                seg = lines[start:n] + ["__RESET__"] + lines[n + 1:]
+            if heading_first:
+                seg = lines[n + 1:heads[h + 1][0] if h + 1 < len(heads) else len(lines)]
+            else:
+                seg = lines[start:n]
+                if h == len(heads) - 1:
+                    # The second column of a one-chart page comes after the heading: it is the normal list again.
+                    seg = lines[start:n] + ["__RESET__"] + lines[n + 1:]
             point = (int(m.group(1)), _n(m.group(2)))
             heading = _clean(lines[n])
             duty, prefix, cur = "", "", None
@@ -480,6 +489,9 @@ def read_charts(pages: list[str], labels: list[str]) -> list[dict]:
                     items.append(cur)
                     continue
                 if s.startswith("__"):
+                    # An "Inspect the following" sub-list never belongs to a special-condition block: when one
+                    # follows that block's heading, the text has moved on to the chart's second column.
+                    duty = ""
                     body = _clean(s.lstrip("_ "))
                     cur = [f"{prefix or 'Inspect'} {body[:1].lower() + body[1:]}", ""]
                     items.append(cur)

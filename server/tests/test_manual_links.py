@@ -360,3 +360,13 @@ def test_connection_falls_back_to_the_next_address(monkeypatch):
     with pytest.raises(OSError):
         conn.connect()
     assert tried == ["2600:1408:c400::1", "23.15.8.1"]
+
+
+def test_link_caption_says_what_the_file_was_added_as():
+    """A schedule or warranty read from a link is named for where it was added, not 'Owner's manual' (2.5.3)."""
+    from app.routers.attachments import manual_caption, manual_link
+    url = "https://assets.sipb.toyota.com/publications/en/omms-s/L-MMS-15RC350/pdf/L-MMS-15RC350.pdf"
+    cap = manual_caption("assets.sipb.toyota.com", url, "Service schedule")
+    assert cap == f"Service schedule (from assets.sipb.toyota.com) {url}" and manual_link(cap) == url
+    assert manual_caption("h.com", "https://h.com/w.pdf", "Warranty booklet").startswith("Warranty booklet (from h.com)")
+    assert manual_caption("h.com", "https://h.com/m.pdf").startswith("Owner's manual (from h.com)")

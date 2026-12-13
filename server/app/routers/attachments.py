@@ -113,12 +113,13 @@ def manual_link(caption: str) -> str | None:
     return m.group(0) if m else None
 
 
-def manual_caption(host: str, url: str) -> str:
-    """Caption for a manual PDF read from a link: its name and the link (kept even if the PDF is later deleted)."""
-    for cap in (f"Owner's manual (from {host}) {url}", f"Owner's manual {url}"):
+def manual_caption(host: str, url: str, label: str = "Owner's manual") -> str:
+    """Caption for a PDF read from a link: what it was added as ("Owner's manual", "Service schedule",
+    "Warranty booklet"), where it came from, and the link (kept even if the PDF is later deleted)."""
+    for cap in (f"{label} (from {host}) {url}", f"{label} {url}"):
         if len(cap) <= 255:
             return cap
-    return f"Owner's manual (from {host})"   # a link too long to keep
+    return f"{label} (from {host})"   # a link too long to keep
 
 
 @router.delete("/{attachment_id}/file")

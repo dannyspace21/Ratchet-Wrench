@@ -8,7 +8,9 @@
 //     that their document was deleted ("gone").
 
 const NOT_MANUAL_DOC = new Set(["maintenance_guide", "service_book", "supplement"]);
-const NOT_MANUAL_CAPTION = new Set(["Warranty booklet", "Maintenance document"]);
+// What a file was added as starts its caption ("Service schedule (from host) https://…").
+const NOT_MANUAL_CAPTION = /^(Warranty booklet|Service schedule|Maintenance document)\b/;
+const LINK_AT_END = /https?:\/\/\S+$/;
 
 const live = (x) => x && !x.deleted_at;
 
@@ -23,7 +25,7 @@ export function uses(atts, scheduleDocs, warranty) {
     const guideOnly = docs.length && docs.every((d) => NOT_MANUAL_DOC.has(d.doc_type));
     const bookletOnly = u.has("warranty") && !docs.length;
     if (a.category === "manual" && a.content_type === "application/pdf" && !guideOnly && !bookletOnly &&
-        !(NOT_MANUAL_CAPTION.has(a.caption) && !docs.some((d) => d.doc_type === "owners_manual"))) u.add("manual");
+        !(NOT_MANUAL_CAPTION.test(a.caption || "") && !docs.some((d) => d.doc_type === "owners_manual"))) u.add("manual");
     out[a.id] = u;
   }
   return out;
@@ -49,4 +51,20 @@ export function imported(atts, scheduleDocs, items, warranty) {
       warranty: cover.length > 0 && cover.every((w) => w.attachment_id && !withFile(w.attachment_id)),
     },
   };
+}
+
+/**
+ * A file's name in lists: its caption without the link, named for what it was added as.  Files saved before 2.5.3
+ * were all called "Owner's manual (from …)" even when added as the Service Schedule or the Warranty, and
+ * "Maintenance document" is the old name of a schedule: both are shown as what the file is used for.
+ * u: the file's uses (from uses()).
+ */
+export function docName(a, u) {
+  const cap = (a.caption || "").trim();
+  const link = LINK_AT_END.exec(cap)?.[0];
+  let t = (link ? cap.slice(0, -link.length) : cap).trim();
+  const as = u && !u.has("manual") ? (u.has("schedule") ? "Service schedule" : u.has("warranty") ? "Warranty booklet" : null) : null;
+  if (as && /^Owner's manual\b/.test(t)) t = as + t.slice("Owner's manual".length);
+  t = t.replace(/^Maintenance document\b/, "Service schedule");
+  return t || a.original_name || "File";
 }

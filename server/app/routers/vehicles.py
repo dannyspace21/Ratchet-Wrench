@@ -297,7 +297,7 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
                 if got.kind == "pdf":
                     count = await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
                     stored = await asyncio.to_thread(store_bytes, got.data, True, False, count)
-                    saved.append(save_pdf(stored, manual_caption(host, got.url), got.url.rsplit("/", 1)[-1] or "manual.pdf"))
+                    saved.append(save_pdf(stored, manual_caption(host, got.url, label), got.url.rsplit("/", 1)[-1] or "manual.pdf"))
                 else:
                     pages.append(got.text)
                     titles.append(got.title or None)

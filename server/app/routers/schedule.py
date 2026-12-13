@@ -61,7 +61,7 @@ async def schedule_read(vehicle_id: str, attachment_id: str | None = Form(None),
     saved as "pending": none counts until the owner accepts it."""
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     pages, _where, _titles, saved = await read_manual_pages(db, user, vehicle, attachment_id, file, urls, text,
-                                                            label="Maintenance document")
+                                                            label="Service schedule")
     return await schedule_result(db, user, vehicle, pages, saved, urls)
 
 
@@ -86,9 +86,6 @@ async def schedule_result(db: Session, user: User, vehicle: Vehicle, pages: list
     _fit(doc, info, vehicle)
     doc.updated_at = doc.server_modified_at = now
     db.flush()
-    if att is not None and att.caption in ("Maintenance document", "") and info["title"]:
-        att.caption = info["title"][:255]
-        att.updated_at = att.server_modified_at = now
     # Reading the same document again replaces the lines still waiting for review; reviewed ones stay.
     old = db.scalars(select(ScheduleItem).where(ScheduleItem.owner_id == user.id, ScheduleItem.doc_id == doc.id,
                                                 ScheduleItem.deleted_at.is_(None))).all()

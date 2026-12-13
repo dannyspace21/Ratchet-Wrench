@@ -1,0 +1,13 @@
+{
+ "_comment": "A saved file's name in Documents: named for what it was added as (web/js/documents.js docName, android domain/Documents.kt name). uses: what the file is used for.",
+ "cases": [
+  {"name": "Service schedule read from a link before 2.5.3", "caption": "Owner's manual (from assets.sipb.toyota.com) https://assets.sipb.toyota.com/publications/en/omms-s/L-MMS-15RC350/pdf/L-MMS-15RC350.pdf", "original": "L-MMS-15RC350.pdf", "uses": ["schedule"], "want": "Service schedule (from assets.sipb.toyota.com)"},
+  {"name": "Warranty booklet read from a link before 2.5.3", "caption": "Owner's manual (from example.com) https://example.com/warranty.pdf", "original": "warranty.pdf", "uses": ["warranty"], "want": "Warranty booklet (from example.com)"},
+  {"name": "The owner's manual, also used for the schedule", "caption": "Owner's manual (from owners.honda.com) https://owners.honda.com/om.pdf", "original": "om.pdf", "uses": ["manual", "schedule"], "want": "Owner's manual (from owners.honda.com)"},
+  {"name": "Old name of an uploaded schedule", "caption": "Maintenance document", "original": "Maintenance document.pdf", "uses": ["schedule"], "want": "Service schedule"},
+  {"name": "Schedule read from a link from 2.5.3 on", "caption": "Service schedule (from assets.sipb.toyota.com) https://assets.sipb.toyota.com/x.pdf", "original": "x.pdf", "uses": ["schedule"], "want": "Service schedule (from assets.sipb.toyota.com)"},
+  {"name": "Uploaded warranty booklet", "caption": "Warranty booklet", "original": "Warranty booklet.pdf", "uses": ["warranty"], "want": "Warranty booklet"},
+  {"name": "No caption", "caption": "", "original": "scan.pdf", "uses": [], "want": "scan.pdf"},
+  {"name": "A manual not used for anything yet", "caption": "Owner's manual (from h.com) https://h.com/m.pdf", "original": "m.pdf", "uses": [], "want": "Owner's manual (from h.com)"}
+ ]
+}

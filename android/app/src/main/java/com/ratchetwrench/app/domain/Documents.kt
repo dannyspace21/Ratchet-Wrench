@@ -19,7 +19,8 @@ data class Imported(val manual: DocFile?, val schedule: Boolean, val warranty: B
 
 object Documents {
     private val NOT_MANUAL_DOC = setOf("maintenance_guide", "service_book", "supplement")
-    private val NOT_MANUAL_CAPTION = setOf("Warranty booklet", "Maintenance document")
+    // What a file was added as starts its caption ("Service schedule (from host) https://…").
+    private val NOT_MANUAL_CAPTION = Regex("^(Warranty booklet|Service schedule|Maintenance document)\\b")
 
     /** {file id: set of "manual" | "schedule" | "warranty"}.  warrantyFrom: the attachment ids saved coverages came from. */
     fun uses(files: List<DocFile>, docs: List<DocSchedule>, warrantyFrom: List<String?>): Map<String, Set<String>> {
@@ -32,7 +33,7 @@ object Documents {
             val guideOnly = mine.isNotEmpty() && mine.all { it.docType in NOT_MANUAL_DOC }
             val bookletOnly = "warranty" in u && mine.isEmpty()
             if (a.category == "manual" && a.contentType == "application/pdf" && !guideOnly && !bookletOnly &&
-                !(a.caption in NOT_MANUAL_CAPTION && mine.none { it.docType == "owners_manual" })) u += "manual"
+                !(NOT_MANUAL_CAPTION.containsMatchIn(a.caption) && mine.none { it.docType == "owners_manual" })) u += "manual"
             out[a.id] = u
         }
         return out
@@ -51,5 +52,16 @@ object Documents {
             goneSchedule = used.isNotEmpty() && used.all { it.attachmentId != null && !withFile(it.attachmentId) },
             goneWarranty = warrantyFrom.isNotEmpty() && warrantyFrom.all { it != null && !withFile(it) },
         )
+    }
+
+    /** A file's name in lists: its caption without the link, named for what it was added as.  Files saved before 2.5.3 were all
+     *  called "Owner's manual (from …)" even when added as the Service Schedule or the Warranty, and "Maintenance document" is the
+     *  old name of a schedule: both are shown as what the file is used for.  u: the file's uses (from uses()).  Same as web docName. */
+    fun name(caption: String, originalName: String, u: Set<String>?): String {
+        var t = ManualFiles.title(caption.trim()).takeIf { caption.isNotBlank() } ?: ""
+        val usedAs = if (u != null && "manual" !in u) (if ("schedule" in u) "Service schedule" else if ("warranty" in u) "Warranty booklet" else null) else null
+        if (usedAs != null && t.startsWith("Owner's manual")) t = usedAs + t.removePrefix("Owner's manual")
+        if (t.startsWith("Maintenance document")) t = "Service schedule" + t.removePrefix("Maintenance document")
+        return t.ifBlank { originalName }.ifBlank { "File" }
     }
 }

@@ -561,7 +561,7 @@ private fun DocumentsTab(v: Vehicle) {
     var opening by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     val x = LocalExtra.current
-    fun name(a: com.ratchetwrench.app.data.Attachment) = com.ratchetwrench.app.domain.ManualFiles.title(a.caption).ifBlank { a.original_name }.ifBlank { "File" }
+    fun name(a: com.ratchetwrench.app.data.Attachment) = com.ratchetwrench.app.domain.Documents.name(a.caption, a.original_name, used[a.id])
     fun size(n: Int) = if (n >= 1_048_576) "%.1f MB".format(java.util.Locale.US, n / 1_048_576.0) else "${maxOf(1, n / 1024)} KB"
     fun open(a: com.ratchetwrench.app.data.Attachment) {
         opening = a.id; note = null

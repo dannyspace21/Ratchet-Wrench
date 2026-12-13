@@ -28,7 +28,7 @@ from ..security import current_user
 from ..uploads import read_limited
 
 router = APIRouter(prefix="/api", tags=["documents"])
-LABELS = {"manual": "Owner's manual", "schedule": "Maintenance document", "warranty": "Warranty booklet"}
+LABELS = {"manual": "Owner's manual", "schedule": "Service schedule", "warranty": "Warranty booklet"}
 
 
 @router.post("/vehicles/{vehicle_id}/read/{kind}", status_code=202)

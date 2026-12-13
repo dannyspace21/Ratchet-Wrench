@@ -384,7 +384,7 @@ class Repository(private val context: Context) {
     // ------------------------------------------------------------ documents (issue #116)
     /**
      * Keep a PDF that was read with the vehicle's documents (it uploads to the computer at the next sync).
-     * caption: "Owner's manual", "Warranty booklet", "Maintenance document", or a link's caption (ManualFiles.caption).
+     * caption: "Owner's manual", "Warranty booklet", "Service schedule", or a link's caption (ManualFiles.caption).
      */
     suspend fun keepDocument(vehicleId: String, file: java.io.File, caption: String, pages: Int?): String = withContext(Dispatchers.IO) {
         val dir = java.io.File(context.filesDir, "manuals").apply { mkdirs() }
