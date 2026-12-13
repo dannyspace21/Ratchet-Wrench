@@ -470,7 +470,7 @@ def dealer_records(layout: list[dict]) -> list[dict]:
                     cur["mileage"] = int(t.replace(",", ""))
                 continue
             if x < cols[2]:
-                if re.fullmatch(r"[\d.,]+|/ 5\.0", t) or re.search(r"Verified Reviews|Customer Favorites|^Customer$", t):
+                if re.fullmatch(r"[\d.,]+(?: ?/ 5\.0)?|/ 5\.0", t) or re.search(r"Verified Reviews|Customer Favorites|^Customer$", t):
                     continue
                 if t not in cur["source"]:
                     cur["source"].append(t)
@@ -478,6 +478,9 @@ def dealer_records(layout: list[dict]) -> list[dict]:
             if t == "-":
                 cur["_new"] = True
                 continue
+            if re.match(r"-\s*\S", t):     # the "-" and its comment as one piece (the phone's reader, D150)
+                cur["_new"] = True
+                t = t[1:].strip()
             if new_page and any(t in c for c in cur["comments"]):   # a row carried over a page break repeats its lines
                 cur.pop("_new", None)
                 continue

@@ -31,3 +31,12 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
+
+# --- PdfBox (Carfax reports read on the phone, D150) -----------------------
+# PdfBox loads its font and encoding tables and filters by name; keep it whole.
+# JPEG 2000 images (an optional extra library) are never decoded for text.
+-keep class com.tom_roush.pdfbox.** { *; }
+-keep class com.tom_roush.fontbox.** { *; }
+-keep class com.tom_roush.harmony.** { *; }
+-dontwarn com.gemalto.jp2.**
+-dontwarn org.bouncycastle.**

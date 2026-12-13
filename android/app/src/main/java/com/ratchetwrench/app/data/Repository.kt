@@ -381,6 +381,114 @@ class Repository(private val context: Context) {
         requestSync()
     }
 
+    // ------------------------------------------------------------ Carfax, read and saved on the phone (D150)
+    /** A proposed record on the review screen: [duplicate] = already in this vehicle's History. */
+    data class CarfaxProposal(val entry: com.ratchetwrench.app.domain.CarfaxEntry, val duplicate: Boolean)
+
+    /**
+     * The Carfax reader's proposals for this vehicle, as the computer's /carfax/parse makes them: mileage in km for a
+     * vehicle kept in km; a record already in the History is marked, and one you entered yourself is not ticked.
+     */
+    suspend fun carfaxProposals(vehicleId: String, found: List<com.ratchetwrench.app.domain.CarfaxEntry>): List<CarfaxProposal> {
+        val v = db.vehicles().get(vehicleId)
+        val live = db.entries().observeFor(vehicleId).first()
+        fun key(date: String, type: String, custom: String) = Triple(date, type, custom.lowercase())
+        val have = live.filter { it.source != "carfax" }.map { key(it.date, it.type_key, it.custom_type) }.toSet()
+        val haveCarfax = live.filter { it.source == "carfax" }.map { key(it.date, it.type_key, it.custom_type) }.toSet()
+        return found.map { f ->
+            val e = if (v?.mileage_unit == "km" && f.mileage != null) f.copy(mileage = Math.rint(f.mileage * 1.609344).toInt()) else f
+            val k = key(e.date, e.typeKey, e.customType)
+            CarfaxProposal(if (k in have) e.copy(suggested = false) else e, k in have || k in haveCarfax)
+        }
+    }
+
+    /** Keep the Carfax PDF with the vehicle's documents (it uploads to the computer at the next sync). */
+    suspend fun keepCarfax(vehicleId: String, file: java.io.File, pages: Int?): String = withContext(Dispatchers.IO) {
+        val dir = java.io.File(context.filesDir, "carfax").apply { mkdirs() }
+        val dest = java.io.File(dir, "carfax-${System.currentTimeMillis()}.pdf").also { file.copyTo(it, overwrite = true) }
+        val a = Attachment(vehicle_id = vehicleId, category = "carfax", content_type = "application/pdf", original_name = "Carfax report.pdf",
+            caption = "Carfax report", localPath = dest.path, has_file = false, size_bytes = dest.length().coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            page_count = pages)
+        db.attachments().upsert(a)
+        requestSync()
+        a.id
+    }
+
+    data class CarfaxSaved(val created: Int, val skipped: Int, val readings: Int, val remindersCreated: List<String>, val remindersUpdated: List<String>)
+
+    /**
+     * Save the records the owner ticked, on the phone (the same steps as the computer's /carfax/apply): a record
+     * already in the History is skipped; then, if asked, one odometer reading per day (the highest that day) and the
+     * reminders brought up to date (the newest record of each routine service; a typical interval for a new one).
+     */
+    suspend fun applyCarfax(vehicleId: String, picked: List<com.ratchetwrench.app.domain.CarfaxEntry>, updateOdometer: Boolean,
+                            updateReminders: Boolean): CarfaxSaved {
+        val v = db.vehicles().get(vehicleId)
+        val have = db.entries().observeFor(vehicleId).first()
+            .map { listOf(it.date, it.type_key, it.custom_type.lowercase(), it.description.lowercase()) }.toMutableSet()
+        var created = 0; var skipped = 0
+        // Oldest first, so "last done" ends on the newest record.
+        for (p in picked.sortedBy { it.date }) {
+            val key = listOf(p.date, p.typeKey, p.customType.lowercase(), p.description.lowercase())
+            if (key in have) { skipped++; continue }
+            val e = Entry(vehicle_id = vehicleId, kind = p.kind, type_key = p.typeKey, custom_type = p.customType, date = p.date,
+                mileage = p.mileage, description = p.description, performed_by = p.performedBy,
+                shop_name = if (p.performedBy == "diy") "" else p.shopName, notes = p.notes, source = "carfax", dirty = true)
+            db.entries().upsert(e)
+            bumpMileage(vehicleId, e.mileage)
+            markRemindersDone(e)
+            have += key; created++
+        }
+        var readings = 0
+        if (updateOdometer) {
+            val perDay = picked.filter { it.mileage != null }.groupBy { it.date }.mapValues { (_, l) -> l.maxOf { it.mileage!! } }
+            val existing = db.odometer().observeFor(vehicleId).first().map { it.date to it.mileage }.toSet()
+            for ((day, mileage) in perDay.toSortedMap()) {
+                if ((day to mileage) in existing) continue
+                db.odometer().upsert(OdometerReading(vehicle_id = vehicleId, date = day, mileage = mileage, note = "From Carfax", dirty = true))
+                bumpMileage(vehicleId, mileage)
+                readings++
+            }
+        }
+        val remCreated = mutableListOf<String>(); val remUpdated = mutableListOf<String>()
+        if (updateReminders) {
+            val newest = linkedMapOf<String, Pair<String, Int?>>()
+            for (p in picked) {
+                if (p.kind != "maintenance" || p.typeKey !in com.ratchetwrench.app.domain.CarfaxReader.DEFAULT_REMINDERS) continue
+                // Only a real (state/safety) inspection is a yearly event; "brakes checked" style inspections get no reminder.
+                if (p.typeKey == "inspection" && !Regex("safety|state", RegexOption.IGNORE_CASE).containsMatchIn(p.description)) continue
+                val cur = newest[p.typeKey]
+                if (cur == null || compareValuesBy(p.date to (p.mileage ?: 0), cur.first to (cur.second ?: 0), { it.first }, { it.second }) > 0) {
+                    newest[p.typeKey] = p.date to p.mileage
+                }
+            }
+            val km = v?.mileage_unit == "km"
+            for ((type, dm) in newest) {
+                val (day, mileage) = dm
+                val label = com.ratchetwrench.app.domain.Catalog.typeLabel(context, type)
+                val rems = db.reminders().forType(vehicleId, type)
+                if (rems.isNotEmpty()) {
+                    var moved = false
+                    for (r in rems) if (r.last_done_date == null || day >= r.last_done_date) {
+                        db.reminders().upsert(r.copy(last_done_date = day, last_done_mileage = mileage ?: r.last_done_mileage, updated_at = nowIso(), dirty = true))
+                        moved = true
+                    }
+                    if (moved) remUpdated += label
+                    continue
+                }
+                val (miles0, months) = com.ratchetwrench.app.domain.CarfaxReader.DEFAULT_REMINDERS.getValue(type)
+                val miles = if (miles0 != null && km) (Math.rint(miles0 * 1.609344 / 1000) * 1000).toInt() else miles0
+                db.reminders().upsert(Reminder(vehicle_id = vehicleId, type_key = type, interval_miles = miles, interval_months = months,
+                    last_done_date = day, last_done_mileage = mileage, enabled = true,
+                    notes = "Created from a Carfax import. The interval is a typical one — change it to match your owner's manual.", dirty = true))
+                remCreated += label
+            }
+        }
+        addDueReminders(vehicleId)
+        requestSync()
+        return CarfaxSaved(created, skipped, readings, remCreated, remUpdated)
+    }
+
     // ------------------------------------------------------------ documents (issue #116)
     /**
      * Keep a PDF that was read with the vehicle's documents (it uploads to the computer at the next sync).

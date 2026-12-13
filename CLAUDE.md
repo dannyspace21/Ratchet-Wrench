@@ -24,7 +24,7 @@ Ratchet Wrench tracks vehicles: service history, specs, reminders, recalls, sche
 
 ## Platform gotchas (already burned us)
 - **Android regex:** never write `(?U)` or `Pattern.UNICODE_CHARACTER_CLASS`. Use `uRegex()` (`domain/UnicodeRegex.kt`). Desktop unit tests accept these flags and Android does not, so unit tests cannot catch it. `AndroidRegexTest` guards the source.
-- **Android PDF text:** only available on Android 15 (SDK 35) and newer. Older phones get a link or pasted text, and the app must say so.
+- **Android PDF text:** Android's own reader only works on Android 15 (SDK 35) and newer; older phones get a link or pasted text, and the app must say so. Carfax uses PdfBox instead (`data/PdfLayoutReader.kt`), which works on every version.
 - **Locale:** never format amounts with the device locale (`"%.2f"` can write `12,50`). Use `moneyInputText()`.
 
 ## Testing
@@ -68,6 +68,6 @@ Run what applies before you commit. Report the counts.
 - 2.5.1 (D147): documents have no size, page or time limit anywhere, and link downloads resume after a stall. Don't add limits back to document intake.
 - 2.5.2 (D148): the schedule grid's columns follow the book and carry on past its last page; warranty bars are red when ended, orange when near; the phone opens the manual in its PDF app.
 - 2.5.3 (D149): Carfax dealer report (format 3); Brake inspection item; a "N mile service" record is filled in History from the service schedule (`service_fill.py`); schedule lines read "Every X mi or N months"; documents are named for where they were added.
-- 2.5.4 (D150): no "service is coming up" card on the Service Schedule (phone and computer); its reminders are still added by themselves. Don't add it back.
+- 2.5.4 (D150): Carfax is read and saved on the phone with no computer (PdfBox; `CarfaxReader.kt` copies `carfax.py`: change both and rebuild `catalog/carfax_reads.json`). No "service is coming up" card on the Service Schedule; its reminders are still added by themselves. Don't add it back.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

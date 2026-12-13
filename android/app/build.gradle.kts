@@ -156,6 +156,9 @@ dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
 
+    // PDF text with its position on the page, read on the phone on every Android version (Carfax reports, D150).
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+
     // Networking + JSON
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

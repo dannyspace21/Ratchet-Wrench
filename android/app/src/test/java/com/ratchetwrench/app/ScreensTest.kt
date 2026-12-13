@@ -870,14 +870,15 @@ class ScreensTest {
         waitForText("5 years / 60,000 mi", substring = true)
     }
 
-    /** #7: Import Carfax is on the phone's vehicle screen; without a computer it says what's needed. */
+    /** #7, D150: Import Carfax is on the phone's vehicle screen and works with no computer. */
     @Test
     fun carfaxImportIsOnThePhone() {
         startPhoneOnlyWithVehicle()
         click("More")
         click("Import Carfax")
-        waitForText("Needs your computer")
-        org.junit.Assert.assertTrue("no PDF picker without a computer", rule.onAllNodesWithText("Choose Carfax PDF", substring = true).fetchSemanticsNodes().isEmpty())
+        waitForText("Choose Carfax PDF", substring = true)
+        waitForText("no computer needed", substring = true)
+        org.junit.Assert.assertTrue("no computer needed", rule.onAllNodesWithText("Needs your computer").fetchSemanticsNodes().isEmpty())
     }
 
     /** #85: tapping the mileage beside the photo opens Update mileage; there is no Mileage chip or tile any more. */

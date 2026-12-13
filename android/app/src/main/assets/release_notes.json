@@ -4,6 +4,9 @@
     {
       "version": "2.5.4",
       "date": "2026-12-13",
+      "new": [
+        "Import Carfax on the phone, with no computer: the phone reads the report itself (all three kinds of Carfax PDF, on any Android version), you review the records, and they are saved on the phone with the odometer readings, reminders and the PDF. They go to the computer at the next sync."
+      ],
       "fixed": [
         "Service Schedule: the big \"mile service is coming up\" card with its long list of items is gone, on the phone and the computer. Its services are still added to Reminders by themselves and show on the Service Board under Coming up."
       ]
