@@ -30,7 +30,7 @@ Ratchet Wrench tracks vehicles: service history, specs, reminders, recalls, sche
 ## Testing
 Run what applies before you commit. Report the counts.
 - Server: `cd server && python -m pytest -q` (Windows CI runs this too).
-- Web unit: `node --test web/tests/*.test.mjs`.
+- Web unit: `node --test web/tests/*.test.mjs relay/worker.test.mjs` (the second is the bug-report relay).
 - Web browser checks: `tools/ui_test.cjs` against a locally running app (see `.github/workflows/system-test.yml`). Known pre-existing failure: the Recalls "Check for New" check (Loading… stuck); it fails on `main` too.
 - Android unit: `cd android && ./gradlew -I /tmp/s/mirror.gradle --offline :app:testDebugUnitTest` (the mirror file lets Gradle run offline here; recreate it if `/tmp` was cleared).
 - Shared JVM logic: `tools/kotlin_logic_tests.sh`.
@@ -69,6 +69,7 @@ Run what applies before you commit. Report the counts.
 - 2.5.2 (D148): the schedule grid's columns follow the book and carry on past its last page; warranty bars are red when ended, orange when near; the phone opens the manual in its PDF app.
 - 2.5.3 (D149): Carfax dealer report (format 3); Brake inspection item; a "N mile service" record is filled in History from the service schedule (`service_fill.py`); schedule lines read "Every X mi or N months"; documents are named for where they were added.
 - 2.5.4 (D150): Carfax is read and saved on the phone with no computer (PdfBox; `CarfaxReader.kt` copies `carfax.py`: change both and rebuild `catalog/carfax_reads.json`). No "service is coming up" card on the Service Schedule; its reminders are still added by themselves. Don't add it back.
-- 2.5.5 (D152): Docker has Settings → Updates → "Check for updates". The `ratchet-wrench-updater` container (`server/app/updater.py`) holds the Docker socket and replaces the app container; the app never gets the socket. Keep the Android self-updater until Daniel says to remove it from the Play build (last step).
+- 2.5.5 (D151): bug reports and suggestions go through the Cloudflare relay (`relay/worker.js`, pasted into Cloudflare by hand); no GitHub key in any app. Revoke the old token and delete the `RW_ISSUE_TOKEN` secret once 2.5.5 is out. The self-updater comes out last, before Play (Daniel).
+- 2.5.6 (D152): Docker has Settings → Updates → "Check for updates". The `ratchet-wrench-updater` container (`server/app/updater.py`) holds the Docker socket and replaces the app container; the app never gets the socket. Keep the Android self-updater until Daniel says to remove it from the Play build (last step).
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

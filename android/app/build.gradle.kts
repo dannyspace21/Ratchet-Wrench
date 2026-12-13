@@ -22,12 +22,11 @@ android {
         // workflow passes its run number in RW_VERSION_CODE; local builds use 1.
         versionCode = (System.getenv("RW_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("RW_VERSION_NAME") ?: "1.0.0-local"
-        // In-app bug reports: GitHub key that can only create issues on this
-        // repository.  Only RELEASE builds get it (below), from the release
-        // workflow's RW_ISSUE_TOKEN secret — never in the source, never in
-        // debug/test builds.  TEMPORARY until reports move to a relay
-        // service (docs/BUG-REPORTS.md).
-        buildConfigField("String", "ISSUE_TOKEN", "\"\"")
+        // In-app bug reports go to the project's relay (relay/worker.js), which
+        // holds the GitHub key: no key is in the app.  Only RELEASE builds send
+        // (below); debug/test builds open the report on GitHub instead, so
+        // testing never files real issues.
+        buildConfigField("String", "REPORT_RELAY_URL", "\"\"")
         buildConfigField("String", "ISSUE_REPO", "\"dannyspace21/Ratchet-Wrench\"")
     }
 
@@ -52,7 +51,7 @@ android {
 
     buildTypes {
         release {
-            buildConfigField("String", "ISSUE_TOKEN", "\"" + (System.getenv("RW_ISSUE_TOKEN") ?: "").filter { it.isLetterOrDigit() || it == '_' } + "\"")
+            buildConfigField("String", "REPORT_RELAY_URL", "\"https://ratchet-wrench-reports.dsm-develops.workers.dev/\"")
             // Shrink and obfuscate release builds (makes reverse-engineering
             // harder and removes unused code).
             isMinifyEnabled = true

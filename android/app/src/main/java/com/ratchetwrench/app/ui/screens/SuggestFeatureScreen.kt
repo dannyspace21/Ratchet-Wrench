@@ -1,7 +1,7 @@
 // SuggestFeatureScreen.kt — "Suggest a Feature" inside the app (Settings → Feedback & Support).
 // Title, Description and an optional "problem or improvement" box.  Send files it
 // straight into the project's GitHub Issues with the label user-report
-// (data/BugReports.kt, same key and same 1-a-minute / 10-a-day limit as bug
+// (data/BugReports.kt, the same relay and the same 1-a-minute / 10-a-day limit as bug
 // reports).  If this build can't send, or sending fails, the same suggestion can
 // be opened on GitHub instead.
 package com.ratchetwrench.app.ui.screens
@@ -94,7 +94,7 @@ fun SuggestFeatureScreen(nav: NavHostController) {
                     BugReports.tooSoon(repo.store.bugReportTimes)?.let { error = it; return@PrimaryButton }
                     sending = true
                     scope.launch {
-                        val result = runCatching { withContext(Dispatchers.IO) { BugReports.sendSuggestion(title.trim(), description, problem) } }
+                        val result = runCatching { withContext(Dispatchers.IO) { BugReports.sendSuggestion(title.trim(), description, problem, repo.store.reportClientId) } }
                         onMain {
                             sending = false
                             result.onSuccess { n -> repo.store.bugReportTimes = repo.store.bugReportTimes + System.currentTimeMillis(); sentAs = n }

@@ -42,7 +42,7 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider
       - name: Web unit tests
         if: ${{ !cancelled() }}
-        run: node --test web/tests/*.test.mjs
+        run: node --test web/tests/*.test.mjs relay/worker.test.mjs
       - name: Build the desktop app
         if: ${{ !cancelled() }}
         run: python desktop/build.py
