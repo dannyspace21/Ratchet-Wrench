@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Walkthrough example D: inside a vehicle and getting started</title>
-<meta name="claude:search" content="An example walkthrough for a vehicle's page in the Ratchet Wrench Android app, using an example vehicle. Spotlight tips explain the mileage, Reminders, History, Specs, More and Add Service, then a Get started checklist suggests scanning the VIN and importing the owner's manual, Carfax report, service schedule and warranty.">
+<title>Walkthrough D: your first vehicle</title>
+<meta name="claude:search" content="An example walkthrough for a new vehicle in the Ratchet Wrench Android app. Spotlight tips over an example vehicle explain each tab, then a grouped Set up your vehicle checklist of twelve things to do: import the VIN, owner's manual, Carfax, service schedule and warranty, add mileage, a past service, a reminder and parts, then door sticker, notifications and an OBD-II adapter.">
 <script src="shared.js"></script>
 <style>
 #spot{position:absolute;z-index:2;border-radius:14px;box-shadow:0 0 0 2000px rgba(5,8,15,.66);outline:3px solid #fff;outline-offset:3px;pointer-events:none;transition:all .35s cubic-bezier(.2,0,0,1)}
@@ -13,28 +13,40 @@
 #tip h2{margin:2px 0 6px;font-size:20px;line-height:1.15}
 #tip p{margin:0 0 4px;color:var(--m-mut);font-size:15px;line-height:1.45}
 .row{display:flex;align-items:center;gap:6px}.row span{flex:1}
-.row button,.go button{min-height:44px;border-radius:99px;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;border:0}
+button{cursor:pointer}
+.row button,.go button{min-height:44px;border-radius:99px;font-size:15px;font-weight:600;padding:0 18px;border:0}
 .ghost{background:none;color:var(--m-mut)}.pri{background:var(--m-acc);color:#fff}
 #body{animation:in .3s cubic-bezier(.2,0,0,1)}#body.rev{animation-name:out}
 @keyframes in{from{transform:translateX(40px);opacity:0}}@keyframes out{from{transform:translateX(-40px);opacity:0}}
 .ex{position:absolute;z-index:1;top:14px;right:14px;font-size:11px;font-weight:700;color:var(--m-acc);background:var(--m-accS);padding:3px 8px;border-radius:99px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles div{background:var(--m-card);border:1px solid var(--m-line);border-radius:12px;padding:8px;font-size:12px;font-weight:600;text-align:center}
 .tiles i{display:block;width:8px;height:8px;border-radius:9px;background:var(--m-ok);margin:0 auto 4px}
-/* Get started checklist */
-.gs{position:absolute;inset:0;background:var(--m-bg);display:flex;flex-direction:column;padding:20px 16px 16px;gap:10px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.st div{background:var(--m-card);border:1px solid var(--m-line);border-radius:12px;padding:8px}.st b{display:block;font-size:16px}.st small{color:var(--m-mut);font-size:11px}
+.bars{display:flex;flex-direction:column;gap:7px;padding:8px 12px}.bars div{display:flex;align-items:center;gap:8px;font-size:12px}.bars i{display:block;height:10px;border-radius:9px;background:var(--m-acc)}.bars span{width:74px;color:var(--m-mut)}
+.setup{display:flex;align-items:center;gap:12px;background:var(--m-accS);border:1px solid var(--m-acc);border-radius:16px;padding:10px 12px;color:var(--m-ink);width:100%;text-align:left;font:inherit}
+.setup b{display:block;font-size:15px}.setup small{display:block;color:var(--m-mut);font-size:12px}.setup .ring{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:11px;color:var(--m-acc)}
+.empty{color:var(--m-mut);font-size:13px;padding:6px 2px;margin:0}
+.gs{position:absolute;inset:0;background:var(--m-bg);display:flex;flex-direction:column;padding:18px 14px 12px;gap:8px}
 .gs h2{margin:0;font-size:24px;line-height:1.1}.gs>p{margin:0;color:var(--m-mut);font-size:14px}
 .bar{height:8px;border-radius:9px;background:var(--m-line);overflow:hidden}.bar i{display:block;height:100%;background:var(--m-acc);transition:width .35s}
-.items{flex:1;display:flex;flex-direction:column;gap:7px;overflow:auto}
-.it{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--m-card);border:1px solid var(--m-line);border-radius:16px;padding:11px 12px;color:var(--m-ink);font:inherit;cursor:pointer;width:100%}
-.it .n{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--m-acc);color:var(--m-acc);display:grid;place-items:center;font-weight:700;font-size:13px}
-.it.done .n{background:var(--m-ok);border-color:var(--m-ok);color:#fff}.it.done b{text-decoration:line-through;color:var(--m-mut)}
-.it b{display:block;font-size:15px}.it small{display:block;color:var(--m-mut);font-size:12.5px;line-height:1.35;margin-top:2px}
-.it em{display:block;font-style:normal;color:var(--m-acc);font-size:12px;font-weight:600;margin-top:4px}
+.items{flex:1;display:flex;flex-direction:column;gap:6px;overflow:auto;padding-bottom:6px}
+.gh{margin:8px 2px 0}.gh b{font-size:14px;display:block}.gh small{color:var(--m-mut);font-size:12px}
+.it,.gh{flex:none}
+.it{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px;overflow:hidden}
+.it>div:first-child{display:flex;gap:12px;align-items:center;padding:10px 12px;cursor:pointer}
+.it .n{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--m-acc);color:var(--m-acc);display:grid;place-items:center;font-weight:700;font-size:13px;background:none;padding:0}
+.it.done .n{background:var(--m-ok);border-color:var(--m-ok);color:#fff}.it.done .t b{text-decoration:line-through;color:var(--m-mut)}
+.it .t{flex:1;line-height:1.2}.it .t b{font-size:15px}.it .t small{display:block;color:var(--m-mut);font-size:12px;margin-top:1px}
+.it .c{color:var(--m-mut);transition:transform .25s}.it.open .c{transform:rotate(90deg)}
+.it .more{display:none;padding:0 12px 12px 52px;font-size:13px;color:var(--m-mut);line-height:1.45}.it.open .more{display:block}
+.more em{display:block;font-style:normal;color:var(--m-acc);font-weight:600;font-size:12px;margin:6px 0}
+.more button{min-height:40px;border-radius:99px;background:var(--m-acc);color:#fff;border:0;font-family:inherit;font-weight:600;font-size:14px;padding:0 16px}
+.opt{font-size:11px;font-weight:700;color:var(--m-mut);background:var(--m-line);padding:1px 7px;border-radius:99px;margin-left:6px}
 .go{display:flex;justify-content:space-between}
 </style>
 </head>
 <body>
-<div class="intro"><h1>D. Inside a vehicle, then Get started</h1><p>Shown the first time someone opens a vehicle. Tips over an example vehicle, then a checklist of the five things that set a vehicle up best. Tap a checklist row to tick it. <a href="index.html">See all examples</a></p></div>
+<div class="intro"><h1>D. Your first vehicle</h1><p>Shown when someone opens a new vehicle for the first time: a quick tour over example data, then a "Set up your vehicle" list. Tap a row to open it, and press its button to tick it (in the app that button opens the real screen). <a href="index.html">Back to the examples</a></p></div>
 <div class="phone" id="ph">
   <div id="app"></div>
   <div id="spot"></div>
@@ -42,46 +54,63 @@
     <div class="row"><span><button class="ghost" id="skip" type="button">Skip</button></span><button class="ghost" id="back" type="button">Back</button><button class="pri" id="next" type="button">Next</button></div></div>
 </div>
 <button class="again" id="again" type="button">Start again</button>
-<p class="note">The vehicle and its records are an example, drawn only for the tour.</p>
+<p class="note">During the tour the vehicle and its records are an example, drawn only for the tour.</p>
 <script>
 {
   const { ic } = WT;
-  const TABS = ['Reminders', 'Parts', 'History', 'Specs', 'Documents', 'More'];
+  const TABS = ['Reminders', 'Parts', 'History', 'Metrics', 'Specs', 'Documents', 'More'];
   const r = (a, b, c = '') => `<div class="m-row"><div><b>${a}</b><small>${b}</small></div>${c}</div>`;
   const BODY = {
     Reminders: `<div class="m-card list">${r('Oil change', 'Every 7,500 mi or 12 months', '<em class="m-pill warn">400 mi</em>')}${r('Tire rotation', 'Every 7,500 mi', '<em class="m-pill warn">400 mi</em>')}${r('Cabin air filter', 'Every 15,000 mi', '<em class="m-pill ok">OK</em>')}${r('Brake fluid', 'Every 3 years', '<em class="m-pill ok">OK</em>')}</div>`,
+    Parts: `<div class="m-card list">${r('Engine oil', '0W-20 · 4.4 qt')}${r('Oil filter', 'Part no. 15400-PLM-A02')}${r('Cabin air filter', 'Part no. 80292-TLA-A01')}</div>`,
     History: `<div class="m-card list">${r('Brake inspection', 'Nov 30, 2026 · 47,900 mi', '<em>$89.00</em>')}${r('Oil change', 'Jun 2, 2026 · 40,700 mi', '<em>$64.50</em>')}${r('Tires, 4 new', 'Mar 14, 2026 · 37,200 mi', '<em>$812.00</em>')}</div>`,
-    Specs: `<div class="list"><div class="tiles"><div><i></i>Owner's Manual</div><div><i></i>Service Schedule</div><div><i></i>Warranty</div></div>
-      <div class="m-card" style="margin-top:8px">${r('Engine oil', '0W-20 · 4.4 qt with filter')}${r('Tire size', '235/65R17')}${r('Tire pressure', '33 psi front and rear')}</div></div>`,
+    Metrics: `<div class="list"><div class="st"><div><b>$965.50</b><small>Spent</small></div><div><b>3</b><small>Records</small></div><div><b>$0.02</b><small>Per mile</small></div></div><div class="m-card bars"><div><span>Tires</span><i style="width:80%"></i></div><div><span>Oil change</span><i style="width:12%"></i></div><div><span>Brakes</span><i style="width:18%"></i></div></div></div>`,
+    Specs: `<div class="list"><div class="tiles"><div><i></i>Owner's Manual</div><div><i></i>Service Schedule</div><div><i></i>Warranty</div></div><div class="m-card" style="margin-top:8px">${r('Engine oil', '0W-20 · 4.4 qt with filter')}${r('Tire size', '235/65R17')}${r('Tire pressure', '33 psi front and rear')}</div></div>`,
+    Documents: `<div class="m-card list">${r('Owner’s manual', 'PDF · 412 pages', '<em>Open</em>')}${r('Carfax report', 'PDF · 6 pages', '<em>Open</em>')}${r('Warranty booklet', 'PDF · 28 pages', '<em>Open</em>')}</div>`,
     More: `<div class="m-card list">${r('Door Sticker', 'Read tire sizes and pressures from the sticker', ic('chev', 16))}${r('Import Carfax', 'Add service records from a Carfax PDF', ic('chev', 16))}${r('Generate Report', 'History report as a PDF', ic('chev', 16))}${r('Manufacturer Website', 'Honda', ic('chev', 16))}</div>`,
   };
-  const veh = tab => {
-    const a = TABS.indexOf(tab), from = Math.max(0, Math.min(a - 2, TABS.length - 5));
-    return `<div class="m-screen"><header class="m-top">${ic('back')}<b>2019 Honda CR-V</b></header><div class="m-body">
-      <div class="m-hero"><div class="m-car"></div><div><b>48,210 mi</b><small>Tap to update mileage</small></div></div>
-      <div class="m-tabs">${TABS.slice(from).map(t => `<span class="${t === tab ? 'on' : ''}">${t}</span>`).join('')}</div>
-      ${BODY[tab]}<span class="m-fab">${ic('wrench', 18)} Add Service</span></div><span class="ex">Example</span></div>`;
-  };
+  const tabs = tab => { const a = TABS.indexOf(tab), from = Math.max(0, Math.min(a - 2, TABS.length - 5)); return `<div class="m-tabs">${TABS.slice(from, from + 5).map(t => `<span class="${t === tab ? 'on' : ''}">${t}</span>`).join('')}</div>`; };
+  const head = (mi) => `<header class="m-top">${ic('back')}<b>2019 Honda CR-V</b></header><div class="m-body"><div class="m-hero"><div class="m-car"></div><div><b>${mi}</b><small>Tap to update mileage</small></div></div>`;
+  const veh = tab => `<div class="m-screen">${head('48,210 mi')}${tabs(tab)}${BODY[tab]}<span class="m-fab">${ic('wrench', 18)} Add Service</span></div><span class="ex">Example</span></div>`;
+
   const STEPS = [
-    { tab: 'Reminders', spot: '.m-hero', title: 'This vehicle’s page', text: 'Everything here is about this one vehicle. Tap the mileage any time to update it.' },
-    { tab: 'Reminders', spot: '.list', title: 'Reminders', text: 'What is due next, by miles or by date. Reminders come from the maker’s service schedule, and you can add your own.' },
-    { tab: 'History', spot: '.list', title: 'History', text: 'Every service done to this vehicle, with its date, mileage and cost.' },
-    { tab: 'Specs', spot: '.list', title: 'Specs and documents', text: 'Fluids, tire sizes and bulbs. Read your owner’s manual here and the app fills them in for you to check. Every file you add is kept in Documents.' },
+    { tab: 'Reminders', spot: '.m-hero', title: 'Your vehicle’s page', text: 'Everything about one vehicle lives here. Tap the mileage any time to update it.' },
+    { tab: 'Reminders', spot: '.list', title: 'Reminders', text: 'What is due next, by miles or by date. They come from the maker’s service schedule, and you can add your own.' },
+    { tab: 'Parts', spot: '.list', title: 'Parts', text: 'Keep the part numbers you trust: oil, filters, bulbs, wipers. They are ready when you shop.' },
+    { tab: 'History', spot: '.list', title: 'History', text: 'Every service done, with its date, mileage and cost. Tap Add Service to save a new one.' },
+    { tab: 'Metrics', spot: '.list', title: 'Metrics', text: 'See what the vehicle costs you: totals, cost per mile, and what you spend the most on.' },
+    { tab: 'Specs', spot: '.list', title: 'Specs', text: 'Fluids, tire sizes and bulbs. Read your owner’s manual and the app fills them in. You check each one first.' },
+    { tab: 'Documents', spot: '.list', title: 'Documents', text: 'Every manual, report and booklet you add is kept here on your phone, and opens without internet.' },
     { tab: 'More', spot: '.list', title: 'More', text: 'Read the door sticker, import a Carfax report, or make a history report PDF to share or sell the vehicle.' },
-    { tab: 'More', spot: '.m-fab', title: 'Log work', text: 'Did some work? Tap Add Service to save it in History.' },
   ];
-  // The five things that set a vehicle up best, in the order Daniel suggested.
-  const TODO = [
-    ['Scan the VIN', 'Fills in the year, make and model. Point the camera at the VIN barcode or the printed number.', 'Edit vehicle › Scan barcode'],
-    ['Import the owner’s manual', 'Fills in fluids, tire sizes and bulbs. You check each one before it is saved.', 'Specs › Owner’s Manual'],
-    ['Import a Carfax report', 'Adds past service records and mileage. No report? Carfax has a free owner account.', 'More › Import Carfax'],
-    ['Import the service schedule', 'Sets up a reminder for every service the maker lists.', 'Specs › Service Schedule'],
-    ['Import the warranty', 'Shows what is still covered, and for how long.', 'Specs › Warranty'],
+
+  const GROUPS = [
+    ['Start here', 'These five fill in most of the app for you', [
+      ['Scan the VIN', 'Fills in year, make and model', 'The VIN is the 17-character number on the dashboard by the windshield and on the door sticker. Point the camera at the barcode or the printed number and the app reads it.', 'Edit vehicle › Scan barcode'],
+      ['Import the owner’s manual', 'Fluids, tire sizes, bulbs', 'Search for your manual on the maker’s site, then download the PDF or copy its link. The app reads it on your phone and shows each value for you to check before it is saved.', 'Specs › Owner’s Manual'],
+      ['Import a Carfax report', 'Past services and mileage', 'Use a Carfax report if you have one. If you don’t, check carfax.com for an owner account and save the report as a PDF. The app reads it on your phone and you review every record before it is saved.', 'More › Import Carfax'],
+      ['Import the service schedule', 'A reminder for every service', 'The schedule is in the owner’s manual or in a separate maintenance guide. Each service the maker lists becomes a reminder.', 'Specs › Service Schedule'],
+      ['Import the warranty', 'What is still covered', 'The warranty is a separate booklet, or the warranty pages of the owner’s manual. You see how much of each coverage is left, by date or by miles.', 'Specs › Warranty'],
+    ]],
+    ['Then add what you know', 'A few minutes, and the app starts working for you', [
+      ['Update the mileage', 'So reminders know where you are', 'Tap the mileage at the top of the vehicle page and type what the odometer says now.', 'Vehicle page › tap the mileage'],
+      ['Add a past service', 'Start your History', 'Remember your last oil change or tire swap? Save it with its date, mileage and cost. Costs show $ and commas as you type.', 'Add Service'],
+      ['Add a reminder of your own', 'Anything not in the schedule', 'For example: an oil change every 5,000 miles or 6 months, whichever comes first.', 'Reminders › Add Reminder'],
+      ['Save a part number', 'Ready when you shop', 'Write down the oil, filter or bulb you use. The Basket can then search for it.', 'Parts'],
+    ]],
+    ['Finish it off', 'Optional, but worth it', [
+      ['Read the door sticker', 'Tire sizes, pressures, paint code', 'Photograph the sticker in the door jamb. The phone reads it and fills in the specs.', 'More › Door Sticker'],
+      ['Turn on reminder notifications', 'Get told when service is due', 'Allow notifications so the phone can tell you when something comes due, even if the app is closed.', 'Settings › Allow notifications'],
+      ['Connect an OBD-II adapter', 'Reads trouble codes', 'If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History. You don’t need one to use the app.', 'Settings › OBD-II adapter', 1],
+    ]],
   ];
+  const TOTAL = GROUPS.reduce((n, g) => n + g[2].length, 0);
+
   const ph = document.getElementById('ph'), app = document.getElementById('app');
   const spot = document.getElementById('spot'), tip = document.getElementById('tip'), body = document.getElementById('body');
   const back = document.getElementById('back'), next = document.getElementById('next');
-  let i = 0, done = new Set();
+  let i = 0, done = new Set(), open = -1;
+
   function show(k, fwd = true) {
     i = k; const s = STEPS[k];
     app.innerHTML = veh(s.tab);
@@ -89,31 +118,49 @@
     body.className = fwd ? '' : 'rev'; void body.offsetWidth;
     body.innerHTML = `<small>${k + 1} of ${STEPS.length + 1}</small><h2>${s.title}</h2><p>${s.text}</p>`;
     back.hidden = k === 0;
-    next.textContent = 'Next';
     const t = ph.querySelector(s.spot).getBoundingClientRect(), p = ph.getBoundingClientRect(), b = ph.clientLeft;
     const x = t.left - p.left - b, y = t.top - p.top - b;
     Object.assign(spot.style, { left: x - 4 + 'px', top: y - 4 + 'px', width: t.width + 8 + 'px', height: t.height + 8 + 'px' });
     const below = y + t.height / 2 < ph.clientHeight / 2 && y + t.height + tip.offsetHeight + 30 < ph.clientHeight;
     tip.style.top = (below ? y + t.height + 16 : Math.max(10, y - tip.offsetHeight - 16)) + 'px';
   }
+
   function checklist(fwd = true) {
     i = STEPS.length; spot.hidden = tip.hidden = true;
-    const n = done.size;
+    const n = done.size; let idx = -1;
     const html = `<div class="gs"><small class="m-k">${STEPS.length + 1} of ${STEPS.length + 1} · Get started</small><h2>Set up your CR-V</h2>
-      <p>These five fill in most of the app for you. Do them in any order, now or later.</p>
-      <div class="bar"><i style="width:${n * 20}%"></i></div><small class="m-k">${n} of 5 done</small>
-      <div class="items">${TODO.map(([a, b, w], j) => `<button type="button" class="it${done.has(j) ? ' done' : ''}" data-j="${j}"><span class="n">${done.has(j) ? ic('check', 16) : j + 1}</span><span><b>${a}</b><small>${b}</small><em>${w}</em></span></button>`).join('')}</div>
-      <div class="go"><button class="ghost" type="button" id="prev">Back</button><button class="pri" type="button" id="later">${n === 5 ? 'All set' : 'I’ll do it later'}</button></div></div>`;
-    if (fwd === null) app.innerHTML = html; else { app.innerHTML = ''; WT.slide(app, html, fwd); }
-    app.querySelectorAll('.it').forEach(el => el.onclick = () => { const j = +el.dataset.j; done.has(j) ? done.delete(j) : done.add(j); checklist(null); });
+      <p>Each one makes the app more useful. Do them in any order, now or later.</p>
+      <div class="bar"><i style="width:${Math.round(n / TOTAL * 100)}%"></i></div><small class="m-k">${n} of ${TOTAL} done</small>
+      <div class="items">${GROUPS.map(([h, sub, its]) => `<div class="gh"><b>${h}</b><small>${sub}</small></div>` + its.map(([a, s, more, where, opt]) => { idx++; const j = idx;
+        return `<div class="it${done.has(j) ? ' done' : ''}${open === j ? ' open' : ''}" data-j="${j}"><div><button type="button" class="n" aria-label="Mark done">${done.has(j) ? ic('check', 16) : j + 1}</button><span class="t"><b>${a}</b>${opt ? '<span class="opt">optional</span>' : ''}<small>${s}</small></span><span class="c">${ic('chev', 16)}</span></div>
+        <div class="more">${more}<em>${where}</em><button type="button" class="do">${done.has(j) ? 'Done ✓' : 'Do this now'}</button></div></div>`; }).join('')).join('')}</div>
+      <div class="go"><button class="ghost" type="button" id="prev">Back</button><button class="pri" type="button" id="later">${n === TOTAL ? 'All set' : 'I’ll do it later'}</button></div></div>`;
+    if (fwd === null) { const sc = app.querySelector('.items')?.scrollTop || 0; app.innerHTML = html; app.querySelector('.items').scrollTop = sc; } else { app.innerHTML = ''; WT.slide(app, html, fwd); }
+    app.querySelectorAll('.it').forEach(el => {
+      const j = +el.dataset.j;
+      el.firstElementChild.onclick = () => { open = open === j ? -1 : j; app.querySelectorAll('.it').forEach(o => o.classList.toggle('open', o === el && open === j)); };
+      el.querySelector('.n').onclick = e => { e.stopPropagation(); done.has(j) ? done.delete(j) : done.add(j); checklist(null); };
+      el.querySelector('.do').onclick = () => { done.add(j); open = -1; checklist(null); };
+    });
     app.querySelector('#prev').onclick = () => show(STEPS.length - 1, false);
-    app.querySelector('#later').onclick = () => { app.innerHTML = veh('Reminders'); };
+    app.querySelector('#later').onclick = real;
   }
+
+  // After the tour: the real vehicle, new and empty, with a setup card that stays until the list is finished.
+  function real() {
+    const n = done.size, pct = Math.round(n / TOTAL * 100);
+    app.innerHTML = `<div class="m-screen">${head('0 mi')}${tabs('Reminders')}
+      ${n === TOTAL ? '' : `<button type="button" class="setup" id="cont"><span class="ring" style="background:conic-gradient(var(--m-acc) ${pct}%,var(--m-line) 0)"><span style="background:var(--m-accS);border-radius:50%;width:34px;height:34px;display:grid;place-items:center">${n}/${TOTAL}</span></span><span><b>Set up your CR-V</b><small>${n === 0 ? 'Start with the VIN and your owner’s manual' : TOTAL - n + ' things left'}</small></span></button>`}
+      <p class="empty">No reminders yet. Example: oil change every 5,000 mi or 6 months, whichever comes first.</p>
+      <span class="m-fab">${ic('wrench', 18)} Add Service</span></div></div>`;
+    const c = app.querySelector('#cont'); if (c) c.onclick = () => checklist();
+  }
+
   next.onclick = () => i < STEPS.length - 1 ? show(i + 1) : checklist();
   back.onclick = () => i > 0 && show(i - 1, false);
   document.getElementById('skip').onclick = () => checklist();
-  document.getElementById('again').onclick = () => { done.clear(); show(0); };
-  addEventListener('resize', () => i < STEPS.length && show(i));
+  document.getElementById('again').onclick = () => { done.clear(); open = -1; show(0); };
+  addEventListener('resize', () => i < STEPS.length && !tip.hidden && show(i));
   show(0);
 }
 </script>

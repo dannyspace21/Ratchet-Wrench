@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Walkthrough example A: full-screen cards</title>
+<title>Walkthrough A: full-screen cards, then add your first vehicle</title>
 <meta name="claude:search" content="An example first-run walkthrough for the Ratchet Wrench Android app, shown as five full-screen cards inside a phone frame. Each card has a picture of one area of the app, a short title and plain explanation, dots, Back, Next and Skip. Also called onboarding or a product tour.">
 <script src="shared.js"></script>
 <style>
@@ -24,11 +24,12 @@
 .foot button{min-height:48px;border-radius:99px;font-size:16px;font-weight:600;padding:0 22px;cursor:pointer}
 #back{background:none;border:0;color:var(--m-mut)}#back[hidden]{display:none}
 #next{background:var(--m-acc);color:#fff;border:0}
+.fin .art{align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff;text-align:center;padding:24px}.fin .big{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--m-acc);display:grid;place-items:center;box-shadow:0 10px 24px #0004}.fin .big svg{width:42px;height:42px}.fin .art b{font-size:18px}.fin .art span{opacity:.92;font-size:15px;max-width:240px}.lk{background:none;border:0;color:var(--m-acc);font-weight:600;font-size:15px;min-height:44px;padding:0;cursor:pointer;align-self:flex-start}
 .done{display:grid;place-items:center;height:100%;padding:30px;text-align:center;color:var(--m-mut)}
 </style>
 </head>
 <body>
-<div class="intro"><h1>A. Full-screen cards</h1><p>One big card per area of the app, shown before the Garage on first launch. Swipe or tap Next. <a href="index.html">See all three</a></p></div>
+<div class="intro"><h1>A. Full-screen cards</h1><p>Shown once on first launch, before the Garage. The last card hands off to adding the first vehicle. Swipe or tap Next. <a href="index.html">Back to the examples</a></p></div>
 <div class="phone" id="ph">
   <button id="skip" type="button">Skip</button>
   <div id="stage"></div>
@@ -40,26 +41,29 @@
 {
   const { STEPS, screen, slide, pane, LOGO } = WT;
   // Card 0 is a short welcome, then one card for each area.
-  const N = STEPS.length + 1;
+  const N = STEPS.length + 2;
   let i = 0;
   const stage = document.getElementById('stage'), dots = document.getElementById('dots');
   const back = document.getElementById('back'), next = document.getElementById('next'), skip = document.getElementById('skip');
   const foot = document.querySelector('.foot');
-  const card = k => k === 0
-    ? `<div class="card welcome"><div class="art">${LOGO}<h2>Welcome to<br>Ratchet Wrench</h2><p>Your vehicles' maintenance and repair log</p></div><div class="txt"><h2>A quick look around</h2><p>Five short steps show where everything is. It takes under a minute, and you can skip it.</p></div></div>`
+  const card = k => k === N - 1
+    ? `<div class="card fin"><div class="art"><div class="big">${WT.ic('plus', 42)}</div><b>Add your first vehicle</b><span>Scan the VIN barcode, or type it in</span></div><div class="txt"><h2>Let\u2019s set up your first vehicle</h2><p>Once it is in the Garage, open it. The app will suggest the best first steps: import your owner\u2019s manual, Carfax report, service schedule and warranty.</p><button class="lk" type="button" id="look">Look around first</button></div></div>`
+    : k === 0
+    ? `<div class="card welcome"><div class="art">${LOGO}<h2>Welcome to<br>Ratchet Wrench</h2><p>Your vehicles' maintenance and repair log</p></div><div class="txt"><h2>A quick look around</h2><p>A few short cards show where everything is. It takes under a minute, and you can skip it.</p></div></div>`
     : `<div class="card"><div class="art"><div class="mini">${screen(STEPS[k - 1].screen)}</div></div><div class="txt"><h2>${STEPS[k - 1].title}</h2><p>${STEPS[k - 1].text}</p></div></div>`;
-  const end = () => { foot.hidden = skip.hidden = true; slide(stage, `<div class="done"><p>The walkthrough is done. In the app, this is where the Garage opens.</p></div>`, true); };
+  const end = look => { foot.hidden = skip.hidden = true; slide(stage, `<div class="done"><p>${look === true || i < N - 1 ? 'The walkthrough ends here and the Garage opens. A Replay link stays in Settings.' : 'The walkthrough ends here and the Add Vehicle screen opens, ready to scan the VIN.'}</p></div>`, true); };
   function show(k, fwd) {
     const first = fwd === undefined;
     i = k;
     first ? pane(stage, card(k)) : slide(stage, card(k), fwd);
     dots.innerHTML = Array.from({ length: N }, (_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('');
     back.hidden = k === 0;
-    next.textContent = k === 0 ? 'Show me' : k === N - 1 ? 'Get started' : 'Next';
+    next.textContent = k === 0 ? 'Show me' : k === N - 1 ? 'Add vehicle' : 'Next';
+    const lk = document.getElementById('look'); if (lk) lk.onclick = () => end(true);
   }
-  next.onclick = () => i < N - 1 ? show(i + 1, true) : end();
+  next.onclick = () => i < N - 1 ? show(i + 1, true) : end(false);
   back.onclick = () => i > 0 && show(i - 1, false);
-  skip.onclick = end;
+  skip.onclick = () => end(true);
   document.getElementById('again').onclick = () => { foot.hidden = skip.hidden = false; show(0); };
   addEventListener('keydown', e => { if (e.key === 'ArrowRight') next.click(); if (e.key === 'ArrowLeft') back.click(); });
   let x0 = null;
