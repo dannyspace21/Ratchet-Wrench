@@ -17,7 +17,8 @@ This is exactly what `docker compose pull && docker compose up -d` does by hand;
 
 Safety:
   * listens only on the private Docker network between the two containers (no port is published);
-  * every request but /health needs a random key that this service writes to a volume only the app can read;
+  * every request but /health needs a random key, made at every start, that this service writes to a volume
+    where only the app's user can read it;
   * only ever touches the two containers it is named for (RW_UPDATE_TARGET and its own).
 
 Standard library only, so it can't break when the app's own packages change.
@@ -46,6 +47,7 @@ TARGET = os.environ.get("RW_UPDATE_TARGET", "ratchet-wrench")              # the
 SELF_NAME = os.environ.get("RW_UPDATER_NAME", "ratchet-wrench-updater")   # this container's name
 KEY_FILE = os.environ.get("RW_UPDATER_KEY_FILE", "/key/updater.key")
 PORT = int(os.environ.get("RW_UPDATER_PORT", "8100"))
+APP_UID = int(os.environ.get("RW_APP_UID", "10001"))                     # the app container's user (owns the key)
 APP_PORT = 8000
 START_WAIT_SECONDS = int(os.environ.get("RW_UPDATE_START_WAIT", "180"))
 REPLACE_ENV = "RW_UPDATER_REPLACE"      # set only on a freshly made copy of the updater: the old copy to remove
@@ -421,21 +423,21 @@ def app_answers() -> bool:
 # The small private web service the app talks to
 # ---------------------------------------------------------------------------
 
-def load_key(path: str = KEY_FILE) -> str:
-    """The shared key: made once, kept in the volume both containers mount (the app's copy is read-only)."""
-    try:
-        with open(path, encoding="ascii") as f:
-            key = f.read().strip()
-        if len(key) >= 32:
-            return key
-    except FileNotFoundError:
-        pass
+def new_key(path: str = KEY_FILE) -> str:
+    """A fresh shared key at every start, written into the volume both containers mount (the app's copy is
+    read-only and the app reads the file on every request).  The file belongs to the app's user and only it can
+    read it (0600); the updater never reads it back, it keeps its copy in memory."""
     key = secrets.token_urlsafe(32)
     tmp = path + ".tmp"
-    # Readable by the updater and by the app's group (10001: the updater runs as "0:10001"), nobody else.
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
-    with os.fdopen(fd, "w", encoding="ascii") as f:
-        f.write(key)
+    if os.path.lexists(tmp):
+        os.unlink(tmp)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        if APP_UID >= 0 and os.geteuid() == 0:
+            os.fchown(fd, APP_UID, -1)   # needs only CAP_CHOWN (docker-compose.yml)
+        os.write(fd, key.encode("ascii"))
+    finally:
+        os.close(fd)
     os.replace(tmp, path)
     return key
 
@@ -484,7 +486,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))   # stop at once when Docker asks (we run as process 1)
     docker = Docker()
     take_over(docker)
-    key = load_key()
+    key = new_key()
     updater = Updater(docker)
     server = ThreadingHTTPServer(("0.0.0.0", PORT), make_handler(updater, key))  # private Docker network only
     log.info("Ready on port %s; updates %s", PORT, TARGET)

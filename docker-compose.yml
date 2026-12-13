@@ -65,9 +65,10 @@ services:
       # Docker's control socket.  Rootless Docker or Podman: set RW_DOCKER_SOCK in .env to your socket's path.
       - ${RW_DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
       - updater-key:/key
-    user: "0:10001"                   # root only to use the Docker socket (no other privileges); group 10001 = the app, so it can read the key
+    user: "0:0"                       # root only to use the Docker socket
     read_only: true
     cap_drop: [ALL]
+    cap_add: [CHOWN]                  # only to hand the key file to the app's user (10001)
     security_opt:
       - no-new-privileges:true
     pids_limit: 50

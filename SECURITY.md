@@ -113,7 +113,7 @@ Everything else stays on your server and your phone:
   - `no-new-privileges`
   - memory and process limits
 - **Secrets** live only in `.env`, which git ignores. `.env.example` contains no real values.
-- **One-click updates (D152):** the `ratchet-wrench-updater` container holds the Docker socket, which is the same as full control of the host's Docker; the app container never gets it. The updater publishes no port, answers only requests that carry a random key kept in a volume the app mounts read-only, only touches its own two containers, has a read-only filesystem, no capabilities and `no-new-privileges`, and runs only standard-library Python. Only administrators can start an update. Remove the `updater:` block from `docker-compose.yml` to go without it.
+- **One-click updates (D152):** the `ratchet-wrench-updater` container holds the Docker socket, which is the same as full control of the host's Docker; the app container never gets it. The updater publishes no port, answers only requests that carry a random key (new at every start, in a file only the app's user can read, in a volume the app mounts read-only), only touches its own two containers, has a read-only filesystem, no capability but `CHOWN` (to hand that file to the app's user) and `no-new-privileges`, and runs only standard-library Python. Only administrators can start an update. Remove the `updater:` block from `docker-compose.yml` to go without it.
 - **HTTPS:** use Tailscale (recommended) or Caddy in front — see [docs/HTTPS.md](docs/HTTPS.md). **Never forward port 8000 on your router.**
 
 ### Desktop app (Windows, macOS, Linux)

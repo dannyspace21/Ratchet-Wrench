@@ -190,8 +190,9 @@ def test_start_runs_once_at_a_time():
 
 @pytest.fixture()
 def updater_service(tmp_path):
-    key = U.load_key(str(tmp_path / "updater.key"))
-    assert U.load_key(str(tmp_path / "updater.key")) == key   # kept, not remade
+    key = U.new_key(str(tmp_path / "updater.key"))
+    assert (tmp_path / "updater.key").read_text() == key
+    assert (tmp_path / "updater.key").stat().st_mode & 0o777 == 0o600
     u = U.Updater(docker=FakeDocker(newest=OLD_IMG), health=lambda: False, sleep=lambda s: None)
     srv = ThreadingHTTPServer(("127.0.0.1", 0), U.make_handler(u, key))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
