@@ -432,7 +432,8 @@ def load_key(path: str = KEY_FILE) -> str:
         pass
     key = secrets.token_urlsafe(32)
     tmp = path + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    # Readable by the updater and by the app's group (10001: the updater runs as "0:10001"), nobody else.
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
     with os.fdopen(fd, "w", encoding="ascii") as f:
         f.write(key)
     os.replace(tmp, path)

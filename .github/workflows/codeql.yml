@@ -62,7 +62,8 @@ jobs:
       - name: Build Android app (Kotlin analysis)
         if: matrix.language == 'java-kotlin'
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        # No build cache: CodeQL only sees Kotlin that is really compiled in this run (a cached compile left it empty).
+        run: ./gradlew --no-daemon --no-build-cache assembleDebug
 
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
