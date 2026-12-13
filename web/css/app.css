@@ -971,6 +971,7 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .stack.tight { gap: 8px; }
 .prog { display: flex; align-items: center; gap: 16px; }
 .wrench-loader.small { width: 56px; height: 56px; margin: 0; flex: none; }
+.update-error { color: var(--danger, #c0392b); }
 .pbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin: 8px 0 4px; }
 .pbar i { display: block; height: 100%; width: 5%; background: var(--brand); transition: width .3s ease; }
 @media (prefers-reduced-motion: reduce) { .pbar i { transition: none; } }

@@ -4,6 +4,8 @@
 import { api, getCatalog, getMe, refreshMe, forgetMe } from "../api.js";
 import { affiliateOn, prefs as shopPrefs, savePrefs as saveShopPrefs, webPlatform } from "../shopping.js";
 import { h, mount, icon, field, moneyField, parseMoney, segmented, toast, showError, setPrefs, modal, applyTheme } from "../ui.js";
+import { wrenchLoader } from "../wrench-loader.js";
+import { UPDATE_BUSY, updateStep } from "../updates.js";
 
 export async function settingsView(main) {
   const me = await getMe();
@@ -80,12 +82,68 @@ export async function settingsView(main) {
       pairCard(),
       await shoppingCard(),
       bugCard(me),
+      me.is_admin ? await updatesCard() : null,
       h("section", { class: "card stack" }, h("h2", {}, "More"),
         h("div", { class: "btn-row" },
           h("a", { class: "btn", href: "/api/docs", target: "_blank", rel: "noopener" }, icon("u-book"), "API documentation"))),
       // About (issue #100), last, worded like the phone's.
       h("section", { class: "about-card" }, h("img", { src: "/brand/logo-mark.svg", alt: "", width: 40, height: 40 }),
         h("b", {}, "About Ratchet Wrench"), h("span", { class: "muted" }, `Version ${version}`))));
+}
+
+// ---------------------------------------------------------------------------
+// Updates (Docker): one button checks for a new version and installs it.  The updater container does the work
+// (server/app/updater.py); this server restarts on the new version and the page reloads itself.
+// ---------------------------------------------------------------------------
+async function updatesCard() {
+  let info;
+  try { info = await api("/api/updates"); } catch { return null; }
+  if (!info.available) {
+    if (!info.docker) return null;   // Windows desktop app and development copies: nothing to show here
+    return h("section", { class: "card stack" }, h("h2", {}, "Updates"),
+      h("p", { class: "muted" }, "To update with one click, download the newest docker-compose.yml (or run the install command again), then run: docker compose up -d. Until then, update with: docker compose pull, then docker compose up -d."));
+  }
+  const out = h("p", { class: "muted", role: "status", "aria-live": "polite" });
+  const spinner = wrenchLoader("Updating");
+  spinner.classList.add("small");
+  spinner.hidden = true;
+  const btn = h("button", { class: "btn primary", type: "button" }, icon("u-sync"), "Check for updates");
+  const startVersion = info.version;
+  const show = (s) => {
+    const step = updateStep(s, startVersion);
+    out.textContent = step.text;
+    out.classList.toggle("update-error", !!step.error);
+    spinner.hidden = !step.busy;
+    btn.disabled = step.busy || !!step.done;
+    return step;
+  };
+  const follow = async () => {
+    const until = Date.now() + 15 * 60 * 1000;
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 2000));
+      if (!btn.isConnected) return;   // left Settings; the update carries on by itself
+      let s = null;
+      try { s = await api("/api/updates"); } catch { /* restarting */ }
+      if (s && s.state === "idle") s = { state: "error", message: "The updater restarted before it finished. Press Check for updates again." };
+      const step = show(s);
+      if (step.done) { setTimeout(() => location.reload(), 1500); return; }
+      if (!step.busy) return;
+    }
+    show({ state: "error", message: "The update is taking longer than expected. Reload this page in a few minutes to see if it finished." });
+  };
+  btn.addEventListener("click", async () => {
+    show({ state: "checking", message: "Checking for a new version…" });
+    try { show(await api("/api/updates", { method: "POST" })); }
+    catch (e) { show({ state: "error", message: e.message }); return; }
+    follow();
+  });
+  // On opening Settings: follow an update that is still running; otherwise only an unfinished one's error is worth showing.
+  if (info.reachable === false) show({ state: "error", message: "The updater isn't running. Start it with: docker compose up -d" });
+  else if (UPDATE_BUSY.includes(info.state)) { show(info); follow(); }
+  else if (info.state === "error") show(info);
+  return h("section", { class: "card stack" }, h("h2", {}, "Updates"),
+    h("p", { class: "muted" }, `You have version ${info.version}. Check for a new version and install it in one step. Your vehicles and documents are kept.`),
+    h("div", {}, btn), h("div", { class: "prog" }, spinner, out));
 }
 
 async function addUser() {

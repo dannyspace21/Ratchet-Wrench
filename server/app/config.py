@@ -125,6 +125,11 @@ class Settings:
     # account is created in the browser.  The image turns this on; the desktop app has its own code.
     auto_setup: bool = field(default_factory=lambda: _bool("RW_AUTO_SETUP", False))
 
+    # Docker: Settings > Updates asks the updater container (docker-compose.yml, app/updater.py) to install a new
+    # version.  The key file is written by the updater into a volume the app mounts read-only; no file = no updater.
+    updater_url: str = field(default_factory=lambda: os.environ.get("RW_UPDATER_URL", "http://ratchet-wrench-updater:8100").rstrip("/"))
+    updater_key_file: Path = field(default_factory=lambda: Path(os.environ.get("RW_UPDATER_KEY_FILE", "/run/updater/updater.key")))
+
     # Fill the database with sample vehicles on first start (demo/screenshots).
     seed_sample_data: bool = field(default_factory=lambda: _bool("RW_SEED_SAMPLE_DATA", False))
 
