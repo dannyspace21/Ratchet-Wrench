@@ -215,8 +215,6 @@ async function reportBug(me, platform, details) {
   const body = h("div", { class: "form" }, summary, what, steps, expected,
     h("label", { class: "check" }, include, " Include these technical details"), preview,
     h("p", { class: "muted small" }, "Reports are public on GitHub. Don't include personal information (names, addresses, VINs, plates)."),
-    me.is_admin ? h("p", { class: "small bug-reminder" },
-      "Reminder for the owner: bug reports currently use a GitHub key built into the app. Move them to the relay service (option 1) — see docs/BUG-REPORTS.md.") : null,
     ready ? null : h("p", { class: "small" }, "Sending from here isn't set up on this computer yet, so this will open the report on GitHub instead."));
   for (;;) {
     const choice = await modal({ title: "Report a Bug", body, dismissOnBackdrop: false, dismissOnEscape: false,

@@ -85,7 +85,7 @@ jobs:
         run: python3 android/release_notes.py check "$RW_VERSION_NAME"
 
       - name: Web app tests (Smart Shopping searches, shared cases with Android)
-        run: node --test web/tests/*.test.mjs
+        run: node --test web/tests/*.test.mjs relay/worker.test.mjs
 
   android:
     needs: check
@@ -150,8 +150,6 @@ jobs:
           RW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           RW_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           RW_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          # In-app bug reports (key can only create issues here). Optional.
-          RW_ISSUE_TOKEN: ${{ secrets.RW_ISSUE_TOKEN }}
         run: ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease
 
       - name: Check components created by name survived code shrinking
@@ -210,9 +208,6 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r server/requirements.txt
           python -m pip install --require-hashes -r desktop/requirements-desktop.txt
       - name: Build the app
-        env:
-          # In-app bug reports (key can only create issues here). Optional.
-          RW_ISSUE_TOKEN: ${{ secrets.RW_ISSUE_TOKEN }}
         run: |
           echo "VERSION = \"$RW_VERSION_NAME\"" > server/app/_version.py   # Settings > About shows it (issue #100)
           python desktop/build.py

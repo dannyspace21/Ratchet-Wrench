@@ -178,6 +178,11 @@ class SecureStore(context: Context) {
         set(v) = prefs.edit().putString("shop_preferred", v).apply()
 
     /** The app version whose "What's new" notes were last shown (versionCode). */
+    /** A random id for this install, sent with bug reports so the relay can limit them per phone.  Not tied to the person. */
+    val reportClientId: String
+        get() = prefs.getString("report_client_id", null) ?: java.util.UUID.randomUUID().toString().replace("-", "")
+            .also { prefs.edit().putString("report_client_id", it).apply() }
+
     /** When bug reports were last sent from this phone (ms), for the rate limit. */
     var bugReportTimes: List<Long>
         get() = (prefs.getString("bug_reports", "") ?: "").split(',').mapNotNull { it.toLongOrNull() }
