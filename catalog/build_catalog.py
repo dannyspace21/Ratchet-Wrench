@@ -51,7 +51,7 @@ ENTRY_KINDS = [
 # Each type sits in exactly ONE kind (the Add Entry list for a kind shows only its types).  "custom" is open to every kind.
 # It only decides what Add Entry offers: a record already saved keeps its kind, and an edited record keeps its saved type.
 MAINTENANCE_TYPES = {
-    "air_filter", "battery", "brake_fluid", "brake_pads", "brake_rotors", "cabin_cleaning", "cabin_filter", "cables",
+    "air_filter", "battery", "brake_fluid", "brake_inspection", "brake_pads", "brake_rotors", "cabin_cleaning", "cabin_filter", "cables",
     "carpet_mats", "chain_adjustment", "chain_lube", "clutch_fluid", "coolant", "differential_fluid", "engine_mounts",
     "final_drive_oil", "fork_oil", "fuel_system_cleaning", "interior_light", "lights_bulbs", "locks_keys",
     "oil_change", "oil_filter", "pcv_valve", "power_steering_fluid", "scheduled_service", "serpentine_belt",
@@ -131,6 +131,7 @@ TYPES = [
     # --- Brakes -----------------------------------------------------------
     ("brake_pads", "Brake pads", "Brakes", "both"),
     ("brake_rotors", "Brake rotors / discs", "Brakes", "both"),
+    ("brake_inspection", "Brake inspection", "Brakes", "both"),   # "Brakes checked" (2.5.3)
     ("brake_calipers", "Brake calipers", "Brakes", "both"),
     ("brake_lines", "Brake lines / hoses", "Brakes", "both"),
     # --- Electrical -------------------------------------------------------

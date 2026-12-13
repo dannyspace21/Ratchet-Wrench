@@ -390,7 +390,7 @@ export function remindNow(g, unit, mileage) {
 }
 
 /**
- * A "points" rule in a few words (2.5.3): "Every 15,000 mi or 18 months", "Once, at 5,000 mi or 6 months".  The book's list
+ * A "points" rule in a few words (2.5.3): "Every 15,000 mi or 18 months", "Every 105,000 mi".  The book's list
  * of mileages is not repeated: the line repeats at its usual gap (pointsPeriod), as the grid carries it on.  Evenly spaced
  * points that don't start at the gap say where they start.  {first, then}; the same words on the phone (ScheduleGrid.pointsText).
  */
@@ -400,7 +400,8 @@ export function pointsText(ds, ms, u = "mi") {
   const mos = [...new Set((ms || []).filter((x) => x != null))].sort((a, b) => a - b);
   const both = (d, m) => `${n(d)} ${u}` + (m ? ` or ${m} month${m === 1 ? "" : "s"}` : "");
   if (!pts.length) return { first: null, then: "As stated in the manual" };
-  if (pts.length === 1) return { first: null, then: `Once, at ${both(pts[0], mos[0])}` };
+  // A single point repeats at its own distance, as the grid carries it on (D148).
+  if (pts.length === 1) return { first: null, then: `Every ${both(pts[0], mos[0])}` };
   const p = pointsPeriod(pts), pm = mos.length > 1 ? pointsPeriod(mos) : null;
   const gaps = pts.slice(1).map((x, i) => x - pts[i]);
   const even = gaps.every((g) => g === gaps[0]);

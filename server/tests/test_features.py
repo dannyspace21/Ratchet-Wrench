@@ -655,3 +655,86 @@ def test_vin_decode_partial_answer_keeps_fields_and_offers_the_fix(client, admin
     assert body["warnings"] == case["notes"]  # no "5 - ...; 14 - ..." code text
     assert body["suggested_vin"] == case["suggested_vin"]
     assert not any(c.isdigit() and "- " in w for w in body["warnings"] for c in w[:1])
+
+
+def _dealer_report_pdf() -> bytes:
+    """The dealer print of a Carfax Vehicle History Report: one Date | Mileage | Source | Comments table per owner,
+    the mileage in its own column, the shop's name, city, phone and website stacked in the Source column, comments
+    after a "-", lost "fi"/"fl" ligatures, a footer from the browser, and a row carried over a page break."""
+    pdf = FPDF(unit="pt", format="letter")
+    pdf.set_auto_page_break(False)
+    pdf.set_font("Helvetica", size=8)
+
+    def head(y):
+        for x, t in ((60, "Date"), (132, "Mileage"), (184, "Source"), (350, "Comments")):
+            pdf.text(x, y, t)
+
+    def row(y, d, miles, source, comments):
+        pdf.text(60, y, d)
+        if miles:
+            pdf.text(132, y, miles)
+        for k, s in enumerate(source):
+            pdf.text(184, y + 10 * k, s)
+        yy = y
+        for c in comments:
+            pdf.text(350, yy, "-")
+            pdf.text(358, yy, c)
+            yy += 10
+        return max(y + 10 * len(source), yy) + 14
+
+    def footer():
+        pdf.text(40, 780, "https://www.carfaxonline.com/vhr/TESTVIN0000000000")
+        pdf.text(520, 780, "Page 1 of 2")
+
+    pdf.add_page()
+    pdf.text(60, 50, "Owner 1")
+    head(80)
+    y = row(96, "04/01/2015", "11", ["Prestige Lexus of", "Ramsey", "Ramsey, NJ", "551-777-5308", "prestigelexus.com/"],
+            ["Vehicle serviced", "Pre-delivery inspection completed"])
+    y = row(y, "04/27/2015", "", ["Pennsylvania Motor Vehicle", "Dept.", "Bethlehem, PA", "Title #7459476101"],
+            ["Title issued or updated", "First owner reported"])
+    y = row(y, "11/02/2015", "7,282", ["Lexus of Lehigh Valley", "Allentown, PA", "610-530-6900", "lexusoflehighvalley.com"],
+            ["Vehicle serviced", "5,000 mile service performed", "Emissions inspection performed"])
+    y = row(y, "11/02/2015", "7,282", ["Inspection Station"], ["Passed emissions inspection"])
+    pdf.text(60, y + 10, "Owner 2")
+    head(y + 30)
+    y = row(y + 46, "01/23/2024", "135,126", ["MotorWorld", "Wilkes-Barre, PA", "570-829-3500", "motorworldgroup.com"],
+            ["Vehicle serviced", "Brakes checked", "Oil and elter changed", "Tire condition and pressure checked"])
+    footer()
+    # The last row goes over the page: its first lines here, all of it repeated on the next page.
+    y = row(y, "04/30/2025", "159,939", ["MotorWorld", "Wilkes-Barre, PA"], ["Vehicle serviced"])
+    pdf.add_page()
+    head(60)
+    row(76, "04/30/2025", "159,939", ["MotorWorld", "Wilkes-Barre, PA", "570-829-3500", "motorworldgroup.com"],
+        ["Vehicle serviced", "Oil and elter changed"])
+    pdf.text(60, 300, "Have Questions? Consumers, please visit our Help Center")
+    footer()
+    return bytes(pdf.output())
+
+
+def test_carfax_dealer_report(client, admin):
+    """The dealer print of the Vehicle History Report (2.5.3): every visit, with its mileage, the shop's name alone
+    in the shop field (its city, phone and website in the notes), and paperwork not pre-selected."""
+    v = make_vehicle(client, admin)
+    r = client.post(f"/api/vehicles/{v['id']}/carfax/parse", headers=admin,
+                    files={"file": ("carfax.pdf", _dealer_report_pdf(), "application/pdf")})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["format"] == "dealer_report"
+    rows = body["entries"]
+    by = {(row["date"], row["type_key"]): row for row in rows}
+    pdi = by[("2015-04-01", "inspection")]
+    assert pdi["mileage"] == 11 and pdi["shop_name"] == "Prestige Lexus of Ramsey"
+    assert "Ramsey, NJ" in pdi["notes"] and "551-777-5308" in pdi["notes"] and "prestigelexus.com" in pdi["notes"]
+    assert not any(row["shop_name"] == "Ramsey, NJ" or row["description"] == "Ramsey, NJ" for row in rows)
+    title = by[("2015-04-27", "registration")]
+    assert title["suggested"] is False and "First owner reported" in title["description"]
+    assert by[("2015-11-02", "scheduled_service")]["mileage"] == 7282
+    # The inspection station's "Passed emissions inspection" that day is the same visit: one emissions entry.
+    assert [row["type_key"] for row in rows if row["date"] == "2015-11-02"].count("emissions") == 1
+    assert by[("2024-01-23", "brake_inspection")]["kind"] == "maintenance"       # "Brakes checked": its own item
+    assert by[("2024-01-23", "oil_change")]["description"] == "Oil and filter changed"   # ligature put back
+    assert by[("2024-01-23", "oil_change")]["mileage"] == 135126
+    assert [row["date"] for row in rows].count("2025-04-30") == 1                # the row over the page break, once
+    assert by[("2025-04-30", "oil_change")]["mileage"] == 159939
+    assert body["newest_mileage"] == 159939

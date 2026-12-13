@@ -334,6 +334,11 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
         vehicle = obj if kind == "vehicles" else db.get(Vehicle, obj.vehicle_id)
         if vehicle is not None and vehicle.deleted_at is None:
             add_due_reminders(db, user, vehicle)
+            if kind in ("entries", "schedule_items", "schedule_settings", "schedule_docs"):
+                # "55,000 mile service" + a service schedule: what that service included (2.5.3).
+                from .service_fill import fill_service_details
+
+                fill_service_details(db, user, vehicle)
     db.commit()
     return obj, True
 

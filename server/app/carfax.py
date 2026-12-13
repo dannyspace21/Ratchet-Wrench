@@ -23,6 +23,12 @@ Two kinds of Carfax PDF are understood:
 2. The classic "Vehicle History Report": rows of Date | Mileage | Source,
    followed by "- comment" lines.
 
+3. The dealer print of the Vehicle History Report (carfaxonline.com, "Detailed History", one table per owner):
+   columns Date | Mileage | Source | Comments read by their position on the page (2.5.3).  In its plain text the
+   mileage is glued to the date ("04/01/201511") and the shop's name, city, phone and website run into the
+   comments, so it is read from the layout.  The print's font loses "fi"/"fl" ("Oil and elter changed"), which
+   is put back.  Title, sale, damage and build records are paperwork: shown, not pre-selected.
+
 Each visit's service lines are then turned into entries:
 
   * one entry per KIND of work, each with its own type (and so its own icon):
@@ -72,12 +78,15 @@ SERVICE_RULES: list[tuple[str, str, str]] = [
     ("registration", "registration", "admin"), ("registered", "registration", "admin"),
     ("offered for sale", "registration", "admin"), ("odometer reading reported", "registration", "admin"),
     # routine checks
-    ("alignment checked", "inspection", "check"), ("brakes checked", "inspection", "check"),
-    ("brake checked", "inspection", "check"), ("tire condition", "inspection", "check"),
+    # "Brakes checked" is its own maintenance item (2.5.3), not folded into the Inspection.
+    ("brakes checked", "brake_inspection", "work"), ("brake checked", "brake_inspection", "work"),
+    ("brakes inspected", "brake_inspection", "work"), ("brake inspection", "brake_inspection", "work"),
+    ("alignment checked", "inspection", "check"), ("tire condition", "inspection", "check"),
     ("pressure checked", "inspection", "check"), ("fluids checked", "inspection", "check"),
     ("battery checked", "inspection", "check"), ("battery tested", "inspection", "check"),
     ("inspection completed", "inspection", "check"), ("multi-point", "inspection", "check"),
     ("checked", "inspection", "check"),
+    ("floor mat", "carpet_mats", "work"),
     # engine & filters
     ("cabin air filter", "cabin_filter", "work"), ("cabin filter", "cabin_filter", "work"),
     ("oil and filter", "oil_change", "work"), ("oil & filter", "oil_change", "work"), ("oil/filter", "oil_change", "work"),
@@ -385,8 +394,188 @@ def parse_carfax_text(pages: list[str]) -> list[dict]:
     return proposals
 
 
+# ---------------------------------------------------------------------------
+# Format 3: dealer print of the Vehicle History Report (table read by position)
+# ---------------------------------------------------------------------------
+# Lost "fi"/"fl" ligatures in the dealer print (the font has no text for them).
+LIGATURES = [(r"\belter\b", "filter"), (r"\biuid\b", "fluid"), (r"\biushed\b", "flushed"), (r"\bVerieed\b", "Verified"),
+             (r"\bcertieed\b", "certified"), (r"\bCertiecate\b", "Certificate"), (r"\bqualieed\b", "qualified"),
+             (r"\berst\b", "first"), (r"\bOreeeld\b", "Orefield"), (r"oiehigh", "oflehigh"), (r"\btranc\b", "traffic")]
+DEALER_JUNK = re.compile(r"^(Damage Severity Scale|MINOR|MODERATE|SEVERE|Damage Location|FRONT|LEFT|RIGHT|REAR|LEFT RIGHT|"
+                         r"CARFAX HAS THE MOST|ACCIDENT & DAMAGE|INFORMATION|Minor damage is usually.*|dents or scratches.*|"
+                         r"Favorites|Customer Favorites|[\d,]+ ?Customer Favorites)$")
+LOCATION = re.compile(r"^[A-Z][A-Za-z .'-]+, [A-Z]{2}$")
+PHONE = re.compile(r"^\(?\d{3}\)?[- ]?\d{3}-\d{4}$")
+WEBSITE = re.compile(r"\.(com|net|org|us|biz)/?$", re.I)
+
+
+def _unligature(s: str) -> str:
+    for a, b in LIGATURES:
+        s = re.sub(a, b, s)
+    return s
+
+
+def is_dealer_report(layout: list[dict] | None) -> bool:
+    """A page with the Date / Mileage / Source / Comments table headings."""
+    for page in layout or []:
+        words = {str(it[2]).strip() for it in page.get("items", []) if isinstance(it, list) and len(it) == 3}
+        if {"Date", "Mileage", "Source", "Comments"} <= words:
+            return True
+    return False
+
+
+def dealer_records(layout: list[dict]) -> list[dict]:
+    """The report's rows: {date, mileage, source [lines], comments [lines], owner}."""
+    cols = None   # x where Mileage, Source and Comments start (from the table heading)
+    records: list[dict] = []
+    cur: dict | None = None
+    owner, in_table = 0, False
+    for page in layout:
+        items = [it for it in page.get("items", []) if isinstance(it, list) and len(it) == 3]
+        head = {str(t).strip(): float(x) for x, _y, t in items if str(t).strip() in ("Mileage", "Source", "Comments")}
+        if len(head) == 3:
+            cols = (head["Mileage"] - 12, head["Source"] - 4, head["Comments"] - 4)
+        new_page = True
+        for x, y, t in sorted(items, key=lambda i: (-round(float(i[1])), float(i[0]))):
+            x, y, t = float(x), float(y), _unligature(str(t).strip())
+            if not t or y <= 55:     # the browser's footer: link, print time, page number
+                continue
+            if re.fullmatch(r"Owner \d+", t) and x < 120:
+                owner, in_table, cur = int(t.split()[1]), False, None
+                continue
+            if re.fullmatch(r"\d{1,2}/\d{1,2}/\d{2}, \d{1,2}:\d{2} [AP]M", t) or DEALER_JUNK.match(t):
+                continue
+            if t == "Date" and cols and x < cols[0]:
+                in_table = True
+                continue
+            if t in ("Mileage", "Source", "Comments") or t.startswith("https://www.carfaxonline") or re.match(r"^Page \d+ of \d+", t):
+                continue
+            if t.startswith(("Have Questions", "Glossary")):
+                in_table, cur = False, None
+                continue
+            if not in_table or cols is None:
+                continue
+            if x < cols[0] and DATE_ONLY.match(t):
+                new_page = False
+                cur = {"date": _date(t), "mileage": None, "source": [], "comments": [], "owner": owner}
+                if cur["date"]:
+                    records.append(cur)
+                else:
+                    cur = None
+                continue
+            if cur is None:
+                continue
+            if x < cols[1]:
+                if re.fullmatch(r"[\d,]+", t):
+                    cur["mileage"] = int(t.replace(",", ""))
+                continue
+            if x < cols[2]:
+                if re.fullmatch(r"[\d.,]+|/ 5\.0", t) or re.search(r"Verified Reviews|Customer Favorites|^Customer$", t):
+                    continue
+                if t not in cur["source"]:
+                    cur["source"].append(t)
+                continue
+            if t == "-":
+                cur["_new"] = True
+                continue
+            if new_page and any(t in c for c in cur["comments"]):   # a row carried over a page break repeats its lines
+                cur.pop("_new", None)
+                continue
+            if cur["comments"] and not cur.pop("_new", False) and (x > cols[2] + 6 or t[:1].islower()):
+                cur["comments"][-1] += " " + t
+            else:
+                cur["comments"].append(t)
+                cur.pop("_new", None)
+    merged: list[dict] = []
+    for r in records:
+        r.pop("_new", None)
+        p = next((q for q in merged if q["date"] == r["date"] and q["mileage"] == r["mileage"] and q["source"][:1] == r["source"][:1]), None)
+        if p:
+            p["source"] += [x for x in r["source"] if x not in p["source"]]
+            p["comments"] += [x for x in r["comments"] if x not in p["comments"]]
+        else:
+            merged.append(r)
+    return merged
+
+
+def _split_source(parts: list[str]) -> dict:
+    """"Prestige Lexus of" / "Ramsey" / "Ramsey, NJ" / "551-777-5308" / "prestigelexus.com/" -> name, city, phone, website."""
+    name, loc, phone, web, title = [], "", "", "", ""
+    for s in parts:
+        if LOCATION.match(s) and not loc:
+            loc = s
+        elif PHONE.match(s):
+            phone = phone or s
+        elif WEBSITE.search(s) and " " not in s:
+            web = web or s.rstrip("/")
+        elif s.startswith("Title #"):
+            title = s
+        elif not loc:
+            name.append(s)
+    return {"name": " ".join(name).strip(), "loc": loc, "phone": phone, "web": web, "title": title}
+
+
+def _record_kind(comments: list[str], name: str) -> str:
+    c, n = " ".join(comments).lower(), name.lower()
+    if "motor vehicle" in n or "dmv" in n:
+        return "title"
+    if "damage report" in n or "damage reported" in c or "accident reported" in c:
+        return "damage"
+    if "manufactured" in c:
+        return "built"
+    if "passed emissions" in c or "failed emissions" in c or n == "inspection station":
+        return "inspection"
+    if any(w in c for w in ("offered for sale", "vehicle sold", "sold as", "returned to dealer", "purchase reported", "auction")):
+        return "sale"
+    if any(w in c for w in ("serviced", "performed", "replaced", "changed", "installed", "checked", "rotated", "inspect")):
+        return "service"
+    return "other"
+
+
+def parse_dealer_report(layout: list[dict]) -> list[dict]:
+    recs = dealer_records(layout)
+    for r in recs:
+        r.update(_split_source(r["source"]))
+        r["kind"] = _record_kind(r["comments"], r["name"])
+    # A record with no mileage takes the reading of another record the same day.
+    for r in recs:
+        if r["mileage"] is None:
+            same = next((q for q in recs if q is not r and q["date"] == r["date"] and q["mileage"] is not None), None)
+            if same:
+                r["mileage"] = same["mileage"]
+    # An inspection station's "Passed emissions inspection" the same day as a shop visit that did the emissions test
+    # is that visit, not a second one.
+    for r in recs:
+        if r["kind"] == "inspection" and any(q["kind"] == "service" and q["date"] == r["date"]
+                                             and "emission" in " ".join(q["comments"]).lower() for q in recs):
+            r["kind"] = "folded"
+    proposals: list[dict] = []
+    for i, r in enumerate(recs):
+        if r["kind"] in ("folded", "built", "sale", "other"):
+            continue
+        source = r["name"] or ("Inspection Station" if r["kind"] == "inspection" else "")
+        entries = visit_to_entries(r["date"], r["mileage"], source, r["comments"], i)
+        if r["kind"] in ("title", "damage") and entries:
+            # Paperwork or a damage report: one record, in Carfax's words.
+            one = next((e for e in entries if e["type_key"] in ("registration", "accident_damage")), entries[0])
+            one.update(type_key="registration" if r["kind"] == "title" else "accident_damage", custom_type="",
+                       description="; ".join(r["comments"])[:480],
+                       kind="repair" if r["kind"] == "damage" else one["kind"])
+            entries = [one]
+        where = " · ".join(x for x in (r["loc"], r["phone"], r["web"], r["title"]) if x)
+        for e in entries:
+            if where:
+                e["notes"] = (e["notes"].rstrip(".") + f". Shop: {source} ({where}).")[:2000]
+            if r["kind"] in ("title", "damage"):
+                e["suggested"] = False
+        proposals += entries
+    return proposals
+
+
 def parse_carfax(text_pages: list[str], layout: list[dict] | None = None) -> tuple[str, list[dict]]:
     """Pick the right reader for this PDF.  Returns (format name, proposals)."""
+    if is_dealer_report(layout):
+        return "dealer_report", parse_dealer_report(layout or [])
     if is_car_care(layout):
         return "car_care", parse_car_care(layout or [])
     return "history_report", parse_carfax_text(text_pages)

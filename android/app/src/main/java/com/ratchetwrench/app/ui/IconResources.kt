@@ -45,6 +45,7 @@ val TYPE_ICON_RES: Map<String, Int> = mapOf(
     "tpms_sensor" to R.drawable.ic_type_tpms_sensor,
     "wheel_bearings" to R.drawable.ic_type_wheel_bearings,
     "brake_pads" to R.drawable.ic_type_brake_pads,
+    "brake_inspection" to R.drawable.ic_type_brake_inspection,
     "brake_rotors" to R.drawable.ic_type_brake_rotors,
     "brake_calipers" to R.drawable.ic_type_brake_calipers,
     "brake_lines" to R.drawable.ic_type_brake_lines,

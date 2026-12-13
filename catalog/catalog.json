@@ -402,6 +402,16 @@
       ]
     },
     {
+      "key": "brake_inspection",
+      "label": "Brake inspection",
+      "category": "Brakes",
+      "applies_to": "both",
+      "icon": "brake_inspection.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
       "key": "brake_calipers",
       "label": "Brake calipers",
       "category": "Brakes",

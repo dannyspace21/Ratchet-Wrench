@@ -67,5 +67,6 @@ Run what applies before you commit. Report the counts.
 - Issues #115–#119: manuals, schedule grid, warranty, Documents and phone parity shipped together as 2.5 (D146). Close only after Daniel confirms. The Honda manual link from #115 couldn't be reached from the build machine; confirm it on Daniel's setup.
 - 2.5.1 (D147): documents have no size, page or time limit anywhere, and link downloads resume after a stall. Don't add limits back to document intake.
 - 2.5.2 (D148): the schedule grid's columns follow the book and carry on past its last page; warranty bars are red when ended, orange when near; the phone opens the manual in its PDF app.
+- 2.5.3 (D149): Carfax dealer report (format 3); Brake inspection item; a "N mile service" record is filled in History from the service schedule (`service_fill.py`); schedule lines read "Every X mi or N months"; documents are named for where they were added.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

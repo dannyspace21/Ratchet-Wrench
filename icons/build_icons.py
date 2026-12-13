@@ -219,6 +219,7 @@ TYPE_ICONS: dict[str, list[str]] = {
     # Brake pads: two pads either side of the rotor edge
     "brake_pads": [rect(3, 4, 4, 16, 1.5), "M7 6.5h2.5v11H7", rect(17, 4, 4, 16, 1.5), "M17 6.5h-2.5v11H17", line(12, 2.5, 12, 21.5)],
     # Brake rotor: drilled disc with hub and caliper
+    "brake_inspection": [circle(9.5, 10.5, 7), circle(9.5, 10.5, 2.5), circle(16.5, 16.5, 3.5), line(19, 19, 21.5, 21.5)],
     "brake_rotors": [circle(11, 13, 8.5), circle(11, 13, 3), ring_of_circles(11, 13, 5.8, .55, 8, 0),
                      "M14.5 3.5a10 10 0 0 1 6 5.5l-2.6 1.3a7.2 7.2 0 0 0-4.3-4z"],
     # Brake caliper: caliper body with pistons over the disc edge

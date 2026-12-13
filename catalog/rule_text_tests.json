@@ -2,7 +2,7 @@
  "_comment": "How a schedule line listed at set mileages reads (web schedule.js pointsText, android ScheduleGrid.pointsText): a few words, never the list of mileages.",
  "cases": [
   {"name": "Inspect engine coolant, 2015 RC 350 guide (skips around the coolant change)", "d": [15000, 30000, 45000, 60000, 75000, 90000, 115000, 130000, 145000], "m": [18, 36, 54, 72, 90, 108, 138, 156, 174], "first": null, "then": "Every 15,000 mi or 18 months"},
-  {"name": "Program settings once", "d": [5000], "m": [6], "first": null, "then": "Once, at 5,000 mi or 6 months"},
+  {"name": "A single point repeats at its own distance, like the grid (D148)", "d": [105000], "m": [], "first": null, "then": "Every 105,000 mi"},
   {"name": "Dusty roads: every 5,000 mi except where the normal 15,000 mi line does it", "d": [5000, 10000, 20000, 25000, 35000, 40000, 50000, 55000], "m": [6, 12, 24, 30, 42, 48, 60, 66], "first": null, "then": "Every 5,000 mi or 6 months"},
   {"name": "Evenly spaced from the gap", "d": [7500, 15000, 22500], "m": [], "first": null, "then": "Every 7,500 mi"},
   {"name": "Evenly spaced, starting later", "d": [60000, 90000, 120000], "m": [72, 108, 144], "first": "60,000 mi or 72 months", "then": "Every 30,000 mi or 36 months"}
