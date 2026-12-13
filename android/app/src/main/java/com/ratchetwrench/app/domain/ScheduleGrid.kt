@@ -36,6 +36,23 @@ object ScheduleGrid {
      * How a "points" line repeats past the book's last point (D148): the most common gap between its points (a tie goes to
      * the later gap); one point repeats at that distance.  Same as schedule_grid.py points_period and schedule.js.
      */
+    /** A "points" rule in a few words (2.5.3): "Every 15,000 mi or 18 months", "Once, at 5,000 mi or 6 months".  The book's
+     *  list of mileages is not repeated: the line repeats at its usual gap (pointsPeriod), as the grid carries it on.  Evenly
+     *  spaced points that don't start at the gap say where they start.  (first, then); the same words as web schedule.js pointsText. */
+    fun pointsText(ds: List<Long>, ms: List<Long>, u: String = "mi"): Pair<String?, String> {
+        fun n(x: Long) = "%,d".format(java.util.Locale.US, x)
+        val pts = ds.toSortedSet().toList()
+        val mos = ms.toSortedSet().toList()
+        fun both(d: Long, m: Long?) = "${n(d)} $u" + (m?.let { " or $it month${if (it == 1L) "" else "s"}" } ?: "")
+        if (pts.isEmpty()) return null to "As stated in the manual"
+        if (pts.size == 1) return null to "Once, at ${both(pts[0], mos.firstOrNull())}"
+        val p = pointsPeriod(pts)!!
+        val pm = if (mos.size > 1) pointsPeriod(mos) else null
+        val gaps = pts.zipWithNext { a, b -> b - a }
+        val first = if (gaps.all { it == gaps[0] } && pts[0] != p) both(pts[0], mos.firstOrNull()) else null
+        return first to "Every ${both(p, pm)}"
+    }
+
     fun pointsPeriod(ds: List<Long>): Long? {
         val pts = ds.toSortedSet().toList()
         if (pts.isEmpty()) return null

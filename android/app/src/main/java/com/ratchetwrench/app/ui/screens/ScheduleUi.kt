@@ -120,19 +120,8 @@ fun scheduleRuleText(rule: String): Pair<String?, String> {
     fun both(d: Double?, m: Int?) = listOfNotNull(d?.let { "${num(it)} $u" }, m?.let { "$it month${if (it == 1) "" else "s"}" }).joinToString(" or ")
     return when (r.t) {
         "every" -> (if (r.fd != null || r.fm != null) both(r.fd, r.fm) else null) to "Every ${both(r.d, r.m)}"
-        "points" -> {
-            // Short, with the pattern it keeps past the book's last point (D148): "Every 7,500 mi", "At 30,000, 60,000 … then every 30,000 mi".
-            fun n(x: Long) = "%,d".format(java.util.Locale.US, x)
-            val pts = r.dl.map { it.toLong() }.toSortedSet().toList()
-            val gaps = pts.zipWithNext { a, b -> b - a }
-            if (gaps.isNotEmpty() && gaps.all { it == gaps[0] }) {
-                if (pts[0] == gaps[0]) null to "Every ${n(gaps[0])} $u" else "${n(pts[0])} $u" to "Every ${n(gaps[0])} $u"
-            } else {
-                val shown = if (pts.size > 4) pts.take(3).joinToString(", ") { n(it) } + " … " + n(pts.last()) else pts.joinToString(", ") { n(it) }
-                val period = com.ratchetwrench.app.domain.ScheduleGrid.pointsPeriod(pts)
-                null to "At $shown $u" + (period?.let { ", then every ${n(it)} $u" } ?: "")
-            }
-        }
+        // A few words, never the book's list of mileages (2.5.3): "Every 15,000 mi or 18 months" (ScheduleGrid.pointsText).
+        "points" -> com.ratchetwrench.app.domain.ScheduleGrid.pointsText(r.dl.map { it.toLong() }, r.ml.map { it.toLong() }, u)
         "with" -> null to "With every oil change"
         "monitor" -> null to "When the car's maintenance reminder comes on" + (if (r.d != null || r.m != null) ", at most every ${both(r.d, r.m)}" else "")
         else -> null to "As stated in the manual"

@@ -388,3 +388,22 @@ export function remindNow(g, unit, mileage) {
   if (g.next == null || mileage == null || g.next - mileage > LEAD[unit === "km" ? "km" : "mi"]) return [];
   return Object.keys(g.hits).filter((id) => g.hits[id].includes(g.next));
 }
+
+/**
+ * A "points" rule in a few words (2.5.3): "Every 15,000 mi or 18 months", "Once, at 5,000 mi or 6 months".  The book's list
+ * of mileages is not repeated: the line repeats at its usual gap (pointsPeriod), as the grid carries it on.  Evenly spaced
+ * points that don't start at the gap say where they start.  {first, then}; the same words on the phone (ScheduleGrid.pointsText).
+ */
+export function pointsText(ds, ms, u = "mi") {
+  const n = (x) => Number(x).toLocaleString("en-US");
+  const pts = [...new Set(ds || [])].sort((a, b) => a - b);
+  const mos = [...new Set((ms || []).filter((x) => x != null))].sort((a, b) => a - b);
+  const both = (d, m) => `${n(d)} ${u}` + (m ? ` or ${m} month${m === 1 ? "" : "s"}` : "");
+  if (!pts.length) return { first: null, then: "As stated in the manual" };
+  if (pts.length === 1) return { first: null, then: `Once, at ${both(pts[0], mos[0])}` };
+  const p = pointsPeriod(pts), pm = mos.length > 1 ? pointsPeriod(mos) : null;
+  const gaps = pts.slice(1).map((x, i) => x - pts[i]);
+  const even = gaps.every((g) => g === gaps[0]);
+  const first = even && pts[0] !== p ? both(pts[0], mos[0]) : null;
+  return { first, then: `Every ${both(p, pm)}` };
+}

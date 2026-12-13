@@ -26,15 +26,8 @@ export function ruleText(rule) {
   const both = (d, m) => [d ? `${num(d)} ${u}` : "", m ? `${m} month${m === 1 ? "" : "s"}` : ""].filter(Boolean).join(" or ");
   if (r.t === "every") return { first: r.fd || r.fm ? both(r.fd, r.fm) : null, then: `Every ${both(r.d, r.m)}` };
   if (r.t === "points") {
-    // Short, with the pattern it keeps past the book's last point (D148): "Every 7,500 mi", "At 30,000, 60,000 … then every 30,000 mi".
-    const pts = [...new Set(r.d || [])].sort((a, b) => a - b);
-    const gaps = pts.slice(1).map((p, i) => p - pts[i]);
-    if (gaps.length && gaps.every((g) => g === gaps[0])) {
-      return pts[0] === gaps[0] ? { first: null, then: `Every ${num(gaps[0])} ${u}` } : { first: `${num(pts[0])} ${u}`, then: `Every ${num(gaps[0])} ${u}` };
-    }
-    const shown = pts.length > 4 ? `${pts.slice(0, 3).map(num).join(", ")} … ${num(pts[pts.length - 1])}` : pts.map(num).join(", ");
-    const period = S.pointsPeriod(pts);
-    return { first: null, then: `At ${shown} ${u}${period ? `, then every ${num(period)} ${u}` : ""}` };
+    // A few words, never the book's list of mileages (2.5.3): "Every 15,000 mi or 18 months" (schedule.js pointsText).
+    return S.pointsText(r.d, r.m, u);
   }
   if (r.t === "with") return { first: null, then: "With every oil change" };
   if (r.t === "monitor") return { first: null, then: "When the car's maintenance reminder comes on" + (r.d || r.m ? `, at most every ${both(r.d, r.m)}` : "") };
