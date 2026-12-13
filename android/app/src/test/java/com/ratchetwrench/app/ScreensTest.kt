@@ -1093,7 +1093,12 @@ class ScreensTest {
             rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
         waitForText("Read it")
         // Pasted text is read on the phone, in the background, and its services wait for review on the grid.
-        click("Paste text")
+        // The four choices sit in a sideways-scrolling row that is laid out again when the error card arrives, so a
+        // single tap can land while it moves (2.5.6 release run): tap until the text box is there.
+        rule.waitUntil(30_000) {
+            if (rule.onAllNodesWithText("Pasted text").fetchSemanticsNodes().isEmpty()) runCatching { click("Paste text") }
+            rule.onAllNodesWithText("Pasted text").fetchSemanticsNodes().isNotEmpty()
+        }
         type("Pasted text", pages.joinToString("\n"))
         click("Read Schedule")
         rule.waitUntil(30_000) { rule.onAllNodesWithText("Found 54 services", substring = true).fetchSemanticsNodes().isNotEmpty() }
