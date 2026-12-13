@@ -2,18 +2,15 @@
 // The words describe what the Android app has today (Garage, a vehicle's tabs, Service Board, Basket, Settings).
 // The vehicles and numbers are examples only.
 window.WT = (() => {
-  const STEPS = [
-    { screen: 'garage', spot: '.due', title: 'Your Garage',
-      text: 'This is home. You see your vehicles, what is due soon, and your recent work. Tap + at the bottom to add a vehicle. You can scan the VIN barcode instead of typing it.' },
-    { screen: 'vehicle', spot: '.veh', title: 'Everything about one vehicle',
-      text: 'Tap a vehicle to open its page. Reminders shows what is due. History keeps every service. Specs and Documents hold the numbers and the owner’s manual. Tap Add Service to log work.' },
-    { screen: 'board', spot: '[data-n=board]', title: 'Plan your jobs',
-      text: 'The Service Board follows each job: Coming up, Get parts, In progress, Done. When you mark a job Done, it is saved to History and its reminder starts over.' },
-    { screen: 'basket', spot: '[data-n=basket]', title: 'Your parts list',
-      text: 'The Basket lists the parts a job needs. Add them from a reminder or type them in. Search opens the store’s own website. Tick each part off as you buy it.' },
-    { screen: 'settings', spot: '[data-n=settings]', title: 'Works on your phone alone',
-      text: 'No computer needed: everything stays on this phone and works offline. You can connect to your computer later to sync. Replay this walkthrough any time from Settings.' },
-  ];
+  // Which screen and which part to light up for each step; the words come from text.js (window.WORDS), live.
+  const STEPS = [['garage', '.due'], ['vehicle', '.veh'], ['board', '[data-n=board]'], ['basket', '[data-n=basket]'], ['settings', '[data-n=settings]']]
+    .map(([screen, spot], i) => ({ screen, spot, get title() { return window.WORDS.a.steps[i].title; }, get text() { return window.WORDS.a.steps[i].text; } }));
+  // The editor page sends new wording (wtWords) or asks to jump to a step (wtGoto); each page passes in what to redraw.
+  const listen = (onWords, onGoto) => addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.wtWords) { window.WORDS = d.wtWords; onWords(); }
+    if (d.wtGoto && onGoto) onGoto(d.wtGoto);
+  });
 
   const P = {
     home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -47,7 +44,7 @@ window.WT = (() => {
       </div>${bar('garage')}`,
     vehicle: () => `${top('2019 Honda CR-V', 1)}<div class="m-body">
       <div class="m-hero veh"><div class="m-car"></div><div><b>48,210 mi</b><small>Tap to update mileage</small></div></div>
-      <div class="m-tabs"><span class="on">Reminders</span><span>Parts</span><span>History</span><span>Metrics</span><span>Specs</span><span>Documents</span><span>More</span></div>
+      <div class="m-tabs"><span class="on">Reminders</span><span>Parts</span><span>History</span><span>Metrics</span><span>Specs</span></div>
       <div class="m-card">${row('Oil change', 'Every 7,500 mi or 12 months', '<em class="m-pill warn">400 mi</em>')}${row('Cabin air filter', 'Every 15,000 mi', '<em class="m-pill ok">OK</em>')}${row('Brake fluid', 'Every 3 years', '<em class="m-pill ok">OK</em>')}</div>
       <span class="m-fab">${ic('wrench', 18)} Add Service</span></div>`,
     board: () => `${top('Service Board')}<div class="m-body">
@@ -123,5 +120,5 @@ window.WT = (() => {
 
   // Embedded in the overview page: only the phone is shown.
   if (location.hash === '#embed') document.documentElement.classList.add('embed');
-  return { STEPS, screen, ic, slide, pane, LOGO };
+  return { STEPS, screen, ic, slide, pane, LOGO, listen };
 })();

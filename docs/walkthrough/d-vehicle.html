@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Walkthrough D: your first vehicle</title>
 <meta name="claude:search" content="An example walkthrough for a new vehicle in the Ratchet Wrench Android app. Spotlight tips over an example vehicle explain each tab, then a grouped Set up your vehicle checklist of twelve things to do: import the VIN, owner's manual, Carfax, service schedule and warranty, add mileage, a past service, a reminder and parts, then door sticker, notifications and an OBD-II adapter.">
+<script src="text.js"></script>
 <script src="shared.js"></script>
 <style>
 #spot{position:absolute;z-index:2;border-radius:14px;box-shadow:0 0 0 2000px rgba(5,8,15,.66);outline:3px solid #fff;outline-offset:3px;pointer-events:none;transition:all .35s cubic-bezier(.2,0,0,1)}
@@ -73,38 +74,11 @@ button{cursor:pointer}
   const head = (mi) => `<header class="m-top">${ic('back')}<b>2019 Honda CR-V</b></header><div class="m-body"><div class="m-hero"><div class="m-car"></div><div><b>${mi}</b><small>Tap to update mileage</small></div></div>`;
   const veh = tab => `<div class="m-screen">${head('48,210 mi')}${tabs(tab)}${BODY[tab]}<span class="m-fab">${ic('wrench', 18)} Add Service</span></div><span class="ex">Example</span></div>`;
 
-  const STEPS = [
-    { tab: 'Reminders', spot: '.m-hero', title: 'Your vehicle’s page', text: 'Everything about one vehicle lives here. Tap the mileage any time to update it.' },
-    { tab: 'Reminders', spot: '.list', title: 'Reminders', text: 'What is due next, by miles or by date. They come from the maker’s service schedule, and you can add your own.' },
-    { tab: 'Parts', spot: '.list', title: 'Parts', text: 'Keep the part numbers you trust: oil, filters, bulbs, wipers. They are ready when you shop.' },
-    { tab: 'History', spot: '.list', title: 'History', text: 'Every service done, with its date, mileage and cost. Tap Add Service to save a new one.' },
-    { tab: 'Metrics', spot: '.list', title: 'Metrics', text: 'See what the vehicle costs you: totals, cost per mile, and what you spend the most on.' },
-    { tab: 'Specs', spot: '.list', title: 'Specs', text: 'Fluids, tire sizes and bulbs. Read your owner’s manual and the app fills them in. You check each one first.' },
-    { tab: 'Documents', spot: '.list', title: 'Documents', text: 'Every manual, report and booklet you add is kept here on your phone, and opens without internet.' },
-    { tab: 'More', spot: '.list', title: 'More', text: 'Read the door sticker, import a Carfax report, or make a history report PDF to share or sell the vehicle.' },
-  ];
+  // which tab and which part to light up for each tour step; the words are in text.js
+  const STEPS = [['Reminders', '.m-hero'], ['Reminders', '.list'], ['Parts', '.list'], ['History', '.list'], ['Metrics', '.list'], ['Specs', '.list'], ['Documents', '.list'], ['More', '.list']]
+    .map(([tab, spot], i) => ({ tab, spot, get title() { return window.WORDS.d.tour[i].title; }, get text() { return window.WORDS.d.tour[i].text; } }));
 
-  const GROUPS = [
-    ['Start here', 'These five fill in most of the app for you', [
-      ['Scan the VIN', 'Fills in year, make and model', 'The VIN is the 17-character number on the dashboard by the windshield and on the door sticker. Point the camera at the barcode or the printed number and the app reads it.', 'Edit vehicle › Scan barcode'],
-      ['Import the owner’s manual', 'Fluids, tire sizes, bulbs', 'Search for your manual on the maker’s site, then download the PDF or copy its link. The app reads it on your phone and shows each value for you to check before it is saved.', 'Specs › Owner’s Manual'],
-      ['Import a Carfax report', 'Past services and mileage', 'Use a Carfax report if you have one. If you don’t, check carfax.com for an owner account and save the report as a PDF. The app reads it on your phone and you review every record before it is saved.', 'More › Import Carfax'],
-      ['Import the service schedule', 'A reminder for every service', 'The schedule is in the owner’s manual or in a separate maintenance guide. Each service the maker lists becomes a reminder.', 'Specs › Service Schedule'],
-      ['Import the warranty', 'What is still covered', 'The warranty is a separate booklet, or the warranty pages of the owner’s manual. You see how much of each coverage is left, by date or by miles.', 'Specs › Warranty'],
-    ]],
-    ['Then add what you know', 'A few minutes, and the app starts working for you', [
-      ['Update the mileage', 'So reminders know where you are', 'Tap the mileage at the top of the vehicle page and type what the odometer says now.', 'Vehicle page › tap the mileage'],
-      ['Add a past service', 'Start your History', 'Remember your last oil change or tire swap? Save it with its date, mileage and cost. Costs show $ and commas as you type.', 'Add Service'],
-      ['Add a reminder of your own', 'Anything not in the schedule', 'For example: an oil change every 5,000 miles or 6 months, whichever comes first.', 'Reminders › Add Reminder'],
-      ['Save a part number', 'Ready when you shop', 'Write down the oil, filter or bulb you use. The Basket can then search for it.', 'Parts'],
-    ]],
-    ['Finish it off', 'Optional, but worth it', [
-      ['Read the door sticker', 'Tire sizes, pressures, paint code', 'Photograph the sticker in the door jamb. The phone reads it and fills in the specs.', 'More › Door Sticker'],
-      ['Turn on reminder notifications', 'Get told when service is due', 'Allow notifications so the phone can tell you when something comes due, even if the app is closed.', 'Settings › Allow notifications'],
-      ['Connect an OBD-II adapter', 'Reads trouble codes', 'If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History. You don’t need one to use the app.', 'Settings › OBD-II adapter', 1],
-    ]],
-  ];
-  const TOTAL = GROUPS.reduce((n, g) => n + g[2].length, 0);
+  const groups = () => window.WORDS.d.groups, total = () => groups().reduce((n, g) => n + g.items.length, 0);
 
   const ph = document.getElementById('ph'), app = document.getElementById('app');
   const spot = document.getElementById('spot'), tip = document.getElementById('tip'), body = document.getElementById('body');
@@ -127,12 +101,12 @@ button{cursor:pointer}
 
   function checklist(fwd = true) {
     i = STEPS.length; spot.hidden = tip.hidden = true;
-    const n = done.size; let idx = -1;
-    const html = `<div class="gs"><small class="m-k">${STEPS.length + 1} of ${STEPS.length + 1} · Get started</small><h2>Set up your CR-V</h2>
-      <p>Each one makes the app more useful. Do them in any order, now or later.</p>
+    const n = done.size, TOTAL = total(); let idx = -1;
+    const html = `<div class="gs"><small class="m-k">${STEPS.length + 1} of ${STEPS.length + 1} · Get started</small><h2>${window.WORDS.d.list.title}</h2>
+      <p>${window.WORDS.d.list.intro}</p>
       <div class="bar"><i style="width:${Math.round(n / TOTAL * 100)}%"></i></div><small class="m-k">${n} of ${TOTAL} done</small>
-      <div class="items">${GROUPS.map(([h, sub, its]) => `<div class="gh"><b>${h}</b><small>${sub}</small></div>` + its.map(([a, s, more, where, opt]) => { idx++; const j = idx;
-        return `<div class="it${done.has(j) ? ' done' : ''}${open === j ? ' open' : ''}" data-j="${j}"><div><button type="button" class="n" aria-label="Mark done">${done.has(j) ? ic('check', 16) : j + 1}</button><span class="t"><b>${a}</b>${opt ? '<span class="opt">optional</span>' : ''}<small>${s}</small></span><span class="c">${ic('chev', 16)}</span></div>
+      <div class="items">${groups().map(g => `<div class="gh"><b>${g.title}</b><small>${g.sub}</small></div>` + g.items.map(it => { idx++; const j = idx, a = it.title, s = it.sub, more = it.more, where = it.where, opt = /optional/i.test(a);
+        return `<div class="it${done.has(j) ? ' done' : ''}${open === j ? ' open' : ''}" data-j="${j}"><div><button type="button" class="n" aria-label="Mark done">${done.has(j) ? ic('check', 16) : j + 1}</button><span class="t"><b>${a}</b><small>${s}</small></span><span class="c">${ic('chev', 16)}</span></div>
         <div class="more">${more}<em>${where}</em><button type="button" class="do">${done.has(j) ? 'Done ✓' : 'Do this now'}</button></div></div>`; }).join('')).join('')}</div>
       <div class="go"><button class="ghost" type="button" id="prev">Back</button><button class="pri" type="button" id="later">${n === TOTAL ? 'All set' : 'I’ll do it later'}</button></div></div>`;
     if (fwd === null) { const sc = app.querySelector('.items')?.scrollTop || 0; app.innerHTML = html; app.querySelector('.items').scrollTop = sc; } else { app.innerHTML = ''; WT.slide(app, html, fwd); }
@@ -148,9 +122,9 @@ button{cursor:pointer}
 
   // After the tour: the real vehicle, new and empty, with a setup card that stays until the list is finished.
   function real() {
-    const n = done.size, pct = Math.round(n / TOTAL * 100);
+    const n = done.size, TOTAL = total(), pct = Math.round(n / TOTAL * 100);
     app.innerHTML = `<div class="m-screen">${head('0 mi')}${tabs('Reminders')}
-      ${n === TOTAL ? '' : `<button type="button" class="setup" id="cont"><span class="ring" style="background:conic-gradient(var(--m-acc) ${pct}%,var(--m-line) 0)"><span style="background:var(--m-accS);border-radius:50%;width:34px;height:34px;display:grid;place-items:center">${n}/${TOTAL}</span></span><span><b>Set up your CR-V</b><small>${n === 0 ? 'Start with the VIN and your owner’s manual' : TOTAL - n + ' things left'}</small></span></button>`}
+      ${n === TOTAL ? '' : `<button type="button" class="setup" id="cont"><span class="ring" style="background:conic-gradient(var(--m-acc) ${pct}%,var(--m-line) 0)"><span style="background:var(--m-accS);border-radius:50%;width:34px;height:34px;display:grid;place-items:center">${n}/${TOTAL}</span></span><span><b>${window.WORDS.d.list.title}</b><small>${n === 0 ? window.WORDS.d.list.cardHint : TOTAL - n + ' things left'}</small></span></button>`}
       <p class="empty">No reminders yet. Example: oil change every 5,000 mi or 6 months, whichever comes first.</p>
       <span class="m-fab">${ic('wrench', 18)} Add Service</span></div></div>`;
     const c = app.querySelector('#cont'); if (c) c.onclick = () => checklist();
@@ -162,6 +136,7 @@ button{cursor:pointer}
   document.getElementById('again').onclick = () => { done.clear(); open = -1; show(0); };
   addEventListener('resize', () => i < STEPS.length && !tip.hidden && show(i));
   show(0);
+  WT.listen(() => i < STEPS.length ? show(i) : checklist(null), g => { if (g.page !== 'd') return; if (g.list) { open = g.index; checklist(null); const el = app.querySelector('.it.open'); el && el.scrollIntoView({ block: 'center' }); } else show(Math.max(0, Math.min(STEPS.length - 1, g.index))); });
 }
 </script>
 </body>

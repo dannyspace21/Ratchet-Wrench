@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walkthrough wording editor</title>
+<meta name="claude:search" content="A wording editor for the Ratchet Wrench Android walkthrough. Text boxes on the left hold every line of the first-launch cards and the new-vehicle tour and setup list; two phone previews on the right update as you type. Buttons copy your wording or a list of your changes.">
+<script src="text.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0b1120);--card:light-dark(#fff,#121a2b);--ink:light-dark(#111827,#e8ecf3);--mut:light-dark(#5b6577,#9aa6bb);--line:light-dark(#e3e7ee,#26324a);--acc:light-dark(#ea580c,#fb7a35);--accS:light-dark(#fff1e8,#3a1f12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--acc);color:#fff;padding:22px 16px}
+header div{max-width:1240px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:clamp(26px,4vw,38px);line-height:1.05}
+header p{margin:0;max-width:760px;opacity:.95}
+.bar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+.bar div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .st{flex:1;color:var(--mut);font-size:14px}
+button{font-weight:600;font-size:15px;font-family:inherit;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 800px;gap:24px;align-items:start}
+.phones{position:sticky;top:76px;display:flex;gap:16px}
+.phones figure{margin:0;flex:1;text-align:center}.phones figcaption{font-size:13px;color:var(--mut);margin-bottom:4px}
+iframe{width:384px;max-width:100%;height:770px;border:0;display:block}
+h2.sec{font-size:22px;margin:22px 0 4px}h2.sec:first-child{margin-top:0}
+p.hint{margin:0 0 10px;color:var(--mut);font-size:14px}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:16px;margin:0 0 10px;padding:10px 14px 12px}
+legend{font-weight:700;font-size:14px;padding:0 6px;color:var(--acc)}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-top:8px}
+textarea,input{width:100%;font-size:16px;line-height:1.4;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical}
+textarea{min-height:44px;overflow:hidden}
+.chg textarea,.chg input{border-color:var(--acc);background:var(--accS)}
+dialog{max-width:min(640px,92vw);border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:18px}
+dialog textarea{height:260px;font:13px/1.4 ui-monospace,monospace;overflow:auto}
+@media(max-width:1180px){main{grid-template-columns:minmax(0,1fr)}.phones{position:static;order:-1;flex-wrap:wrap;justify-content:center}}
+</style>
+</head>
+<body>
+<header><div><h1>Walkthrough wording editor</h1>
+<p>Type your own wording in the boxes. The phones on the right update as you type, and tapping a box jumps the phone to that screen. When you're happy, press "Copy my wording" and paste it into the chat (or into <code>text.js</code> on GitHub) and I'll apply it exactly as written.</p></div></header>
+<div class="bar"><div><button class="pri" id="copyAll" type="button">Copy my wording</button><button id="copyChg" type="button">Copy list of my changes</button><button id="reset" type="button">Start over</button><span class="st" id="st" role="status"></span></div></div>
+<main>
+  <div id="form"></div>
+  <div class="phones">
+    <figure><figcaption>A · first launch</figcaption><iframe id="fa" src="a-cards.html#embed" title="Preview of A"></iframe></figure>
+    <figure><figcaption>D · first vehicle</figcaption><iframe id="fd" src="d-vehicle.html#embed" title="Preview of D"></iframe></figure>
+  </div>
+</main>
+<dialog id="dlg"><p id="dmsg" style="margin-top:0">Select all, copy, and paste it into the chat.</p><textarea id="dta" readonly></textarea><p style="text-align:right;margin-bottom:0"><button id="dclose" type="button">Close</button></p></dialog>
+<script>
+{
+  const KEY = 'wt-words-v1';
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const DEFAULTS = clone(window.WORDS);
+  let W = clone(DEFAULTS), fromSaved = false;
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.a && s.d) { W = s; fromSaved = true; } } catch (e) {}
+  const get = (o, p) => p.reduce((x, k) => x[k], o);
+  const status = t => { document.getElementById('st').textContent = t; };
+  const frames = [fa, fd];
+  const send = () => frames.forEach(f => f.contentWindow && f.contentWindow.postMessage({ wtWords: clone(W) }, '*'));
+  frames.forEach(f => f.addEventListener('load', send));
+  let timer; const later = () => { clearTimeout(timer); timer = setTimeout(() => { send(); try { localStorage.setItem(KEY, JSON.stringify(W)); status('Saved in this browser. Press "Copy my wording" to keep it.'); } catch (e) { status('Typed, but this browser can’t save it. Press "Copy my wording" to keep it.'); } }, 150); };
+  const goto = g => (g.page === 'a' ? fa : fd).contentWindow.postMessage({ wtGoto: g }, '*');
+
+  // the form: one box for every line of wording
+  const SHORT = new Set(['title', 'tag', 'head', 'art', 'artSub', 'sub', 'where', 'cardHint']);
+  const NAMES = { title: 'Title', tag: 'Line under the title', head: 'Heading', body: 'Text', text: 'Explanation', art: 'Big label on the picture', artSub: 'Small line under it', sub: 'Short line', more: 'Details (shown when the row is opened)', where: 'Where it is in the app (orange line)', intro: 'Intro line', cardHint: 'Hint on the small setup card' };
+  const sections = [];
+  const sec = (h, hint) => { const s = { h, hint, boxes: [] }; sections.push(s); return s; };
+  const box = (s, legend, path, keys, g) => s.boxes.push({ legend, path, keys, g });
+  let s = sec('A · First launch cards', 'Shown once after install. Card 1 is the welcome, cards 2 to 6 tour the app, card 7 leads into adding a vehicle.');
+  box(s, 'Card 1 · Welcome', ['a', 'welcome'], ['title', 'tag', 'head', 'body'], { page: 'a', index: 0 });
+  W.a.steps.forEach((_, i) => box(s, `Card ${i + 2} · ${DEFAULTS.a.steps[i].title}`, ['a', 'steps', i], ['title', 'text'], { page: 'a', index: i + 1 }));
+  box(s, 'Card 7 · Add your first vehicle', ['a', 'final'], ['art', 'artSub', 'head', 'body'], { page: 'a', index: W.a.steps.length + 1 });
+  s = sec('D · Opening a new vehicle: the tour', 'Shown once, over an example vehicle.');
+  W.d.tour.forEach((_, i) => box(s, `Tour ${i + 1} of ${W.d.tour.length} · ${DEFAULTS.d.tour[i].title}`, ['d', 'tour', i], ['title', 'text'], { page: 'd', index: i }));
+  s = sec('D · The setup list', 'The heading and the list of things to do. Tap a row in the phone, or a box here, to open it.');
+  box(s, 'Heading and intro', ['d', 'list'], ['title', 'intro', 'cardHint'], { page: 'd', list: true, index: 0 });
+  let flat = 0;
+  W.d.groups.forEach((g, gi) => {
+    box(s, `Group ${gi + 1}`, ['d', 'groups', gi], ['title', 'sub'], { page: 'd', list: true, index: flat });
+    g.items.forEach((_, ii) => { box(s, `${gi + 1}.${ii + 1} · ${DEFAULTS.d.groups[gi].items[ii].title}`, ['d', 'groups', gi, 'items', ii], ['title', 'sub', 'more', 'where'], { page: 'd', list: true, index: flat }); flat++; });
+  });
+
+  const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  const form = document.getElementById('form');
+  sections.forEach(sc => {
+    const h = document.createElement('h2'); h.className = 'sec'; h.textContent = sc.h; form.append(h);
+    const p = document.createElement('p'); p.className = 'hint'; p.textContent = sc.hint; form.append(p);
+    sc.boxes.forEach(b => {
+      const fs = document.createElement('fieldset'), lg = document.createElement('legend'); lg.textContent = b.legend; fs.append(lg);
+      b.keys.forEach(k => {
+        const id = 'f' + Math.random().toString(36).slice(2), lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = NAMES[k] || k; fs.append(lb);
+        const long = !SHORT.has(k), el = document.createElement(long ? 'textarea' : 'input'); el.id = id; el.value = get(W, b.path)[k];
+        const def = get(DEFAULTS, b.path)[k], mark = () => fs.classList.toggle('chg', [...fs.querySelectorAll('textarea,input')].some(x => x.value !== x.dataset.def));
+        el.dataset.def = def; el.dataset.p = JSON.stringify([...b.path, k]);
+        el.addEventListener('input', () => { get(W, b.path)[k] = el.value; if (long) grow(el); mark(); later(); });
+        el.addEventListener('focus', () => goto(b.g));
+        fs.append(el); if (long) requestAnimationFrame(() => grow(el));
+      });
+      form.append(fs);
+    });
+  });
+  const markAll = () => document.querySelectorAll('fieldset').forEach(fs => fs.classList.toggle('chg', [...fs.querySelectorAll('textarea,input')].some(x => x.value !== x.dataset.def)));
+  markAll();
+  if (fromSaved) status('Showing your earlier edits from this browser.');
+
+  // copy
+  const dlg = document.getElementById('dlg'), dta = document.getElementById('dta');
+  const copy = async (text, what) => {
+    try { await navigator.clipboard.writeText(text); status(what + ' copied. Paste it into the chat.'); }
+    catch (e) { dta.value = text; dlg.showModal(); dta.focus(); dta.select(); }
+  };
+  const leaves = (o, p = []) => typeof o === 'string' ? [[p, o]] : Object.entries(o).flatMap(([k, v]) => leaves(v, [...p, Array.isArray(o) ? +k : k]));
+  document.getElementById('copyAll').onclick = () => copy('window.WORDS = ' + JSON.stringify(W, null, 2) + ';\n', 'Your wording');
+  document.getElementById('copyChg').onclick = () => {
+    const out = leaves(W).filter(([p, v]) => v !== get(DEFAULTS, p.slice(0, -1))[p[p.length - 1]]).map(([p, v]) => `${p.join(' > ')}\n  was: ${get(DEFAULTS, p.slice(0, -1))[p[p.length - 1]]}\n  now: ${v}`);
+    copy(out.length ? out.join('\n\n') : 'No changes yet.', 'The list of changes');
+  };
+  document.getElementById('dclose').onclick = () => dlg.close();
+  document.getElementById('reset').onclick = () => {
+    W = clone(DEFAULTS); try { localStorage.removeItem(KEY); } catch (e) {}
+    document.querySelectorAll('textarea[data-p],input[data-p]').forEach(el => { el.value = get(W, JSON.parse(el.dataset.p).slice(0, -1))[JSON.parse(el.dataset.p).slice(-1)[0]]; if (el.tagName === 'TEXTAREA') grow(el); });
+    markAll(); send(); status('Back to the original wording.');
+  };
+}
+</script>
+</body>
+</html>
