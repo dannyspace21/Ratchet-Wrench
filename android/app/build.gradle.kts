@@ -157,7 +157,9 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
 
     // PDF text with its position on the page, read on the phone on every Android version (Carfax reports, D150).
-    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Bouncy Castle is only for PDFs locked to a certificate, which a Carfax report never is: left out (it would
+    // add megabytes and clash with the copy the screen tests use).
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") { exclude(group = "org.bouncycastle") }
 
     // Networking + JSON
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
