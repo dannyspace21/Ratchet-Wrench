@@ -69,5 +69,6 @@ Run what applies before you commit. Report the counts.
 - 2.5.2 (D148): the schedule grid's columns follow the book and carry on past its last page; warranty bars are red when ended, orange when near; the phone opens the manual in its PDF app.
 - 2.5.3 (D149): Carfax dealer report (format 3); Brake inspection item; a "N mile service" record is filled in History from the service schedule (`service_fill.py`); schedule lines read "Every X mi or N months"; documents are named for where they were added.
 - 2.5.4 (D150): Carfax is read and saved on the phone with no computer (PdfBox; `CarfaxReader.kt` copies `carfax.py`: change both and rebuild `catalog/carfax_reads.json`). No "service is coming up" card on the Service Schedule; its reminders are still added by themselves. Don't add it back.
+- 2.5.5 (D151): bug reports and suggestions go through the Cloudflare relay (`relay/worker.js`, pasted into Cloudflare by hand); no GitHub key in any app. Revoke the old token and delete the `RW_ISSUE_TOKEN` secret once 2.5.5 is out. The self-updater comes out last, before Play (Daniel).
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.
