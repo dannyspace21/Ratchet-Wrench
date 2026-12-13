@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android walkthrough examples</title>
+<meta name="claude:search" content="Three clickable examples of a first-run walkthrough for the Ratchet Wrench Android app, side by side in phone frames: full-screen cards, spotlight tips, and a guided tour with a bottom panel. Below them is a plain-words recommendation on how to build it. Also called onboarding or a product tour.">
+<script src="shared.js"></script>
+<style>
+body{display:block;padding:0}
+header{background:var(--m-acc);color:#fff;padding:36px 20px 30px}
+header div,main{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 10px}
+header p{margin:0;max-width:680px;font-size:17px;opacity:.95}
+main{padding:28px 16px 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:24px;justify-items:center}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:400px}
+iframe{width:380px;max-width:100%;height:760px;border:0}
+figcaption{font-size:15px;color:var(--m-mut)}figcaption b{display:block;color:var(--m-ink);font-size:18px}
+figcaption a{color:var(--m-acc);font-weight:600}
+section{max-width:760px;margin:40px auto 0}
+h2{font-size:28px;line-height:1.15;margin:0 0 12px}
+h3{font-size:19px;margin:24px 0 6px}
+section p,section li{font-size:16.5px}
+.pick{background:var(--m-card);border:1px solid var(--m-line);border-radius:18px;padding:18px 20px}
+.pick b{color:var(--m-acc)}
+</style>
+</head>
+<body>
+<header><div><h1>Android walkthrough: three examples</h1>
+<p>A short tour that shows once, the first time someone opens the app, with Next and Skip. Tap through each phone below. The steps describe what the app has today.</p></div></header>
+<main>
+<div class="grid">
+  <figure><iframe src="a-cards.html#embed" title="Example A: full-screen cards"></iframe>
+    <figcaption><b>A. Full-screen cards</b>A welcome card, then one card per area with a picture of that screen. <a href="a-cards.html">Open full size</a></figcaption></figure>
+  <figure><iframe src="b-spotlight.html#embed" title="Example B: spotlight tips"></iframe>
+    <figcaption><b>B. Spotlight tips</b>The Garage stays on screen; each step lights up one part. <a href="b-spotlight.html">Open full size</a></figcaption></figure>
+  <figure><iframe src="c-sheet.html#embed" title="Example C: guided tour with a bottom panel"></iframe>
+    <figcaption><b>C. Guided tour with a panel</b>The app moves through its real screens while a panel explains. <a href="c-sheet.html">Open full size</a></figcaption></figure>
+</div>
+<p class="note" style="text-align:center">Vehicles and numbers in the examples are made up.</p>
+
+<section>
+<h2>Recommendation: build A inside the app</h2>
+<div class="pick"><p><b>Build it in the app itself, not as a separate page.</b> Use example A (full-screen cards). Show it right after the first Welcome screen, before the Garage, and add <b>Settings &rsaquo; Show walkthrough again</b>.</p></div>
+
+<h3>Why in the app, not a separate page</h3>
+<ul>
+<li>It works with no internet. The app promises to work offline, and a web page would break that on first launch.</li>
+<li>It looks and moves like the rest of the app: same colors, same slide-in from the right.</li>
+<li>Nothing extra to host or keep running, and it can never be out of date with the app version people have.</li>
+</ul>
+
+<h3>Why A first</h3>
+<ul>
+<li>On first launch the Garage is empty. B and C point at vehicles and jobs that don't exist yet, so they make the most sense once there is data.</li>
+<li>A is the simplest to build and test: one new screen with five pages, no tricks with the real screens behind it.</li>
+<li>B is a good second step later: one tip the first time someone opens a vehicle or the Service Board.</li>
+</ul>
+
+<h3>What the five steps cover</h3>
+<p>Garage, a vehicle's page (Reminders, History, Specs, Documents, Add Service), Service Board, Basket, and working offline with sync. I left out the test tabs (Sauron, Frodo, Pulse) and Metrics so the tour stays short.</p>
+</section>
+</main>
+</body>
+</html>

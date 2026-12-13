@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walkthrough example C: guided tour with a bottom panel</title>
+<meta name="claude:search" content="An example first-run walkthrough for the Ratchet Wrench Android app, where the app moves through its real screens while a panel at the bottom explains each one. The panel has a progress bar, a short title and text, Back, Next and Skip. Also called a guided tour or onboarding.">
+<script src="shared.js"></script>
+<style>
+#stage{bottom:0}
+#shade{position:absolute;inset:0;z-index:1;background:linear-gradient(to bottom,transparent 30%,rgba(5,8,15,.55) 62%);pointer-events:none}
+#sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;background:var(--m-card);border-radius:26px 26px 0 0;padding:10px 20px 18px;box-shadow:0 -10px 30px #0004;transition:transform .35s cubic-bezier(.2,0,0,1)}
+#sheet.gone{transform:translateY(110%)}
+.grip{width:36px;height:4px;border-radius:9px;background:var(--m-line);margin:0 auto 12px}
+.prog{display:flex;gap:5px;margin-bottom:14px}.prog i{flex:1;height:4px;border-radius:9px;background:var(--m-line);transition:background .3s}.prog i.on{background:var(--m-acc)}
+#sheet h2{margin:0 0 6px;font-size:22px;line-height:1.15}
+#sheet p{margin:0;color:var(--m-mut);font-size:15px;line-height:1.45;min-height:88px}
+.row{display:flex;align-items:center;gap:6px;margin-top:12px}.row span{flex:1}
+.row button{min-height:46px;border-radius:99px;font-size:15px;font-weight:600;padding:0 20px;cursor:pointer;border:0}
+#skip,#back{background:none;color:var(--m-mut)}#next{background:var(--m-acc);color:#fff}
+#txt{animation:in .3s cubic-bezier(.2,0,0,1)}#txt.rev{animation-name:out}
+@keyframes in{from{transform:translateX(30px);opacity:0}}@keyframes out{from{transform:translateX(-30px);opacity:0}}
+</style>
+</head>
+<body>
+<div class="intro"><h1>C. Guided tour with a bottom panel</h1><p>The app itself moves from screen to screen while a panel at the bottom explains each one. <a href="index.html">See all three</a></p></div>
+<div class="phone" id="ph">
+  <div id="stage"></div>
+  <div id="shade"></div>
+  <div id="sheet"><div class="grip"></div><div class="prog" id="prog"></div><div id="txt"></div>
+    <div class="row"><span><button id="skip" type="button">Skip</button></span><button id="back" type="button">Back</button><button id="next" type="button">Next</button></div></div>
+</div>
+<button class="again" id="again" type="button">Start again</button>
+<p class="note">Vehicles and numbers are examples.</p>
+<script>
+{
+  const { STEPS, screen, slide, pane } = WT;
+  const stage = document.getElementById('stage'), sheet = document.getElementById('sheet'), shade = document.getElementById('shade');
+  const txt = document.getElementById('txt'), prog = document.getElementById('prog');
+  const back = document.getElementById('back'), next = document.getElementById('next');
+  let i = 0;
+  function show(k, fwd) {
+    const s = STEPS[k];
+    if (fwd === undefined) pane(stage, screen(s.screen)); else slide(stage, screen(s.screen), fwd);
+    i = k;
+    sheet.classList.remove('gone'); shade.hidden = false;
+    txt.className = fwd === false ? 'rev' : ''; void txt.offsetWidth;
+    txt.innerHTML = `<h2>${s.title}</h2><p>${s.text}</p>`;
+    prog.innerHTML = STEPS.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('');
+    back.hidden = k === 0;
+    next.textContent = k === STEPS.length - 1 ? 'Start using the app' : 'Next';
+  }
+  const end = () => { sheet.classList.add('gone'); shade.hidden = true; if (i !== 0) slide(stage, screen('garage'), false); i = 0; };
+  next.onclick = () => i < STEPS.length - 1 ? show(i + 1, true) : end();
+  back.onclick = () => i > 0 && show(i - 1, false);
+  document.getElementById('skip').onclick = end;
+  document.getElementById('again').onclick = () => show(0);
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight') next.click(); if (e.key === 'ArrowLeft') back.click(); });
+  show(0);
+}
+</script>
+</body>
+</html>
