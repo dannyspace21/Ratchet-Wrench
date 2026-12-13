@@ -128,14 +128,17 @@ def test_pdf_receipt_upload_and_download_headers(client, admin):
     assert "sandbox" in d.headers["content-security-policy"]
 
 
-def test_pdf_page_limit_and_garbage_pdf(client, admin, monkeypatch):
+def test_no_page_limit_for_documents_but_garbage_pdf_refused(client, admin, monkeypatch):
+    """A document (owner's manual, report) is kept whatever its page count (issue #115: no limits on
+    documents); a file that only pretends to be a PDF is still refused."""
     from app import config
 
     v = make_vehicle(client, admin)
     assert _upload(client, admin, v["id"], b"%PDF-1.7\nnot really a pdf", "x.pdf", "manual", "application/pdf").status_code == 400
     monkeypatch.setenv("RW_MAX_PDF_PAGES", "3")
     config.get_settings.cache_clear()
-    assert _upload(client, admin, v["id"], _pdf(5), "big.pdf", "manual", "application/pdf").status_code == 400
+    r = _upload(client, admin, v["id"], _pdf(5), "big.pdf", "manual", "application/pdf")
+    assert r.status_code == 201 and r.json()["page_count"] == 5
 
 
 def test_category_restrictions(client, admin):

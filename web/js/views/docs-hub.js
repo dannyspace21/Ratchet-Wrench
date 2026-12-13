@@ -168,13 +168,19 @@ function showImport(body, d, kind, { importNew = false } = {}) {
       h("div", { class: "grow" }, label, h("div", { class: "pbar" }, bar),
         h("span", { class: "muted small" }, "Runs on your server. You can leave this screen; it keeps going.")), cancel));
     let stopped = false;
+    let misses = 0;
     const done = () => { stopped = true; sessionStorage.removeItem(jobKey(v.id, kind)); mount(progress); readBtn.disabled = false; };
     const tick = async () => {
       if (stopped || !progress.isConnected) return;
       let j;
-      try { j = await api(`/api/read-jobs/${jobId}`); } catch (e) {
-        done();
-        if (e.status === 404) toast("That reading was lost (the server restarted). Please read it again.", "error"); else showError(e);
+      try { j = await api(`/api/read-jobs/${jobId}`); misses = 0; } catch (e) {
+        if (e.status === 404) { done(); toast("That reading was lost (the server restarted). Please read it again.", "error"); return; }
+        if (e.status === 401 || e.status === 403) { done(); showError(e); return; }
+        // A missed check (Wi-Fi blip, the server busy) doesn't stop a long reading: it keeps going on the server,
+        // so keep asking, a little less often each time (issue #115).
+        misses += 1;
+        label.textContent = "Still working… (reconnecting)";
+        setTimeout(tick, Math.min(600 * 2 ** misses, 15000));
         return;
       }
       if (j.state === "running") {

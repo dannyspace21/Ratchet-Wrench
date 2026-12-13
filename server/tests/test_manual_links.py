@@ -215,3 +215,148 @@ def test_table_of_contents_link_follows_spec_topics(client, admin, monkeypatch):
     found = {s["key"]: s["options"] for s in r.json()["specs"]}
     assert found["oil_capacity"][0]["value"] == "5.7 qt (5.4 L)"
     assert found["oil_type"][0]["where"] in {t for _, t in toc["expect"]}  # labelled with a topic title
+
+
+# --- Issue #115: big manuals from a maker's site (Honda's, 600+ pages, ~40 MB) -------------------------------------
+
+class _Stalls:
+    """A response that sends `upto` bytes of `body` (from `start`) and then stalls like a dropped connection."""
+
+    def __init__(self, status, headers, body, start=0, upto=None):
+        self.status, self._h = status, headers
+        self._b = body[start:upto] if upto is not None else body[start:]
+        self._stall = upto is not None
+
+    def getheader(self, k, default=None):
+        return self._h.get(k, default)
+
+    def getheaders(self):
+        return list(self._h.items())
+
+    def read(self, n):
+        if not self._b and self._stall:
+            raise TimeoutError("timed out")
+        out, self._b = self._b[:n], self._b[n:]
+        return out
+
+
+def _scripted(monkeypatch, answer):
+    """answer(headers, n) -> a response; n counts requests.  Records each request's headers."""
+    _resolves_to(monkeypatch, "93.184.215.14")
+    monkeypatch.setattr(mf, "_wait", lambda s, p: None)
+    seen = []
+
+    class Conn:
+        def __init__(self, host, addresses):
+            pass
+
+        def request(self, method, path, headers):
+            seen.append(dict(headers))
+
+        def getresponse(self):
+            return answer(seen[-1], len(seen))
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(mf, "_PinnedHTTPS", Conn)
+    return seen
+
+
+def test_a_big_pdf_has_no_size_limit_and_resumes_where_it_stopped(monkeypatch):
+    pdf = b"%PDF-1.6\n" + bytes(range(256)) * 40_000          # ~10 MB
+    cut = [3_000_000, 7_000_000]
+
+    def answer(headers, n):
+        rng = headers.get("Range")
+        start = int(rng.split("=")[1].rstrip("-")) if rng else 0
+        upto = cut[n - 1] if n - 1 < len(cut) else None
+        status = 206 if rng else 200
+        return _Stalls(status, {"Content-Length": str(len(pdf) - start), "ETag": '"v1"', "Content-Type": "application/pdf"},
+                       pdf, start, upto)
+
+    seen = _scripted(monkeypatch, answer)
+    got = fetch("https://content.example.com/OM/manual.PDF", 1000)   # the cap is for web pages only
+    assert got.kind == "pdf" and got.data == pdf
+    assert [h.get("Range") for h in seen] == [None, "bytes=3000000-", "bytes=7000000-"]
+    assert seen[1]["If-Range"] == '"v1"'
+
+
+def test_a_site_that_cant_resume_starts_over(monkeypatch):
+    pdf = b"%PDF-1.4\n" + b"x" * 2_000_000
+
+    def answer(headers, n):
+        return _Stalls(200, {"Content-Length": str(len(pdf))}, pdf, 0, 500_000 if n == 1 else None)
+
+    _scripted(monkeypatch, answer)
+    assert fetch("https://content.example.com/m.pdf").data == pdf
+
+
+def test_a_download_that_keeps_moving_is_never_given_up(monkeypatch):
+    pdf = b"%PDF-1.4\n" + b"y" * 3_000_000
+    step = 200_000                                              # more drops than MAX_RESUMES, but each one gets further
+
+    def answer(headers, n):
+        rng = headers.get("Range")
+        start = int(rng.split("=")[1].rstrip("-")) if rng else 0
+        end = start + step
+        return _Stalls(206 if rng else 200, {"Content-Length": str(len(pdf) - start)}, pdf, start, end if end < len(pdf) else None)
+
+    seen = _scripted(monkeypatch, answer)
+    assert fetch("https://content.example.com/m.pdf").data == pdf
+    assert len(seen) > mf.MAX_RESUMES + 1
+
+
+def test_a_download_that_gets_nowhere_stops_with_a_clear_message(monkeypatch):
+    pdf = b"%PDF-1.4\n" + b"z" * 1_000_000
+
+    def answer(headers, n):
+        return _Stalls(206 if headers.get("Range") else 200, {"Content-Length": str(len(pdf))}, pdf, 0, 10 if n == 1 else 0)
+
+    _scripted(monkeypatch, answer)
+    with pytest.raises(LinkError, match="kept stopping"):
+        fetch("https://content.example.com/m.pdf")
+
+
+def test_a_site_that_refuses_the_browser_headers_is_asked_as_a_download_program(monkeypatch):
+    def answer(headers, n):
+        if "Mozilla" in headers["User-Agent"]:
+            return _Stalls(403, {"Server": "AkamaiGHost"}, b"<html>Access Denied</html>")
+        return _Stalls(200, {"Content-Type": "application/pdf"}, b"%PDF-1.7 ok")
+
+    seen = _scripted(monkeypatch, answer)
+    assert fetch("https://content.example.com/m.pdf").kind == "pdf"
+    assert "Mozilla" in seen[0]["User-Agent"] and "Chrome/131.0.0.0" in seen[0]["User-Agent"]
+    assert seen[1]["User-Agent"].startswith("RatchetWrench/")
+
+
+def test_a_site_that_never_answers_says_so(monkeypatch):
+    def answer(headers, n):
+        raise TimeoutError("timed out")
+
+    _scripted(monkeypatch, answer)
+    with pytest.raises(LinkError, match="didn't answer"):
+        fetch("https://content.example.com/m.pdf")
+
+
+def test_ipv4_addresses_are_tried_first(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **k: [
+        (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("2600:1408:c400::1", 443, 0, 0)),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("23.15.8.1", 443))])
+    assert mf._public_addresses("content.example.com") == ["23.15.8.1", "2600:1408:c400::1"]
+
+
+def test_connection_falls_back_to_the_next_address(monkeypatch):
+    tried = []
+
+    def connect(addr, timeout):
+        tried.append(addr[0])
+        if addr[0] == "2600:1408:c400::1":
+            raise OSError("network unreachable")
+        raise ConnectionRefusedError("refused")
+
+    monkeypatch.setattr(socket, "create_connection", connect)
+    conn = mf._PinnedHTTPS("content.example.com", ["2600:1408:c400::1", "23.15.8.1"])
+    with pytest.raises(OSError):
+        conn.connect()
+    assert tried == ["2600:1408:c400::1", "23.15.8.1"]

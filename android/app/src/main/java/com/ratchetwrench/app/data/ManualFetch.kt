@@ -11,7 +11,8 @@
 // the site's name is resolved once and EVERY address must be public (never
 // the home network, the phone itself or cloud-metadata addresses); OkHttp
 // then connects to exactly those checked addresses; redirects are followed
-// by hand (max 3) and checked again; 20 s timeouts; size limit; only PDF and
+// by hand (max 3) and checked again; a PDF has no size or time limit (a
+// stalled or dropped download picks up where it stopped); only PDF and
 // web pages / text are accepted, and web pages are turned into plain text
 // (scripts and styles dropped, nothing run).
 package com.ratchetwrench.app.data
@@ -29,23 +30,36 @@ import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 
-class LinkError(message: String) : IOException(message)
+open class LinkError(message: String) : IOException(message)
+
+/** The site refused or ignored this way of asking (blocked, 403, no answer): worth asking the other way (issue #115). */
+class Refused(message: String) : LinkError(message)
 
 object ManualFetch {
     const val MAX_LINKS = 20
     const val MAX_TOPICS = 30
     private const val MAX_REDIRECTS = 3
-    private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 RatchetWrench"
+    /** Tries in a row without getting any further before a download is given up on (one that keeps moving keeps going). */
+    const val MAX_RESUMES = 8
+
+    // Makers' download sites (Honda's, behind Akamai) stall or refuse a request whose headers don't add up (issue #115).
+    // First ask exactly the way the phone's browser would; a site that still refuses or stalls is asked once more as a
+    // plain download program.
+    private val BROWSER_HEADERS = listOf(
+        "User-Agent" to "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf,*/*;q=0.8",
+        "Accept-Language" to "en-US,en;q=0.9",
+        "Upgrade-Insecure-Requests" to "1",
+        "Sec-Fetch-Dest" to "document", "Sec-Fetch-Mode" to "navigate", "Sec-Fetch-Site" to "none", "Sec-Fetch-User" to "?1")
+    private val PLAIN_HEADERS = listOf("User-Agent" to "RatchetWrench/2.5 (owner's manual download)", "Accept" to "*/*")
+    val PROFILES = listOf(BROWSER_HEADERS, PLAIN_HEADERS)
 
     /** A downloaded page: a PDF (bytes) or a web page / text (plain text). */
     class Fetched(val url: String, val kind: String, val data: ByteArray = ByteArray(0), val text: String = "",
                   val html: String = "", val title: String = "", val file: java.io.File? = null)
 
-    /**
-     * A PDF is streamed to a file (never held in memory), so a manual of hundreds of megabytes downloads fine.  This is only a
-     * safety cap for the phone's storage; there is no practical limit for a real owner's manual.
-     */
-    const val MAX_PDF_BYTES = 1_000_000_000L
+    /** A PDF is streamed to a file (never held in memory) and has no size limit (issue #115). */
+    const val MAX_PDF_BYTES = Long.MAX_VALUE
 
     /** The size the website gave for the PDF being downloaded on this thread (0 = not said): shown as "12.4 of 38.6 MB". */
     val lastSize: ThreadLocal<Long> = ThreadLocal.withInitial { 0L }
@@ -54,9 +68,10 @@ object ManualFetch {
      * Copy [input] to [out] (after the already-read [head]), stopping with a LinkError past [cap] bytes.  [onProgress] gets the
      * running total.  Returns the number of bytes written.
      */
-    fun streamToFile(head: ByteArray, input: java.io.InputStream, out: java.io.File, cap: Long, onProgress: ((Long) -> Unit)? = null): Long {
-        var total = 0L
-        out.outputStream().use { o ->
+    fun streamToFile(head: ByteArray, input: java.io.InputStream, out: java.io.File, cap: Long, append: Boolean = false,
+                     onProgress: ((Long) -> Unit)? = null): Long {
+        var total = if (append) out.length() else 0L
+        java.io.FileOutputStream(out, append).use { o ->
             o.write(head); total += head.size
             val chunk = ByteArray(64 * 1024)
             var lastReport = 0L
@@ -64,7 +79,7 @@ object ManualFetch {
                 val n = input.read(chunk)
                 if (n < 0) break
                 total += n
-                if (total > cap) { out.delete(); throw LinkError("That PDF is larger than ${cap / 1_000_000} MB, which is more than this phone will download. Download it on your computer and use the computer's manual reader instead.") }
+                if (total > cap) { out.delete(); throw LinkError("That PDF is larger than ${cap / 1_000_000} MB.") }
                 o.write(chunk, 0, n)
                 if (onProgress != null && total - lastReport >= 512 * 1024) { lastReport = total; onProgress(total) }
             }
@@ -133,7 +148,7 @@ object ManualFetch {
         override fun lookup(hostname: String): List<InetAddress> {
             val all = try { Dns.SYSTEM.lookup(hostname) } catch (e: UnknownHostException) { throw LinkError("Couldn't find the website $hostname.") }
             if (all.isEmpty() || !all.all { isPublic(it) }) throw LinkError("$hostname points to a private or local address, which isn't allowed.")
-            return all
+            return all.sortedBy { it is Inet6Address }   // IPv4 first: a home network without working IPv6 would hang
         }
     }
 
@@ -163,48 +178,82 @@ object ManualFetch {
     // ---- Fetching -------------------------------------------------------------------------
 
     /**
-     * [workDir]: where a PDF is streamed to (a temp file, returned in Fetched.file); without it a PDF is read into memory (capped by
-     * [maxBytes]).  [onProgress] reports the bytes received so far.
+     * [workDir]: where a PDF is streamed to (a temp file, returned in Fetched.file); without it a PDF is read into memory.
+     * [maxBytes] caps a web page only: a PDF has no size limit.  [onProgress] reports the bytes received so far.
+     * Asked first the way a browser asks; a site that refuses that (blocked, 403, no answer) is asked once more as a plain
+     * download program (issue #115).
      */
     fun fetch(start: String, maxBytes: Int, workDir: java.io.File? = null, onProgress: ((Long) -> Unit)? = null): Fetched {
+        var refused: Refused? = null
+        for (headers in PROFILES) {
+            try { return fetchWith(start, maxBytes, workDir, onProgress, headers) } catch (e: Refused) { refused = e }
+        }
+        throw LinkError(refused?.message ?: "Couldn't download that link.")
+    }
+
+    private fun request(u: HttpUrl, headers: List<Pair<String, String>>, extra: List<Pair<String, String>> = emptyList()): Request {
+        val b = Request.Builder().url(u)
+        (headers + extra).forEach { (k, v) -> b.header(k, v) }
+        return b.get().build()
+    }
+
+    private fun why(e: Throwable): String = (e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName).take(120)
+
+    private fun fetchWith(start: String, maxBytes: Int, workDir: java.io.File?, onProgress: ((Long) -> Unit)?,
+                          headers: List<Pair<String, String>>): Fetched {
         var url = start
         repeat(MAX_REDIRECTS + 1) {
             val u = checkUrl(url)
-            // A browser's headers: some makers' file servers refuse or stall requests that don't look like a browser (issue #115).
-            val req = Request.Builder().url(u).header("User-Agent", USER_AGENT)
-                .header("Accept", "application/pdf,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5")
-                .header("Accept-Language", "en-US,en;q=0.9").get().build()
-            val (code, location, ctypeFull, body, headers, pdfFile) = try {
-                client.newCall(req).execute().use { res ->
-                    val stream = res.body.byteStream()
-                    // Look at the first bytes: a PDF goes straight to a file, anything else is read into memory (web pages are small).
-                    val head = java.io.ByteArrayOutputStream()
-                    val chunk = ByteArray(16 * 1024)
+            val res = try { client.newCall(request(u, headers)).execute() }
+                catch (e: LinkError) { throw e }
+                catch (e: java.io.InterruptedIOException) { throw Refused("${u.host} didn't answer. Try again, or download the PDF in your browser and pick it from the phone.") }
+                catch (e: IOException) { throw Refused("Couldn't connect to ${u.host} (${why(e)}).") }
+            val (code, location, ctypeFull, body, hdrs, pdfFile) = res.use {
+                val stream = res.body.byteStream()
+                // Look at the first bytes: a PDF goes straight to a file, anything else is read into memory (web pages are small).
+                val head = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(16 * 1024)
+                try {
                     while (head.size() < 8192) { val n = stream.read(chunk, 0, minOf(chunk.size, 8192 - head.size())); if (n < 0) break; head.write(chunk, 0, n) }
-                    val first = head.toByteArray()
-                    if (res.code == 200 && workDir != null && first.size >= 5 && String(first, 0, 5, Charsets.ISO_8859_1) == "%PDF-") {
-                        val f = java.io.File.createTempFile("manual-", ".pdf", workDir)
-                        res.body.contentLength().takeIf { it > 0 }?.let { lastSize.set(it) }
-                        try { streamToFile(first, stream, f, MAX_PDF_BYTES, onProgress) } catch (e: Throwable) { f.delete(); throw e }
-                        Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", ByteArray(0), res.headers.toString(), f)
-                    } else {
-                        val buf = java.io.ByteArrayOutputStream(); buf.write(first)
-                        while (buf.size() <= maxBytes) { val n = stream.read(chunk); if (n < 0) break; buf.write(chunk, 0, n) }
-                        Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", buf.toByteArray(), res.headers.toString(), null)
-                    }
+                } catch (e: IOException) {
+                    if (res.code == 200) throw Refused("${u.host} stopped sending (${why(e)}).") else throw LinkError("Couldn't download from ${u.host}.")
                 }
-            } catch (e: LinkError) { throw e } catch (e: IOException) { throw LinkError("Couldn't download from ${u.host}.") }
+                val first = head.toByteArray()
+                if (res.code == 200 && workDir != null && first.size >= 5 && String(first, 0, 5, Charsets.ISO_8859_1) == "%PDF-") {
+                    val f = java.io.File.createTempFile("manual-", ".pdf", workDir)
+                    val total = res.body.contentLength().takeIf { it > 0 }
+                    total?.let { lastSize.set(it) }
+                    val validator = res.header("ETag") ?: res.header("Last-Modified")
+                    try {
+                        val err = try { streamToFile(first, stream, f, MAX_PDF_BYTES, onProgress = onProgress); null } catch (e: LinkError) { throw e } catch (e: IOException) { e }
+                        if (err != null || (total != null && f.length() < total)) resume(u, headers, f, total, validator, onProgress, err)
+                    } catch (e: Throwable) { f.delete(); throw e }
+                    Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", ByteArray(0), res.headers.toString(), f)
+                } else {
+                    val buf = java.io.ByteArrayOutputStream(); buf.write(first)
+                    try {
+                        while (buf.size() <= maxBytes) { val n = stream.read(chunk); if (n < 0) break; buf.write(chunk, 0, n) }
+                    } catch (e: IOException) { throw LinkError("Couldn't download from ${u.host} (${why(e)}).") }
+                    Five(res.code, res.header("Location"), res.header("Content-Type") ?: "", buf.toByteArray(), res.headers.toString(), null)
+                }
+            }
             if (pdfFile != null) return Fetched(url, "pdf", file = pdfFile)
             if (code in setOf(301, 302, 303, 307, 308)) {
                 url = location?.let { u.resolve(it)?.toString() } ?: throw LinkError("The website redirected without saying where.")
                 return@repeat
             }
-            if (code != 200 && looksBlocked(code, headers, body)) throw LinkError(BROWSER_ONLY.format(u.host))
-            if (code != 200) throw LinkError("The website answered $code for ${u.host}${u.encodedPath.take(60)}." +
-                if (code == 401 || code == 403) " It may need you to sign in — download the PDF and upload it instead." else "")
-            if (body.size > maxBytes) throw LinkError("That file is too large.")
+            if (code != 200 && looksBlocked(code, hdrs, body)) throw Refused(BROWSER_ONLY.format(u.host))
+            if (code != 200) {
+                val msg = "The website answered $code for ${u.host}${u.encodedPath.take(60)}." +
+                    if (code == 401 || code == 403) " It may need you to sign in — download the PDF and pick it from the phone instead." else ""
+                throw if (code in setOf(401, 403, 405, 406, 429, 503)) Refused(msg) else LinkError(msg)
+            }
             val ctype = ctypeFull.substringBefore(";").trim().lowercase()
-            if (body.size >= 5 && String(body, 0, 5, Charsets.ISO_8859_1) == "%PDF-") return Fetched(url, "pdf", data = body)
+            if (body.size >= 5 && String(body, 0, 5, Charsets.ISO_8859_1) == "%PDF-") {
+                // A PDF read into memory (no work folder): read the rest, with no size limit.
+                return Fetched(url, "pdf", data = body)
+            }
+            if (body.size > maxBytes) throw LinkError("That web page is too large.")
             if (ctype in setOf("text/html", "application/xhtml+xml", "text/plain") || String(body, Charsets.ISO_8859_1).trimStart().startsWith("<")) {
                 val text = String(body, charset(ctypeFull))
                 if (ctype == "text/plain") return Fetched(url, "text", text = text)
@@ -216,6 +265,46 @@ object ManualFetch {
             throw LinkError("${u.host} sent something that isn't a PDF or a web page.")
         }
         throw LinkError("Too many redirects.")
+    }
+
+    /**
+     * A PDF download that stalled or dropped part way: open it again and pick up where it stopped (a Range request), for as
+     * long as it keeps getting further (MAX_RESUMES tries in a row without progress); a site that can't resume starts over.
+     * No limit on the whole time (issue #115).
+     */
+    private fun resume(u: HttpUrl, headers: List<Pair<String, String>>, f: java.io.File, startTotal: Long?, validator: String?,
+                       onProgress: ((Long) -> Unit)?, firstError: IOException?) {
+        var total = startTotal
+        var tries = 0
+        var kept = -1L
+        var last: Throwable? = firstError
+        while (true) {
+            if (total != null && f.length() >= total) return
+            tries = if (f.length() > kept) 1 else tries + 1
+            kept = f.length()
+            if (tries > MAX_RESUMES) {
+                val got = "%.1f".format(java.util.Locale.US, f.length() / 1e6) + (total?.let { " of " + "%.1f".format(java.util.Locale.US, it / 1e6) } ?: "")
+                throw LinkError("The download from ${u.host} kept stopping ($got MB received; last: ${last?.let { why(it) } ?: "cut short"}). " +
+                    "Try again later, or download the PDF in your browser and pick it from the phone.")
+            }
+            Thread.sleep(minOf(1000L shl tries, 30_000L))
+            val extra = mutableListOf("Range" to "bytes=${f.length()}-")
+            validator?.let { extra += "If-Range" to it }
+            try {
+                client.newCall(request(u, headers, extra)).execute().use { res ->
+                    when (res.code) {
+                        206 -> { streamToFile(ByteArray(0), res.body.byteStream(), f, MAX_PDF_BYTES, append = true, onProgress = onProgress); if (total == null) return }
+                        200 -> {
+                            total = res.body.contentLength().takeIf { it > 0 }
+                            total?.let { lastSize.set(it) }
+                            streamToFile(ByteArray(0), res.body.byteStream(), f, MAX_PDF_BYTES, onProgress = onProgress)
+                            if (total == null) return
+                        }
+                        else -> throw LinkError("The website answered ${res.code} for ${u.host}${u.encodedPath.take(60)} part way through the download.")
+                    }
+                }
+            } catch (e: LinkError) { throw e } catch (e: IOException) { last = e }
+        }
     }
 
     private data class Five(val code: Int, val location: String?, val ctype: String, val body: ByteArray, val headers: String, val pdfFile: java.io.File?)

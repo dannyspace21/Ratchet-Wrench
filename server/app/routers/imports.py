@@ -42,7 +42,7 @@ async def start_read(vehicle_id: str, kind: str, attachment_id: str | None = For
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Three documents are already being read. Wait for one to finish.")
     if not (file is not None or attachment_id or (urls and urls.strip()) or (text and any(t.strip() for t in text))):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose the document: a PDF, links to it, or pasted text.")
-    data = await read_limited(file, get_settings().max_pdf_mb * 1024 * 1024) if file is not None else None
+    data = await read_limited(file, None) if file is not None else None
     owner_id = user.id
 
     async def work(job: read_jobs.ReadJob) -> dict:

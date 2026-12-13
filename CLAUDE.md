@@ -65,5 +65,6 @@ Run what applies before you commit. Report the counts.
 - Issue #86 (report choices) is complete: all four stages released (last in 2.1.10) and closed.
 - Issue #99: Ledger, Service Board, phone bottom bar and job time shipped together as 2.3 (D143). Close only after Daniel confirms.
 - Issues #115–#119: manuals, schedule grid, warranty, Documents and phone parity shipped together as 2.5 (D146). Close only after Daniel confirms. The Honda manual link from #115 couldn't be reached from the build machine; confirm it on Daniel's setup.
+- 2.5.1 (D147): documents have no size, page or time limit anywhere, and link downloads resume after a stall. Don't add limits back to document intake.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

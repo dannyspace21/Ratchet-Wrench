@@ -224,14 +224,14 @@ class Api(private val store: SecureStore) {
 
     /**
      * POST a multipart form (optionally with one file under "file") and wait
-     * up to [timeoutSeconds] for the answer — reading a long owner's manual
-     * on the computer can take a few minutes.
+     * for the answer as long as it takes — reading a long document on the
+     * computer can take minutes (issue #115).  [timeoutSeconds] 0: no limit.
      */
-    fun postForm(path: String, fields: List<Pair<String, String>>, file: File? = null, mime: String = "application/pdf", timeoutSeconds: Long = 300): String {
+    fun postForm(path: String, fields: List<Pair<String, String>>, file: File? = null, mime: String = "application/pdf", timeoutSeconds: Long = 0): String {
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)
         fields.forEach { (k, v) -> form.addFormDataPart(k, v) }
         if (file != null) form.addFormDataPart("file", file.name, file.asRequestBody(mime.toMediaType()))
-        val slow = client.newBuilder().readTimeout(timeoutSeconds, TimeUnit.SECONDS).callTimeout(timeoutSeconds + 30, TimeUnit.SECONDS).build()
+        val slow = client.newBuilder().readTimeout(timeoutSeconds, TimeUnit.SECONDS).callTimeout(if (timeoutSeconds == 0L) 0L else timeoutSeconds + 30, TimeUnit.SECONDS).build()
         slow.newCall(request(path).post(form.build() as RequestBody).build()).execute().use { res ->
             val body = res.body.string()
             if (!res.isSuccessful) {

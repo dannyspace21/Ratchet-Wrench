@@ -133,12 +133,14 @@ class BodySizeLimit:
     def __init__(self, app, max_bytes: int, upload_max_bytes: int | None = None):
         self.app = app
         self.max_bytes = max_bytes
-        self.upload_max_bytes = upload_max_bytes or max_bytes
+        self.upload_max_bytes = max_bytes if upload_max_bytes is None else upload_max_bytes   # 0: no limit
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         limit = self.upload_max_bytes if (scope.get("method") == "POST" and _UPLOAD_PATH.match(scope.get("path", ""))) else self.max_bytes
+        if limit == 0:   # an upload route: no limit (issue #115)
+            return await self.app(scope, receive, send)
         headers = dict(scope.get("headers") or [])
         length = headers.get(b"content-length")
         if length is not None and length.isdigit() and int(length) > limit:
@@ -210,9 +212,9 @@ def create_app() -> FastAPI:
             allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
         )
 
-    # 32 MB for ordinary requests (the biggest legitimate one is a phone sync); uploads may be as big as the biggest allowed file.
-    app.add_middleware(BodySizeLimit, max_bytes=32 * 1024 * 1024,
-                       upload_max_bytes=(max(settings.max_image_mb * 6, settings.max_pdf_mb) + 2) * 1024 * 1024)
+    # 32 MB for ordinary requests (the biggest legitimate one is a phone sync).  Uploads have no limit: an owner's
+    # manual or other document may be as big as it is (issue #115); photos are still checked against their own limit.
+    app.add_middleware(BodySizeLimit, max_bytes=32 * 1024 * 1024, upload_max_bytes=0)
 
     # --- API routes ------------------------------------------------------
     for r in (auth.router, attachments.router, vehicles.router, schedule.router, imports.router, sync.router, items.router,

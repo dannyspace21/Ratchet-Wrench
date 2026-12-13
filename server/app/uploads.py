@@ -96,8 +96,8 @@ def sniff_type(head: bytes) -> str | None:
     return None
 
 
-async def read_limited(upload: UploadFile, max_bytes: int) -> bytes:
-    """Read an upload into memory, refusing it once it exceeds max_bytes."""
+async def read_limited(upload: UploadFile, max_bytes: int | None) -> bytes:
+    """Read an upload into memory, refusing it once it exceeds max_bytes (None: no limit — a document, issue #115)."""
     buf = io.BytesIO()
     total = 0
     while True:
@@ -105,7 +105,7 @@ async def read_limited(upload: UploadFile, max_bytes: int) -> bytes:
         if not chunk:
             break
         total += len(chunk)
-        if total > max_bytes:
+        if max_bytes is not None and total > max_bytes:
             raise HTTPException(
                 status.HTTP_413_CONTENT_TOO_LARGE,
                 f"File is too large (limit {max_bytes // (1024 * 1024)} MB).",
@@ -173,7 +173,7 @@ def clean_image(data: bytes, sniffed: str) -> tuple[bytes, str, int, int, bytes]
 # ---------------------------------------------------------------------------
 # Step 4: PDFs, in a sandboxed helper process
 # ---------------------------------------------------------------------------
-def _limits(cpu_s: int, mem_gb: int = 1):
+def _limits(cpu_s: int | None, mem_gb: int = 1):
     """What runs inside the helper process just before it starts: cap its memory
     and its CPU time, so a malicious PDF can't exhaust the server.  The CPU cap
     follows the time allowed for this read: a 600-page manual needs minutes,
@@ -181,7 +181,8 @@ def _limits(cpu_s: int, mem_gb: int = 1):
 
     def apply() -> None:  # pragma: no cover - runs in the child
         resource.setrlimit(resource.RLIMIT_AS, (mem_gb * 1024**3, mem_gb * 1024**3))
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s + 1))
+        if cpu_s is not None:   # None: an owner's manual read in the background, which may take as long as it needs
+            resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s + 1))
         resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
 
     return apply
@@ -198,13 +199,17 @@ def minimal_env(**extra: str) -> dict[str, str]:
     return env
 
 
-def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None = None, keep: int | None = None) -> dict:
+def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None = None, keep: int | None = None,
+                   no_limit: bool = False) -> dict:
     """Ask the sandboxed helper to read a PDF.
 
     mode "info" returns {"pages": N}; mode "text" also returns the text of
     each page.  Any failure (bad PDF, too many pages, timeout) becomes a
-    friendly HTTP 400 error."""
+    friendly HTTP 400 error.  no_limit: a document the owner brings in (a
+    manual, a Carfax report, issue #115) — no time limit, as many pages as it has."""
     settings = get_settings()
+    if no_limit:
+        max_pages = MANUAL_MAX_PAGES
     worker = Path(__file__).with_name("pdf_worker.py")
     if getattr(sys, "frozen", False):
         # Packaged desktop app: there is no separate Python interpreter, so
@@ -221,8 +226,9 @@ def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None =
             argv,
             input=data,
             capture_output=True,
-            timeout=timeout or settings.pdf_parse_timeout_s,
-            preexec_fn=_limits(timeout or settings.pdf_parse_timeout_s) if resource is not None else None,  # noqa: PLW1509
+            timeout=None if no_limit else (timeout or settings.pdf_parse_timeout_s),
+            preexec_fn=(_limits(None, MANUAL_MEM_GB) if no_limit else _limits(timeout or settings.pdf_parse_timeout_s))
+            if resource is not None else None,  # noqa: PLW1509
             env=minimal_env(),  # -I + almost-empty environment: no outside influence
             check=False,
         )
@@ -238,15 +244,23 @@ def run_pdf_worker(data: bytes, mode: str, max_pages: int, timeout: int | None =
     return result
 
 
+# Memory the background manual reader may use: far beyond any real manual, only there so a broken file can't take
+# the whole computer with it.
+MANUAL_MEM_GB = 8
+# No page limit for an owner's manual read in the background (issue #115).
+MANUAL_MAX_PAGES = 1_000_000
+
+
 class PdfCancelled(Exception):
     """The owner pressed Cancel while a PDF was being read."""
 
 
-def read_pdf_text(data: bytes, max_pages: int, timeout: int, on_page=None, cancelled=None) -> dict:
+def read_pdf_text(data: bytes, max_pages: int, timeout: int | None = None, on_page=None, cancelled=None) -> dict:
     """Like run_pdf_worker(data, "text"), for a long read in the background
-    (issue #115): reports each page read (on_page(done, total)), stops the
-    helper at once when cancelled() turns true, and allows 2 GB and the whole
-    `timeout` of CPU.  Errors are HTTPExceptions with a friendly message."""
+    (issue #115): reports each page read (on_page(done, total)) and stops the
+    helper at once when cancelled() turns true.  With timeout None (an owner's
+    manual) there is no time limit: it reads until it is done or cancelled.
+    Errors are HTTPExceptions with a friendly message."""
     import threading
     import time
 
@@ -258,7 +272,7 @@ def read_pdf_text(data: bytes, max_pages: int, timeout: int, on_page=None, cance
     # Reviewed: fixed argument list, no shell, isolated interpreter, empty environment (as run_pdf_worker).
     proc = subprocess.Popen(  # noqa: S603  # nosemgrep
         argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        preexec_fn=_limits(timeout, 2) if resource is not None else None,  # noqa: PLW1509
+        preexec_fn=_limits(timeout, MANUAL_MEM_GB) if resource is not None else None,  # noqa: PLW1509
         env=minimal_env())
     out: list[bytes] = []
 
@@ -290,7 +304,7 @@ def read_pdf_text(data: bytes, max_pages: int, timeout: int, on_page=None, cance
             proc.kill()
             proc.wait()
             raise PdfCancelled
-        if time.monotonic() - started > timeout:
+        if timeout is not None and time.monotonic() - started > timeout:
             proc.kill()
             proc.wait()
             raise HTTPException(status.HTTP_400_BAD_REQUEST, f"The PDF took longer than {timeout // 60} minutes to read and was stopped.")
@@ -358,13 +372,16 @@ def delete_stored(stored_name: str) -> None:
 async def accept_upload(upload: UploadFile, allow_pdf: bool = True, allow_images: bool = True) -> StoredFile:
     """The full pipeline above.  Returns details of the saved file."""
     settings = get_settings()
-    max_bytes = max(settings.max_image_mb, settings.max_pdf_mb if allow_pdf else 0) * 1024 * 1024
-    data = await read_limited(upload, max_bytes)
+    # A PDF (a document) has no size limit (issue #115); a photo is checked against its limit once it's in.
+    data = await read_limited(upload, None if allow_pdf else settings.max_image_mb * 1024 * 1024)
     return store_bytes(data, allow_pdf=allow_pdf, allow_images=allow_images)
 
 
-def store_bytes(data: bytes, allow_pdf: bool = True, allow_images: bool = True) -> StoredFile:
-    """Validate + clean + save raw bytes (shared by uploads and seeding)."""
+def store_bytes(data: bytes, allow_pdf: bool = True, allow_images: bool = True, pdf_pages: int | None = None) -> StoredFile:
+    """Validate + clean + save raw bytes (shared by uploads and seeding).
+
+    `pdf_pages`: a PDF that has already been read in full (an owner's manual, issue #115) — saved as it is, with no
+    size or page limit and without reading it a second time."""
     settings = get_settings()
     sniffed = sniff_type(data[:16])
     if sniffed is None or (sniffed == "application/pdf" and not allow_pdf) or (
@@ -377,10 +394,13 @@ def store_bytes(data: bytes, allow_pdf: bool = True, allow_images: bool = True) 
             allowed.append("PDF")
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, f"Only {' or '.join(allowed)} files are allowed.")
 
+    if sniffed == "application/pdf" and pdf_pages is not None:
+        stored_name = secrets.token_hex(16) + ".pdf"
+        _write(stored_name, data)
+        return StoredFile(stored_name, "application/pdf", len(data), hashlib.sha256(data).hexdigest(), page_count=pdf_pages)
     if sniffed == "application/pdf":
-        if len(data) > settings.max_pdf_mb * 1024 * 1024:
-            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"PDF is too large (limit {settings.max_pdf_mb} MB).")
-        info = run_pdf_worker(data, "info", settings.max_pdf_pages)
+        # No size, page or time limit for a document (issue #115).
+        info = run_pdf_worker(data, "info", MANUAL_MAX_PAGES, no_limit=True)
         stored_name = secrets.token_hex(16) + ".pdf"
         _write(stored_name, data)
         return StoredFile(stored_name, "application/pdf", len(data), hashlib.sha256(data).hexdigest(), page_count=info["pages"])

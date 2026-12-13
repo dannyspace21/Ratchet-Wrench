@@ -9,8 +9,6 @@ import android.os.ParcelFileDescriptor
 import java.io.File
 
 object PdfText {
-    const val MAX_PAGES = 1500
-
     /** Android 15 (API 35) and later can read a PDF's text. */
     val supported: Boolean get() = Build.VERSION.SDK_INT >= 35
 
@@ -19,7 +17,7 @@ object PdfText {
         if (!supported) throw LinkError("This phone's Android version can't read PDF text. Use “Paste text” or links, or read it with your computer.")
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             PdfRenderer(fd).use { pdf ->
-                if (pdf.pageCount > MAX_PAGES) throw LinkError("That PDF has more than $MAX_PAGES pages.")
+                // No page limit: a manual of any length is read to the end (issue #115).
                 (0 until pdf.pageCount).map { i ->
                     onPage?.invoke(i, pdf.pageCount)
                     pdf.openPage(i).use { page -> if (Build.VERSION.SDK_INT >= 35) page.textContents.joinToString("\n") { it.text } else "" }

@@ -213,6 +213,9 @@ def sticker_apply(vehicle_id: str, body: schemas.StickerApplyIn, user: User = De
 # ---------------------------------------------------------------------------
 # Owner's manual -> fluid specs
 # ---------------------------------------------------------------------------
+WEB_PAGE_MAX_BYTES = 50 * 1024 * 1024   # a web page (not a PDF) read from a link
+
+
 async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachment_id: str | None, file: UploadFile | None,
                             urls: str | None, text: list[str] | None, label: str = "Owner's manual",
                             data: bytes | None = None, job=None):
@@ -223,7 +226,7 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
     `data` is an uploaded PDF already read (a background read job, issue #115);
     `job` (read_jobs.ReadJob) gets the download and page progress and can cancel."""
     from ..manual_fetch import NO_PROGRESS, LinkError, parse_links, read_link
-    from ..uploads import read_pdf_text
+    from ..uploads import MANUAL_MAX_PAGES, read_pdf_text
     from ..uploads import store_bytes
     from .attachments import manual_caption
 
@@ -237,17 +240,18 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
     prefer = f"{float(disp):.1f}" if disp and re.fullmatch(r"\d(?:\.\d)?", disp.strip()) else None
     saved: list[Attachment] = []
 
-    async def read_pdf(data: bytes, name: str) -> None:
+    async def read_pdf(data: bytes, name: str) -> int:
+        """Read every page; returns the page count.  In the background (a read job) there is no page or time
+        limit: a manual of any size is read until it is done or cancelled (issue #115)."""
         if job is not None:
             job.reading(0, None)
-            result = await asyncio.to_thread(read_pdf_text, data, settings.max_pdf_pages, settings.manual_parse_timeout_s,
-                                             job.reading, job.cancelled)
-        else:
-            result = await asyncio.to_thread(run_pdf_worker, data, "text", settings.max_pdf_pages, settings.manual_parse_timeout_s)
+        result = await asyncio.to_thread(read_pdf_text, data, MANUAL_MAX_PAGES, None,
+                                         job.reading if job is not None else None, job.cancelled if job is not None else None)
         for n, t in enumerate(result.get("text", []), start=1):
             pages.append(t)
             titles.append(None)
             where.append(f"page {n}" + (f" of {name}" if name else ""))
+        return int(result.get("pages") or len(result.get("text", [])))
 
     def save_pdf(stored, caption: str, original: str) -> Attachment:
         now = utcnow()
@@ -260,13 +264,13 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
         return att
 
     if file is not None and data is None:
-        data = await read_limited(file, settings.max_pdf_mb * 1024 * 1024)
+        data = await read_limited(file, None)
     if data is not None:
         if sniff_type(data[:16]) != "application/pdf":
             raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Please choose the owner's manual as a PDF.")
         # Read first: only a PDF that could be read is kept (and a Cancel leaves nothing behind).
-        await read_pdf(data, "")
-        stored = await asyncio.to_thread(store_bytes, data, True, False)
+        count = await read_pdf(data, "")
+        stored = await asyncio.to_thread(store_bytes, data, True, False, count)
         saved.append(save_pdf(stored, label, f"{label}.pdf"))
     elif attachment_id:
         att = get_owned(db, Attachment, attachment_id, user)
@@ -284,14 +288,15 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
             raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from None
         for n, link in enumerate(links, start=1):
             try:
-                got_all = await asyncio.to_thread(read_link, link, settings.max_pdf_mb * 1024 * 1024, prefer, job or NO_PROGRESS)
+                # A PDF from a link has no size limit (issue #115); only a web page is capped.
+                got_all = await asyncio.to_thread(read_link, link, WEB_PAGE_MAX_BYTES, prefer, job or NO_PROGRESS)
             except LinkError as e:
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Link {n}: {e}") from None
             for got in got_all:
                 host = urllib.parse.urlsplit(got.url).hostname or "link"
                 if got.kind == "pdf":
-                    await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
-                    stored = await asyncio.to_thread(store_bytes, got.data, True, False)
+                    count = await read_pdf(got.data, f"link {n}" if len(links) > 1 else "")
+                    stored = await asyncio.to_thread(store_bytes, got.data, True, False, count)
                     saved.append(save_pdf(stored, manual_caption(host, got.url), got.url.rsplit("/", 1)[-1] or "manual.pdf"))
                 else:
                     pages.append(got.text)
@@ -365,10 +370,11 @@ async def carfax_parse(vehicle_id: str, file: UploadFile = File(...), user: User
     The PDF is also stored on the vehicle for your records."""
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     settings = get_settings()
-    data = await read_limited(file, settings.max_pdf_mb * 1024 * 1024)
+    data = await read_limited(file, None)
     if sniff_type(data[:16]) != "application/pdf":
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Please upload the Carfax report as a PDF.")
-    result = await asyncio.to_thread(run_pdf_worker, data, "layout", min(settings.max_pdf_pages, 60))
+    # No size, page or time limit: a long report is read to the end (issue #115).
+    result = await asyncio.to_thread(run_pdf_worker, data, "layout", 0, None, None, True)
     report_format, proposals = parse_carfax(result.get("text", []), result.get("layout"))
 
     # Carfax mileage is in miles; convert for vehicles kept in kilometres.

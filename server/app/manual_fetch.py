@@ -16,9 +16,10 @@ able to reach the router, NAS or the server itself):
     in a private one afterwards), with normal certificate checking for the
     real host name;
   * redirects are followed by hand (max 3) and every hop is checked again;
-  * size limit (RW_MAX_PDF_MB), max 20 links.  A big manual (600+ pages,
-    40 MB) may take minutes: there is no limit on the whole download, only on
-    a connection that stops sending for TIMEOUT_S (issue #115);
+  * max 20 links.  A PDF has no size limit and the download no time limit
+    (a 600-page, 40 MB manual takes minutes): a connection that stops sending
+    for TIMEOUT_S or drops is picked up again where it stopped (a Range
+    request), up to MAX_RESUMES times (issue #115).  Web pages keep a size cap;
   * only PDF and HTML/text are accepted; HTML is turned into plain text
     (scripts and styles dropped) — nothing in it is ever run.
 """
@@ -30,6 +31,7 @@ import re
 import ipaddress
 import socket
 import ssl
+import time
 import urllib.parse
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -37,16 +39,31 @@ from html.parser import HTMLParser
 MAX_LINKS = 20
 MAX_REDIRECTS = 3
 TIMEOUT_S = 60
+CONNECT_TIMEOUT_S = 20
+MAX_RESUMES = 8
 CHUNK = 256 * 1024
-# Makers' download sites (Honda's, behind Akamai) stall or refuse a request that doesn't look like a browser's,
-# which showed up as a time-out after 20 s (issue #115).  The owner's server fetches the owner's own manual on
-# their behalf, so it asks the way their browser would.
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-    "Accept": "application/pdf,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5",
+# Makers' download sites (Honda's, behind Akamai) stall or refuse a request whose headers don't add up, which showed up
+# as a time-out (issue #115).  The owner's server fetches the owner's own manual on their behalf, so it first asks the
+# way their browser would, with a complete and consistent set of a browser's headers; a site that still refuses or
+# stalls is asked once more as a plain download program (some file servers only let those through).
+BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
     "Accept-Encoding": "identity",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
 }
+PLAIN_HEADERS = {
+    "User-Agent": "RatchetWrench/2.5 (owner's manual download)",
+    "Accept": "*/*",
+    "Accept-Encoding": "identity",
+}
+HEADERS = BROWSER_HEADERS
+PROFILES = (BROWSER_HEADERS, PLAIN_HEADERS)
 
 
 class Progress:
@@ -123,19 +140,28 @@ def parse_links(raw: str) -> list[str]:
     return links
 
 
-def _public_address(host: str) -> str:
-    """Resolve the host and return one address, refusing anything that
-    isn't on the public internet."""
+def _public_addresses(host: str) -> list[str]:
+    """Resolve the host and return its addresses (IPv4 first), refusing
+    anything that isn't on the public internet."""
     try:
         infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     except socket.gaierror:
         raise LinkError(f"Couldn't find the website {host}.") from None
-    addrs = [i[4][0] for i in infos]
-    for a in addrs:
+    addrs: list[str] = []
+    for i in infos:
+        a = i[4][0]
         ip = ipaddress.ip_address(a.split("%")[0])
         if not ip.is_global or ip.is_multicast:
             raise LinkError(f"{host} points to a private or local address, which isn't allowed.")
-    return addrs[0]
+        if a not in addrs:
+            addrs.append(a)
+    # IPv4 first: a home network without working IPv6 would otherwise hang on a big site's IPv6 address
+    # (browsers race both; this tries them in turn).
+    return sorted(addrs, key=lambda a: ":" in a)
+
+
+def _public_address(host: str) -> str:
+    return _public_addresses(host)[0]
 
 
 def _check_url(url: str) -> urllib.parse.SplitResult:
@@ -157,28 +183,46 @@ def _check_url(url: str) -> urllib.parse.SplitResult:
 
 
 class _PinnedHTTPS(http.client.HTTPSConnection):
-    """HTTPS to an already-checked address, verifying the real host's certificate."""
+    """HTTPS to already-checked addresses (tried in turn), verifying the real host's certificate."""
 
-    def __init__(self, host: str, address: str, **kw):
+    def __init__(self, host: str, addresses, **kw):
         super().__init__(host, 443, timeout=TIMEOUT_S, context=ssl.create_default_context(), **kw)
-        self._address = address
+        self._addresses = [addresses] if isinstance(addresses, str) else list(addresses)
 
     def connect(self) -> None:
-        sock = socket.create_connection((self._address, 443), self.timeout)
-        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+        last: OSError | None = None
+        for address in self._addresses:
+            try:
+                sock = socket.create_connection((address, 443), CONNECT_TIMEOUT_S)
+            except OSError as e:
+                last = e
+                continue
+            sock.settimeout(self.timeout)
+            self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+            return
+        raise last or OSError("no address")
 
 
 class Cancelled(Exception):
     """The owner pressed Cancel."""
 
 
-def _read_body(res, max_bytes: int, progress: Progress) -> bytes:
-    """The whole body, in chunks, reporting progress and stopping on Cancel."""
-    total = res.getheader("Content-Length")
-    total = int(total) if total and total.isdigit() else None
-    if total is not None and total > max_bytes:
-        raise LinkError("That file is too large.")
-    buf = bytearray()
+class _Refused(LinkError):
+    """The site refused or ignored this way of asking (blocked, 403, no answer): worth asking the other way."""
+
+
+def _is_pdf(head: bytes) -> bool:
+    return head[:5] == b"%PDF-"
+
+
+def _read_body(res, max_bytes: int | None, progress: Progress, buf: bytearray | None = None,
+               total: int | None = None) -> bytes:
+    """The whole body, in chunks, appended to `buf` (a resumed download), reporting progress and stopping on Cancel.
+    A PDF has no size limit (issue #115); anything else (a web page) stops past `max_bytes`."""
+    if total is None:
+        length = res.getheader("Content-Length")
+        total = int(length) if length and length.isdigit() else None
+    buf = bytearray() if buf is None else buf
     while True:
         if progress.cancelled():
             raise Cancelled
@@ -186,43 +230,78 @@ def _read_body(res, max_bytes: int, progress: Progress) -> bytes:
         if not chunk:
             break
         buf += chunk
-        if len(buf) > max_bytes:
+        if max_bytes is not None and len(buf) > max_bytes and not _is_pdf(bytes(buf[:5])):
             raise LinkError("That file is too large.")
         progress.bytes(len(buf), total)
     return bytes(buf)
 
 
-def fetch(url: str, max_bytes: int, progress: Progress = NO_PROGRESS) -> Fetched:
+def _wait(seconds: float, progress: Progress) -> None:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if progress.cancelled():
+            raise Cancelled
+        time.sleep(0.2)
+
+
+def fetch(url: str, max_bytes: int | None = None, progress: Progress = NO_PROGRESS) -> Fetched:
+    """Download one link.  Asked first the way a browser asks; a site that refuses that (blocked, 403, no answer) is
+    asked once more as a plain download program."""
+    refused: _Refused | None = None
+    for headers in PROFILES:
+        if progress.cancelled():
+            raise Cancelled
+        try:
+            return _fetch(url, max_bytes, progress, headers)
+        except _Refused as e:
+            refused = e
+    raise LinkError(str(refused))
+
+
+def _connect(host: str) -> _PinnedHTTPS:
+    return _PinnedHTTPS(host, _public_addresses(host))
+
+
+def _fetch(url: str, max_bytes: int | None, progress: Progress, headers: dict) -> Fetched:
     for _ in range(MAX_REDIRECTS + 1):
         u = _check_url(url)
-        conn = _PinnedHTTPS(u.hostname, _public_address(u.hostname))
+        conn = _connect(u.hostname)
+        path = urllib.parse.urlunsplit(("", "", u.path or "/", u.query, ""))
         try:
-            path = urllib.parse.urlunsplit(("", "", u.path or "/", u.query, ""))
-            conn.request("GET", path, headers=HEADERS)
-            res = conn.getresponse()
+            try:
+                conn.request("GET", path, headers=headers)
+                res = conn.getresponse()
+            except TimeoutError:
+                raise _Refused(f"{u.hostname} didn't answer for {TIMEOUT_S} seconds. Try again, or download the PDF in "
+                               "your browser and use Upload PDF.") from None
+            except (OSError, http.client.HTTPException) as e:
+                raise _Refused(f"Couldn't connect to {u.hostname} ({_why(e)}).") from None
             if res.status in (301, 302, 303, 307, 308):
                 loc = res.getheader("Location")
                 if not loc:
                     raise LinkError("The website redirected without saying where.")
                 url = urllib.parse.urljoin(url, loc)
                 continue
-            if res.status != 200 and _looks_blocked(res.status, res.getheaders(), res.read(4000)):
-                raise LinkError(BROWSER_ONLY.format(host=u.hostname))
             if res.status != 200:
-                raise LinkError(f"The website answered {res.status} for {u.hostname}{u.path[:60]}." +
-                                (" It may need you to sign in — download the PDF and upload it instead." if res.status in (401, 403) else ""))
-            data = _read_body(res, max_bytes, progress)
+                body = _safe_read(res, 4000)
+                if _looks_blocked(res.status, res.getheaders(), body):
+                    raise _Refused(BROWSER_ONLY.format(host=u.hostname))
+                msg = (f"The website answered {res.status} for {u.hostname}{u.path[:60]}." +
+                       (" It may need you to sign in — download the PDF and upload it instead." if res.status in (401, 403) else ""))
+                raise (_Refused if res.status in (401, 403, 405, 406, 429, 503) else LinkError)(msg)
+            data, conn = _download(conn, res, u, path, headers, max_bytes, progress)
             ctype = (res.getheader("Content-Type") or "").split(";")[0].strip().lower()
-        except TimeoutError:
-            raise LinkError(f"{u.hostname} stopped sending for {TIMEOUT_S} seconds. Try again, or download the PDF in your "
-                            "browser and use Upload PDF.") from None
-        except (OSError, http.client.HTTPException, ssl.SSLError) as e:
-            if isinstance(e, LinkError):
-                raise
-            raise LinkError(f"Couldn't download from {u.hostname}.") from None
+            encoding = (res.getheader("Content-Encoding") or "").strip().lower()
         finally:
             conn.close()
-        if data[:5] == b"%PDF-":
+        if encoding in ("gzip", "x-gzip", "deflate") and not _is_pdf(data):
+            import zlib
+
+            try:
+                data = zlib.decompress(data, 47 if encoding != "deflate" else 15)
+            except zlib.error:
+                pass
+        if _is_pdf(data):
             return Fetched(url, "pdf", data=data)
         if ctype in ("text/html", "application/xhtml+xml", "text/plain") or data.lstrip()[:1] == b"<":
             text = data.decode(_charset(res.getheader("Content-Type")), errors="replace")
@@ -233,6 +312,68 @@ def fetch(url: str, max_bytes: int, progress: Progress = NO_PROGRESS) -> Fetched
             return Fetched(url, "text", text=plain, html=text if ctype != "text/plain" else "")
         raise LinkError(f"{u.hostname} sent something that isn't a PDF or a web page.")
     raise LinkError("Too many redirects.")
+
+
+def _safe_read(res, n: int) -> bytes:
+    try:
+        return res.read(n)
+    except (OSError, http.client.HTTPException):
+        return b""
+
+
+def _why(e: BaseException) -> str:
+    text = str(e).strip() or type(e).__name__
+    return text[:120]
+
+
+def _download(conn, res, u, path: str, headers: dict, max_bytes: int | None, progress: Progress):
+    """The body of a 200 answer.  A connection that stalls or drops part way is opened again and the download picks up
+    where it stopped (a Range request), as often as it keeps moving (MAX_RESUMES tries in a row without progress); a site that can't resume starts it again from the
+    beginning.  There is no limit on the whole time (issue #115).  Returns (data, the connection now in use)."""
+    length = res.getheader("Content-Length")
+    total = int(length) if length and length.isdigit() else None
+    validator = res.getheader("ETag") or res.getheader("Last-Modified")
+    buf = bytearray()
+    tries = 0
+    kept = 0
+    while True:
+        try:
+            if res is None:
+                raise OSError("no answer")
+            _read_body(res, max_bytes, progress, buf, total)
+            if total is not None and len(buf) < total:
+                raise http.client.IncompleteRead(b"", total - len(buf))
+            return bytes(buf), conn
+        except (TimeoutError, OSError, http.client.HTTPException) as e:
+            # Only a download that stops getting anywhere is given up on: one that keeps moving keeps going.
+            tries = 1 if len(buf) > kept else tries + 1
+            kept = len(buf)
+            if tries > MAX_RESUMES:
+                got = f"{len(buf) / 1e6:.1f}" + (f" of {total / 1e6:.1f}" if total else "")
+                raise LinkError(f"The download from {u.hostname} kept stopping ({got} MB received; last: {_why(e)}). "
+                                "Try again later, or download the PDF in your browser and use Upload PDF.") from None
+        conn.close()
+        _wait(min(2 ** tries, 30), progress)
+        res = None
+        again = dict(headers)
+        if buf:
+            again["Range"] = f"bytes={len(buf)}-"
+            if validator:
+                again["If-Range"] = validator
+        try:
+            conn = _connect(u.hostname)
+            conn.request("GET", path, headers=again)
+            res = conn.getresponse()
+        except (TimeoutError, OSError, http.client.HTTPException):
+            continue                       # counted as another try on the next pass
+        if res.status == 206 and buf:
+            continue                       # picks up after the bytes already received
+        if res.status == 200:
+            buf.clear()                    # the site can't resume: start over
+            length = res.getheader("Content-Length")
+            total = int(length) if length and length.isdigit() else None
+            continue
+        raise LinkError(f"The website answered {res.status} for {u.hostname}{u.path[:60]} part way through the download.")
 
 
 def _charset(ctype: str | None) -> str:
@@ -351,7 +492,7 @@ def topic_text(text: str, title: str) -> str:
     return text[:m.start()] if m else text
 
 
-def read_link(url: str, max_bytes: int, prefer: str | None = None, progress: Progress = NO_PROGRESS) -> list[Fetched]:
+def read_link(url: str, max_bytes: int | None, prefer: str | None = None, progress: Progress = NO_PROGRESS) -> list[Fetched]:
     """The pasted link, plus — if it's a table of contents — its spec topics."""
     first = fetch(url, max_bytes, progress)
     out = [first]

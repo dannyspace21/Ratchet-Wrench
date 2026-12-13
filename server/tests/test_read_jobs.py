@@ -156,5 +156,8 @@ def test_fetch_reads_in_chunks_with_progress_and_cancel():
 
     with pytest.raises(mf.Cancelled):
         mf._read_body(Res(data), len(data), Stop())
+    # A PDF has no size limit (issue #115: "there should not be any limit"); a web page is still capped.
+    assert mf._read_body(Res(data), 10, p) == data
+    page = b"<html>" + b"x" * (mf.CHUNK * 2)
     with pytest.raises(mf.LinkError):
-        mf._read_body(Res(data), 10, p)
+        mf._read_body(Res(page), 10, p)
