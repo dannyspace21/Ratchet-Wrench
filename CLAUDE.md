@@ -63,8 +63,8 @@ Run what applies before you commit. Report the counts.
 
 ## Open items to remember
 - Issue #86 (report choices) is complete: all four stages released (last in 2.1.10) and closed.
-- Issue #99: Ledger, Service Board, phone bottom bar and job time shipped together as 2.3 (D143). Close only after Daniel confirms.
-- Issues #115–#119: manuals, schedule grid, warranty, Documents and phone parity shipped together as 2.5 (D146). Close only after Daniel confirms. The Honda manual link from #115 couldn't be reached from the build machine; confirm it on Daniel's setup.
+- Issue #99 (2.3.0), #100–#114 (2.4.0) and #115–#119 (2.5.0) are closed (Daniel asked, 2026-12-13).
+- The Honda manual link from #115 couldn't be reached from the build machine; confirm it on Daniel's setup.
 - 2.5.1 (D147): documents have no size, page or time limit anywhere, and link downloads resume after a stall. Don't add limits back to document intake.
 - 2.5.2 (D148): the schedule grid's columns follow the book and carry on past its last page; warranty bars are red when ended, orange when near; the phone opens the manual in its PDF app.
 - 2.5.3 (D149): Carfax dealer report (format 3); Brake inspection item; a "N mile service" record is filled in History from the service schedule (`service_fill.py`); schedule lines read "Every X mi or N months"; documents are named for where they were added.

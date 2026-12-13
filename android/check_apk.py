@@ -45,7 +45,7 @@ def main() -> int:
             if re.fullmatch(r"classes\d*\.dex", name):
                 path = z.extract(name, tmp)
                 # Reviewed: fixed SDK program + extracted file path, no shell.
-                dump.append(subprocess.run([str(tools / "dexdump"), path], capture_output=True, text=True).stdout)  # nosemgrep
+                dump.append(subprocess.run([str(tools / "dexdump"), path], capture_output=True, text=True, errors="replace").stdout)  # nosemgrep
     text = "\n".join(dump)
 
     for cls in sorted(registrars):

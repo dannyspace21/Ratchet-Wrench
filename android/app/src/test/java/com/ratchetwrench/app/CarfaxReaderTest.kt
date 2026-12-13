@@ -98,7 +98,7 @@ class CarfaxReaderTest {
         assertTrue("a tire rotation reminder was created", "Tire rotation" in saved.remindersCreated)
         repo.keepCarfax("cf-1", pdf.copyTo(File(ctx.cacheDir, "c.pdf"), overwrite = true), 1)
         val doc = repo.db.attachments().observeForVehicle("cf-1").first().single { it.category == "carfax" }
-        assertTrue(!doc.has_file && doc.localPath != null && File(doc.localPath!!).isFile)
+        assertTrue(!doc.has_file && doc.localPath != null && File(doc.localPath).isFile)
         // Saving the same records again adds nothing.
         assertEquals(0, repo.applyCarfax("cf-1", picked, updateOdometer = true, updateReminders = true).created)
     }
