@@ -57,6 +57,19 @@ class PdfOutlineTest {
 
     @Test fun compressedObjectStream() = assertEquals(want, PdfOutline.read(pdf(9, outline, catalog, packed = true)))
 
+    // Lexus/Toyota manuals put every chapter under one bookmark with the manual's name: its chapters and their sections are shown.
+    @Test fun oneRootBookmark() {
+        val lexus = mapOf(
+            10 to "<< /Type /Outlines /First 11 0 R /Last 11 0 R /Count 1 >>",
+            11 to "<< /Title (2015 RC F / RC 350 Owner's Manual) /Parent 10 0 R /First 12 0 R /Last 13 0 R /Dest [100 0 R /Fit] >>",
+            12 to "<< /Title (3. Operation of each component) /Parent 11 0 R /Next 13 0 R /First 14 0 R /Dest [102 0 R /Fit] >>",
+            13 to "<< /Title (4. Driving) /Parent 11 0 R /Prev 12 0 R /Dest [106 0 R /Fit] >>",
+            14 to "<< /Title (3-1. Key information) /Parent 12 0 R /Dest [103 0 R /Fit] >>",
+        )
+        assertEquals(listOf("3. Operation of each component" to 3, "  3-1. Key information" to 4, "4. Driving" to 7),
+            PdfOutline.read(pdf(9, lexus, "/Outlines 10 0 R")))
+    }
+
     @Test fun noBookmarks() = assertEquals(emptyList<Pair<String, Int>>(), PdfOutline.read(pdf(3, emptyMap(), "")))
 
     @Test fun notAPdf() = assertEquals(emptyList<Pair<String, Int>>(), PdfOutline.read("hello".toByteArray()))

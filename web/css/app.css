@@ -1025,6 +1025,8 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .toc a:hover { background: var(--surface); }
 .toc a.on { background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
 .toc a .p { color: var(--muted); font-size: .75rem; }
+.toc a.sub { padding-left: 22px; font-size: .82rem; }
+.toc a.sub .t { color: var(--muted); }
 .vmain { min-width: 0; display: grid; grid-template-rows: auto 1fr; }
 .vtool { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .vtool .page-in { width: 72px; min-height: 36px; }

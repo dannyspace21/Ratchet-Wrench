@@ -105,13 +105,21 @@ export function manualViewer(body, att) {
   async function contents() {
     let outline = null;
     try { outline = await doc.getOutline(); } catch { outline = null; }
+    // Two levels, like the phone (PdfOutline.kt): the chapters and the sections in them.  A manual that puts everything
+    // under one bookmark with its own name (Lexus/Toyota) shows what is under it instead (2.5.3).
+    let top = outline || [];
+    if (top.length === 1 && top[0].items?.length) top = top[0].items;
     const items = [];
-    for (const o of outline || []) {
+    for (const o of top) {
       const p = await pageOf(o.dest);
-      if (p) items.push({ title: o.title, page: p });
+      if (p) items.push({ title: o.title, page: p, level: 0 });
+      for (const k of o.items || []) {
+        const kp = await pageOf(k.dest);
+        if (kp) items.push({ title: k.title, page: kp, level: 1 });
+      }
     }
     if (!items.length) { mount(toc, h("p", { class: "muted small" }, "This PDF has no contents list. Use the page controls or search.")); return; }
-    chapters = items.map((c) => ({ ...c, el: h("a", { href: "#", onclick: (e) => { e.preventDefault(); go(c.page); } }, h("span", { class: "t" }, c.title), h("span", { class: "p" }, c.page)) }));
+    chapters = items.map((c) => ({ ...c, el: h("a", { href: "#", class: c.level ? "sub" : "", onclick: (e) => { e.preventDefault(); go(c.page); } }, h("span", { class: "t" }, c.title), h("span", { class: "p" }, c.page)) }));
     mount(toc, chapters.map((c) => c.el));
     draw();
   }

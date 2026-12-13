@@ -199,7 +199,9 @@ object PdfOutline {
                 }
             }
             val outlines = resolve(cat["Outlines"]) as? Map<*, *> ?: return emptyList()
-            walk(outlines["First"], 0)
+            // A manual that puts everything under one bookmark with its own name (Lexus/Toyota): what is under it (2.5.3, as on the computer).
+            val only = (outlines["First"] as? Ref)?.let { obj(it.num) as? Map<*, *> }
+            if (only != null && only["Next"] == null && only["First"] is Ref) walk(only["First"], 0) else walk(outlines["First"], 0)
             return out
         }
 
