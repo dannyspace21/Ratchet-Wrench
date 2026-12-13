@@ -94,10 +94,13 @@ object WarrantyReader {
 }
 
 /** How much of a coverage is left. */
-data class WarrantyStatus(val state: String, val endsDate: String?, val endsD: Long?, val left: Double?, val endedBy: String?)
+data class WarrantyStatus(val state: String, val endsDate: String?, val endsD: Long?, val left: Double?, val endedBy: String?,
+                          val needsDate: Boolean = false, val near: Boolean = false)
 
 object Warranty {
     private const val KM_PER_MI = 1.609344
+    /** A coverage with this much or less left is "near" its end (an orange bar). */
+    const val NEAR = 0.15
 
     /** months/distance/unit: the term; startDate/startMileage: the in-service date and mileage; unit: the vehicle's. */
     fun status(months: Int?, distance: Long?, distUnit: String, startDate: String?, startMileage: Long?, today: String,
@@ -121,12 +124,13 @@ object Warranty {
             endsD = end
             if (mileage != null) parts += Triple("distance", ((end - mileage).toDouble() / d).coerceIn(0.0, 1.0), mileage >= end)
         }
-        val none = WarrantyStatus("unknown", endsDate, endsD, null, null)
-        if (parts.isEmpty()) return none
+        // Without the in-service date a coverage with a distance is still counted by the miles; years only is unknown (D148).
+        val needsDate = months != null && months > 0 && startDate == null
+        if (parts.isEmpty()) return WarrantyStatus("unknown", endsDate, endsD, null, null, needsDate)
         val ended = parts.filter { it.third }
-        if (startDate == null && months != null && months > 0 && ended.isEmpty()) return none
-        if (ended.isNotEmpty()) return WarrantyStatus("ended", endsDate, endsD, 0.0, ended[0].first)
-        return WarrantyStatus("active", endsDate, endsD, floor(parts.minOf { it.second } * 1000 + 0.5) / 1000, null)
+        if (ended.isNotEmpty()) return WarrantyStatus("ended", endsDate, endsD, 0.0, ended[0].first, needsDate)
+        val left = floor(parts.minOf { it.second } * 1000 + 0.5) / 1000
+        return WarrantyStatus("active", endsDate, endsD, left, null, needsDate, left <= NEAR)
     }
 
     /** "5 years / 60,000 mi", "15 years, any miles". */

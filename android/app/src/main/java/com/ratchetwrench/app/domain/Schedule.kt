@@ -187,7 +187,16 @@ object Schedule {
                     !tracked && cur != null -> ds.indexOfFirst { it >= cur }
                     else -> if (ds.isNotEmpty()) 0 else -1
                 }
-                if (i < 0) return Due("done", last = last)
+                if (i < 0) {
+                    // Past the book's last point: the same pattern carries on (D148).
+                    val after = when {
+                        last?.mileage != null -> { val lm = last.mileage!!; ScheduleGrid.pointsAfter(ds) { it > lm + SOON.getValue(unit) } }
+                        cur != null -> ScheduleGrid.pointsAfter(ds) { it >= cur }
+                        else -> null
+                    } ?: return Due("done", last = last)
+                    dueD = after
+                    return finish()
+                }
                 dueD = ds[i]
                 if (i < ms.size && startDate != null && (tracked || last != null)) dueDate = addMonths(startDate, ms[i])
                 return finish()

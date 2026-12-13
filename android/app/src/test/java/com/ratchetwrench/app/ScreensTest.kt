@@ -839,6 +839,9 @@ class ScreensTest {
         click("Save 2 Coverages")
         // The saved page (not the review, which shows the terms too).
         waitForText("Set the date")
+        // No in-service date yet: asked for up front, and the coverages are counted by the miles meanwhile (D148).
+        waitForText("Set In-Service Date")
+        waitForText("(by miles; set the in-service date to count the years)", substring = true)
         waitForText("5 years / 60,000 mi", substring = true)
         val vid = kotlinx.coroutines.runBlocking { repo.db.vehicles().observeAll().first().first().id }
         kotlinx.coroutines.runBlocking {

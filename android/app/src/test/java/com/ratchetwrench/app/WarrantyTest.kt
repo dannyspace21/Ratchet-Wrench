@@ -7,6 +7,7 @@ import com.ratchetwrench.app.domain.WarrantyReader
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
@@ -49,6 +50,8 @@ class WarrantyTest {
             assertEquals(label, e["ends_d"]?.jsonPrimitive?.longOrNull, st.endsD)
             assertEquals(label, e["left"]?.jsonPrimitive?.doubleOrNull, st.left)
             assertEquals(label, s(e["ended_by"]), st.endedBy)
+            assertEquals(label, e["needs_date"]!!.jsonPrimitive.boolean, st.needsDate)
+            assertEquals(label, e["near"]!!.jsonPrimitive.boolean, st.near)
         }
     }
 

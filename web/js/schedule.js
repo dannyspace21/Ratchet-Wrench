@@ -167,7 +167,14 @@ export function due(item, history, ctx) {
     if (last && last.mileage != null) i = ds.findIndex((p) => p > last.mileage + SOON[unit]);
     else if (!tracked && cur != null) i = ds.findIndex((p) => p >= cur);
     else i = ds.length ? 0 : -1;
-    if (i < 0) { out.state = "done"; return out; }
+    if (i < 0) {
+      // Past the book's last point: the same pattern carries on (D148).
+      const ok = last && last.mileage != null ? (p) => p > last.mileage + SOON[unit] : (p) => p >= cur;
+      const after = ds.length && (last?.mileage != null || cur != null) ? pointsAfter(ds, ok) : null;
+      if (after == null) { out.state = "done"; return out; }
+      out.due_d = after;
+      return finish();
+    }
     out.due_d = ds[i];
     // A line the history can't track is placed by distance only: its printed months have long passed on an older car.
     if (ms[i] && ctx.start_date && (tracked || last)) out.due_date = addMonths(ctx.start_date, ms[i]);
@@ -252,7 +259,8 @@ export function suggest(key, specs) {
 
 /** How far before a milestone its services are added to Reminders. */
 export const LEAD = { mi: 3000, km: 5000 };
-const MAX_COLS = 40;
+// Only a safety net for a very short interval on a very high-mileage vehicle: the latest columns are kept.
+const MAX_COLS = 400;
 
 /** A rule's distances in the vehicle's unit. */
 function distances(rule, unit) {
@@ -266,6 +274,68 @@ function distances(rule, unit) {
  * The grid for the lines shown (items as returned by view(), in that order).
  * Returns {step, cols, next, hits: {item id: [col, ...]}}.
  */
+/**
+ * How a "points" line repeats past the book's last point (D148): the most common gap between its points (a tie goes to
+ * the later gap); one point repeats at that distance.  Same as schedule_grid.py points_period and ScheduleGrid.kt.
+ */
+export function pointsPeriod(ds) {
+  const pts = [...new Set(ds)].sort((a, b) => a - b);
+  if (!pts.length) return null;
+  if (pts.length === 1) return pts[0];
+  const count = new Map();
+  let best = null, bestN = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const g = pts[i] - pts[i - 1];
+    const n = (count.get(g) || 0) + 1;
+    count.set(g, n);
+    if (n >= bestN) { best = g; bestN = n; }
+  }
+  return best;
+}
+
+/** The first point (the book's, then the pattern carried on) for which ok(point) is true. */
+export function pointsAfter(ds, ok) {
+  const pts = [...new Set(ds)].sort((a, b) => a - b);
+  for (const p of pts) if (ok(p)) return p;
+  const step = pointsPeriod(pts);
+  if (!step) return null;
+  let p = pts[pts.length - 1] + step;
+  while (!ok(p)) p += step;
+  return p;
+}
+
+function occurrences(r, end) {
+  if (!r) return [];
+  if ((r.t === "every" || r.t === "monitor") && r.d) {
+    const out = [];
+    for (let p = r.fd || r.d; p <= end; p += r.d) out.push(p);
+    return out;
+  }
+  if (r.t === "points" && r.d && r.d.length) {
+    const pts = [...new Set(r.d)].sort((a, b) => a - b);
+    const out = pts.filter((p) => p <= end);
+    const step = pointsPeriod(pts);
+    for (let p = pts[pts.length - 1] + step; p <= end; p += step) out.push(p);
+    return out;
+  }
+  return [];
+}
+
+function nextAfter(r, m) {
+  if (!r) return null;
+  if ((r.t === "every" || r.t === "monitor") && r.d) {
+    const start = r.fd || r.d;
+    return m < start ? start : start + (Math.floor((m - start) / r.d) + 1) * r.d;
+  }
+  if (r.t === "points" && r.d && r.d.length) return pointsAfter(r.d, (p) => p > m);
+  return null;
+}
+
+/**
+ * The mileage grid: the columns are every milestone a service is actually due at (5k, 10k, 15k, 20k… as the book lists
+ * them, not a fixed step), from the first up to the book's last and on past the vehicle's mileage until every service's
+ * next time is shown; a book's points carry on in the same pattern past its last page (D148).
+ */
 export function grid(items, unit, mileage) {
   unit = unit === "km" ? "km" : "mi";
   const ds = items.map((it) => ({ it, r: distances(it.rule, unit) }));
@@ -276,30 +346,38 @@ export function grid(items, unit, mileage) {
     step = pts.length ? Math.min(...pts) : 0;
   }
   if (!step) step = unit === "km" ? 10000 : 5000;
-  let end = Math.max(8 * step, Math.ceil((mileage || 0) / step) * step + 4 * step);
+  const oil = ds.find((x) => x.it.type_key === "oil_change" && x.r.t === "every" && x.r.d);
+  const uses = ds.map((x) => ({ it: x.it, r: x.r.t === "with" ? (oil ? oil.r : null) : x.r }));
+  let end = 8 * step;
   for (const x of ds) {
-    if (x.r.t === "points") end = Math.max(end, ...x.r.d);
+    if (x.r.t === "points" && x.r.d.length) end = Math.max(end, ...x.r.d);
     if (x.r.fd) end = Math.max(end, x.r.fd);
   }
-  end = Math.min(Math.ceil(end / step) * step, MAX_COLS * step);
-  const cols = [];
-  for (let p = step; p <= end; p += step) cols.push(p);
-  const tol = step / 2;
-  const at = (r, p) => {
-    if ((r.t === "every" || r.t === "monitor") && r.d) {
-      const start = r.fd || r.d;
-      if (p < start - tol) return false;
-      const rem = (((p - start) % r.d) + r.d) % r.d;
-      return rem < tol || r.d - rem < tol;
+  if (mileage != null) {
+    for (const x of uses) {
+      const n = nextAfter(x.r, mileage);
+      if (n != null) end = Math.max(end, n);
     }
-    if (r.t === "points") return r.d.some((q) => Math.abs(p - q) < tol);
-    return false;
-  };
-  const oil = ds.find((x) => x.it.type_key === "oil_change" && x.r.t === "every" && x.r.d);
+  }
+  // Milestones within 1% of each other are one column (a miles schedule on a km vehicle: 16,094 and 16,000 km).
+  const lim = end + Math.floor(end / 100);
+  const occ = {};
+  for (const x of uses) occ[x.it.id] = occurrences(x.r, lim);
+  let cols = [];
+  const snap = new Map();
+  for (const p of [...new Set(Object.values(occ).flat())].sort((a, b) => a - b)) {
+    if (cols.length && p - cols[cols.length - 1] <= Math.floor(cols[cols.length - 1] / 100)) snap.set(p, cols[cols.length - 1]);
+    else { cols.push(p); snap.set(p, p); }
+  }
+  if (!cols.length) {
+    end = Math.max(end, Math.ceil((mileage || 0) / step) * step + 4 * step);
+    for (let p = step; p <= end; p += step) cols.push(p);
+  }
+  cols = cols.slice(-MAX_COLS);
+  const keep = new Set(cols);
   const hits = {};
-  for (const x of ds) {
-    const r = x.r.t === "with" ? (oil ? oil.r : null) : x.r;
-    hits[x.it.id] = r ? cols.filter((p) => at(r, p)) : [];
+  for (const x of uses) {
+    hits[x.it.id] = [...new Set(occ[x.it.id].map((p) => snap.get(p)).filter((p) => keep.has(p)))].sort((a, b) => a - b);
   }
   const next = cols.find((p) => p > (mileage ?? -1)) ?? null;
   return { step, cols, next, hits };

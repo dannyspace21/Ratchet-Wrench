@@ -224,18 +224,34 @@ function shownRows(d) {
 
 const colText = (p, unit) => (unit === "km" || p % 1000 ? num(p) : `${num(p / 1000)}k`);
 
-/** The grid: one row per line, one column per milestone.  `checks` adds a tick box per row (review). */
+/**
+ * The grid: one row per line, one column per milestone.  `checks` adds a tick box per row (review).  A "Now" marker sits
+ * where the vehicle's mileage falls, and the grid opens scrolled to it (D148).
+ */
 function gridTable(rows, unit, mileage, checks = null) {
   const g = S.grid(rows.map((r) => r.item), unit, mileage);
   const cls = (p) => (p === g.next ? "c now" : mileage != null && p <= mileage ? "c past" : "c");
+  const here = mileage != null ? g.cols.findIndex((p) => p > mileage) : -1;   // the marker goes before this column
+  const cells = (make) => g.cols.flatMap((p, i) => (i === here ? [make(null), make(p)] : [make(p)]));
+  const marker = h("th", { class: "here", scope: "col", title: `${miles(mileage ?? 0, unit)} now` }, "Now", h("span", { class: "nx" }, colText(mileage ?? 0, unit)));
   const table = h("table", { class: "grid-t" },
     h("thead", {}, h("tr", {}, checks ? h("th", {}, "") : null, h("th", { class: "svc" }, "Service"),
-      g.cols.map((p) => h("th", { class: cls(p), scope: "col" }, colText(p, unit), p === g.next ? h("span", { class: "nx" }, "next") : null)))),
+      cells((p) => (p == null ? marker : h("th", { class: cls(p), scope: "col" }, colText(p, unit), p === g.next ? h("span", { class: "nx" }, "next") : null))))),
     h("tbody", {}, rows.map((r, i) => h("tr", {}, checks ? h("td", {}, checks[i]) : null,
       h("td", { class: "svc" }, h("strong", {}, r.item.name), h("span", { class: "muted small" }, ruleText(r.item.rule).first
         ? `First ${ruleText(r.item.rule).first}, then ${ruleText(r.item.rule).then.toLowerCase()}` : ruleText(r.item.rule).then)),
-      g.cols.map((p) => h("td", { class: cls(p) }, g.hits[r.item.id]?.includes(p) ? h("span", { class: "gdot", title: `At ${miles(p, unit)}` }) : null))))));
-  return { g, el: h("div", { class: "grid-wrap" }, table) };
+      cells((p) => (p == null ? h("td", { class: "here" }) : h("td", { class: cls(p) }, g.hits[r.item.id]?.includes(p) ? h("span", { class: "gdot", title: `At ${miles(p, unit)}` }) : null)))))));
+  const wrap = h("div", { class: "grid-wrap" }, table);
+  if (here >= 0) {
+    // Once it's on screen: the marker just right of the service names, with one milestone behind it in view.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const svc = table.querySelector("th.svc");
+      const col = marker.previousElementSibling;
+      const left = (col && col.classList.contains("c") ? col.offsetLeft : marker.offsetLeft) - (svc ? svc.offsetWidth : 0);
+      wrap.scrollLeft = Math.max(0, left);
+    }));
+  }
+  return { g, el: wrap };
 }
 
 function scheduleSaved(body, d) {
@@ -253,7 +269,7 @@ function scheduleSaved(body, d) {
     if (layout === "grid") {
       const { el } = gridTable(rows, unit, v.current_mileage);
       mount(view, h("section", { class: "card" }, el,
-        h("p", { class: "muted small grid-key" }, h("span", { class: "gdot" }), " due at that mileage · the highlighted column is your next milestone; faded columns are behind you",
+        h("p", { class: "muted small grid-key" }, h("span", { class: "gdot" }), " due at that mileage · “Now” marks where the vehicle is; the highlighted column is your next milestone; faded columns are behind you",
           v.current_mileage != null ? ` (${miles(v.current_mileage, unit)} now).` : ".")));
     } else mount(view, nextDueTable(d, rows, unit));
   };
@@ -349,13 +365,15 @@ function warrantyRows(list, ctx, checks = null) {
     h("tbody", {}, list.map((w, i) => {
       const s = W.status(w, { ...ctx, start_date: w.start_date ?? ctx.start_date, start_mileage: w.start_mileage ?? ctx.start_mileage });
       const bar = h("i", {});
-      bar.style.width = `${Math.round((s.left ?? 0) * 100)}%`;
+      // Ended: a full red bar; near the end: orange; otherwise green (D148).
+      bar.style.width = `${s.state === "ended" ? 100 : Math.round((s.left ?? 0) * 100)}%`;
+      const tone = s.state === "ended" ? " end" : s.near ? " near" : s.state === "active" ? "" : " x";
       const ends = [s.ends_date ? dateText(s.ends_date) : "", s.ends_d != null ? `at ${miles(s.ends_d, unit)}` : ""].filter(Boolean);
-      const text = s.state === "active" ? `Ends ${ends.join(" or ")}${ends.length > 1 ? ", whichever comes first" : ""}`
+      const text = s.state === "active" ? `Ends ${ends.join(" or ")}${ends.length > 1 ? ", whichever comes first" : ""}${s.needs_date ? " (by miles; set the in-service date to count the years)" : ""}`
         : s.state === "ended" ? `Ended ${s.ended_by === "distance" ? `at ${miles(s.ends_d, unit)}` : dateText(s.ends_date)}`
           : "Set the in-service date to count it";
       return h("tr", {}, checks ? h("td", {}, checks[i]) : null, h("td", {}, h("strong", {}, w.name)), h("td", {}, W.termText(w)),
-        h("td", {}, h("div", { class: "wbar" + (s.state === "active" ? "" : " x") }, bar), h("span", { class: "muted small" }, text)),
+        h("td", {}, h("div", { class: "wbar" + tone }, bar), h("span", { class: "muted small" }, text)),
         h("td", {}, h("span", { class: `pill ${s.state === "active" ? "ok" : s.state === "ended" ? "overdue" : ""}` }, s.state === "active" ? "Active" : s.state === "ended" ? "Ended" : "Unknown")),
         h("td", { class: "muted small" }, w.page ? `p. ${w.page}` : "", w.quote ? h("span", { class: "quote", title: w.quote }, ` · “${w.quote.length > 60 ? `${w.quote.slice(0, 60)}…` : w.quote}”`) : null));
     })));
@@ -372,7 +390,14 @@ function warrantySaved(body, d) {
   const { v } = d;
   const ctx = warrantyCtx(d);
   const change = h("button", { class: "linkish", type: "button", onclick: () => editStart(d, ctx) }, ctx.start_date ? "Change" : "Set the in-service date");
-  mount(body, goneLine(d, "warranty"),
+  // Without the in-service date the years can't be counted: ask for it up front (D148).
+  const ask = !ctx.start_date && d.warranty.some((w) => w.months)
+    ? h("section", { class: "card notice" }, icon("u-calendar"), h("div", { class: "grow" },
+      h("strong", {}, "Set the in-service date"),
+      h("p", { class: "small" }, "Warranties count from the day the vehicle was first sold (its in-service date). Until it's set, coverage is counted by the miles only, and a coverage with years only shows as Unknown."),
+      h("div", { class: "btn-row" }, h("button", { class: "btn primary", type: "button", onclick: () => editStart(d, ctx) }, "Set In-Service Date"))))
+    : null;
+  mount(body, goneLine(d, "warranty"), ask,
     h("div", { class: "bar2" }, h("span", { class: "pill ok" }, "Imported"),
       h("span", { class: "muted small" }, [ctx.start_date ? `In service ${dateText(ctx.start_date)}` : "In-service date not set",
         v.current_mileage != null ? `${miles(v.current_mileage, ctx.unit)} now` : null, "booklet saved in Documents"].filter(Boolean).join(" · "), " · "), change),

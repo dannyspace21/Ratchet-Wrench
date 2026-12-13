@@ -402,6 +402,15 @@
      "last": "2026-05-01"
     },
     {
+     "id": "tcase",
+     "state": "ok",
+     "due_d": 60000,
+     "due_date": null,
+     "left_d": 18800,
+     "check": false,
+     "last": "2022-05-01"
+    },
+    {
      "id": "axle_note",
      "state": "manual",
      "due_d": null,
@@ -418,15 +427,6 @@
      "left_d": null,
      "check": false,
      "last": null
-    },
-    {
-     "id": "tcase",
-     "state": "done",
-     "due_d": null,
-     "due_date": null,
-     "left_d": null,
-     "check": false,
-     "last": "2022-05-01"
     }
    ],
    "questions": [

@@ -2,8 +2,9 @@
 schedule_grid.py — the Service Schedule's mileage grid and the reminders it
 adds (issue #118).
 
-The grid has one column per milestone (the shortest interval the schedule
-lists, 7,500 mi on a Honda) and a dot where each service is due.  From
+The grid has one column per milestone a service is due at (as the book
+lists them, carried on past its last page for a high-mileage vehicle) and a
+dot where each service is due.  From
 LEAD (3,000 mi / 5,000 km) before the next milestone, the services due at it
 are added to Reminders, so they show on the Service Board under Coming up.
 
@@ -25,7 +26,8 @@ from .spec_parts import name_uuid
 
 KM_PER_MI = 1.609344
 LEAD = {"mi": 3000, "km": 5000}
-MAX_COLS = 40
+# Only a safety net for a schedule with a very short interval on a very high-mileage vehicle: the latest columns are kept.
+MAX_COLS = 400
 # Reminders the schedule adds say so in their notes (the Service Board shows them under Coming up).
 NOTE = "From the Service Schedule"
 
@@ -61,8 +63,76 @@ def _distances(raw, unit: str) -> dict:
     return {"t": r.get("t"), "d": d, "fd": c(r.get("fd"))}
 
 
+def points_period(ds: list[int]) -> int | None:
+    """How a "points" line repeats past the book's last point (D148): the most common gap between its points (a tie goes
+    to the later gap); one point repeats at that distance.  The same on the web (schedule.js) and phone (ScheduleGrid.kt)."""
+    pts = sorted(set(ds))
+    if not pts:
+        return None
+    if len(pts) == 1:
+        return pts[0]
+    count: dict[int, int] = {}
+    best, best_n = None, 0
+    for a, b in zip(pts, pts[1:]):
+        g = b - a
+        count[g] = count.get(g, 0) + 1
+        if count[g] >= best_n:
+            best, best_n = g, count[g]
+    return best
+
+
+def points_after(ds: list[int], ok) -> int | None:
+    """The first point (the book's, then the pattern carried on) for which ok(point) is true."""
+    pts = sorted(set(ds))
+    for p in pts:
+        if ok(p):
+            return p
+    step = points_period(pts)
+    if not step:
+        return None
+    p = pts[-1] + step
+    while not ok(p):
+        p += step
+    return p
+
+
+def _occurrences(r: dict | None, end: int) -> list[int]:
+    """Every milestone a line is due at, up to `end`: an interval from its first time, or the book's points carried on
+    in the same pattern past the last one (a car past the end of the book keeps its schedule, D148)."""
+    if not r:
+        return []
+    if r["t"] in ("every", "monitor") and r["d"]:
+        start = r["fd"] or r["d"]
+        return list(range(start, end + 1, r["d"]))
+    if r["t"] == "points" and r["d"]:
+        pts = sorted(set(r["d"]))
+        out = [p for p in pts if p <= end]
+        step = points_period(pts)
+        p = pts[-1] + step
+        while p <= end:
+            out.append(p)
+            p += step
+        return out
+    return []
+
+
+def _next_after(r: dict | None, m: int) -> int | None:
+    if not r:
+        return None
+    if r["t"] in ("every", "monitor") and r["d"]:
+        start = r["fd"] or r["d"]
+        return start if m < start else start + ((m - start) // r["d"] + 1) * r["d"]
+    if r["t"] == "points" and r["d"]:
+        return points_after(r["d"], lambda p: p > m)
+    return None
+
+
 def grid(items: list[dict], unit: str, mileage: int | None) -> dict:
-    """{step, cols, next, hits: {item id: [col, ...]}} for the lines shown, in order."""
+    """{step, cols, next, hits: {item id: [col, ...]}} for the lines shown, in order.
+
+    The columns are every milestone a service is actually due at (5k, 10k, 15k, 20k… as the book lists them, not a fixed
+    step), from the first up to the book's last and on past the vehicle's mileage until every service's next time is
+    shown (D148)."""
     unit = "km" if unit == "km" else "mi"
     ds = [(it, _distances(it.get("rule"), unit)) for it in items]
     steps = [r["d"] for _, r in ds if r["t"] in ("every", "monitor") and r["d"]]
@@ -72,32 +142,36 @@ def grid(items: list[dict], unit: str, mileage: int | None) -> dict:
         step = min(pts) if pts else 0
     if not step:
         step = 10000 if unit == "km" else 5000
-    end = max(8 * step, math.ceil((mileage or 0) / step) * step + 4 * step)
+    oil = next((r for it, r in ds if it.get("type_key") == "oil_change" and r["t"] == "every" and r["d"]), None)
+    uses = [(it, oil if r["t"] == "with" else r) for it, r in ds]
+    end = 8 * step
     for _, r in ds:
         if r["t"] == "points" and r["d"]:
             end = max(end, *r["d"])
         if r["fd"]:
             end = max(end, r["fd"])
-    end = min(math.ceil(end / step) * step, MAX_COLS * step)
-    cols = list(range(step, end + 1, step))
-    tol = step / 2
-
-    def at(r, p) -> bool:
-        if r["t"] in ("every", "monitor") and r["d"]:
-            start = r["fd"] or r["d"]
-            if p < start - tol:
-                return False
-            rem = (p - start) % r["d"]
-            return rem < tol or r["d"] - rem < tol
-        if r["t"] == "points":
-            return any(abs(p - q) < tol for q in r["d"])
-        return False
-
-    oil = next((r for it, r in ds if it.get("type_key") == "oil_change" and r["t"] == "every" and r["d"]), None)
-    hits = {}
-    for it, r in ds:
-        use = (oil if r["t"] == "with" else r)
-        hits[it["id"]] = [p for p in cols if at(use, p)] if use else []
+    if mileage is not None:
+        for _, r in uses:
+            n = _next_after(r, mileage)
+            if n is not None:
+                end = max(end, n)
+    # Milestones within 1% of each other are one column (a miles schedule on a km vehicle: 16,094 and 16,000 km).
+    lim = end + end // 100
+    occ = {it["id"]: _occurrences(r, lim) for it, r in uses}
+    cols: list[int] = []
+    snap: dict[int, int] = {}
+    for p in sorted({p for ps in occ.values() for p in ps}):
+        if cols and p - cols[-1] <= cols[-1] // 100:
+            snap[p] = cols[-1]
+        else:
+            cols.append(p)
+            snap[p] = p
+    if not cols:
+        end = max(end, math.ceil((mileage or 0) / step) * step + 4 * step)
+        cols = list(range(step, end + 1, step))
+    cols = cols[-MAX_COLS:]
+    keep = set(cols)
+    hits = {it["id"]: sorted({snap[p] for p in occ[it["id"]] if snap[p] in keep}) for it, _ in uses}
     nxt = next((p for p in cols if p > (mileage if mileage is not None else -1)), None)
     return {"step": step, "cols": cols, "next": nxt, "hits": hits}
 

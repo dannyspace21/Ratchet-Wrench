@@ -166,8 +166,10 @@
     "state": "ended",
     "ends_date": "2022-04-12",
     "ends_d": 36000,
-    "left": 0.0,
-    "ended_by": "date"
+    "left": 0,
+    "ended_by": "date",
+    "needs_date": false,
+    "near": false
    }
   },
   {
@@ -188,7 +190,9 @@
     "ends_date": "2028-01-31",
     "ends_d": null,
     "left": 0.227,
-    "ended_by": null
+    "ended_by": null,
+    "needs_date": false,
+    "near": false
    }
   },
   {
@@ -209,7 +213,9 @@
     "ends_date": "2027-04-12",
     "ends_d": 80000,
     "left": 0.041,
-    "ended_by": null
+    "ended_by": null,
+    "needs_date": false,
+    "near": true
    }
   },
   {
@@ -229,8 +235,10 @@
     "state": "ended",
     "ends_date": "2027-04-12",
     "ends_d": 80000,
-    "left": 0.0,
-    "ended_by": "distance"
+    "left": 0,
+    "ended_by": "distance",
+    "needs_date": false,
+    "near": false
    }
   },
   {
@@ -251,7 +259,9 @@
     "ends_date": "2029-06-01",
     "ends_d": 63137,
     "left": 0.494,
-    "ended_by": null
+    "ended_by": null,
+    "needs_date": false,
+    "near": false
    }
   },
   {
@@ -268,11 +278,13 @@
     "unit": "mi"
    },
    "expect": {
-    "state": "unknown",
+    "state": "active",
     "ends_date": null,
     "ends_d": 60000,
-    "left": null,
-    "ended_by": null
+    "left": 0.667,
+    "ended_by": null,
+    "needs_date": true,
+    "near": false
    }
   },
   {
@@ -292,8 +304,10 @@
     "state": "ended",
     "ends_date": null,
     "ends_d": 30000,
-    "left": 0.0,
-    "ended_by": "distance"
+    "left": 0,
+    "ended_by": "distance",
+    "needs_date": true,
+    "near": false
    }
   },
   {
@@ -314,7 +328,81 @@
     "ends_date": "2034-04-12",
     "ends_d": null,
     "left": 0.489,
-    "ended_by": null
+    "ended_by": null,
+    "needs_date": false,
+    "near": false
+   }
+  },
+  {
+   "_note": "Seat belts and airbags, 15 years / 150,000 mi, no in-service date yet: counted by the miles, and the date is asked for (D148)",
+   "item": {
+    "months": 180,
+    "distance": 150000,
+    "unit": "mi"
+   },
+   "ctx": {
+    "start_date": null,
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 40000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "active",
+    "ends_date": null,
+    "ends_d": 150000,
+    "left": 0.733,
+    "ended_by": null,
+    "needs_date": true,
+    "near": false
+   }
+  },
+  {
+   "_note": "Near the end: 10% of the miles left (orange bar)",
+   "item": {
+    "months": 96,
+    "distance": 80000,
+    "unit": "mi"
+   },
+   "ctx": {
+    "start_date": "2023-01-01",
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 72000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "active",
+    "ends_date": "2031-01-01",
+    "ends_d": 80000,
+    "left": 0.1,
+    "ended_by": null,
+    "needs_date": false,
+    "near": true
+   }
+  },
+  {
+   "_note": "Years only and no in-service date: unknown until the date is set",
+   "item": {
+    "months": 60,
+    "distance": null,
+    "unit": ""
+   },
+   "ctx": {
+    "start_date": null,
+    "start_mileage": 0,
+    "today": "2026-12-12",
+    "mileage": 40000,
+    "unit": "mi"
+   },
+   "expect": {
+    "state": "unknown",
+    "ends_date": null,
+    "ends_d": null,
+    "left": null,
+    "ended_by": null,
+    "needs_date": true,
+    "near": false
    }
   }
  ]

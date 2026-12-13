@@ -153,6 +153,8 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 96px; outline: none
 .page-head .sub { margin-top: 6px; }
 .stack { display: grid; gap: 16px; }
 .stack-lg { display: grid; gap: 28px; }
+/* Grid items may shrink below their content (a wide mileage grid scrolls inside its card instead of widening the page). */
+.stack > *, .stack-lg > * { min-width: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 /* The VIN box and its Decode button share one row, so they have the same top and bottom (the label sits above, the hint below). */
 .vin-input-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
@@ -994,6 +996,8 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .wbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-bottom: 4px; }
 .wbar i { display: block; height: 100%; background: var(--ok); }
 .wbar.x i { background: var(--muted); }
+.wbar.near i { background: var(--warn); }
+.wbar.end i { background: var(--danger, #dc2626); }
 .warr .quote { font-style: italic; }
 .chk { width: 18px; height: 18px; }
 /* The mileage grid: the next milestone highlighted, the ones behind you faded. */
@@ -1002,12 +1006,16 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .grid-t th, .grid-t td { padding: 8px 6px; border-bottom: 1px solid var(--border); }
 .grid-t .svc { position: sticky; left: 0; background: var(--surface); text-align: left; min-width: 220px; max-width: 300px; z-index: 1; }
 .grid-t .svc span { display: block; }
+@media (max-width: 600px) { .grid-t .svc { min-width: 140px; max-width: 160px; } }
 .grid-t .c { text-align: center; min-width: 48px; font-size: .85rem; }
 .grid-t th.c { font-weight: 700; color: var(--muted); }
 .grid-t .now { background: var(--brand-soft); }
 .grid-t th.now { color: var(--brand-strong); }
 .grid-t .nx { display: block; font-size: .7rem; font-weight: 600; }
 .grid-t .past { opacity: .45; }
+/* Where the vehicle is now: a thin line between the milestones behind it and the next one. */
+.grid-t .here { padding: 8px 2px; min-width: 40px; text-align: center; font-size: .75rem; font-weight: 700; color: var(--brand-strong); background: linear-gradient(to right, transparent calc(50% - 1px), var(--brand-strong) calc(50% - 1px), var(--brand-strong) calc(50% + 1px), transparent calc(50% + 1px)); }
+.grid-t th.here { background: var(--surface); border-bottom: 2px solid var(--brand-strong); }
 .gdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); vertical-align: middle; }
 .grid-key { margin: 10px 0 0; }
 /* The manual's pages: contents on the left, the toolbar line, the page. */

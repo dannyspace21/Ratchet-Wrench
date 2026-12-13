@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -119,7 +120,19 @@ fun scheduleRuleText(rule: String): Pair<String?, String> {
     fun both(d: Double?, m: Int?) = listOfNotNull(d?.let { "${num(it)} $u" }, m?.let { "$it month${if (it == 1) "" else "s"}" }).joinToString(" or ")
     return when (r.t) {
         "every" -> (if (r.fd != null || r.fm != null) both(r.fd, r.fm) else null) to "Every ${both(r.d, r.m)}"
-        "points" -> null to "At ${r.dl.joinToString(", ") { num(it) }} $u"
+        "points" -> {
+            // Short, with the pattern it keeps past the book's last point (D148): "Every 7,500 mi", "At 30,000, 60,000 … then every 30,000 mi".
+            fun n(x: Long) = "%,d".format(java.util.Locale.US, x)
+            val pts = r.dl.map { it.toLong() }.toSortedSet().toList()
+            val gaps = pts.zipWithNext { a, b -> b - a }
+            if (gaps.isNotEmpty() && gaps.all { it == gaps[0] }) {
+                if (pts[0] == gaps[0]) null to "Every ${n(gaps[0])} $u" else "${n(pts[0])} $u" to "Every ${n(gaps[0])} $u"
+            } else {
+                val shown = if (pts.size > 4) pts.take(3).joinToString(", ") { n(it) } + " … " + n(pts.last()) else pts.joinToString(", ") { n(it) }
+                val period = com.ratchetwrench.app.domain.ScheduleGrid.pointsPeriod(pts)
+                null to "At $shown $u" + (period?.let { ", then every ${n(it)} $u" } ?: "")
+            }
+        }
         "with" -> null to "With every oil change"
         "monitor" -> null to "When the car's maintenance reminder comes on" + (if (r.d != null || r.m != null) ", at most every ${both(r.d, r.m)}" else "")
         else -> null to "As stated in the manual"
@@ -407,8 +420,18 @@ fun ScheduleGridView(lines: List<ScheduleItem>, unit: String, mileage: Long?, ch
     val cell = 52.dp
     val head = 46.dp
     val rowH = 60.dp
-    val nextIdx = g.cols.indexOf(g.next ?: -1L)
-    LaunchedEffect(nextIdx) { if (nextIdx > 1) scroll.scrollTo(with(density) { (cell * (nextIdx - 1)).roundToPx() }) }
+    // The "Now" marker goes before the first milestone past the vehicle's mileage (D148).
+    val here = if (mileage != null) g.cols.indexOfFirst { it > mileage } else -1
+    val markerW = 44.dp
+    // Open scrolled to the marker, with one milestone behind it in view.  Wait until the grid is laid out: scrolling
+    // before that is clamped to 0, which is why the phone used to open at the start.
+    LaunchedEffect(here, g.cols.size) {
+        if (here > 1) {
+            androidx.compose.runtime.snapshotFlow { scroll.maxValue }.first { it > 0 && it != Int.MAX_VALUE }
+            scroll.scrollTo(with(density) { (cell * (here - 1)).roundToPx() })
+        }
+    }
+    val nowColor = MaterialTheme.colorScheme.primary
     val x = LocalExtra.current
     val hl = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
     fun past(p: Long) = mileage != null && p <= mileage
@@ -430,7 +453,17 @@ fun ScheduleGridView(lines: List<ScheduleItem>, unit: String, mileage: Long?, ch
             }
         }
         Row(Modifier.weight(1f).horizontalScroll(scroll)) {
-            for (p in g.cols) {
+            for ((i, p) in g.cols.withIndex()) {
+                if (i == here && mileage != null) {
+                    Column(Modifier.width(markerW).semantics { contentDescription = "Now, ${miles(mileage.toInt(), unit)}" },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.height(head), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Now", style = MaterialTheme.typography.labelMedium, color = nowColor, fontWeight = FontWeight.Bold)
+                            Text(ScheduleGrid.colText(mileage), style = MaterialTheme.typography.labelSmall, color = nowColor)
+                        }
+                        Box(Modifier.width(2.dp).height(rowH * lines.size).background(nowColor))
+                    }
+                }
                 val now = p == g.next
                 Column(Modifier.width(cell).background(if (now) hl else Color.Transparent).alpha(if (past(p) && !now) 0.45f else 1f),
                     horizontalAlignment = Alignment.CenterHorizontally) {

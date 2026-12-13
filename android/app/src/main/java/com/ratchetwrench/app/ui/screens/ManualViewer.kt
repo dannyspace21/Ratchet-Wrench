@@ -74,6 +74,7 @@ import com.ratchetwrench.app.data.PdfText
 import com.ratchetwrench.app.ui.LocalExtra
 import com.ratchetwrench.app.ui.LocalRepo
 import com.ratchetwrench.app.ui.PrimaryButton
+import com.ratchetwrench.app.ui.SecondaryButton
 import com.ratchetwrench.app.ui.SectionCard
 import com.ratchetwrench.app.ui.TopBar
 import com.ratchetwrench.app.ui.UiIcon
@@ -118,6 +119,72 @@ private class OpenPdf(file: File) : java.io.Closeable {
     }
 
     override fun close() { kotlinx.coroutines.runBlocking { lock.withLock { closed = true; runCatching { pdf.close() }; runCatching { fd.close() } } } }
+}
+
+/**
+ * Specs → Owner's Manual on the phone once it's imported (D148): a manual of hundreds of pages is too big to page through in
+ * the app, so it goes straight to the phone's PDF app (or the link it came from).  The file is on the phone, or downloaded
+ * once from the computer and then kept, so it opens offline.
+ */
+@Composable
+fun ManualOpener(nav: NavHostController, a: Attachment) {
+    val repo = LocalRepo.current
+    val ctx = LocalContext.current
+    val x = LocalExtra.current
+    var progress by remember(a.id) { mutableStateOf<String?>(null) }
+    var note by remember(a.id) { mutableStateOf<String?>(null) }
+    val link = com.ratchetwrench.app.domain.ManualFiles.link(a.caption)
+    val file by produceState<Result<File>?>(null, a.id) {
+        value = runCatching {
+            withContext(Dispatchers.IO) {
+                DocCache.get(ctx, repo.store, a) { done, total ->
+                    progress = if (total > 0) "Getting the manual… ${"%.1f".format(java.util.Locale.US, done / 1e6)} of ${"%.1f".format(java.util.Locale.US, total / 1e6)} MB"
+                        else "Getting the manual… ${"%.1f".format(java.util.Locale.US, done / 1e6)} MB"
+                }
+            }
+        }
+    }
+    fun openPdf(f: File) {
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+            ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Open PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { note = "No app on this phone opens PDFs." + if (link != null) " Open the link instead." else "" }
+    }
+    fun openLink() {
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { note = "No app on this phone opens links." }
+    }
+    // Straight to the PDF app the first time the file is ready (rememberSaveable: not again when coming back from it).
+    var launched by androidx.compose.runtime.saveable.rememberSaveable(a.id) { mutableStateOf(false) }
+    LaunchedEffect(file) {
+        val f = file?.getOrNull() ?: return@LaunchedEffect
+        if (!launched) { launched = true; openPdf(f) }
+    }
+    Scaffold(topBar = { TopBar("Owner's Manual", onBack = { nav.safeBack() }) }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val f = file?.getOrNull()
+            val err = file?.exceptionOrNull()
+            SectionCard {
+                Text(com.ratchetwrench.app.domain.ManualFiles.title(a.caption).ifBlank { a.original_name.ifBlank { "Owner's manual" } }, fontWeight = FontWeight.Bold)
+                Text(listOfNotNull(a.page_count?.takeIf { it > 0 }?.let { "$it pages" }, a.size_bytes.takeIf { it > 0 }?.let { "%.1f MB".format(java.util.Locale.US, it / 1e6) },
+                    "specs saved from it are in Specs").joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = x.muted)
+                when {
+                    file == null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        WrenchLoader(size = 48.dp, contentDescription = "Getting the manual")
+                        Text(progress ?: "Getting the manual…")
+                    }
+                    f != null -> PrimaryButton("Open PDF", "external", Modifier.fillMaxWidth()) { openPdf(f) }
+                    else -> Text(if (err is java.io.IOException) err.message ?: "The manual couldn't be opened." else "The manual couldn't be opened on this phone.",
+                        color = x.repair)
+                }
+                if (link != null) SecondaryButton("Open the Link", "external", Modifier.fillMaxWidth()) { openLink() }
+                note?.let { Text(it, color = x.repair, style = MaterialTheme.typography.bodySmall) }
+            }
+            Text("Opens in your PDF app, which handles a manual of hundreds of pages quickly. To use another manual, delete this one in Documents and import again.",
+                style = MaterialTheme.typography.bodySmall, color = x.muted)
+        }
+    }
 }
 
 @Composable

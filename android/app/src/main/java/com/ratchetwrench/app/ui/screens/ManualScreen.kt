@@ -129,7 +129,8 @@ fun ShareManualScreen(nav: NavHostController) {
 
 /**
  * Specs → Owner's Manual (issue #116).  Not imported yet: Find it / Read it (DocImport).  After reading: the specs found,
- * each picked and confirmed before it is saved.  Once the manual's PDF is in Documents: its pages (ManualViewer).
+ * each picked and confirmed before it is saved.  Once the manual's PDF is in Documents: it opens in the phone's PDF app
+ * (ManualOpener, D148).
  * No Replace: to use another manual, delete this one in Documents and import again.
  */
 @Composable
@@ -161,14 +162,15 @@ fun ManualScreen(nav: NavHostController, vehicleId: String) {
             "review" -> {
                 val r = done?.result as? com.ratchetwrench.app.data.DocResult.Manual
                 if (r != null) ManualReview(v, r,
-                    onDone = { savedPdf ->
+                    onDone = { _ ->
                         com.ratchetwrench.app.data.DocReads.clear(key)
-                        // A PDF was kept: its pages open here; otherwise (pasted text, web pages) back to Specs.
-                        if (!savedPdf) nav.safeBack()
+                        // Back to Specs, where the saved values are; the PDF opens from the Owner's Manual button (D148).
+                        nav.safeBack()
                     },
                     onCancel = { com.ratchetwrench.app.data.DocReads.clear(key) })
             }
-            "viewer" -> if (manual != null) ManualViewer(nav, manual)
+            // The phone opens the imported manual in its PDF app (D148); the in-app page viewer stays on the computer.
+            "viewer" -> if (manual != null) ManualOpener(nav, manual)
             else -> Scaffold(topBar = { TopBar("Owner's Manual", onBack = { nav.safeBack() }) }) { pad ->
                 Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {

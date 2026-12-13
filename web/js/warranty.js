@@ -23,9 +23,18 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
  * item = {months, distance, unit}; ctx = {start_date, start_mileage, today, mileage, unit}.
  * Returns {state: "active" | "ended" | "unknown", ends_date, ends_d, left (0..1), ended_by: "date" | "distance" | null}.
  */
+/** A coverage with this much or less left is "near" its end (an orange bar). */
+export const NEAR = 0.15;
+
+/**
+ * How much of a coverage is left, by date or distance, whichever ends first.  Without the in-service date, a coverage with a
+ * distance is still counted by the miles (needs_date tells the screen to ask for the date); one with years only is unknown
+ * (D148).  near: active with NEAR or less left.
+ */
 export function status(item, ctx) {
   const unit = ctx.unit === "km" ? "km" : "mi";
-  const out = { state: "unknown", ends_date: null, ends_d: null, left: null, ended_by: null };
+  const out = { state: "unknown", ends_date: null, ends_d: null, left: null, ended_by: null,
+    needs_date: !!item.months && !ctx.start_date, near: false };
   const parts = [];
   if (item.months && ctx.start_date) {
     const end = addMonths(ctx.start_date, item.months);
@@ -43,10 +52,9 @@ export function status(item, ctx) {
   }
   if (!parts.length) return out;
   const ended = parts.filter((p) => p[2]);
-  // The time term can't be counted without the in-service date: unknown, unless the distance has already run out.
-  if (!ctx.start_date && item.months && !ended.length) return out;
   if (ended.length) return { ...out, state: "ended", ended_by: ended[0][0], left: 0 };
-  return { ...out, state: "active", left: Math.round(Math.min(...parts.map((p) => p[1])) * 1000) / 1000 };
+  const left = Math.round(Math.min(...parts.map((p) => p[1])) * 1000) / 1000;
+  return { ...out, state: "active", left, near: left <= NEAR };
 }
 
 /** "5 years / 60,000 mi", "15 years, any miles". */

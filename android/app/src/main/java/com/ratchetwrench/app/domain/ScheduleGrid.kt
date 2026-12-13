@@ -1,4 +1,4 @@
-// ScheduleGrid.kt — the Service Schedule's mileage grid (issue #118): one column per milestone, a dot where
+// ScheduleGrid.kt — the Service Schedule's mileage grid (issue #118, D148): one column per milestone a service is due at, a dot where
 // each service is due, the next milestone, and the services that go to Reminders from 3,000 mi (5,000 km)
 // before it.  IDENTICAL rules to web/js/schedule.js grid() and server/app/schedule_grid.py; all three are
 // checked against catalog/schedule_grid_tests.json.
@@ -17,7 +17,8 @@ data class Grid(val step: Long, val cols: List<Long>, val next: Long?, val hits:
 object ScheduleGrid {
     val LEAD = mapOf("mi" to 3000L, "km" to 5000L)
     private const val KM_PER_MI = 1.609344
-    private const val MAX_COLS = 40
+    // Only a safety net for a very short interval on a very high-mileage vehicle: the latest columns are kept.
+    private const val MAX_COLS = 400
 
     private class D(val t: String, val d: Long?, val list: List<Long>, val fd: Long?)
 
@@ -31,38 +32,102 @@ object ScheduleGrid {
         return D(r.t, c(r.d), r.dl.mapNotNull { c(it) }, c(r.fd))
     }
 
+    /**
+     * How a "points" line repeats past the book's last point (D148): the most common gap between its points (a tie goes to
+     * the later gap); one point repeats at that distance.  Same as schedule_grid.py points_period and schedule.js.
+     */
+    fun pointsPeriod(ds: List<Long>): Long? {
+        val pts = ds.toSortedSet().toList()
+        if (pts.isEmpty()) return null
+        if (pts.size == 1) return pts[0]
+        val count = HashMap<Long, Int>()
+        var best: Long? = null; var bestN = 0
+        for (i in 1 until pts.size) {
+            val g = pts[i] - pts[i - 1]
+            val n = (count[g] ?: 0) + 1
+            count[g] = n
+            if (n >= bestN) { best = g; bestN = n }
+        }
+        return best
+    }
+
+    /** The first point (the book's, then the pattern carried on) for which ok(point) is true. */
+    fun pointsAfter(ds: List<Long>, ok: (Long) -> Boolean): Long? {
+        val pts = ds.toSortedSet().toList()
+        pts.firstOrNull(ok)?.let { return it }
+        val step = pointsPeriod(pts) ?: return null
+        if (step <= 0) return null
+        var p = pts.last() + step
+        while (!ok(p)) p += step
+        return p
+    }
+
+    private fun occurrences(r: D?, end: Long): List<Long> {
+        if (r == null) return emptyList()
+        if ((r.t == "every" || r.t == "monitor") && r.d != null) {
+            val out = mutableListOf<Long>()
+            var p = r.fd ?: r.d
+            while (p <= end) { out += p; p += r.d }
+            return out
+        }
+        if (r.t == "points" && r.list.isNotEmpty()) {
+            val pts = r.list.toSortedSet().toList()
+            val out = pts.filter { it <= end }.toMutableList()
+            val step = pointsPeriod(pts) ?: return out
+            var p = pts.last() + step
+            while (p <= end) { out += p; p += step }
+            return out
+        }
+        return emptyList()
+    }
+
+    private fun nextAfter(r: D?, m: Long): Long? {
+        if (r == null) return null
+        if ((r.t == "every" || r.t == "monitor") && r.d != null) {
+            val start = r.fd ?: r.d
+            return if (m < start) start else start + (Math.floorDiv(m - start, r.d) + 1) * r.d
+        }
+        if (r.t == "points" && r.list.isNotEmpty()) return pointsAfter(r.list) { it > m }
+        return null
+    }
+
+    /**
+     * The mileage grid: the columns are every milestone a service is actually due at (5k, 10k, 15k, 20k… as the book lists
+     * them, not a fixed step), from the first up to the book's last and on past the vehicle's mileage until every service's
+     * next time is shown; a book's points carry on in the same pattern past its last page (D148).
+     */
     fun grid(lines: List<GridLine>, unitIn: String, mileage: Long?): Grid {
         val unit = if (unitIn == "km") "km" else "mi"
         val ds = lines.map { it to distances(it.rule, unit) }
         var step = ds.filter { (it.second.t == "every" || it.second.t == "monitor") && it.second.d != null }.mapNotNull { it.second.d }.minOrNull() ?: 0L
         if (step == 0L) step = ds.filter { it.second.t == "points" }.flatMap { it.second.list }.minOrNull() ?: 0L
         if (step == 0L) step = if (unit == "km") 10000L else 5000L
-        var end = maxOf(8 * step, ceil((mileage ?: 0L).toDouble() / step).toLong() * step + 4 * step)
+        val oil = ds.firstOrNull { it.first.typeKey == "oil_change" && it.second.t == "every" && it.second.d != null }?.second
+        val uses = ds.map { (line, r) -> line to (if (r.t == "with") oil else r) }
+        var end = 8 * step
         for ((_, r) in ds) {
             if (r.t == "points") r.list.maxOrNull()?.let { end = maxOf(end, it) }
             r.fd?.let { end = maxOf(end, it) }
         }
-        end = minOf(ceil(end.toDouble() / step).toLong() * step, MAX_COLS * step)
-        val cols = mutableListOf<Long>()
-        var p = step
-        while (p <= end) { cols += p; p += step }
-        val tol = step / 2.0
-        fun at(r: D, p: Long): Boolean {
-            if ((r.t == "every" || r.t == "monitor") && r.d != null) {
-                val start = r.fd ?: r.d
-                if (p < start - tol) return false
-                val rem = (((p - start) % r.d) + r.d) % r.d
-                return rem < tol || r.d - rem < tol
-            }
-            if (r.t == "points") return r.list.any { abs((p - it).toDouble()) < tol }
-            return false
+        if (mileage != null) for ((_, r) in uses) nextAfter(r, mileage)?.let { end = maxOf(end, it) }
+        // Milestones within 1% of each other are one column (a miles schedule on a km vehicle: 16,094 and 16,000 km).
+        val lim = end + end / 100
+        val occ = uses.associate { (line, r) -> line.id to occurrences(r, lim) }
+        var cols = mutableListOf<Long>()
+        val snap = HashMap<Long, Long>()
+        for (p in occ.values.flatten().toSortedSet()) {
+            if (cols.isNotEmpty() && p - cols.last() <= cols.last() / 100) snap[p] = cols.last()
+            else { cols += p; snap[p] = p }
         }
-        val oil = ds.firstOrNull { it.first.typeKey == "oil_change" && it.second.t == "every" && it.second.d != null }?.second
+        if (cols.isEmpty()) {
+            end = maxOf(end, ceil((mileage ?: 0L).toDouble() / step).toLong() * step + 4 * step)
+            var p = step
+            while (p <= end) { cols += p; p += step }
+        }
+        cols = cols.takeLast(MAX_COLS).toMutableList()
+        val keep = cols.toHashSet()
         val hits = LinkedHashMap<String, List<Long>>()
-        for ((line, r) in ds) {
-            val use = if (r.t == "with") oil else r
-            hits[line.id] = if (use == null) emptyList() else cols.filter { at(use, it) }
-        }
+        for ((line, _) in uses) hits[line.id] = occ.getValue(line.id).mapNotNull { snap[it] }.filter { it in keep }.toSortedSet().toList()
         val next = cols.firstOrNull { it > (mileage ?: -1L) }
         return Grid(step, cols, next, hits)
     }

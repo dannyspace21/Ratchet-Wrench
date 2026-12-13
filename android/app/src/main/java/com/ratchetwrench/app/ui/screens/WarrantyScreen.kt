@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -115,6 +116,16 @@ private fun WarrantySaved(v: Vehicle, items: List<WarrantyItem>) {
     val (start, startMi) = startOf(v, items)
     var editing by remember { mutableStateOf(false) }
     val unit = v.mileage_unit
+    // Without the in-service date the years can't be counted: ask for it up front (D148).
+    if (start == null && items.any { (it.months ?: 0) > 0 }) {
+        val x = LocalExtra.current
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(x.warnSoft).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Set the in-service date", fontWeight = FontWeight.Bold)
+            Text("Warranties count from the day the vehicle was first sold (its in-service date). Until it's set, coverage is counted by the miles only, and a coverage with years only shows as Unknown.",
+                style = MaterialTheme.typography.bodySmall)
+            PrimaryButton("Set In-Service Date", "calendar", Modifier.fillMaxWidth()) { editing = true }
+        }
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(listOfNotNull(if (start != null) "In service ${usDate(start)}" else "In-service date not set",
             v.current_mileage?.let { "${miles(it, unit)} now" }).joinToString(" · "), Modifier.weight(1f),
@@ -148,11 +159,15 @@ private fun CoverageCard(v: Vehicle, name: String, months: Int?, distance: Long?
                 }
                 Text(Warranty.termText(months, distance, distUnit) + if (page.isNotBlank()) " · p. $page" else "",
                     style = MaterialTheme.typography.bodySmall, color = x.muted)
-                LinearProgressIndicator(progress = { (s.left ?: 0.0).toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                    color = if (s.state == "active") x.ok else x.muted, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                // Ended: a full red bar; near the end: orange; otherwise green (D148).
+                LinearProgressIndicator(progress = { if (s.state == "ended") 1f else (s.left ?: 0.0).toFloat() },
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                    color = when { s.state == "ended" -> x.repair; s.near -> x.warn; s.state == "active" -> x.ok; else -> x.muted },
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant)
                 val ends = listOfNotNull(s.endsDate?.let { usDate(it) }, s.endsD?.let { "at ${miles(it.toInt(), unit)}" })
                 Text(when (s.state) {
-                    "active" -> "Ends ${ends.joinToString(" or ")}" + if (ends.size > 1) ", whichever comes first" else ""
+                    "active" -> "Ends ${ends.joinToString(" or ")}" + (if (ends.size > 1) ", whichever comes first" else "") +
+                        if (s.needsDate) " (by miles; set the in-service date to count the years)" else ""
                     "ended" -> "Ended " + if (s.endedBy == "distance") "at ${miles(s.endsD?.toInt(), unit)}" else usDate(s.endsDate)
                     else -> "Set the in-service date to count it"
                 }, style = MaterialTheme.typography.bodySmall)

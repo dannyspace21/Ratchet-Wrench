@@ -2,6 +2,21 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.5.2",
+      "date": "2026-12-13",
+      "new": [
+        "Service Schedule: the mileage grid now has a column for every mileage a service is due at, as the book lists it (5,000 mi oil changes, 15,000 and 20,000 mi services each in their own columns), instead of a fixed step.",
+        "Service Schedule: a vehicle past the end of the book keeps its schedule. Each service carries on in the same pattern (a 700,000 mi vehicle still sees its oil, tire rotation and fluid checks).",
+        "Service Schedule: a \"Now\" line shows where the vehicle is on the grid, and the grid opens scrolled to it.",
+        "Warranty: an ended coverage shows a full red bar, and one near its end an orange bar.",
+        "Warranty: without the in-service date, coverage is still counted by the miles, and the page asks for the date up front.",
+        "Phone: the Owner's Manual opens straight in your PDF app (or its link) once it's imported."
+      ],
+      "fixed": [
+        "On a computer, a long mileage grid widened the whole page instead of scrolling inside its card."
+      ]
+    },
+    {
       "version": "2.5.1",
       "date": "2026-12-13",
       "new": [

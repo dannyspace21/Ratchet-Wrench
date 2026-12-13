@@ -14,6 +14,8 @@ test("how much of each coverage is left", () => {
     assert.equal(got.ends_date, want.ends_date);
     assert.equal(got.ends_d, want.ends_d);
     assert.equal(got.ended_by, want.ended_by);
+    assert.equal(got.needs_date, want.needs_date, JSON.stringify(x));
+    assert.equal(got.near, want.near, JSON.stringify(x));
     if (want.left == null) assert.equal(got.left, null);
     else assert.ok(Math.abs(got.left - want.left) <= 0.001, `${got.left} vs ${want.left}`);
   }
