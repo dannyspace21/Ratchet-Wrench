@@ -277,25 +277,7 @@ function scheduleSaved(body, d) {
   const seg = segmented([{ value: "grid", label: "Mileage grid" }, { value: "next", label: "Next due" }], layout,
     (x) => { layout = x; sessionStorage.setItem("rw-sched-layout", x); draw(); }, "Layout");
   draw();
-  mount(body, goneLine(d, "schedule"), ...notices, h("div", { class: "bar2" }, seg, source), remindCard(d, rows, unit), view);
-}
-
-/** The next milestone's services: added to Reminders by the server from 3,000 mi before it (schedule_grid.py). */
-function remindCard(d, rows, unit) {
-  const { v } = d;
-  if (!rows.length || v.current_mileage == null) return null;
-  const g = S.grid(rows.map((r) => r.item), unit, v.current_mileage);
-  if (g.next == null) return null;
-  const due = rows.filter((r) => g.hits[r.item.id]?.includes(g.next));
-  if (!due.length) return null;
-  const away = g.next - v.current_mileage;
-  const near = away <= S.LEAD[unit === "km" ? "km" : "mi"];
-  return h("section", { class: "card remind" }, icon("u-bell"),
-    h("div", { class: "grow" }, h("strong", {}, `${miles(g.next, unit)} service is coming up`), h("span", { class: "muted" }, ` (${miles(away, unit)} away)`),
-      h("p", { class: "small" }, due.map((r) => r.item.name).join(" · ")),
-      h("p", { class: "muted small" }, near ? "Added to Reminders. They also show on the Service Board under Coming up."
-        : `From ${miles(S.LEAD[unit === "km" ? "km" : "mi"], unit)} before a milestone, its services are added to Reminders by themselves.`)),
-    near ? h("a", { class: "pill ok", href: `#/v/${v.id}/reminders` }, "In Reminders") : null);
+  mount(body, goneLine(d, "schedule"), ...notices, h("div", { class: "bar2" }, seg, source), view);
 }
 
 function nextDueTable(d, rows, unit) {

@@ -1,7 +1,7 @@
 // ScheduleUi.kt — the Service Schedule (issues #82, #118), the same screens as the web app:
 // Find it / Read it (DocImport), the review grid with tick boxes, then two layouts behind a switch —
-// the Mileage grid (every service, one column per milestone) and Next due — plus the reminder card for
-// the next milestone, How You Drive, Set Up Schedule (one question per screen), the item sheet, the
+// the Mileage grid (every service, one column per milestone) and Next due — plus
+// How You Drive, Set Up Schedule (one question per screen), the item sheet, the
 // documents with their status, and the fit check.  What is due comes from domain/Schedule.kt and
 // domain/ScheduleGrid.kt (the same rules as the web app).  Everything is read and works on the phone,
 // offline, and syncs.
@@ -295,7 +295,6 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                     }
                 }
             }
-            if (shown.isNotEmpty()) item { RemindCard(v, shown) }
             if (layout == "grid") {
                 item {
                     if (shown.isEmpty()) Text("No accepted items yet.", color = LocalExtra.current.muted, modifier = Modifier.fillMaxWidth().padding(12.dp))
@@ -366,33 +365,6 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
                 }
             }
         }
-    }
-}
-
-/** The next milestone's services: added to Reminders by themselves from 3,000 mi (5,000 km) before it (issue #118). */
-@Composable
-private fun RemindCard(v: Vehicle, shown: List<SchedLine>) {
-    val mileage = v.current_mileage?.toLong() ?: return
-    val unit = if (v.mileage_unit == "km") "km" else "mi"
-    val g = ScheduleGrid.grid(shown.map { GridLine(it.id, it.rule, it.typeKey) }, unit, mileage)
-    val next = g.next ?: return
-    val due = shown.filter { next in (g.hits[it.id] ?: emptyList()) }
-    if (due.isEmpty()) return
-    val away = next - mileage
-    val lead = ScheduleGrid.LEAD.getValue(unit)
-    val near = away <= lead
-    val x = LocalExtra.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (near) x.okSoft else MaterialTheme.colorScheme.surfaceVariant)
-        .padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            UiIcon("bell", Modifier.size(20.dp), if (near) x.ok else MaterialTheme.colorScheme.primary)
-            Text("${miles(next.toInt(), unit)} service is coming up", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        }
-        Text("${miles(away.toInt(), unit)} away", style = MaterialTheme.typography.bodySmall, color = x.muted)
-        Text(due.joinToString(" · ") { it.name })
-        Text(if (near) "Added to Reminders. They also show on the Service Board under Coming up."
-             else "From ${miles(lead.toInt(), unit)} before a milestone, its services are added to Reminders by themselves.",
-            style = MaterialTheme.typography.bodySmall, color = x.muted)
     }
 }
 
