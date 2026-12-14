@@ -10,7 +10,7 @@
 <script src="text.js"></script>
 <script src="shared.js"></script>
 <style>
-#spot{position:absolute;z-index:2;border-radius:14px;box-shadow:0 0 0 2000px rgba(5,8,15,.66);outline:3px solid #fff;outline-offset:3px;pointer-events:none;transition:all .35s cubic-bezier(.2,0,0,1)}
+#spot{position:absolute;z-index:2;border-radius:10px;outline:3px solid var(--m-acc);outline-offset:1px;background:transparent;pointer-events:none;transition:all .3s cubic-bezier(.2,0,0,1);box-shadow:0 0 0 6px color-mix(in srgb,var(--m-acc) 25%,transparent)}
 #tip{position:absolute;z-index:3;left:12px;right:12px;bottom:12px;background:var(--m-card);border-radius:20px;padding:16px 18px 10px;box-shadow:0 14px 40px #0006}
 #tip small{color:var(--m-acc);font-weight:700;font-size:13px}
 #tip h2{margin:2px 0 6px;font-size:20px;line-height:1.15}
@@ -58,7 +58,7 @@ button{cursor:pointer}
   const { ic, fmt } = WT;
   const W = () => window.WORDS.d;
   // which tab and which part to light up for each tour step; the words are in text.js
-  const STEPS = [['Reminders', '.m-body'], ['Reminders', '.m-pad'], ['Parts', '.m-pad'], ['History', '.m-pad'], ['Metrics', '.m-pad'], ['Specs', '.m-pad'], ['Documents', '.m-pad'], ['More', '.m-pad']]
+  const STEPS = [['Reminders', null], ['Reminders', '.m-tabs .on'], ['Parts', '.m-tabs .on'], ['History', '.m-tabs .on'], ['Metrics', '.m-tabs .on'], ['Specs', '.m-tabs .on'], ['Documents', '.m-tabs .on'], ['More', '.m-tabs .on']]
     .map(([tab, spot], i) => ({ tab, spot, get title() { return W().tour[i].title; }, get text() { return W().tour[i].text; } }));
   const groups = () => W().groups, total = () => groups().reduce((n, g) => n + g.items.length, 0);
 
@@ -70,13 +70,14 @@ button{cursor:pointer}
   function show(k, fwd = true) {
     i = k; const s = STEPS[k];
     app.innerHTML = WT.vscreen(s.tab) + '<span class="ex">Example data</span>';
-    spot.hidden = tip.hidden = false;
+    tip.hidden = false; spot.hidden = !s.spot;
     body.className = fwd ? '' : 'rev'; void body.offsetWidth;
     body.innerHTML = `<small>${k + 1} of ${STEPS.length + 1}</small><h2>${fmt(s.title)}</h2><p>${fmt(s.text)}</p>`;
     back.hidden = k === 0;
-    const t = ph.querySelector(s.spot).getBoundingClientRect(), p = ph.getBoundingClientRect(), b = ph.clientLeft;
-    const x = t.left - p.left - b, y = t.top - p.top - b, tipTop = ph.clientHeight - tip.offsetHeight - 24;
-    Object.assign(spot.style, { left: x - 4 + 'px', top: y - 4 + 'px', width: t.width + 8 + 'px', height: Math.max(36, Math.min(t.height, tipTop - y - 8)) + 8 + 'px' });
+    if (s.spot) {
+      const t = ph.querySelector(s.spot).getBoundingClientRect(), p = ph.getBoundingClientRect(), b = ph.clientLeft;
+      Object.assign(spot.style, { left: t.left - p.left - b + 'px', top: t.top - p.top - b + 'px', width: t.width + 'px', height: t.height + 'px' });
+    }
   }
 
   function checklist(fwd = true) {
