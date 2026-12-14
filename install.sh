@@ -70,5 +70,5 @@ else
   echo "Your account already exists: sign in with your username and password."
 fi
 echo
-echo "Update later:  run the same install command again.   Stop:  cd $DIR && $DC down"
+echo "Update later:  Settings > Updates > Check for updates (or run the same install command again).   Stop:  cd $DIR && $DC down"
 echo "Your data is kept in a Docker volume. Never run '$DC down -v' (that deletes it)."

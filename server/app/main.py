@@ -35,7 +35,7 @@ from .config import asset_path, get_settings
 from .database import get_db, init_db, session_scope
 from .schemas import ENTRY_KINDS
 from .models import User
-from .routers import attachments, auth, bugs, imports, items, schedule, sync, vehicles
+from .routers import attachments, auth, bugs, imports, items, schedule, sync, updates, vehicles
 from .security import current_user, hash_password, user_from_cookie
 
 log = logging.getLogger("ratchetwrench")
@@ -218,7 +218,7 @@ def create_app() -> FastAPI:
 
     # --- API routes ------------------------------------------------------
     for r in (auth.router, attachments.router, vehicles.router, schedule.router, imports.router, sync.router, items.router,
-              bugs.router, bugs.feature_router):
+              bugs.router, bugs.feature_router, updates.router):
         app.include_router(r)
 
     @app.get("/api/health", tags=["meta"])

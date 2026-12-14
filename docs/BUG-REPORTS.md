@@ -8,62 +8,49 @@ pick one of two rows:
 | **Report a Bug** | what's wrong, steps, expected, technical details | title `[Bug] …`, labels `bug` + `user-report` |
 | **Suggest a Feature** | Title, Description, optional “problem or improvement” | title `[Feature] …`, label `user-report` only |
 
-Both show exactly what will be sent, then **Send**. Both use the same key, the
-same limit (1 a minute, 10 a day per person), and the same safety rules (`@`
-mentions defused, comments stripped, public-issue reminder). Nobody needs a
-GitHub account. The web/desktop app sends through `POST /api/bug-report` and
-`POST /api/feature-request`; the phone sends to GitHub directly.
+Both show exactly what will be sent, then **Send**. Nobody needs a GitHub account.
 
-**Needed:** the `user-report` and `bug` labels must exist in the repository (they
-do), and the token needs **Issues: Read and write** (below) — no new permission
-for suggestions.
+## How it works (D151)
 
-## Current set-up (temporary — "option 2")
+```
+phone (release build) ─┐
+                        ├─► relay (Cloudflare Worker) ─► GitHub issue
+desktop / Docker server ┘     holds the GitHub key
+```
 
-The GitHub key that creates the issues is **built into the release builds**:
+* **The relay** is a Cloudflare Worker at
+  `https://ratchet-wrench-reports.dsm-develops.workers.dev/`. Its code is
+  `relay/worker.js` (tests: `node --test relay/worker.test.mjs`). It takes a
+  POST with JSON `{title, body, kind, client}` and returns `{number, url}`.
+  `kind` (`bug` / `feature`) picks the labels; the apps can't set labels.
+* **The GitHub key** is only in the Worker, as the secret `GITHUB_TOKEN`
+  (fine-grained, **Issues: Read and write** on this repository only). No app,
+  build, workflow or `.env` carries a key any more.
+* **Limits:** the apps allow 1 a minute and 10 a day per phone or user. The
+  relay checks again: per install (`client`, a random id on the phone; a
+  one-way hash of the server and user on the desktop/Docker) 1 a minute and
+  10 a day, and per network address 3 a minute and 30 a day.
+* **Safety:** `@` mentions are defused and HTML comments are stripped, in the
+  apps and again in the relay. Text is capped (title 200, body 60,000).
+* **Phone:** release builds send (`BuildConfig.REPORT_RELAY_URL`); debug/test
+  builds open a pre-filled GitHub page instead, so testing never files issues.
+* **Desktop / Docker:** the server sends to `RW_REPORT_RELAY_URL` (defaults to
+  the relay). Set it empty to turn sending off; the form then opens GitHub.
 
-* It comes from the repository secret **`RW_ISSUE_TOKEN`**, added only while
-  the release workflow builds the Android app and the desktop app. It is
-  never in the source code.
-* The Docker / home server reads it from `RW_ISSUE_TOKEN` in `.env` (optional).
-* Without the secret, everything still works: the form offers **Continue on
-  GitHub** (the old pre-filled GitHub page) instead of sending.
+## Updating the relay
 
-### One-time setup (about 5 minutes)
+1. Cloudflare dashboard → Workers & Pages → `ratchet-wrench-reports` → **Edit code**.
+2. Replace everything with `relay/worker.js` and click **Deploy**.
+3. Recommended, so the limits hold across all of Cloudflare: **Storage &
+   Databases → KV → Create** a namespace (e.g. `report-limits`), then in the
+   Worker **Settings → Bindings → Add → KV namespace**, variable name
+   `REPORT_LIMITS`, and Deploy. Without it the Worker still runs and keeps
+   the counts in memory (best effort).
 
-1. GitHub → your profile picture → **Settings → Developer settings →
-   Personal access tokens → Fine-grained tokens → Generate new token**.
-2. **Token name:** `Ratchet Wrench bug reports`. **Expiration:** 90 days (set a
-   calendar reminder to renew it), or longer if you prefer.
-3. **Repository access:** *Only select repositories* → `Rachet-Wrench`.
-4. **Permissions → Repository permissions → Issues: Read and write.** Leave
-   everything else at *No access*.
-5. Generate, and copy the token.
-6. In the repository: **Settings → Secrets and variables → Actions → New
-   repository secret** → name `RW_ISSUE_TOKEN`, paste the token, save.
-7. The next release includes it (any push to `main` builds one).
+## Old key
 
-To stop it at any time, delete or revoke the token on GitHub — reports then
-fall back to "Continue on GitHub".
-
-### The risk you accepted
-
-Anyone determined can extract the key from the app files. With it they can
-**only** create (and edit) issues on this repository — not touch code,
-releases or settings. The worst case is spam issues; revoke the token if that
-happens. The apps also limit how often reports are sent (1 a minute, 10 a day
-per phone or user).
-
-## Later: move to a relay ("option 1") — the reminder in the app
-
-The Report-a-bug screen shows a reminder for the owner until this is done.
-
-1. Create a free Cloudflare account and a **Worker** (a tiny web function).
-2. Store the same kind of key as a Worker secret (it never leaves Cloudflare).
-3. The Worker accepts a report (summary, steps, details), checks its size,
-   rate-limits by IP, and creates the issue with the key.
-4. Change the apps to send reports to the Worker's address instead of GitHub,
-   remove `RW_ISSUE_TOKEN` from the release workflow and the builds, delete
-   the reminder, and revoke the old key.
-
-Ask Claude to "set up the bug-report relay" to do steps 3–4.
+Releases before the relay carried a GitHub key inside the app. Once a release
+with the relay is out, **revoke that old token** on GitHub (Settings →
+Developer settings → Fine-grained tokens) and delete the repository secret
+`RW_ISSUE_TOKEN`. Old installs then fall back to an error with "Open on
+GitHub instead".

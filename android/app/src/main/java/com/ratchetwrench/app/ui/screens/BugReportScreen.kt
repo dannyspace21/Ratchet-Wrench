@@ -2,7 +2,7 @@
 // went wrong, sees the technical details that will be attached (and can
 // leave them out), and presses Send: the report goes straight into the
 // project's GitHub Issues (data/BugReports.kt).  If this build can't send
-// (no key, e.g. a local test build) or sending fails, they can open the same
+// (a debug/test build) or sending fails, they can open the same
 // report on GitHub instead.
 package com.ratchetwrench.app.ui.screens
 
@@ -69,11 +69,6 @@ fun BugReportScreen(nav: NavHostController) {
     Scaffold(topBar = { TopBar("Report a Bug", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // The owner's reminder (asked for): this is the temporary set-up.
-            Text("Reminder for the owner: bug reports currently use a GitHub key built into the app. " +
-                "Move them to the relay service (option 1) — see docs/BUG-REPORTS.md.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)).padding(10.dp))
             sentAs?.let { n ->
                 Text("Thanks! Your report was sent (#$n).", fontWeight = FontWeight.Bold, color = LocalExtra.current.ok)
                 PrimaryButton("Done", "check", Modifier.fillMaxWidth()) { nav.safeBack() }
@@ -99,7 +94,7 @@ fun BugReportScreen(nav: NavHostController) {
                     sending = true
                     scope.launch {
                         val result = runCatching {
-                            withContext(Dispatchers.IO) { BugReports.send(summary.trim(), what, steps, expected, if (include) details else "") }
+                            withContext(Dispatchers.IO) { BugReports.send(summary.trim(), what, steps, expected, if (include) details else "", repo.store.reportClientId) }
                         }
                         onMain {
                             sending = false

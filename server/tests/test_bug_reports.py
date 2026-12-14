@@ -1,4 +1,4 @@
-"""In-app bug reports -> GitHub issues (the GitHub call itself is replaced by a fake)."""
+"""In-app bug reports -> the relay -> GitHub issues (the relay call itself is replaced by a fake)."""
 
 import pytest
 
@@ -6,8 +6,11 @@ from app.config import get_settings
 from app.routers import bugs
 
 
+RELAY = "https://ratchet-wrench-reports.dsm-develops.workers.dev/"
+
+
 def _key(monkeypatch, value):
-    monkeypatch.setenv("RW_ISSUE_TOKEN", value)
+    monkeypatch.setenv("RW_REPORT_RELAY_URL", value)
     get_settings.cache_clear()
 
 
@@ -20,9 +23,9 @@ def _restore():
 @pytest.fixture
 def github(monkeypatch):
     sent = []
-    _key(monkeypatch, "test-token")
-    monkeypatch.setattr(bugs, "send_issue", lambda repo, token, title, body, timeout=15.0, labels=None: sent.append(
-                            (repo, token, title, body, labels)) or {"number": 42, "url": f"https://github.com/{repo}/issues/42"})
+    _key(monkeypatch, RELAY)
+    monkeypatch.setattr(bugs, "send_issue", lambda relay, title, body, kind, client, timeout=15.0: sent.append(
+                            (relay, client, title, body, kind)) or {"number": 42, "url": "https://github.com/o/r/issues/42"})
     bugs._sent.clear()
     return sent
 
@@ -33,10 +36,10 @@ def test_report_becomes_an_issue(client, admin, github):
         "summary": "Camera buttons hard to see", "what_happened": "Ping @someone please", "steps": "1. Scan VIN",
         "details": "Browser: test"})
     assert r.status_code == 200 and r.json()["number"] == 42
-    repo, token, title, body, labels = github[0]
-    assert repo == "dannyspace21/Ratchet-Wrench" and token == "test-token"
+    relay, client, title, body, kind = github[0]
+    assert relay == RELAY and len(client) == 32 and admin_id_not_in(client)
     assert title == "[Bug] Camera buttons hard to see"
-    assert labels is None  # the sender's default: bug + user-report
+    assert kind == "bug"  # the relay labels it bug + user-report
     assert "@​someone" in body and "## Steps to reproduce" in body and "Browser: test" in body
 
 
@@ -58,10 +61,10 @@ def test_feature_request_becomes_an_issue_labelled_user_report(client, admin, gi
         "title": "Dark mode for the phone app", "description": "Please add it, cc @someone",
         "problem": "Too bright at night"})
     assert r.status_code == 200 and r.json()["number"] == 42
-    repo, token, title, body, labels = github[0]
-    assert repo == "dannyspace21/Ratchet-Wrench" and token == "test-token"
+    relay, client, title, body, kind = github[0]
+    assert relay == RELAY
     assert title == "[Feature] Dark mode for the phone app"
-    assert labels == ["user-report"]            # never "bug"
+    assert kind == "feature"                     # the relay labels it user-report only, never "bug"
     assert "@​someone" in body and "## Suggestion" in body and "Too bright at night" in body
 
 
@@ -80,14 +83,41 @@ def test_feature_request_shares_the_rate_limit_and_needs_sign_in_and_key(client,
     assert client.post("/api/feature-request", headers=admin, json={"title": "No key set up"}).status_code == 503
 
 
-def test_send_issue_labels(monkeypatch):
+def admin_id_not_in(client):
+    return "-" not in client  # a hex hash, not the account id
+
+
+def test_relay_is_the_default_and_no_key_is_needed(monkeypatch):
+    monkeypatch.delenv("RW_REPORT_RELAY_URL", raising=False)
+    get_settings.cache_clear()
+    s = get_settings()
+    assert s.report_relay_url == RELAY
+    assert not hasattr(s, "issue_token")
+
+
+def test_send_issue_posts_to_the_relay(monkeypatch):
     seen = {}
     class R:
         def __enter__(s): return s
         def __exit__(s, *a): pass
-        def read(s): return b'{"number": 7, "html_url": "https://github.com/o/r/issues/7"}'
+        def read(s): return b'{"number": 7, "url": "https://github.com/o/r/issues/7"}'
     def fake(req, timeout=0):
-        import json as j; seen["labels"] = j.loads(req.data)["labels"]; return R()
+        import json as j; seen["url"] = req.full_url; seen["data"] = j.loads(req.data); seen["auth"] = req.get_header("Authorization"); return R()
     monkeypatch.setattr(bugs.urllib.request, "urlopen", fake)
-    bugs.send_issue("o/r", "t", "T", "B"); assert seen["labels"] == ["bug", "user-report"]
-    bugs.send_issue("o/r", "t", "T", "B", labels=["user-report"]); assert seen["labels"] == ["user-report"]
+    assert bugs.send_issue(RELAY, "T", "B", "feature", "c1") == {"number": 7, "url": "https://github.com/o/r/issues/7"}
+    assert seen["url"] == RELAY and seen["auth"] is None
+    assert seen["data"] == {"title": "T", "body": "B", "kind": "feature", "client": "c1"}
+    with pytest.raises(ValueError):
+        bugs.send_issue("http://plain.example/", "T", "B", "bug", "c1")
+
+
+def test_relay_limit_is_passed_on(client, admin, monkeypatch):
+    import io
+    import urllib.error
+    _key(monkeypatch, RELAY)
+    bugs._sent.clear()
+    def refuse(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many", {}, io.BytesIO(b'{"error": "Please wait a minute before sending another report."}'))
+    monkeypatch.setattr(bugs.urllib.request, "urlopen", refuse)
+    r = client.post("/api/bug-report", headers=admin, json={"summary": "Relay says slow down"})
+    assert r.status_code == 429 and "wait a minute" in r.json()["detail"]

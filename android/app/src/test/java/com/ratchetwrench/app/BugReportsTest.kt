@@ -28,8 +28,6 @@ class BugReportsTest {
     }
 
     @Test fun suggestionIsLabelledUserReportOnly() {
-        assertEquals(listOf("user-report"), BugReports.FEATURE_LABELS)
-        assertEquals(listOf("bug", "user-report"), BugReports.BUG_LABELS)
         assertEquals("[Feature] Dark mode for the phone app", BugReports.featureTitle("Dark mode for the phone app"))
         assertEquals(120 + "[Feature] ".length, BugReports.featureTitle("x".repeat(300)).length)
     }
@@ -44,4 +42,13 @@ class BugReportsTest {
     }
 
     @Test fun localBuildsHaveNoKey() = assertEquals(false, BugReports.enabled)
+
+    @Test fun relayGetsTextKindAndInstallIdButNoKey() {
+        val j = com.ratchetwrench.app.data.JsonFormat.parseToJsonElement(
+            BugReports.relayJson("[Feature] Dark mode", "x".repeat(70_000), "feature", "abc123")).let { it as kotlinx.serialization.json.JsonObject }
+        assertEquals(setOf("title", "body", "kind", "client"), j.keys)
+        assertEquals("\"feature\"", j["kind"].toString())
+        assertEquals("\"abc123\"", j["client"].toString())
+        assertEquals(60_000 + 2, j["body"].toString().length)  // capped (plus the quotes)
+    }
 }

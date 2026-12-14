@@ -33,6 +33,22 @@ A "denied" message on pull means the image is not public yet (see below).
 
 ## Update (your data is kept)
 
+**One click:** sign in as an administrator, open **Settings → Updates** and press
+**Check for updates**. If there is a new version it downloads and installs it
+straight away; the page shows the wrench while it works and reloads itself on the
+new version (about a minute). If the new version doesn't start, the previous one
+is put back and the page says so.
+
+This is done by a small helper container, `ratchet-wrench-updater`, that comes
+with `docker-compose.yml`. It is the only part allowed to use Docker, publishes no
+port, and only answers the app (with a key kept in the `updater-key` volume).
+Installed before this was added? Run the install command once more (or download
+the newest `docker-compose.yml` and run `docker compose up -d`) to get it.
+Rootless Docker or Podman: set `RW_DOCKER_SOCK` in `.env` to your Docker socket's
+path. Don't want it? Delete the `updater:` block and the `updater-key` lines.
+
+**By hand** (always works, also on a NAS that uses `docker-compose.nas.yml`):
+
 ```bash
 docker compose pull
 docker compose up -d

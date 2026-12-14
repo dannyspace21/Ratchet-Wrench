@@ -2,15 +2,17 @@
 routers/bugs.py — Settings → "Feedback & Support" from inside the app (web / desktop):
 "Report a Bug" and "Suggest a Feature".
 
-  GET  /api/bug-report        can reports be sent from here? (is a key set up)
+  GET  /api/bug-report        can reports be sent from here? (is the relay set up)
   POST /api/bug-report        file a bug report as an issue on the project's GitHub
                               (labels: bug, user-report; title "[Bug] …")
   POST /api/feature-request   file a feature suggestion the same way
                               (label: user-report; title "[Feature] …")
 
-The person fills in a short form; the server turns it into a GitHub issue
-using a key that can ONLY create issues on this one repository.  Both kinds
-use the same key, the same 1-a-minute / 10-a-day limit, the same "@" defusing.
+The person fills in a short form; the server sends it to the project's relay
+(a Cloudflare Worker, relay/worker.js), which files the GitHub issue with a key
+that only the Worker holds.  No GitHub key is in this server or any build.
+Both kinds use the same 1-a-minute / 10-a-day limit and the same "@" defusing;
+the relay checks the same limits again and picks the labels.
 Nothing is sent unless the person presses Submit, and the form shows exactly
 what will be sent.
 
@@ -18,13 +20,11 @@ Safety:
   * signed-in users only; at most 1 report a minute and 10 a day per user;
   * length limits on every field; "@" is defused so a report can't ping
     GitHub users; nothing about the user's vehicles or account is added.
-
-TEMPORARY (owner's choice): the key ships inside the release builds.  It is
-meant to move to a small relay service — see docs/BUG-REPORTS.md.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import time
@@ -43,8 +43,6 @@ from ..security import current_user
 router = APIRouter(prefix="/api/bug-report", tags=["bug reports"])
 feature_router = APIRouter(prefix="/api/feature-request", tags=["bug reports"])
 
-BUG_LABELS = ["bug", "user-report"]
-FEATURE_LABELS = ["user-report"]
 
 _lock = threading.Lock()
 _sent: dict[str, list[float]] = {}  # user id -> times of recent reports
@@ -89,15 +87,35 @@ def feature_body(r: FeatureRequestIn, source: str) -> str:
     return "\n".join(parts)
 
 
-def send_issue(repo: str, token: str, title: str, body: str, timeout: float = 15.0, labels: list[str] | None = None) -> dict:
-    """Create the issue; returns {"number", "url"}.  Raises on failure."""
-    data = json.dumps({"title": title, "body": body, "labels": labels or BUG_LABELS}).encode()
-    req = urllib.request.Request(f"https://api.github.com/repos/{repo}/issues", data=data, method="POST", headers={
-        "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json", "User-Agent": "RatchetWrench-bug-report"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosemgrep  (fixed https host)
-        out = json.loads(resp.read().decode())
-    return {"number": out.get("number"), "url": out.get("html_url")}
+class RelayRefused(Exception):
+    """The relay said no (e.g. its own rate limit); the message is for the person."""
+
+
+def client_id(user_id: str) -> str:
+    """A stable id for this user on this server, for the relay's per-person limit.
+    It is a one-way hash: the relay never sees the account id."""
+    return hashlib.sha256(f"ratchet-wrench-report:{get_settings().data_dir}:{user_id}".encode()).hexdigest()[:32]
+
+
+def send_issue(relay: str, title: str, body: str, kind: str, client: str, timeout: float = 15.0) -> dict:
+    """Send the report to the relay; returns {"number", "url"}.  Raises on failure."""
+    if not relay.startswith("https://"):
+        raise ValueError("The report relay must be an https address.")
+    data = json.dumps({"title": title, "body": body, "kind": kind, "client": client}).encode()
+    req = urllib.request.Request(relay, data=data, method="POST", headers={
+        "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "RatchetWrench-bug-report"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosemgrep  (https only, checked above)
+            out = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            try:
+                msg = json.loads(exc.read().decode()).get("error")
+            except (ValueError, AttributeError):
+                msg = None
+            raise RelayRefused(msg or "Please wait a minute before sending another report.") from exc
+        raise
+    return {"number": out.get("number"), "url": out.get("url")}
 
 
 def _allow(user_id: str) -> bool:
@@ -115,32 +133,36 @@ def _allow(user_id: str) -> bool:
 @router.get("")
 def status_(_: User = Depends(current_user)) -> dict:
     s = get_settings()
-    return {"enabled": bool(s.issue_token and s.issue_repo), "repo": s.issue_repo}
+    return {"enabled": bool(s.report_relay_url), "repo": s.issue_repo}
 
 
 @router.post("")
 def report(body: BugReportIn, user: User = Depends(current_user)) -> dict:
     s = get_settings()
-    if not (s.issue_token and s.issue_repo):
+    if not s.report_relay_url:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Bug reports can't be sent from here yet.")
     if not _allow(user.id):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Please wait a minute before sending another report.")
     title = "[Bug] " + body.summary.replace("\n", " ")[:120]
     try:
-        return send_issue(s.issue_repo, s.issue_token, defuse(title), issue_body(body, "web / desktop app"))
+        return send_issue(s.report_relay_url, defuse(title), issue_body(body, "web / desktop app"), "bug", client_id(user.id))
+    except RelayRefused as exc:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, str(exc)) from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Couldn't reach GitHub. Please try again later.") from exc
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Couldn't send it right now. Please try again later.") from exc
 
 
 @feature_router.post("")
 def suggest(body: FeatureRequestIn, user: User = Depends(current_user)) -> dict:
     s = get_settings()
-    if not (s.issue_token and s.issue_repo):
+    if not s.report_relay_url:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Suggestions can't be sent from here yet.")
     if not _allow(user.id):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Please wait a minute before sending another one.")
     title = "[Feature] " + body.title.replace("\n", " ")[:120]
     try:
-        return send_issue(s.issue_repo, s.issue_token, defuse(title), feature_body(body, "web / desktop app"), labels=FEATURE_LABELS)
+        return send_issue(s.report_relay_url, defuse(title), feature_body(body, "web / desktop app"), "feature", client_id(user.id))
+    except RelayRefused as exc:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, str(exc)) from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Couldn't reach GitHub. Please try again later.") from exc
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Couldn't send it right now. Please try again later.") from exc

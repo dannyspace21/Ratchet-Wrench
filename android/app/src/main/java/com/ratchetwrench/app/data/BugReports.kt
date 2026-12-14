@@ -5,14 +5,13 @@
 // Only what the person typed, plus the technical details the form shows
 // them (and they can switch off), is sent — and only when they press Send.
 //
-// TEMPORARY (owner's choice): the GitHub key ships in the release build
-// (BuildConfig.ISSUE_TOKEN, from the RW_ISSUE_TOKEN secret; never in the
-// source).  It can only create issues on this one repository.  It is meant
-// to move to a relay service — see docs/BUG-REPORTS.md.
+// Reports go to the project's relay (BuildConfig.REPORT_RELAY_URL, a Cloudflare
+// Worker: relay/worker.js), which holds the GitHub key and picks the labels.
+// No GitHub key is in the app.  The relay checks the same limits again, per
+// install (a random id, not tied to the person) and per network address.
 package com.ratchetwrench.app.data
 
 import com.ratchetwrench.app.BuildConfig
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
@@ -25,8 +24,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
 object BugReports {
-    /** Can reports be sent from this build? (Local test builds have no key.) */
-    val enabled: Boolean get() = BuildConfig.ISSUE_TOKEN.isNotBlank()
+    /** Can reports be sent from this build? (Debug/test builds open GitHub instead.) */
+    val enabled: Boolean get() = BuildConfig.REPORT_RELAY_URL.isNotBlank()
 
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build()
@@ -43,8 +42,6 @@ object BugReports {
         appendLine(); append("_Reported from inside Ratchet Wrench._")
     }
 
-    val BUG_LABELS = listOf("bug", "user-report")
-    val FEATURE_LABELS = listOf("user-report")
 
     fun featureBody(title: String, description: String, problem: String): String = buildString {
         appendLine("**Sent from:** Android app"); appendLine()
@@ -66,26 +63,31 @@ object BugReports {
     }
 
     /** Files the issue; returns its number.  Call off the main thread.  Throws on failure. */
-    fun send(summary: String, whatHappened: String, steps: String, expected: String, details: String): Int {
+    fun send(summary: String, whatHappened: String, steps: String, expected: String, details: String, client: String): Int {
         val title = defuse("[Bug] " + summary.replace('\n', ' ').take(120))
-        return file(title, body(whatHappened.ifBlank { summary }, steps, expected, details), BUG_LABELS)
+        return file(title, body(whatHappened.ifBlank { summary }, steps, expected, details), "bug", client)
     }
 
     /** Files a feature suggestion (label user-report only); returns its number.  Call off the main thread. */
-    fun sendSuggestion(title: String, description: String, problem: String): Int =
-        file(featureTitle(title), featureBody(title, description, problem), FEATURE_LABELS)
+    fun sendSuggestion(title: String, description: String, problem: String, client: String): Int =
+        file(featureTitle(title), featureBody(title, description, problem), "feature", client)
 
-    private fun file(title: String, body: String, labels: List<String>): Int {
-        val json = JsonObject(mapOf("title" to JsonPrimitive(title), "body" to JsonPrimitive(body.take(60_000)),
-            "labels" to JsonArray(labels.map { JsonPrimitive(it) })))
-        val req = Request.Builder().url("https://api.github.com/repos/${BuildConfig.ISSUE_REPO}/issues")
-            .header("Authorization", "Bearer ${BuildConfig.ISSUE_TOKEN}")
-            .header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "RatchetWrench-bug-report")
-            .post(json.toString().toRequestBody("application/json".toMediaType())).build()
+    /** What is sent to the relay: the text, which kind it is (the relay picks the labels from it) and the install id. */
+    fun relayJson(title: String, body: String, kind: String, client: String): String = JsonObject(mapOf(
+        "title" to JsonPrimitive(title), "body" to JsonPrimitive(body.take(60_000)),
+        "kind" to JsonPrimitive(kind), "client" to JsonPrimitive(client))).toString()
+
+    private fun file(title: String, body: String, kind: String, clientId: String): Int {
+        val req = Request.Builder().url(BuildConfig.REPORT_RELAY_URL)
+            .header("Accept", "application/json").header("User-Agent", "RatchetWrench-bug-report")
+            .post(relayJson(title, body, kind, clientId).toRequestBody("application/json".toMediaType())).build()
         client.newCall(req).execute().use { res ->
-            if (!res.isSuccessful) throw ApiException(res.code, "GitHub didn't accept the report (${res.code}).")
-            return JsonFormat.parseToJsonElement(res.body.string()).jsonObject["number"]!!.jsonPrimitive.int
+            val text = res.body.string()
+            if (res.code == 429) throw ApiException(429, runCatching {
+                JsonFormat.parseToJsonElement(text).jsonObject["error"]!!.jsonPrimitive.content }.getOrNull()
+                ?: "Please wait a minute before sending another report.")
+            if (!res.isSuccessful) throw ApiException(res.code, "The report wasn't accepted (${res.code}).")
+            return JsonFormat.parseToJsonElement(text).jsonObject["number"]!!.jsonPrimitive.int
         }
     }
 }

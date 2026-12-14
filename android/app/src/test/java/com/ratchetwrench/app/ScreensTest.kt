@@ -999,17 +999,17 @@ class ScreensTest {
         waitForText("Title")
         waitForText("Description")
         waitForText("Problem or improvement")
-        waitForText("Continue on GitHub")  // local test build has no key
+        waitForText("Continue on GitHub")  // debug/test builds don't send to the relay
         click("Continue on GitHub")
         waitForText("Please give your idea a short title.")
         tapIcon("Back")
-        // The in-app bug form (with the owner's reminder and the details that will be sent).
+        // The in-app bug form (with the details that will be sent; the owner's reminder is gone, D151).
         rule.onAllNodes(hasText("Report a Bug") and androidx.compose.ui.test.hasClickAction())[0].performScrollTo().performClick()
         waitForText("What's the problem? (one line)")
-        waitForText("Reminder for the owner", substring = true)
+        rule.onAllNodes(hasText("Reminder for the owner", substring = true)).assertCountEquals(0)
         waitForText("Include these technical details")
         waitForText("Ratchet Wrench", substring = true)
-        // This local test build has no key, so it offers GitHub instead of sending.
+        // Debug/test builds don't send to the relay, so it offers GitHub instead.
         waitForText("Continue on GitHub")
         click("Continue on GitHub")
         waitForText("Please describe the problem in a few words.")
@@ -1093,7 +1093,12 @@ class ScreensTest {
             rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
         waitForText("Read it")
         // Pasted text is read on the phone, in the background, and its services wait for review on the grid.
-        click("Paste text")
+        // The four choices sit in a sideways-scrolling row that is laid out again when the error card arrives, so a
+        // single tap can land while it moves (2.5.6 release run): tap until the text box is there.
+        rule.waitUntil(30_000) {
+            if (rule.onAllNodesWithText("Pasted text").fetchSemanticsNodes().isEmpty()) runCatching { click("Paste text") }
+            rule.onAllNodesWithText("Pasted text").fetchSemanticsNodes().isNotEmpty()
+        }
         type("Pasted text", pages.joinToString("\n"))
         click("Read Schedule")
         rule.waitUntil(30_000) { rule.onAllNodesWithText("Found 54 services", substring = true).fetchSemanticsNodes().isNotEmpty() }

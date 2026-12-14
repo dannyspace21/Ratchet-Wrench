@@ -28,6 +28,7 @@ def app_env(tmp_path, monkeypatch):
     monkeypatch.setenv("RW_COOKIE_SECURE", "false")
     monkeypatch.setenv("RW_SEED_SAMPLE_DATA", "false")
     monkeypatch.setenv("RW_NTFY_URL", "")
+    monkeypatch.setenv("RW_REPORT_RELAY_URL", "")  # tests never send a real bug report
     monkeypatch.setenv("RW_LOGIN_RATE_PER_MINUTE", "1000")
     from app import config, database, security
 
