@@ -373,7 +373,12 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                     // the time goes on the first service only, so a visit's time isn't counted twice
                     minutes = if (si == 0) minutes else if (d.existingId != null) base.minutes else null)
                 repo.saveEntry(e, isNew = d.existingId == null, parts = listed?.map { it.toPart(v.id, e.id) })
-                for (p in d.photos) repo.addPhoto(v.id, e.id, if (mimeFor(p) == "application/pdf") "receipt" else "photo", p, mimeFor(p), File(p).nameWithoutExtension.take(40))
+                // Each photo is named for the job, the date and the mileage ("Oil change 2026-12-13 85000 mi.jpg").
+                val job = com.ratchetwrench.app.domain.Documents.jobPhotoName(nameOf(d), e.date, e.mileage, v.mileage_unit)
+                for (p in d.photos) {
+                    val kept = withContext(Dispatchers.IO) { renameJobPhoto(File(p), job) }
+                    repo.addPhoto(v.id, e.id, if (mimeFor(p) == "application/pdf") "receipt" else "photo", kept.path, mimeFor(p), kept.nameWithoutExtension, kept.name)
+                }
             }
             // A new record: tell the vehicle screen to open History on this kind, so the record is in view (issue #87).
             com.ratchetwrench.app.ui.onMain {

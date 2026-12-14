@@ -105,7 +105,8 @@ import java.time.LocalDate
 
 // In the order you use them: what's due, what fits, what was done, the specs.
 // (Mileage is updated by tapping the mileage beside the photo; no separate tab.)
-// "More" (last) holds the things you do now and then: door sticker, Carfax, report, manufacturer site (issue #85, D134).
+// "More" (last) holds the things you do now and then: Carfax, report, manufacturer site (issue #85, D134).
+// The door sticker is read from Edit vehicle, right under the VIN (D153).
 // Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
 // Documents (issue #116) comes right after Specs: every file read there, with Open and Delete.
 private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
@@ -581,7 +582,16 @@ private fun DocumentsTab(v: Vehicle) {
     var opening by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     val x = LocalExtra.current
-    fun name(a: com.ratchetwrench.app.data.Attachment) = com.ratchetwrench.app.domain.Documents.name(a.caption, a.original_name, used[a.id])
+    val entries by repo.db.entries().observeFor(v.id).collectAsState(initial = emptyList())
+    fun name(a: com.ratchetwrench.app.data.Attachment): String {
+        // A job photo saved before photos were named for their job: show the job, date and mileage instead of a code.
+        val e = a.entry_id?.let { id -> entries.firstOrNull { it.id == id } }
+        if (e != null && com.ratchetwrench.app.domain.Documents.isCodeName(a.caption)) {
+            val job = if (e.type_key == "custom" && e.custom_type.isNotBlank()) e.custom_type.trim() else Catalog.typeLabel(ctx, e.type_key)
+            return com.ratchetwrench.app.domain.Documents.jobPhotoName(job, e.date, e.mileage, v.mileage_unit)
+        }
+        return com.ratchetwrench.app.domain.Documents.name(a.caption, a.original_name, used[a.id])
+    }
     fun size(n: Int) = if (n >= 1_048_576) "%.1f MB".format(java.util.Locale.US, n / 1_048_576.0) else "${maxOf(1, n / 1024)} KB"
     fun open(a: com.ratchetwrench.app.data.Attachment) {
         opening = a.id; note = null
@@ -638,7 +648,6 @@ private fun DocumentsTab(v: Vehicle) {
 private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onWebsite: () -> Unit) {
     val setup = rememberSetupState(v)
     val tiles = buildList {
-        add(Triple("Door Sticker", "sticker", "Read tire sizes and pressures from the sticker") to { onOpen("sticker/${v.id}") })
         add(Triple("Import Carfax", "carfax", "Add service records from a Carfax PDF") to { onOpen("carfax/${v.id}") })
         add(Triple("Generate Report", "download", "History report as a PDF") to { onOpen("report/${v.id}") })
         if (ownersUrl.isNotBlank()) add(Triple("Manufacturer Website", "factory", "${v.make.ifBlank { "Manufacturer" }} owners site") to onWebsite)
@@ -804,6 +813,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
     var buyMiles by rememberSaveable { mutableStateOf("") }
     var buyType by rememberSaveable { mutableStateOf("") }
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedPhoto by rememberSaveable { mutableStateOf<String?>(null) }  // a new vehicle's photo, saved before the door sticker
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -851,6 +861,25 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             } },
             confirmButton = { TextButton({ if (fix != null) vin = fix; vinNotes = emptyList(); vinFix = null }) { Text(if (fix != null) "Use $fix" else "OK") } },
             dismissButton = if (fix != null) ({ TextButton({ vinNotes = emptyList(); vinFix = null }) { Text("Keep mine") } }) else null)
+    }
+    val canSave = (make.isNotBlank() || nick.isNotBlank()) && (buyDate.isBlank() || dateBlock(buyDate.trim(), year.toIntOrNull()).isEmpty())
+    /** Save what is on the form.  Also used before the door sticker on a new vehicle (the sticker is kept with it). */
+    suspend fun persist(): Vehicle {
+        // Start from the saved vehicle (never a blank one); a new vehicle saved once for the door sticker is found by its id.
+        val start = repo.db.vehicles().get(id ?: base.id) ?: base
+        // A new photo becomes the vehicle's photo (replacing the old one, which stays in the photo list).
+        val newPhoto = photoPath?.let { repo.addPhoto(start.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo") }
+        val v = start.copy(kind = kind, vin = Vin.normalize(vin).take(17), year = year.toIntOrNull(), make = make.trim(), model = model.trim(),
+            trim = trim.trim(), nickname = nick.trim(), current_mileage = mileage.toIntOrNull(), mileage_unit = unit,
+            photo_attachment_id = newPhoto ?: start.photo_attachment_id,
+            purchase_price_cents = parseMoney(buyPrice), purchase_date = buyDate.trim().takeIf { validDate(it) }, purchase_mileage = buyMiles.toIntOrNull(),
+            purchase_type = buyType)
+        repo.saveVehicle(v)
+        for ((k, value) in decodedSpecs) repo.saveSpec(v.id, k, value, "vin")
+        newPhoto?.let { repo.store.tracePhoto("saved new vehicle photo ${it.take(8)} as the vehicle's photo") }
+        // Saved: not again on the next save (a second save must not add the photo twice or put the VIN's specs over the sticker's).
+        com.ratchetwrench.app.ui.onMain { if (photoPath != null) savedPhoto = photoPath; photoPath = null; setDecoded(emptyList()); base = v }
+        return v
     }
     Scaffold(topBar = { TopBar(if (id == null) "Add vehicle" else "Edit vehicle", onBack = { nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -903,6 +932,14 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     }
                 }
             }
+            // Door sticker, right under the VIN (D153): the tire size and pressures are read from it while you're at the door.
+            SecondaryButton("Door sticker", "sticker", Modifier.fillMaxWidth(), enabled = id != null || canSave) {
+                if (id != null) nav.navigate("sticker/$id")
+                else scope.launch { val v = persist(); com.ratchetwrench.app.ui.onMain { nav.navigate("sticker/${v.id}") } }
+            }
+            Text(if (id != null || canSave) "Read the tire size and pressures from the sticker in the driver's door jamb."
+                else "Enter the make or a nickname first: the sticker is kept with the vehicle.",
+                style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             Field("Year", year, { year = it.filter { c -> c.isDigit() }.take(4) }, numeric = true)
             com.ratchetwrench.app.ui.SuggestField("Make", make, { make = it }, Catalog.makeNames(ctx, kind))
             com.ratchetwrench.app.ui.SuggestField("Model", model, { model = it }, models,
@@ -920,26 +957,15 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             // Vehicle photo: taking or choosing one never clears anything you typed.
             Text("Vehicle photo", fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                photoPath?.let { com.ratchetwrench.app.ui.PhotoThumb(com.ratchetwrench.app.data.Attachment(id = it, localPath = it), 64.dp) }
+                (photoPath ?: savedPhoto)?.let { com.ratchetwrench.app.ui.PhotoThumb(com.ratchetwrench.app.data.Attachment(id = it, localPath = it), 64.dp) }
                 SecondaryButton("Camera", "camera") { nav.navigate("capture") }
                 SecondaryButton("Gallery", "image") {
                     pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             }
-            PrimaryButton("Save vehicle", "check", Modifier.fillMaxWidth(), enabled = (make.isNotBlank() || nick.isNotBlank()) && (buyDate.isBlank() || dateBlock(buyDate.trim(), year.toIntOrNull()).isEmpty())) {
+            PrimaryButton("Save vehicle", "check", Modifier.fillMaxWidth(), enabled = canSave) {
                 scope.launch {
-                    // Editing: start from the saved vehicle (never a blank one).
-                    val start = if (id != null) repo.db.vehicles().get(id) ?: base else base
-                    // A new photo becomes the vehicle's photo (replacing the old one, which stays in the photo list).
-                    val newPhoto = photoPath?.let { repo.addPhoto(start.id, null, "vehicle_photo", it, mimeFor(it), "Vehicle photo") }
-                    val v = start.copy(kind = kind, vin = Vin.normalize(vin).take(17), year = year.toIntOrNull(), make = make.trim(), model = model.trim(),
-                        trim = trim.trim(), nickname = nick.trim(), current_mileage = mileage.toIntOrNull(), mileage_unit = unit,
-                        photo_attachment_id = newPhoto ?: start.photo_attachment_id,
-                        purchase_price_cents = parseMoney(buyPrice), purchase_date = buyDate.trim().takeIf { validDate(it) }, purchase_mileage = buyMiles.toIntOrNull(),
-                        purchase_type = buyType)
-                    repo.saveVehicle(v)
-                    for ((k, value) in decodedSpecs) repo.saveSpec(v.id, k, value, "vin")
-                    newPhoto?.let { repo.store.tracePhoto("saved new vehicle photo ${it.take(8)} as the vehicle's photo") }
+                    val v = persist()
                     com.ratchetwrench.app.ui.onMain {
                         nav.safeBack()
                         if (id == null) nav.navigate("vehicle/${v.id}")

@@ -178,7 +178,11 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
                         for (p in proposals.filter { it.keep && it.value.isNotBlank() }) {
                             if (p.key == "vin") {
                                 val vin = Vin.normalize(p.value)
-                                if (vin.length == 17) repo.saveVehicle(v.copy(vin = vin))
+                                if (vin.length == 17) {
+                                    repo.saveVehicle(v.copy(vin = vin))
+                                    // Back on Edit vehicle: its VIN box shows the sticker's VIN (so saving the form keeps it).
+                                    com.ratchetwrench.app.ui.onMain { nav.previousBackStackEntry?.savedStateHandle?.set("vin", vin) }
+                                }
                             } else repo.saveSpec(v.id, p.key, p.value.trim(), "sticker")
                         }
                         // Keep the sticker photos with the vehicle (unless AI mode already uploaded them).

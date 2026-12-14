@@ -95,6 +95,15 @@ fun copyIntoApp(context: Context, uri: Uri): String? = try {
     out.absolutePath
 } catch (e: Exception) { null }
 
+/** Rename a photo in the app's folder to [base] (plus " (2)"… when taken).  If it can't be renamed it keeps its name. */
+fun renameJobPhoto(file: File, base: String): File {
+    val dir = file.parentFile ?: return file
+    if (!file.isFile) return file
+    val name = com.ratchetwrench.app.domain.Documents.uniqueFileName(base, file.extension.lowercase()) { File(dir, it).exists() }
+    val dest = File(dir, name)
+    return if (file.renameTo(dest)) dest else file
+}
+
 fun mimeFor(path: String) = when (path.substringAfterLast('.').lowercase()) {
     "png" -> "image/png"; "heic", "heif" -> "image/heic"; "pdf" -> "application/pdf"; else -> "image/jpeg"
 }
