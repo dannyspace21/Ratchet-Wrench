@@ -159,9 +159,9 @@ class Repository(private val context: Context) {
     }
 
     /** Keep a photo (already copied into app storage) for upload later. */
-    suspend fun addPhoto(vehicleId: String, entryId: String?, category: String, localPath: String, mime: String, caption: String): String {
+    suspend fun addPhoto(vehicleId: String, entryId: String?, category: String, localPath: String, mime: String, caption: String, fileName: String = caption): String {
         val a = Attachment(vehicle_id = vehicleId, entry_id = entryId, category = category, content_type = mime,
-            original_name = caption, caption = caption, localPath = localPath, has_file = false)
+            original_name = fileName, caption = caption, localPath = localPath, has_file = false)
         db.attachments().upsert(a)
         requestSync()
         return a.id

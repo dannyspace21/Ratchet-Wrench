@@ -246,7 +246,9 @@ class ScreensTest {
         // The actions are tiles on the last tab, More, not chips above the tabs (issue #85); renamed (issues #77, #79) and no old names.
         org.junit.Assert.assertTrue("no Door Sticker chip above the tabs", rule.onAllNodesWithText("Door Sticker").fetchSemanticsNodes().isEmpty())
         click("More")
-        waitForText("Door Sticker"); waitForText("Import Carfax"); waitForText("Generate Report"); waitForText("Manufacturer Website")
+        waitForText("Import Carfax"); waitForText("Generate Report"); waitForText("Manufacturer Website")
+        // The door sticker is on Edit vehicle, under the VIN (D153), not in More.
+        org.junit.Assert.assertTrue("no Door Sticker tile in More", rule.onAllNodesWithText("Door Sticker").fetchSemanticsNodes().isEmpty())
         for (old in listOf("Report PDF", "Manufacturer website", "Door sticker", "Generate History Report")) org.junit.Assert.assertTrue("\"$old\" is gone", rule.onAllNodesWithText(old).fetchSemanticsNodes().isEmpty())
         // Generate Report opens the report choices on Complete Vehicle History (issue #86), and goes back.
         click("Generate Report")
@@ -258,11 +260,7 @@ class ScreensTest {
         click("Complete Vehicle History")
         waitForText("Take a picture")
         tapIcon("Back")
-        waitForText("Door Sticker")
-        // Door sticker screen opens and goes back.
-        click("Door Sticker")
-        waitForText("Photograph or upload the tire", substring = true)
-        tapIcon("Back")
+        waitForText("Import Carfax")
 
         // No separate "Coming up" card any more: the Reminders tab (first) shows it
         // (last done at 37,000 mi, due at 42,000, the car is at 43,500 -> overdue).
@@ -276,6 +274,16 @@ class ScreensTest {
         // Back on the garage: each vehicle has a pencil that opens Edit vehicle.
         tapIcon("Back")
         tapIcon("Edit vehicle")
+        waitForText("Delete vehicle")
+        // Door sticker sits right under the VIN's Scan barcode / Decode VIN, and opens the sticker screen and comes back.
+        waitForText("Door sticker")
+        val scanY = rule.onAllNodesWithText("Scan barcode")[0].fetchSemanticsNode().boundsInRoot.top
+        val stickerY = rule.onAllNodesWithText("Door sticker")[0].fetchSemanticsNode().boundsInRoot.top
+        val yearY = rule.onAllNodesWithText("Year")[0].fetchSemanticsNode().boundsInRoot.top
+        org.junit.Assert.assertTrue("Door sticker is under the VIN buttons and above Year", stickerY > scanY && stickerY < yearY)
+        click("Door sticker")
+        waitForText("Photograph or upload the tire", substring = true)
+        tapIcon("Back")
         waitForText("Delete vehicle")
         // Purchase type: only New / Used / Leased; no heading, example price, "Optional" or "Not entered".
         for (gone in listOf("How you got it", "Not entered", "Gifted", "Other", "Optional", "e.g. 21,500.00"))
@@ -897,7 +905,7 @@ class ScreensTest {
         repeat(20) { rule.mainClock.advanceTimeByFrame(); org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle() }
         rule.mainClock.autoAdvance = true
         // Not a third way in: More has no Mileage tile.
-        click("More"); waitForText("Door Sticker")
+        click("More"); waitForText("Import Carfax")
         org.junit.Assert.assertTrue("no Mileage tile", rule.onAllNodesWithText("Mileage").fetchSemanticsNodes().isEmpty())
     }
 

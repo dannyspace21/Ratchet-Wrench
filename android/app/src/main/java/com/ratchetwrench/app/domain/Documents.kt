@@ -64,4 +64,30 @@ object Documents {
         if (t.startsWith("Maintenance document")) t = "Service schedule" + t.removePrefix("Maintenance document")
         return t.ifBlank { originalName }.ifBlank { "File" }
     }
+
+    /**
+     * A job photo's name: the service, the date and the mileage, e.g. "Oil change 2026-12-13 85000 mi".  Safe as a file
+     * name on any phone or computer (no slashes or other reserved characters).  No mileage (an expense): left out.
+     */
+    fun jobPhotoName(job: String, date: String, mileage: Int?, unit: String = "mi"): String {
+        val parts = listOfNotNull(job.trim().ifBlank { "Photo" }, date.trim().ifBlank { null }, mileage?.let { "$it ${unit.ifBlank { "mi" }}" })
+        return safeFileName(parts.joinToString(" ")).ifBlank { "Photo" }
+    }
+
+    /** Reserved characters become "-", runs of spaces one space, no leading or trailing dots; at most 100 characters. */
+    fun safeFileName(name: String): String =
+        name.map { c -> if (c in "/\\:*?\"<>|" || c.code < 32) '-' else c }.joinToString("")
+            .replace(Regex(" {2,}"), " ").trim().trim('.').trim().take(100).trim()
+
+    /** "name.ext", or "name (2).ext", "name (3).ext"… when that name is already taken. */
+    fun uniqueFileName(base: String, ext: String, taken: (String) -> Boolean): String {
+        val dot = if (ext.isBlank()) "" else ".$ext"
+        if (!taken("$base$dot")) return "$base$dot"
+        var n = 2
+        while (taken("$base ($n)$dot")) n++
+        return "$base ($n)$dot"
+    }
+
+    /** Photos saved earlier were named by a random code ("00d66e5e-3610-…"): those get a job name in Documents. */
+    fun isCodeName(caption: String): Boolean = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]*$", RegexOption.IGNORE_CASE).matches(caption.trim())
 }
