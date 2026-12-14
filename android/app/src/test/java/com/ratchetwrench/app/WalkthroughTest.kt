@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import com.ratchetwrench.app.data.SecureStore
 import com.ratchetwrench.app.domain.Walkthrough
@@ -53,7 +54,10 @@ class WalkthroughScreensTest {
 
     private fun waitForText(text: String, substring: Boolean = false) {
         try { rule.waitUntil(15_000) { rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() } }
-        catch (e: Throwable) { throw AssertionError("\"$text\" never appeared.", e) }
+        catch (e: Throwable) {
+            throw AssertionError("\"$text\" never appeared. Screen:\n" +
+                runCatching { rule.onAllNodes(androidx.compose.ui.test.isRoot()).let { r -> (0 until r.fetchSemanticsNodes().size).joinToString("\n") { r[it].printToString() } } }.getOrDefault(""), e)
+        }
     }
     private fun click(text: String) {
         val m = hasText(text) or hasContentDescription(text)
