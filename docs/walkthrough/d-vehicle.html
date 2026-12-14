@@ -58,8 +58,8 @@ button{cursor:pointer}
   const { ic, fmt } = WT;
   const W = () => window.WORDS.d;
   // which tab and which part to light up for each tour step; the words are in text.js
-  const STEPS = [['Reminders', null], ['Reminders', '.m-tabs .on'], ['Parts', '.m-tabs .on'], ['History', '.m-tabs .on'], ['Metrics', '.m-tabs .on'], ['Specs', '.m-tabs .on'], ['Documents', '.m-tabs .on'], ['More', '.m-tabs .on']]
-    .map(([tab, spot], i) => ({ tab, spot, get title() { return W().tour[i].title; }, get text() { return W().tour[i].text; } }));
+  const STEPS = [['Reminders', null], ['Reminders', '.m-tabs .on'], ['Parts', '.m-tabs .on'], ['History', '.m-tabs .on'], ['Metrics', '.m-tabs .on', 2], ['Specs', '.m-tabs .on'], ['Documents', '.m-tabs .on'], ['More', '.m-tabs .on']]
+    .map(([tab, spot, span = 1], i) => ({ tab, spot, span, get title() { return W().tour[i].title; }, get text() { return W().tour[i].text; } }));
   const groups = () => W().groups, total = () => groups().reduce((n, g) => n + g.items.length, 0);
 
   const ph = document.getElementById('ph'), app = document.getElementById('app');
@@ -75,8 +75,10 @@ button{cursor:pointer}
     body.innerHTML = `<small>${k + 1} of ${STEPS.length + 1}</small><h2>${fmt(s.title)}</h2><p>${fmt(s.text)}</p>`;
     back.hidden = k === 0;
     if (s.spot) {
-      const t = ph.querySelector(s.spot).getBoundingClientRect(), p = ph.getBoundingClientRect(), b = ph.clientLeft;
-      Object.assign(spot.style, { left: t.left - p.left - b + 'px', top: t.top - p.top - b + 'px', width: t.width + 'px', height: t.height + 'px' });
+      // the ring covers the current tab, and the next one too when the step is about two tabs (Metrics and Sauron)
+      const el = ph.querySelector(s.spot), t = el.getBoundingClientRect(), p = ph.getBoundingClientRect(), b = ph.clientLeft;
+      const last = s.span > 1 && el.nextElementSibling ? el.nextElementSibling.getBoundingClientRect() : t;
+      Object.assign(spot.style, { left: t.left - p.left - b + 'px', top: t.top - p.top - b + 'px', width: last.right - t.left + 'px', height: t.height + 'px' });
     }
   }
 
