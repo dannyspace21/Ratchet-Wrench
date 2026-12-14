@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Android walkthrough examples</title>
-<meta name="claude:search" content="Two clickable examples of a first-run walkthrough for the Ratchet Wrench Android app, side by side in phone frames: full-screen cards, spotlight tips, and a guided tour with a bottom panel. Below them is a plain-words recommendation on how to build it. Also called onboarding or a product tour.">
+<meta name="claude:search" content="Two clickable examples of a first-run walkthrough for the Ratchet Wrench Android app, drawn with the app's own colors and icons: full-screen cards on first launch, and a tour plus setup list for a new vehicle. A wording editor lets you type the text and watch the phones change.">
+<script src="icons.js"></script>
+<script src="text.js"></script>
 <script src="shared.js"></script>
 <style>
 body{display:block;padding:0}
@@ -19,53 +21,37 @@ iframe{width:380px;max-width:100%;height:760px;border:0}
 figcaption{font-size:15px;color:var(--m-mut)}figcaption b{display:block;color:var(--m-ink);font-size:18px}
 figcaption a{color:var(--m-acc);font-weight:600}
 section{max-width:760px;margin:40px auto 0}
-h2{font-size:28px;line-height:1.15;margin:0 0 12px}
-h3{font-size:19px;margin:24px 0 6px}
+h2{font-size:28px;line-height:1.15;margin:0 0 12px}h3{font-size:19px;margin:24px 0 6px}
 section p,section li{font-size:16.5px}
-.pick{background:var(--m-card);border:1px solid var(--m-line);border-radius:18px;padding:18px 20px}
+.pick{background:var(--m-card);border:1px solid var(--m-line);border-radius:18px;padding:18px 20px}.pick a{color:var(--m-acc);font-weight:700}
 .pick b{color:var(--m-acc)}
 </style>
 </head>
 <body>
 <header><div><h1>Android walkthrough examples</h1>
-<p>A short tour that shows once, the first time someone opens the app, with Next and Skip. Tap through each phone below. A is the first-launch tour. D is what a new vehicle shows the first time it is opened. The steps describe what the app has today.</p></div></header>
+<p>Two short tours that show once. They are drawn with the app's own colors, icons and wording. The vehicles and numbers in the pictures are made up.</p></div></header>
 <main>
-<div class="pick" style="max-width:760px;margin:0 auto 24px;text-align:center"><p style="margin:0"><b>Want to change the words?</b> Open the <a href="editor.html" style="color:var(--m-acc);font-weight:700">wording editor</a>: type your own text and watch both phones update.</p></div>
+<div class="pick" style="max-width:760px;margin:0 auto 24px;text-align:center"><p style="margin:0"><b>Change the words:</b> open the <a href="editor.html">wording editor</a>, type your own text, and watch both phones update.</p></div>
 <div class="grid">
-  <figure><iframe src="a-cards.html#embed" title="Example A: full-screen cards"></iframe>
-    <figcaption><b>A. First launch: full-screen cards</b>A welcome, one card per area of the app, and a last card that leads into adding the first vehicle. <a href="a-cards.html">Open full size</a></figcaption></figure>
-  <figure><iframe src="d-vehicle.html#embed" title="Example D: inside a vehicle, then Get started"></iframe>
-    <figcaption><b>D. Your first vehicle</b>A tour of the vehicle's tabs over example data, then a 12-item “Set up your vehicle” list in three groups. <a href="d-vehicle.html">Open full size</a></figcaption></figure>
+  <figure><iframe src="a-cards.html#embed" title="A: first launch"></iframe>
+    <figcaption><b>A. First launch</b>A welcome card, one card per area of the app, and a last card that leads into adding the first vehicle. <a href="a-cards.html">Open full size</a></figcaption></figure>
+  <figure><iframe src="d-vehicle.html#embed" title="D: your first vehicle"></iframe>
+    <figcaption><b>D. Your first vehicle</b>A tour of the vehicle's tabs, then the "Set up your vehicle" list. Tap a row to open it. <a href="d-vehicle.html">Open full size</a></figcaption></figure>
 </div>
-<p class="note" style="text-align:center">Vehicles and numbers in the examples are made up.</p>
-
 <section>
-<h2>Recommendation: build A and D inside the app</h2>
-<div class="pick"><p><b>Build it in the app itself, not as a separate page.</b> Use A (full-screen cards) once after the first Welcome screen, and D the first time a new vehicle is opened. Add <b>Settings &rsaquo; Show walkthrough again</b>.</p></div>
-
-<h3>Inside a vehicle: D, in three parts</h3>
+<h2>Build both inside the app</h2>
+<div class="pick"><p><b>Build it in the app itself, not as a separate page.</b> Show A once after the first Welcome screen and D the first time a new vehicle is opened. Settings gets a "Show walkthrough again" option.</p></div>
+<h3>Why in the app</h3>
+<ul>
+<li>It works with no internet, like the rest of the app.</li>
+<li>It looks and moves like the app: same colors, same slide-in from the right.</li>
+<li>Nothing extra to host, and it can never be out of date with the app version people have.</li>
+</ul>
+<h3>Inside a vehicle (D)</h3>
 <ul>
 <li><b>The tour</b> shows once, over an example vehicle that is only drawn for the tour and never saved, so it can't mix with real records or sync to the computer.</li>
-<li><b>The setup list</b> has 12 items in three groups: <i>Start here</i> (VIN, owner's manual, Carfax, service schedule, warranty), <i>Then add what you know</i> (mileage, a past service, your own reminder, a part number) and <i>Finish it off</i> (door sticker, notifications, OBD-II adapter). Tap a row to read what it does and where it is in the app.</li>
-<li><b>The setup card</b> stays at the top of the new vehicle's Reminders tab, with progress, until the list is finished. Items would tick themselves when the app sees the import happened (the Specs tiles already know this).</li>
+<li><b>The setup list</b> stays on the new vehicle's Reminders tab as a small card with progress until it is finished. Items would tick themselves when the app sees the import happened (the Specs tiles already know this).</li>
 </ul>
-
-<h3>Why in the app, not a separate page</h3>
-<ul>
-<li>It works with no internet. The app promises to work offline, and a web page would break that on first launch.</li>
-<li>It looks and moves like the rest of the app: same colors, same slide-in from the right.</li>
-<li>Nothing extra to host or keep running, and it can never be out of date with the app version people have.</li>
-</ul>
-
-<h3>Why this order</h3>
-<ul>
-<li>The Garage is empty on first launch, so A teaches the app and ends by adding a vehicle. D then teaches that vehicle, which is when the tabs make sense.</li>
-<li>Both are plain screens inside the app: simple to build and test, and no tricks with the real screens behind them.</li>
-<li>B (spotlight) and C (bottom panel) are still in the repo's <code>docs/walkthrough</code> folder if you want them back.</li>
-</ul>
-
-<h3>What A covers</h3>
-<p>Garage, a vehicle's page, Service Board, Basket, working offline with sync, then adding your first vehicle. I left out the test tabs (Sauron, Frodo) so the tour stays short.</p>
 </section>
 </main>
 </body>

@@ -52,7 +52,7 @@ dialog textarea{height:260px;font:13px/1.4 ui-monospace,monospace;overflow:auto}
 <dialog id="dlg"><p id="dmsg" style="margin-top:0">Select all, copy, and paste it into the chat.</p><textarea id="dta" readonly></textarea><p style="text-align:right;margin-bottom:0"><button id="dclose" type="button">Close</button></p></dialog>
 <script>
 {
-  const KEY = 'wt-words-v1';
+  const KEY = 'wt-words-v2';
   const clone = o => JSON.parse(JSON.stringify(o));
   const DEFAULTS = clone(window.WORDS);
   let W = clone(DEFAULTS), fromSaved = false;

@@ -1,62 +1,62 @@
 // text.js — ALL the words of the walkthrough, in one place.  Edit the text between the quotes and nothing else.
 // (Keep the quote marks, commas and brackets.  To use a quote mark inside a line, write it as \" .)
+// A link is written [words](https://address).  A line left empty ("") is simply not shown.
 // Open editor.html to change the words with text boxes and see the phones update; "Copy my wording" gives this whole file back.
 window.WORDS = {
   a: {
     welcome: {
       title: "Welcome to Ratchet Wrench",
-      tag: "Your vehicles’ maintenance and repair log",
+      tag: "Your garage. Your vehicles. Your maintenance.",
       head: "A quick look around",
-      body: "A few short cards show where everything is. It takes under a minute, and you can skip it."
+      body: "Grab that torque wrench and “click” below to get started."
     },
     steps: [
-      { title: "Your Garage", text: "This is home. You see your vehicles, what is due soon, and your recent work. Tap + at the bottom to add a vehicle. You can scan the VIN barcode instead of typing it." },
-      { title: "Everything about one vehicle", text: "Tap a vehicle to open its page. Reminders shows what is due. History keeps every service. Specs and Documents hold the numbers and the owner’s manual. Tap Add Service to log work." },
-      { title: "Plan your jobs", text: "The Service Board follows each job: Coming up, Get parts, In progress, Done. When you mark a job Done, it is saved to History and its reminder starts over." },
-      { title: "Your parts list", text: "The Basket lists the parts a job needs. Add them from a reminder or type them in. Search opens the store’s own website. Tick each part off as you buy it." },
-      { title: "Works on your phone alone", text: "No computer needed: everything stays on this phone and works offline. You can connect to your computer later to sync. Replay this walkthrough any time from Settings." }
+      { title: "Your Garage", text: "Park your car, truck, and motorcycle all in one spot. Add your vehicles, manage upcoming maintenance the Kanban way, and keep your parts lists organized for the jobs ahead." },
+      { title: "Your Vehicle", text: "Pop that hood open and get ready! Set maintenance reminders, import your vehicle’s service schedule, organize your parts, and keep track of its complete maintenance history. Not sure about your vehicle’s specs? We’ve got you covered." },
+      { title: "Time to Wrench", text: "The Service Board brings your upcoming maintenance and current recalls together in one place. Start a job, track your time from wrench-on to completion, and see how efficiently you get the work done. After all, it’s not just maintenance. It’s a competition against yourself!" },
+      { title: "Where’s That 10mm?", text: "Keep your parts, part numbers, and shopping lists organized in one place. Track what you need for the job, save the details, and spend less time hunting." },
+      { title: "Metrics, Metrics, & Metrics", text: "Your vehicle tells a story. See what it’s costing you! Track your maintenance spending and your time, monitor cost per mile, and discover where your money goes. The more you log, the clearer the picture gets." }
     ],
     final: {
       art: "Add your first vehicle",
-      artSub: "Scan the VIN barcode, or type it in",
-      head: "Let’s set up your first vehicle",
-      body: "Once it is in the Garage, open it. The app will suggest the best first steps: import your owner’s manual, Carfax report, service schedule and warranty."
+      artSub: "Scan the VIN barcode or type it in",
+      head: "Time to get your hands dirty!",
+      body: "Once your vehicle is in the Garage, we’ll walk you through the steps to build its complete profile. Add your owner’s manual, service schedule, Carfax history, and warranty information whenever you’re ready."
     }
   },
   d: {
     tour: [
-      { title: "Your vehicle’s page", text: "Everything about one vehicle lives here. Tap the mileage any time to update it." },
-      { title: "Reminders", text: "What is due next, by miles or by date. They come from the maker’s service schedule, and you can add your own." },
-      { title: "Parts", text: "Keep the part numbers you trust: oil, filters, bulbs, wipers. They are ready when you shop." },
-      { title: "History", text: "Every service done, with its date, mileage and cost. Tap Add Service to save a new one." },
-      { title: "Metrics", text: "See what the vehicle costs you: totals, cost per mile, and what you spend the most on." },
-      { title: "Specs", text: "Fluids, tire sizes and bulbs. Read your owner’s manual and the app fills them in. You check each one first." },
-      { title: "Documents", text: "Every manual, report and booklet you add is kept here on your phone, and opens without internet." },
-      { title: "More", text: "Read the door sticker, import a Carfax report, or make a history report PDF to share or sell the vehicle." }
+      { title: "Your Vehicle’s Home Page", text: "Everything about your vehicle lives here. Update the mileage, access its records, manage maintenance, and view its metrics and documents." },
+      { title: "Reminders", text: "See what’s coming due by mileage or date. Your imported service schedule helps keep factory-recommended maintenance on track. You can also add your own reminders and customize their intervals to fit your maintenance preferences." },
+      { title: "Parts", text: "Keep track of the parts you use, from oil and filters to bulbs and wipers. Import your owner’s manual to help populate relevant part specifications, then save part numbers and details so they’re ready when it’s time to shop or tackle your next job." },
+      { title: "History", text: "Every vehicle has a story, and yours shouldn’t start the day you bought it. Import your Carfax report to bring in available service records and mileage history. Add your own services, dates, mileage, and costs to build a complete picture of your vehicle’s maintenance history." },
+      { title: "I Love Metrics", text: "Your vehicle generates a lot of data. Dive into advanced analytics, explore connected vehicle information, correlate maintenance and repair history, uncover trends, and turn raw data into meaningful intelligence. It’s not just tracking what happened. It’s understanding and seeing the bigger picture." },
+      { title: "Specs – Under the Hood Intelligence", text: "Import your owner’s manual, service schedule, and warranty to keep important documents at your fingertips. Ratchet Wrench uses that information to help populate vehicle specifications, organize parts, and build maintenance reminders. Less searching, less guesswork, and more time to find that 10mm you just had in your hands." },
+      { title: "Documents", text: "Every manual, report, and picture you add is kept here on your phone for you to manage." },
+      { title: "The Rest of the Toolbox", text: "A few more tools to keep your vehicle’s records in order. Import your Carfax history and generate a vehicle report you can save or share when it’s time to sell. Everything you need to tell your vehicle’s story, all in one place." }
     ],
     list: {
-      title: "Set up your CR-V",
-      intro: "Each one makes the app more useful. Do them in any order, now or later.",
-      cardHint: "Start with the VIN and your owner’s manual"
+      title: "Time to get your favorite ratchet!",
+      intro: "",
+      cardHint: ""
     },
     groups: [
-      { title: "Start here", sub: "These five fill in most of the app for you", items: [
-        { title: "Scan the VIN", sub: "Fills in year, make and model", more: "The VIN is the 17-character number on the dashboard by the windshield and on the door sticker. Point the camera at the barcode or the printed number and the app reads it.", where: "Edit vehicle › Scan barcode" },
-        { title: "Import the owner’s manual", sub: "Fluids, tire sizes, bulbs", more: "Search for your manual on the maker’s site, then download the PDF or copy its link. The app reads it on your phone and shows each value for you to check before it is saved.", where: "Specs › Owner’s Manual" },
-        { title: "Import a Carfax report", sub: "Past services and mileage", more: "Use a Carfax report if you have one. If you don’t, check carfax.com for an owner account and save the report as a PDF. The app reads it on your phone and you review every record before it is saved.", where: "More › Import Carfax" },
-        { title: "Import the service schedule", sub: "A reminder for every service", more: "The schedule is in the owner’s manual or in a separate maintenance guide. Each service the maker lists becomes a reminder.", where: "Specs › Service Schedule" },
-        { title: "Import the warranty", sub: "What is still covered", more: "The warranty is a separate booklet, or the warranty pages of the owner’s manual. You see how much of each coverage is left, by date or by miles.", where: "Specs › Warranty" }
+      { title: "Start here", sub: "These five fill in most of the information", items: [
+        { title: "Scan the VIN and take a picture of the door sticker", sub: "Fills in the year, make, model, tire size, and pressure", more: "The VIN is the 17-character number on the dashboard by the windshield and on the door sticker. Point the camera at the VIN barcode, then take a picture of the door sticker.", where: "Garage › Edit vehicle" },
+        { title: "Import the Owner’s Manual", sub: "Fluids, tire sizes, bulbs", more: "Search for your owner’s manual on the manufacturer’s website, then download the PDF or copy its link. The app reads it on your phone and shows each value for you to check before it is saved. Interactive manuals can’t be read yet.", where: "Specs › Owner’s Manual" },
+        { title: "Import a Carfax report", sub: "Past services and mileage", more: "Use a Carfax report if you have one. If you don’t, you can get a report directly from [carfax.com](https://www.carfax.com) if you are the owner, and save it as a PDF. The app reads it on your phone, and you review every record before it is saved.", where: "More › Import Carfax" },
+        { title: "Import the Service Schedule", sub: "Set reminders per the manufacturer’s specifications", more: "Search for your service schedule on the manufacturer’s website, then download the PDF or copy its link. The app reads it on your phone and sets up your service reminders for you.", where: "Specs › Service Schedule" },
+        { title: "Import the Warranty", sub: "What is still covered", more: "Search for your warranty on the manufacturer’s website, then download the PDF or copy its link. This lets you see how much of each coverage is left (e.g., powertrain), by date or by miles.", where: "Specs › Warranty" }
       ] },
       { title: "Then add what you know", sub: "A few minutes, and the app starts working for you", items: [
         { title: "Update the mileage", sub: "So reminders know where you are", more: "Tap the mileage at the top of the vehicle page and type what the odometer says now.", where: "Vehicle page › tap the mileage" },
-        { title: "Add a past service", sub: "Start your History", more: "Remember your last oil change or tire swap? Save it with its date, mileage and cost. Costs show $ and commas as you type.", where: "Add Service" },
+        { title: "Add a past service", sub: "Start your History", more: "Remember your last oil change or tire swap? Save it with its date, mileage, and cost.", where: "Add Service" },
         { title: "Add a reminder of your own", sub: "Anything not in the schedule", more: "For example: an oil change every 5,000 miles or 6 months, whichever comes first.", where: "Reminders › Add Reminder" },
-        { title: "Save a part number", sub: "Ready when you shop", more: "Write down the oil, filter or bulb you use. The Basket can then search for it.", where: "Parts" }
+        { title: "Save a part number", sub: "Ready when you shop", more: "Write down the oil, filter, or bulb you use. You can search for it directly from the Basket on Amazon, Walmart, RockAuto, and more.", where: "Parts" }
       ] },
       { title: "Finish it off", sub: "Optional, but worth it", items: [
-        { title: "Read the door sticker", sub: "Tire sizes, pressures, paint code", more: "Photograph the sticker in the door jamb. The phone reads it and fills in the specs.", where: "More › Door Sticker" },
         { title: "Turn on reminder notifications", sub: "Get told when service is due", more: "Allow notifications so the phone can tell you when something comes due, even if the app is closed.", where: "Settings › Allow notifications" },
-        { title: "Connect an OBD-II adapter (optional)", sub: "Reads trouble codes", more: "If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History. You don’t need one to use the app.", where: "Settings › OBD-II adapter" }
+        { title: "Connect an OBD-II adapter (optional)", sub: "Reads trouble codes", more: "If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History.", where: "Settings › OBD-II adapter" }
       ] }
     ]
   }

@@ -1,72 +1,91 @@
-// shared.js — the walkthrough steps and simple drawings of the app's screens, used by all three example pages.
-// The words describe what the Android app has today (Garage, a vehicle's tabs, Service Board, Basket, Settings).
-// The vehicles and numbers are examples only.
+// shared.js — the drawings of the app's screens (made from the app's real colors, icons and wording) and the helpers
+// the example pages share.  The vehicles, numbers and parts in the drawings are made-up examples.
+// The words of the walkthrough itself come from text.js; the icons come from icons.js (build_icons.py).
 window.WT = (() => {
-  // Which screen and which part to light up for each step; the words come from text.js (window.WORDS), live.
-  const STEPS = [['garage', '.due'], ['vehicle', '.veh'], ['board', '[data-n=board]'], ['basket', '[data-n=basket]'], ['settings', '[data-n=settings]']]
-    .map(([screen, spot], i) => ({ screen, spot, get title() { return window.WORDS.a.steps[i].title; }, get text() { return window.WORDS.a.steps[i].text; } }));
-  // The editor page sends new wording (wtWords) or asks to jump to a step (wtGoto); each page passes in what to redraw.
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Plain text to safe HTML.  [words](https://link) becomes a link; nothing else is allowed.
+  const fmt = s => esc(s).replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${(window.ICONS || {})['ui_' + n] || (window.ICONS || {})['type_' + n] || ''}</svg>`;
+  const tb = (type, kind = 'neutral') => `<span class="m-badge ${kind}">${ic(type, 26)}</span>`;
+
+  // Which screen each step of the first-launch cards shows (the words are in text.js, live).
+  const STEPS = ['garage', 'vehicle', 'board', 'basket', 'metrics']
+    .map((screen, i) => ({ screen, get title() { return window.WORDS.a.steps[i].title; }, get text() { return window.WORDS.a.steps[i].text; } }));
+  // The editor page sends new wording (wtWords) or asks to jump somewhere (wtGoto); each page passes in what to redraw.
   const listen = (onWords, onGoto) => addEventListener('message', e => {
     const d = e.data || {};
     if (d.wtWords) { window.WORDS = d.wtWords; onWords(); }
     if (d.wtGoto && onGoto) onGoto(d.wtGoto);
   });
 
-  const P = {
-    home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-    board: 'M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v7h-4z',
-    basket: 'M3 9h18l-2 11H5zM8 9l4-6 4 6',
-    settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
-    plus: 'M12 5v14M5 12h14',
-    back: 'M15 5l-7 7 7 7',
-    chev: 'M9 5l7 7-7 7',
-    wrench: 'M14 7a4 4 0 1 0 3 3l4 4-3 3-4-4a4 4 0 0 0-3-3',
-    check: 'M5 12l5 5 9-10',
-    search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
-  };
-  const ic = (n, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+  const pill = (t, k) => `<em class="m-pill ${k}">${t}</em>`;
+  const top = (t, back) => `<header class="m-top">${back ? ic('chevron_left', 24) : ''}<b>${t}</b></header>`;
+  const btn = (t, icon, k = 'pri', cls = '') => `<span class="m-btn ${k} ${cls}">${icon ? ic(icon, 20) : ''}${t}</span>`;
+  const lrow = (badge, a, lines, right = '') => `<div class="m-lr">${badge}<div class="m-lt"><b>${a}</b>${lines.map(l => `<small>${l}</small>`).join('')}</div>${right}</div>`;
 
-  const NAV = [['garage', 'home', 'Garage'], ['board', 'board', 'Service Board'], ['plus'], ['basket', 'basket', 'Basket'], ['settings', 'settings', 'Settings']];
+  const NAV = [['garage', 'home', 'Garage'], ['board', 'board', 'Service Board'], ['plus'], ['shopping', 'basket', 'Basket'], ['settings', 'settings', 'Settings']];
   const bar = on => `<nav class="m-bar">${NAV.map(([k, i, l]) => k === 'plus'
-    ? `<span class="m-plus" data-n="plus">${ic('plus', 26)}</span>`
-    : `<span class="m-nav${on === k ? ' on' : ''}" data-n="${k}"><i>${ic(i)}</i>${l}</span>`).join('')}</nav>`;
-  const top = (t, back) => `<header class="m-top">${back ? ic('back') : ''}<b>${t}</b></header>`;
-  const row = (a, b, c = '') => `<div class="m-row"><div><b>${a}</b><small>${b}</small></div>${c}</div>`;
+    ? `<span class="m-plus">${ic('plus', 26)}</span>`
+    : `<span class="m-nav${on === k ? ' on' : ''}"><i>${ic(i)}</i>${l}</span>`).join('')}</nav>`;
 
-  const SCREENS = {
-    garage: () => `${top('Garage')}<div class="m-body">
-      <div class="m-card due"><small class="m-k">Due soon</small>${row('Oil change', '2019 Honda CR-V · in 400 mi', '<em class="m-pill warn">Soon</em>')}${row('Tire rotation', '2015 Ford F-150 · in 3 weeks')}</div>
-      <small class="m-k">Your vehicles</small>
-      <div class="m-card veh"><div class="m-car"></div><div><b>2019 Honda CR-V</b><small>48,210 mi · 2 due</small></div></div>
-      <div class="m-card vc"><div class="m-car b"></div><div><b>2015 Ford F-150</b><small>112,900 mi · all good</small></div></div>
-      <small class="m-k">Recent work</small>
-      <div class="m-card">${row('Brake inspection', 'CR-V · Nov 30', '<em>$89.00</em>')}</div>
-      </div>${bar('garage')}`,
-    vehicle: () => `${top('2019 Honda CR-V', 1)}<div class="m-body">
-      <div class="m-hero veh"><div class="m-car"></div><div><b>48,210 mi</b><small>Tap to update mileage</small></div></div>
-      <div class="m-tabs"><span class="on">Reminders</span><span>Parts</span><span>History</span><span>Metrics</span><span>Specs</span></div>
-      <div class="m-card">${row('Oil change', 'Every 7,500 mi or 12 months', '<em class="m-pill warn">400 mi</em>')}${row('Cabin air filter', 'Every 15,000 mi', '<em class="m-pill ok">OK</em>')}${row('Brake fluid', 'Every 3 years', '<em class="m-pill ok">OK</em>')}</div>
-      <span class="m-fab">${ic('wrench', 18)} Add Service</span></div>`,
-    board: () => `${top('Service Board')}<div class="m-body">
-      <div class="m-seg"><span class="on">Coming up</span><span>Get parts</span><span>In progress</span><span>Done</span></div>
-      <div class="m-card">${row('Oil change', '2019 Honda CR-V · about 45 min')}<div class="m-btns"><span>Get parts</span><span class="pri">Start</span></div></div>
-      <div class="m-card">${row('Tire rotation', '2015 Ford F-150 · about 30 min')}<div class="m-btns"><span>Get parts</span><span class="pri">Start</span></div></div>
-      </div>${bar('board')}`,
-    basket: () => `${top('Shopping Basket')}<div class="m-body">
-      <div class="m-card">${['Engine oil 0W-20 · 5 qt|CR-V · Oil change', 'Oil filter · 15400-PLM-A02|CR-V · Oil change', 'Cabin air filter|CR-V'].map((t, i) => {
-        const [a, b] = t.split('|'); return `<div class="m-row"><span class="m-box${i === 2 ? ' on' : ''}">${i === 2 ? ic('check', 14) : ''}</span><div><b>${a}</b><small>${b}</small></div><span class="m-ghost">${ic('search', 16)}</span></div>`; }).join('')}</div>
-      </div>${bar('basket')}`,
-    settings: () => `${top('Settings')}<div class="m-body">
-      <small class="m-k">Account</small><div class="m-card">${row('On this phone only', 'Works offline. No computer needed.')}${row('Connect to my computer or server', 'Sync both ways', ic('chev', 16))}</div>
-      <small class="m-k">Reminders</small><div class="m-card">${row('Allow notifications', 'Get told when service is due', '<span class="m-sw"></span>')}</div>
-      <small class="m-k">Help</small><div class="m-card new">${row('Show walkthrough again', 'The 5-step tour of the app', ic('chev', 16))}</div>
-      </div>${bar('settings')}`,
+  // ---- the example vehicles (made up)
+  const VEH = [
+    { name: 'Daily Driver', full: '2019 Honda CR-V', km: '48,210 mi', kind: 'car', pill: ['Due soon', 'warn'] },
+    { name: 'Weekend Hauler', full: '2015 Ford F-150', km: '112,900 mi', kind: 'car', pill: null },
+    { name: 'Trail Bike', full: '2012 Kawasaki KLR650', km: '9,480 mi', kind: 'motorcycle', pill: ['Overdue', 'bad'] },
+  ];
+  const garage = () => `${top('Garage')}<div class="m-body scroll">${VEH.map(v => `<div class="m-card gc"><div class="m-cover">${ic(v.kind, 40)}</div>
+    <div class="m-gb"><b>${v.name}</b><small>${v.full}</small><div class="m-gr"><b class="mi">${v.km}</b>${v.pill ? pill(...v.pill) : ''}<span class="m-edit">${ic('edit', 20)}</span></div></div></div>`).join('')}</div>${bar('garage')}`;
+
+  // ---- a vehicle's tabs
+  const TABS = ['Reminders', 'Parts', 'History', 'Metrics', 'Sauron', 'Pulse', 'Frodo', 'Specs', 'Documents', 'More'];
+  const cartBtns = `<span class="m-ib">${ic('cart', 22)}</span><span class="m-ib">${ic('basket_plus', 22)}</span>`;
+  const BODY = {
+    Reminders: () => `<div class="m-pad">${btn('Add Reminder', 'plus', 'pri', 'wide')}
+      <div class="m-card">${lrow(tb('oil_change'), 'Oil change', ['420 mi left · 18 days left', 'every 5,000 mi or every 6 months'], pill('Due soon', 'warn'))}</div>
+      <div class="m-card">${lrow(tb('tire_rotation'), 'Tire rotation', ['2,100 mi left', 'every 7,500 mi'], pill('OK', 'ok'))}</div>
+      <div class="m-card">${lrow(tb('cabin_filter'), 'Cabin air filter', ['6,300 mi left · 214 days left', 'every 15,000 mi or every 12 months'], pill('OK', 'ok'))}</div>
+      <div class="m-card">${lrow(tb('brake_fluid'), 'Brake fluid', ['598 days left', 'every 36 months'], pill('OK', 'ok'))}</div></div>`,
+    Parts: () => `<div class="m-pad"><div class="m-two">${btn('Add part', 'plus')}${btn('Honda parts', 'external', 'out')}</div>
+      <div class="m-card">${lrow(tb('oil_filter'), 'Oil filter', ['<b>15400-PLM-A02</b>', 'Honda genuine'], cartBtns)}</div>
+      <div class="m-card">${lrow(tb('cabin_filter'), 'Cabin air filter', ['<b>80292-TG0-A01</b>'], cartBtns)}</div>
+      <div class="m-card">${lrow(tb('wipers'), 'Wiper blades', ['<b>No part number yet</b>', '26 in and 17 in'], cartBtns)}</div></div>`,
+    History: () => `<div class="m-pad">
+      <div class="m-card">${lrow(tb('brake_inspection', 'inspect'), 'Brake inspection', ['Nov 30, 2026 · 47,900 mi'], '<b>$89.00</b>')}</div>
+      <div class="m-card">${lrow(tb('oil_change', 'maint'), 'Oil change', ['Jun 2, 2026 · 40,700 mi'], '<b>$64.50</b>')}</div>
+      <div class="m-card">${lrow(tb('tire_replacement', 'maint'), 'Tires, set of 4', ['Mar 14, 2026 · 37,200 mi'], '<b>$812.00</b>')}</div>
+      <div class="m-card">${lrow(tb('battery', 'repair'), 'Battery', ['Jan 9, 2026 · 35,600 mi'], '<b>$189.99</b>')}</div></div>`,
+    Metrics: () => `<div class="m-pad"><div class="m-chips"><span class="on">All time</span><span>5 years</span><span>2 years</span><span>12 months</span></div>
+      <div class="m-tiles"><div class="m-tile"><small>RECORDS</small><b>14</b><small>all logged work</small></div><div class="m-tile on"><small>TOTAL SPENT</small><b>$3,482.50</b><small>12 with a cost</small></div>
+      <div class="m-tile"><small>OIL CHANGE</small><b>6</b><small>times done</small></div><div class="m-tile"><small>AVG. MI BETWEEN</small><b>5,120</b><small>about every 6 months</small></div></div>
+      <div class="m-card m-donut"><b>By category</b><small>Tap a category to filter everything by it</small><div><svg viewBox="0 0 42 42" width="104" height="104"><g fill="none" stroke-width="7" transform="rotate(-90 21 21)">
+        <circle cx="21" cy="21" r="15.9" stroke="#0D9488" stroke-dasharray="46 54"/><circle cx="21" cy="21" r="15.9" stroke="#EA580C" stroke-dasharray="28 72" stroke-dashoffset="-46"/><circle cx="21" cy="21" r="15.9" stroke="#1D4ED8" stroke-dasharray="16 84" stroke-dashoffset="-74"/><circle cx="21" cy="21" r="15.9" stroke="#6D28D9" stroke-dasharray="10 90" stroke-dashoffset="-90"/></g></svg>
+        <ul><li><i style="background:#0D9488"></i>Fluids and filters</li><li><i style="background:#EA580C"></i>Tires</li><li><i style="background:#1D4ED8"></i>Brakes</li><li><i style="background:#6D28D9"></i>Other</li></ul></div></div></div>`,
+    Specs: () => `<div class="m-pad"><div class="m-tiles3"><div><i></i>Owner’s Manual</div><div><i></i>Service Schedule</div><div><i></i>Warranty</div></div>
+      <small class="m-k">VEHICLE</small><div class="m-card m-kv"><p><small>VIN</small>1HGCV1F3XKA123456</p><p><small>Year</small>2019</p><p><small>Make</small>Honda</p><p><small>Model</small>CR-V</p></div></div>`,
+    Documents: () => `<div class="m-pad">${[['Owner’s manual', 'PDF · 412 pages · 18.4 MB'], ['Carfax report', 'PDF · 6 pages · 310 KB'], ['Warranty booklet', 'PDF · 28 pages · 2.1 MB']].map(([a, b]) => `<div class="m-card">${lrow(`<span class="m-badge neutral">${ic('book', 26)}</span>`, a, [b], '<span class="m-link">Open</span>')}</div>`).join('')}</div>`,
+    More: () => `<div class="m-pad"><div class="m-more">${[['sticker', 'Door Sticker', 'Read tire sizes and pressures from the sticker'], ['carfax', 'Import Carfax', 'Add service records from a Carfax PDF'], ['report', 'Generate Report', 'History report as a PDF'], ['factory', 'Manufacturer Website', 'Honda']].map(([i, a, b]) => `<div class="m-card"><span class="m-badge neutral">${ic(i, 26)}</span><b>${a}</b><small>${b}</small></div>`).join('')}</div></div>`,
   };
+  const tabs = tab => { const a = TABS.indexOf(tab), from = Math.max(0, Math.min(a - 1, TABS.length - 4)); return `<div class="m-tabs">${TABS.slice(from, from + 5).map(t => `<span class="${t === tab ? 'on' : ''}">${t}</span>`).join('')}</div>`; };
+  const vehicle = (tab = 'Reminders', mileage = '48,210 mi', fab = true) => `${top('Daily Driver', 1)}<div class="m-body"><div class="m-mile"><b>${mileage}</b></div>${tabs(tab)}${(BODY[tab] || BODY.Reminders)()}</div>${fab ? `<span class="m-fab">${ic('plus', 22)}Add Service</span>` : ''}`;
+
+  const board = () => `${top('Service Board')}<div class="m-body"><div class="m-chips pad"><span class="on">Coming up 3</span><span>Get parts 1</span><span>In progress</span><span>Done</span></div><div class="m-pad">
+    <div class="m-card bc rec"><div class="m-bt"><small>Daily Driver</small>${pill('Recall', 'bad')}</div><b>Fuel pump relay</b><small class="bad">Open recall</small><div class="m-bb">${btn('Mark Fixed', 'check', 'pri')}</div></div>
+    <div class="m-card bc"><div class="m-bt"><small>Daily Driver</small></div><b>Oil change</b><small class="warn">Due soon · 420 mi left</small><small>You usually take 45 min</small><div class="m-bb">${btn('Get Parts', 'basket', 'out')}${btn('Start Job', 'timer', 'pri')}</div></div>
+    <div class="m-card bc"><div class="m-bt"><small>Weekend Hauler</small></div><b>Tire rotation</b><small>2,100 mi left</small><div class="m-bb">${btn('Get Parts', 'basket', 'out')}${btn('Start Job', 'timer', 'pri')}</div></div></div></div>${bar('board')}`;
+
+  const basket = () => `${top('Shopping Basket')}<div class="m-body"><div class="m-pad"><small class="m-sub">Build your parts list for the work ahead</small>
+    <div class="m-chips"><span class="on">All</span><span>Daily Driver</span><span>Weekend Hauler</span></div><b>Daily Driver</b>
+    ${[['Engine oil 0W-20', 'OEM 08798-9031', '5 qt · full synthetic', 'For: Oil change', 0], ['Oil filter', 'OEM 15400-PLM-A02', '', 'For: Oil change', 0], ['Cabin air filter', 'OEM 80292-TG0-A01', '', 'For: Cabin air filter', 1]].map(([a, b, c, d, on]) => `<div class="m-card"><div class="m-lr"><span class="m-box${on ? ' on' : ''}">${on ? ic('check', 16) : ''}</span><div class="m-lt"><b>${a}</b><small><b>${b}</b></small>${c ? `<small>${c}</small>` : ''}<small>${d}</small></div></div></div>`).join('')}</div></div>${bar('shopping')}`;
+
+  const SCREENS = { garage, vehicle: () => vehicle('Reminders'), board, basket, metrics: () => vehicle('Metrics') };
+  const screen = k => `<div class="m-screen">${SCREENS[k]()}</div>`;
+  const vscreen = (tab, mileage, fab) => `<div class="m-screen">${vehicle(tab, mileage, fab)}</div>`;
 
   const CSS = `
-  body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;box-sizing:border-box;background:light-dark(#e9ebef,#05080f);color:var(--m-ink);font:16px/1.5 Roboto,system-ui,sans-serif}
+  body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;background:light-dark(#e9ebef,#05080f);color:var(--m-ink);font:16px/1.5 Roboto,system-ui,sans-serif}
   *{box-sizing:border-box;min-width:0}
-  .intro{max-width:560px;text-align:center}.intro h1{font-size:26px;line-height:1.15;margin:0 0 6px}.intro p{margin:0;color:var(--m-mut)}.intro a{color:var(--m-acc)}
+  .intro{max-width:560px;text-align:center}.intro h1{font-size:26px;line-height:1.15;margin:0 0 6px}.intro p{margin:0;color:var(--m-mut)}.intro a,.note a{color:var(--m-acc)}
   .phone{position:relative;width:360px;height:740px;flex:none;border:10px solid #111;border-radius:44px;overflow:hidden;background:var(--m-bg);box-shadow:0 20px 50px #0003}
   .again{font:600 15px Roboto,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--m-line);background:var(--m-card);color:var(--m-ink);cursor:pointer}
   .note{font-size:13px;color:var(--m-mut)}
@@ -75,40 +94,59 @@ window.WT = (() => {
   .wt-pane,#stage{position:absolute;inset:0}[hidden]{display:none!important}
   button{font-family:inherit}button:focus-visible{outline:3px solid var(--m-acc);outline-offset:2px}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-  .m-screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--m-bg);color:var(--m-ink);font:14px/1.35 Roboto,system-ui,sans-serif;text-align:left}
-  .m-top{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;font-size:20px}
-  .m-body{flex:1;overflow:hidden;padding:0 14px;display:flex;flex-direction:column;gap:8px;position:relative}
-  .m-k{color:var(--m-mut);font-size:12px;font-weight:600;margin-top:4px}
-  .m-card,.m-hero{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px;padding:6px 12px}
-  .veh,.vc,.m-hero{display:flex;align-items:center;gap:12px;padding:10px 12px}
-  .m-car{width:58px;height:40px;border-radius:10px;flex:none;background:linear-gradient(160deg,#9aa6bb,#5b6577)}.m-car.b{background:linear-gradient(160deg,#ea580c,#9a3412)}
-  .m-card small,.m-hero small,.m-row small{display:block;color:var(--m-mut);font-size:12px}
-  .m-row{display:flex;align-items:center;gap:10px;padding:7px 0}.m-row+.m-row{border-top:1px solid var(--m-line)}.m-row>div{flex:1}
-  .m-row em{font-style:normal;font-weight:600;font-size:12px}
-  .m-pill{padding:2px 8px;border-radius:99px}.m-pill.warn{background:var(--m-warnS);color:var(--m-warn)}.m-pill.ok{background:var(--m-okS);color:var(--m-ok)}
-  .m-tabs,.m-seg{display:flex;gap:6px;overflow:hidden;font-size:13px;font-weight:600;color:var(--m-mut)}
-  .m-tabs span{padding:6px 2px;border-bottom:2px solid transparent;white-space:nowrap}.m-tabs .on{color:var(--m-acc);border-color:var(--m-acc)}
-  .m-seg span{padding:6px 10px;border-radius:99px;background:var(--m-card);border:1px solid var(--m-line);white-space:nowrap}.m-seg .on{background:var(--m-acc);color:#fff;border-color:var(--m-acc)}
-  .m-btns{display:flex;gap:8px;justify-content:flex-end;padding:4px 0 8px}.m-btns span{padding:5px 12px;border-radius:99px;border:1px solid var(--m-line);font-size:12px;font-weight:600}.m-btns .pri{background:var(--m-acc);color:#fff;border-color:var(--m-acc)}
-  .m-fab{position:absolute;right:14px;bottom:18px;display:flex;gap:6px;align-items:center;background:var(--m-acc);color:#fff;font-weight:600;padding:12px 16px;border-radius:16px;box-shadow:0 6px 16px #0003}
-  .m-box{width:20px;height:20px;border-radius:6px;border:2px solid var(--m-mut);display:grid;place-items:center;flex:none}.m-box.on{background:var(--m-acc);border-color:var(--m-acc);color:#fff}
-  .m-ghost{color:var(--m-acc)}
-  .m-sw{width:34px;height:20px;border-radius:99px;background:var(--m-acc);position:relative}.m-sw::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
-  .new{outline:2px dashed var(--m-acc);outline-offset:2px}
-  .m-bar{display:flex;align-items:center;background:var(--m-card);border-top:1px solid var(--m-line);padding:6px 4px 10px}
-  .m-nav{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--m-mut);padding:4px 0;border-radius:14px}
-  .m-nav i{display:grid;place-items:center;width:50px;height:28px;border-radius:99px}.m-nav.on{color:var(--m-acc)}.m-nav.on i{background:var(--m-accS)}
+  .ex{position:absolute;z-index:1;bottom:92px;left:16px;font-size:11px;font-weight:700;color:var(--m-acc);background:var(--m-accS);padding:3px 8px;border-radius:99px}
+  .m-screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--m-bg);color:var(--m-ink);font:14px/1.35 Roboto,system-ui,sans-serif;text-align:left;overflow:hidden}
+  .m-top{display:flex;align-items:center;gap:8px;padding:14px 12px 10px 16px;font-size:22px;min-height:64px}.m-top b{font-weight:700}
+  .m-body{flex:1;overflow:hidden;display:flex;flex-direction:column;position:relative;min-height:0}
+  .m-body.scroll{padding:8px 16px;gap:10px}
+  .m-pad{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+  .m-k{color:var(--m-mut);font-size:11px;font-weight:700;letter-spacing:.04em}.m-sub{color:var(--m-mut)}
+  .m-card{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px}
+  .m-card small,.m-lt small{display:block;color:var(--m-mut);font-size:12px}
+  .m-cover{aspect-ratio:16/9;background:var(--m-sv);display:grid;place-items:center;color:var(--m-mut);border-radius:15px 15px 0 0}
+  .gc{overflow:hidden;flex:none}.m-gb{padding:12px 12px 12px 16px;display:flex;flex-direction:column;gap:3px}.m-gb>b{font-size:16px}.m-gb small{font-size:12px}
+  .m-gr{display:flex;align-items:center;gap:8px}.m-gr .mi{flex:1;font-size:16px;font-weight:800}
+  .m-edit{width:44px;height:44px;border-radius:12px;background:var(--m-accS);color:var(--m-acc);display:grid;place-items:center}
+  .m-pill{font-style:normal;font-weight:700;font-size:12px;padding:2px 9px;border-radius:99px;white-space:nowrap}
+  .m-pill.warn{background:var(--m-warnS);color:var(--m-warn)}.m-pill.ok{background:var(--m-okS);color:var(--m-ok)}.m-pill.bad{background:var(--m-badS);color:var(--m-bad)}
+  small.bad{color:var(--m-bad)!important}small.warn{color:var(--m-warn)!important}
+  .m-mile{padding:2px 16px 4px;font-size:16px}
+  .m-tabs{display:flex;overflow:hidden;white-space:nowrap;border-bottom:1px solid var(--m-line);padding-left:6px}
+  .m-tabs span{padding:12px 14px;font-weight:600;font-size:14px;color:var(--m-mut);border-bottom:3px solid transparent;flex:none}.m-tabs .on{color:var(--m-acc);border-color:var(--m-acc)}
+  .m-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 16px;border-radius:14px;font-weight:600;font-size:14px;flex:1}
+  .m-btn.pri{background:var(--m-acc);color:#fff}.m-btn.out{border:1px solid var(--m-line);color:var(--m-ink);background:transparent}.m-btn.wide{flex:none}
+  .m-two{display:flex;gap:8px}
+  .m-lr{display:flex;align-items:center;gap:14px;padding:14px;min-height:64px}.m-lt{flex:1;display:flex;flex-direction:column;gap:2px}.m-lt>b{font-size:14px}.m-lt small b{color:var(--m-ink)}
+  .m-badge{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--m-sv);color:var(--m-ink)}
+  .m-badge.maint{background:var(--m-maintS);color:var(--m-maint)}.m-badge.repair{background:var(--m-badS);color:var(--m-bad)}.m-badge.inspect{background:var(--m-inspS);color:var(--m-insp)}
+  .m-ib{width:44px;height:44px;display:grid;place-items:center;color:var(--m-acc);flex:none;margin-left:-6px}
+  .m-link{color:var(--m-acc);font-weight:600}
+  .m-chips{display:flex;gap:8px;overflow:hidden;white-space:nowrap}.m-chips.pad{padding:4px 16px 0}
+  .m-chips span{padding:7px 12px;border-radius:9px;border:1px solid var(--m-line);font-weight:600;font-size:13px;color:var(--m-ink);flex:none}.m-chips .on{background:var(--m-accS);border-color:var(--m-acc);color:var(--m-acc)}
+  .m-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.m-tile{background:var(--m-card);border:1px solid var(--m-line);border-radius:12px;padding:12px;display:flex;flex-direction:column}.m-tile.on{border:2px solid var(--m-acc);padding:11px}
+  .m-tile small{color:var(--m-mut);font-size:11px;font-weight:700}.m-tile small:last-child{font-weight:400;font-size:12px}.m-tile b{font-size:22px}
+  .m-donut{padding:14px}.m-donut>div{display:flex;align-items:center;gap:14px;margin-top:8px}.m-donut ul{list-style:none;margin:0;padding:0;font-size:13px}.m-donut li{display:flex;align-items:center;gap:8px;padding:2px 0}.m-donut li i{width:10px;height:10px;border-radius:3px}
+  .m-tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.m-tiles3 div{background:var(--m-card);border:1px solid var(--m-line);border-radius:12px;padding:10px 6px;font-size:12px;font-weight:600;text-align:center}
+  .m-tiles3 i{display:block;width:8px;height:8px;border-radius:9px;background:var(--m-ok);margin:0 auto 5px}
+  .m-kv{padding:6px 14px}.m-kv p{margin:0;padding:8px 0;border-bottom:1px solid var(--m-line)}.m-kv p:last-child{border:0}.m-kv small{display:block}
+  .m-more{display:grid;grid-template-columns:1fr 1fr;gap:10px}.m-more .m-card{padding:12px;display:flex;flex-direction:column;gap:4px}.m-more b{font-size:14px}
+  .m-bt{display:flex;align-items:center;gap:8px}.m-bt small{flex:1;font-weight:600}.bc{padding:14px;display:flex;flex-direction:column;gap:6px}.bc>b{font-size:16px}.bc.rec{border-color:var(--m-bad)}.m-bb{display:flex;gap:8px;margin-top:4px}
+  .m-box{width:22px;height:22px;border-radius:5px;border:2px solid var(--m-mut);display:grid;place-items:center;flex:none}.m-box.on{background:var(--m-acc);border-color:var(--m-acc);color:#fff}
+  .m-fab{position:absolute;right:16px;bottom:16px;display:flex;gap:12px;align-items:center;background:var(--m-accS);color:var(--m-accT);font-weight:600;font-size:14px;padding:16px 20px;border-radius:16px;box-shadow:0 4px 12px #0003}
+  .m-bar{display:flex;align-items:center;background:var(--m-card);border-top:1px solid var(--m-line);padding:6px 4px 10px;box-shadow:0 -4px 8px #0001}
+  .m-nav{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--m-mut);padding:4px 0}
+  .m-nav i{display:grid;place-items:center;width:56px;height:30px;border-radius:99px}.m-nav.on{color:var(--m-acc)}.m-nav.on i{background:var(--m-accS)}
   .m-plus{width:50px;height:50px;border-radius:50%;background:var(--m-acc);color:#fff;display:grid;place-items:center;margin:0 4px;box-shadow:0 4px 12px #ea580c55}
-  `;
-  const VARS = `--m-bg:light-dark(#f6f7f9,#0b1120);--m-card:light-dark(#fff,#121a2b);--m-ink:light-dark(#111827,#e8ecf3);--m-mut:light-dark(#5b6577,#9aa6bb);--m-line:light-dark(#e3e7ee,#26324a);--m-acc:light-dark(#ea580c,#fb7a35);--m-accS:light-dark(#fff1e8,#3a1f12);--m-warn:light-dark(#b45309,#fbbf24);--m-warnS:light-dark(#fef3e2,#3a2a0c);--m-ok:light-dark(#15803d,#4ade80);--m-okS:light-dark(#e6f6ec,#12321f)`;
+  .m-logo{display:grid;place-items:center;width:96px;height:96px;border-radius:24px;background:#fff;box-shadow:0 8px 20px #0003}.m-logo svg{width:76px;height:76px}`;
+  const VARS = `--m-bg:light-dark(#f6f7f9,#0b1120);--m-card:light-dark(#fff,#121a2b);--m-sv:light-dark(#f1f3f6,#1a2438);--m-ink:light-dark(#111827,#e8ecf3);--m-mut:light-dark(#5b6577,#9aa6bb);--m-line:light-dark(#e3e7ee,#26324a);--m-acc:light-dark(#ea580c,#fb7a35);--m-accS:light-dark(#fff1e8,#3a1f12);--m-accT:light-dark(#c2410c,#fd9a63);--m-maint:light-dark(#0d9488,#2dd4bf);--m-maintS:light-dark(#e3f6f4,#0f3330);--m-bad:light-dark(#dc2626,#f87171);--m-badS:light-dark(#fdeaea,#3b1618);--m-warn:light-dark(#b45309,#fbbf24);--m-warnS:light-dark(#fef3e2,#3a2a0c);--m-ok:light-dark(#15803d,#4ade80);--m-okS:light-dark(#e6f6ec,#12321f);--m-insp:light-dark(#1d4ed8,#7aa2ff);--m-inspS:light-dark(#e5edff,#172554)`;
   document.head.insertAdjacentHTML('afterbegin', `<style>:root{color-scheme:light dark;${VARS}}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}${CSS}</style>`);
 
-  const screen = k => `<div class="m-screen">${SCREENS[k]()}</div>`;
-  const LOGO = `<svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#EA580C"/><path d="M22.3 17.6l24 24a3.3 3.3 0 0 1-4.6 4.7l-24-24a3.3 3.3 0 0 1 4.6-4.7z" fill="#fff"/><circle cx="18.6" cy="18.6" r="7.4" fill="#fff"/><circle cx="45" cy="45" r="6.4" fill="#fff"/><path d="M14 9.7l7.2 7.1-4.4 4.4-7.1-7.1z" fill="#EA580C"/></svg>`;
+  // The real app icon (brand/logo-mark.svg, the same artwork as the launcher icon).
+  const LOGO = `<span class="m-logo">${window.APP_LOGO || ''}</span>`;
 
   // Slide between steps the way the app does (ui/Motion.kt): forward comes in from the right, back goes out to the right.
   function slide(el, html, forward) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerHTML = html; return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerHTML = `<div class="wt-pane">${html}</div>`; return; }
     const old = el.firstElementChild;
     const next = document.createElement('div'); next.className = 'wt-pane'; next.innerHTML = html;
     el.appendChild(next);
@@ -118,7 +156,6 @@ window.WT = (() => {
   }
   function pane(el, html) { el.innerHTML = `<div class="wt-pane">${html}</div>`; }
 
-  // Embedded in the overview page: only the phone is shown.
   if (location.hash === '#embed') document.documentElement.classList.add('embed');
-  return { STEPS, screen, ic, slide, pane, LOGO, listen };
+  return { STEPS, screen, vscreen, tabs, ic, slide, pane, LOGO, listen, fmt, esc, TABS };
 })();

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Walkthrough A: full-screen cards, then add your first vehicle</title>
 <meta name="claude:search" content="An example first-run walkthrough for the Ratchet Wrench Android app, shown as five full-screen cards inside a phone frame. Each card has a picture of one area of the app, a short title and plain explanation, dots, Back, Next and Skip. Also called onboarding or a product tour.">
+<script src="icons.js"></script>
 <script src="text.js"></script>
 <script src="shared.js"></script>
 <style>
@@ -12,20 +13,18 @@
 .art{flex:0 0 54%;background:var(--m-acc);position:relative;overflow:hidden;display:flex;justify-content:center;align-items:flex-end}
 .mini{position:relative;width:250px;height:340px;margin-bottom:-60px;border-radius:26px 26px 0 0;border:6px solid #111;border-bottom:0;overflow:hidden;background:var(--m-bg)}
 .mini .m-screen{width:360px;height:740px;transform:scale(.68);transform-origin:0 0}
-.txt{flex:1;padding:26px 24px 0;display:flex;flex-direction:column;gap:10px}
+.txt{flex:1;padding:22px 24px 84px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
 .txt h2{margin:0;font-size:26px;line-height:1.1}
 .txt p{margin:0;color:var(--m-mut);font-size:16px;line-height:1.5}
 .welcome .art{align-items:center;flex-direction:column;justify-content:center;gap:14px;color:#fff;text-align:center;padding:24px}
-.welcome .art h2{font-size:30px;margin:0;line-height:1.1}.welcome .art svg{width:76px;height:76px}
-.welcome .art svg rect{fill:#fff}.welcome .art svg path,.welcome .art svg circle{fill:var(--m-acc)}
-.welcome .art p{margin:0;opacity:.9}
+.welcome .art h2{font-size:30px;margin:0;line-height:1.1}.welcome .art p{margin:0;opacity:.9}
 #skip{position:absolute;top:12px;right:10px;z-index:2;background:none;border:0;color:#fff;font-size:15px;font-weight:600;min-height:44px;padding:0 14px;cursor:pointer}
 .foot{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:16px 20px 22px}
 .dots{flex:1;display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:99px;background:var(--m-line);transition:width .25s,background .25s}.dots i.on{width:22px;background:var(--m-acc)}
 .foot button{min-height:48px;border-radius:99px;font-size:16px;font-weight:600;padding:0 22px;cursor:pointer}
 #back{background:none;border:0;color:var(--m-mut)}#back[hidden]{display:none}
 #next{background:var(--m-acc);color:#fff;border:0}
-.fin .art{align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff;text-align:center;padding:24px}.fin .big{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--m-acc);display:grid;place-items:center;box-shadow:0 10px 24px #0004}.fin .big svg{width:42px;height:42px}.fin .art b{font-size:18px}.fin .art span{opacity:.92;font-size:15px;max-width:240px}.lk{background:none;border:0;color:var(--m-acc);font-weight:600;font-size:15px;min-height:44px;padding:0;cursor:pointer;align-self:flex-start}
+.fin .art{flex-basis:38%;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff;text-align:center;padding:24px}.fin .big{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--m-acc);display:grid;place-items:center;box-shadow:0 10px 24px #0004}.fin .big svg{width:42px;height:42px}.fin .art b{font-size:18px}.fin .art span{opacity:.92;font-size:15px;max-width:240px}.lk{background:none;border:0;color:var(--m-acc);font-weight:600;font-size:15px;min-height:44px;padding:0;cursor:pointer;align-self:flex-start}
 .done{display:grid;place-items:center;height:100%;padding:30px;text-align:center;color:var(--m-mut)}
 </style>
 </head>
@@ -40,7 +39,7 @@
 <p class="note">Vehicles and numbers are examples.</p>
 <script>
 {
-  const { STEPS, screen, slide, pane, LOGO, listen } = WT;
+  const { STEPS, screen, slide, pane, LOGO, listen, fmt } = WT;
   const W = () => window.WORDS.a;
   // Card 0 is a short welcome, then one card for each area.
   const N = STEPS.length + 2;
@@ -49,10 +48,10 @@
   const back = document.getElementById('back'), next = document.getElementById('next'), skip = document.getElementById('skip');
   const foot = document.querySelector('.foot');
   const card = k => k === N - 1
-    ? `<div class="card fin"><div class="art"><div class="big">${WT.ic('plus', 42)}</div><b>${W().final.art}</b><span>${W().final.artSub}</span></div><div class="txt"><h2>${W().final.head}</h2><p>${W().final.body}</p><button class="lk" type="button" id="look">Look around first</button></div></div>`
+    ? `<div class="card fin"><div class="art"><div class="big">${WT.ic('plus', 42)}</div><b>${fmt(W().final.art)}</b><span>${fmt(W().final.artSub)}</span></div><div class="txt"><h2>${fmt(W().final.head)}</h2><p>${fmt(W().final.body)}</p><button class="lk" type="button" id="look">Look around first</button></div></div>`
     : k === 0
-    ? `<div class="card welcome"><div class="art">${LOGO}<h2>${W().welcome.title}</h2><p>${W().welcome.tag}</p></div><div class="txt"><h2>${W().welcome.head}</h2><p>${W().welcome.body}</p></div></div>`
-    : `<div class="card"><div class="art"><div class="mini">${screen(STEPS[k - 1].screen)}</div></div><div class="txt"><h2>${STEPS[k - 1].title}</h2><p>${STEPS[k - 1].text}</p></div></div>`;
+    ? `<div class="card welcome"><div class="art">${LOGO}<h2>${fmt(W().welcome.title)}</h2><p>${fmt(W().welcome.tag)}</p></div><div class="txt"><h2>${fmt(W().welcome.head)}</h2><p>${fmt(W().welcome.body)}</p></div></div>`
+    : `<div class="card"><div class="art"><div class="mini">${screen(STEPS[k - 1].screen)}</div></div><div class="txt"><h2>${fmt(STEPS[k - 1].title)}</h2><p>${fmt(STEPS[k - 1].text)}</p></div></div>`;
   const end = look => { foot.hidden = skip.hidden = true; slide(stage, `<div class="done"><p>${look === true || i < N - 1 ? 'The walkthrough ends here and the Garage opens. A Replay link stays in Settings.' : 'The walkthrough ends here and the Add Vehicle screen opens, ready to scan the VIN.'}</p></div>`, true); };
   function show(k, fwd) {
     const first = fwd === undefined;
