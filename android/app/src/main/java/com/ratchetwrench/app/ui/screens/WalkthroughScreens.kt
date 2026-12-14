@@ -328,7 +328,11 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
         else -> nav.navigate("obd-adapter")
     }
     BackHandler { later() }
-    Scaffold(topBar = { TopBar(Walkthrough.LIST_TITLE, onBack = { later() }) }) { pad ->
+    Scaffold(topBar = { TopBar(Walkthrough.LIST_TITLE, onBack = { later() }) },
+        // Always in reach (not at the end of the list): after the tour the list can wait.
+        bottomBar = { if (fromTour) Surface(color = MaterialTheme.colorScheme.background, shadowElevation = 8.dp) {
+            PrimaryButton("I’ll do it later", null, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) { later() }
+        } }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -383,7 +387,6 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
                     }
                 }
             }
-            if (fromTour) item { PrimaryButton("I’ll do it later", null, Modifier.fillMaxWidth().padding(top = 8.dp)) { later() } }
         }
     }
 }
