@@ -353,6 +353,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
             message?.let { Text(it, color = LocalExtra.current.muted) }
             ShoppingSettingsCard()
             com.ratchetwrench.app.ui.ReleaseNotesCard()
+            HelpCard(nav)
             SectionCard {
                 Text("Feedback & Support", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 SupportRow("bug", "Report a Bug", "Something isn't working as expected? Let us know.") { nav.navigate("report-bug") }

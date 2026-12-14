@@ -168,6 +168,26 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         }
     }
     val v = vehicle ?: return
+    // The first time a vehicle is opened on a new install: the tour of its tabs (D154).  Shown once.
+    androidx.compose.runtime.LaunchedEffect(v.id) {
+        if (repo.store.vehicleTourPending) { repo.store.vehicleTourPending = false; nav.navigate("vehicle-tour/${v.id}") }
+    }
+    // "I'll do it later" on the setup list: say where the list lives.
+    var setupNoteTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    nav.takeResult<Boolean>("setupNote")?.let { setupNoteTick++ }
+    androidx.compose.runtime.LaunchedEffect(setupNoteTick) {
+        if (setupNoteTick > 0) {
+            val r = snack.showSnackbar(com.ratchetwrench.app.domain.Walkthrough.SETUP_NOTE, actionLabel = "Show me", duration = androidx.compose.material3.SnackbarDuration.Long)
+            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) tab = TABS.size - 1
+        }
+    }
+    // The setup list can ask for a tab or the mileage box.
+    androidx.compose.runtime.LaunchedEffect(com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab, com.ratchetwrench.app.ui.screens.VehicleTabRequest.mileage) {
+        com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab?.let { t -> TABS.indexOf(t).takeIf { it >= 0 }?.let { tab = it } }
+        if (com.ratchetwrench.app.ui.screens.VehicleTabRequest.mileage) showMileage = true
+        com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab = null
+        com.ratchetwrench.app.ui.screens.VehicleTabRequest.mileage = false
+    }
     val links = Catalog.links(ctx, v.make, v.kind)
     val ownersUrl = v.owners_url.ifBlank { links.owners ?: "" }
 
@@ -616,6 +636,7 @@ private fun DocumentsTab(v: Vehicle) {
 
 @Composable
 private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onWebsite: () -> Unit) {
+    val setup = rememberSetupState(v)
     val tiles = buildList {
         add(Triple("Door Sticker", "sticker", "Read tire sizes and pressures from the sticker") to { onOpen("sticker/${v.id}") })
         add(Triple("Import Carfax", "carfax", "Add service records from a Carfax PDF") to { onOpen("carfax/${v.id}") })
@@ -623,6 +644,9 @@ private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onW
         if (ownersUrl.isNotBlank()) add(Triple("Manufacturer Website", "factory", "${v.make.ifBlank { "Manufacturer" }} owners site") to onWebsite)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // First: the setup list and how far along it is (D154).
+        MoreTile(com.ratchetwrench.app.domain.Walkthrough.LIST_TITLE, "checklist", "${setup.count} of ${com.ratchetwrench.app.domain.Walkthrough.total} done",
+            wide = true, modifier = Modifier.fillMaxWidth()) { onOpen("setup/${v.id}") }
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 // An odd last tile spans the row.

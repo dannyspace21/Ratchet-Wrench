@@ -72,9 +72,18 @@ fun AppRoot() {
             else -> {
                 // Brand-new install: nothing is "new" yet, so skip the What's new pop-up.
                 repo.store.notesSeenCode = com.ratchetwrench.app.BuildConfig.VERSION_CODE
+                // ...and the walkthrough and the new-vehicle tour are shown once (D154).
+                repo.store.walkthroughPending = true
+                repo.store.vehicleTourPending = true
                 "welcome"
             }
         }
+    }
+
+    // After choosing how to use the app: the walkthrough the first time, the garage otherwise.
+    fun afterSetup() {
+        if (repo.store.walkthroughPending) nav.navigate("walkthrough?replay=false") { popUpTo(0) }
+        else nav.navigate("garage") { popUpTo(0) }
     }
 
     CompositionLocalProvider(LocalRepo provides repo, LocalSetTheme provides { t: String -> repo.store.theme = t; theme = t }) {
@@ -104,13 +113,13 @@ fun AppRoot() {
                 popEnterTransition = { Motion.enter(false) }, popExitTransition = { Motion.exit(false) }) {
                 composable("welcome") {
                     WelcomeScreen(
-                        onPhoneOnly = { repo.store.mode = "local"; nav.navigate("garage") { popUpTo(0) } },
+                        onPhoneOnly = { repo.store.mode = "local"; afterSetup() },
                         onConnect = { nav.navigate("login") },
                     )
                 }
                 composable("login") {
                     LoginScreen(
-                        onSignedIn = { theme = repo.store.theme; nav.navigate("garage") { popUpTo(0) } },
+                        onSignedIn = { theme = repo.store.theme; afterSetup() },
                         onBack = if (nav.previousBackStackEntry != null) ({ nav.safeBack() }) else null,
                         onScanQr = { nav.navigate("scan-pair") },
                         pairPayload = nav.takeResult<String>("pair"),
@@ -118,6 +127,15 @@ fun AppRoot() {
                 }
                 composable("scan-pair") {
                     com.ratchetwrench.app.camera.PairScanScreen(onResult = { nav.returnResult("pair", it) }, onCancel = { nav.safeBack() })
+                }
+                composable("walkthrough?replay={replay}",
+                    arguments = listOf(androidx.navigation.navArgument("replay") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
+                    com.ratchetwrench.app.ui.screens.WalkthroughScreen(nav, it.arguments?.getBoolean("replay") ?: false)
+                }
+                composable("vehicle-tour/{id}") { com.ratchetwrench.app.ui.screens.VehicleTourScreen(nav, it.arguments!!.getString("id")!!) }
+                composable("setup/{id}?fromTour={fromTour}",
+                    arguments = listOf(androidx.navigation.navArgument("fromTour") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
+                    com.ratchetwrench.app.ui.screens.SetupListScreen(nav, it.arguments!!.getString("id")!!, it.arguments?.getBoolean("fromTour") ?: false)
                 }
                 composable("garage") { GarageScreen(nav) }
                 composable("vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }

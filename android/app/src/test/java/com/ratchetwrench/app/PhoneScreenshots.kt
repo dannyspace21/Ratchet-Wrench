@@ -58,7 +58,7 @@ class PhoneScreenshots {
         assumeTrue("set RW_PHONE_SHOTS=1 to render the README's phone screenshots", System.getenv("RW_PHONE_SHOTS") == "1")
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val repo = Repository(ctx)
-        tap("Start on this phone")
+        tap("Start on this phone"); tap("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitFor("No vehicles yet")
         val today = LocalDate.now()
         runBlocking {

@@ -133,7 +133,7 @@ class ScreensTest {
     }
 
     private fun startPhoneOnlyWithVehicle() {
-        click("Start on this phone")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         click("Add vehicle")
         waitForText("Save vehicle")
@@ -763,7 +763,7 @@ class ScreensTest {
     /** Computer not reachable (D139): pulling down tries, the grey cloud stays (no bar); tapping it tries again and says so briefly. */
     @Test
     fun unreachableCloudRetriesAndPointsToSettings() {
-        click("Start on this phone")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"   // nothing listens there
@@ -926,7 +926,7 @@ class ScreensTest {
     /** Settings → Sync: every button full width, one per line ("Sign in again" was squeezed to the right). */
     @Test
     fun syncButtonsAreFullWidth() {
-        click("Start on this phone")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"
@@ -955,7 +955,7 @@ class ScreensTest {
     /** Away from home (the computer doesn't answer): no "Not synced" bar, just the quiet grey cloud beside the basket (D139). */
     @Test
     fun unreachableComputerShowsOnlyTheCloud() {
-        click("Start on this phone")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"     // nothing listens there: the connection is refused at once
@@ -1118,7 +1118,7 @@ class ScreensTest {
     /** Adding a car: the purchase price always shows the $ sign and its commas (21,500), and is written with cents when left. */
     @Test
     fun purchasePriceShowsDollarSignAndCommas() {
-        click("Start on this phone")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         click("Add vehicle")
         waitForText("Save vehicle")
@@ -1424,7 +1424,7 @@ class ScreensTest {
     fun addVehicleFormKeepsWhatYouTyped() {
         // Going to the camera / barcode scanner and back rebuilds the screen;
         // nothing typed (or decoded from the VIN) may be lost.
-        click("Start on this phone")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         click("Add vehicle")
         waitForText("Save vehicle")
         type("Make", "Acura")

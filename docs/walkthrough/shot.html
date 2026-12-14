@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Walkthrough picture</title>
+<script src="icons.js"></script><script src="art.js"></script><script src="text.js"></script><script src="shared.js"></script>
+<style>body{margin:0;display:block;padding:0;background:transparent;min-height:0}#shot{position:relative;width:360px;height:720px;overflow:hidden}</style></head>
+<body><div id="shot"></div>
+<script>
+// One drawn screen, 360 x 720, for build_app_assets.cjs to photograph.  ?s=garage|board|basket|Reminders|Parts|...  &theme=light|dark
+{
+  const q = new URLSearchParams(location.search), s = q.get('s') || 'garage';
+  document.documentElement.dataset.theme = q.get('theme') || 'light';
+  document.getElementById('shot').innerHTML = ['garage', 'board', 'basket'].includes(s) ? WT.screen(s) : WT.vscreen(s);
+}
+</script></body></html>

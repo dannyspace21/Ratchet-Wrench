@@ -85,6 +85,20 @@ class SecureStore(context: Context) {
         get() = prefs.getString("mode", "") ?: ""
         set(v) = prefs.edit().putString("mode", v).apply()
 
+    /** First-run walkthrough: set on a brand-new install, cleared once it has been seen or skipped. */
+    var walkthroughPending: Boolean
+        get() = prefs.getBoolean("walk_pending", false)
+        set(v) = prefs.edit().putBoolean("walk_pending", v).apply()
+
+    /** The vehicle tour runs the first time a vehicle is opened on a new install. */
+    var vehicleTourPending: Boolean
+        get() = prefs.getBoolean("vtour_pending", false)
+        set(v) = prefs.edit().putBoolean("vtour_pending", v).apply()
+
+    /** Setup-list rows ticked by hand, per vehicle (this phone only). */
+    fun setupTicks(vehicleId: String): Set<String> = prefs.getStringSet("setup_$vehicleId", emptySet()) ?: emptySet()
+    fun setSetupTicks(vehicleId: String, v: Set<String>) = prefs.edit().putStringSet("setup_$vehicleId", v.toSet()).apply()
+
     /** Server address, e.g. https://garage.tailnet-name.ts.net */
     var serverUrl: String
         get() = prefs.getString("server_url", "") ?: ""

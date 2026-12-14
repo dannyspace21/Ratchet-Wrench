@@ -78,7 +78,7 @@ class PulseScreensTest {
     }
 
     private fun startWithVehicle() {
-        click("Start on this phone")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(androidx.test.core.app.ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         click("Add vehicle")
         waitForText("Save vehicle")

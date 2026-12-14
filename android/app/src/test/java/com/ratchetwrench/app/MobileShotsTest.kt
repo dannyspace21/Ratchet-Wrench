@@ -62,7 +62,7 @@ class MobileShotsTest {
 
     @Test fun phoneScreens() {
         Assume.assumeTrue(out != null)
-        click("Start on this phone"); wait("No vehicles yet"); shot("p00-garage-empty")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false; wait("No vehicles yet"); shot("p00-garage-empty")
         click("Add vehicle"); wait("Save vehicle"); shot("p01-add-vehicle")
         rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
         rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
@@ -110,7 +110,7 @@ class MobileShotsTest {
     /** D139: the Garage away from home (the computer doesn't answer): just the grey cloud beside the basket. */
     @Test fun awayFromHome() {
         Assume.assumeTrue(out != null)
-        click("Start on this phone"); wait("No vehicles yet")
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false; wait("No vehicles yet")
         click("Add vehicle"); wait("Save vehicle")
         rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
         rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
