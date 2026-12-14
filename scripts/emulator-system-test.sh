@@ -23,6 +23,8 @@ step "First launch: use it on this phone"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 wait_text "Start on this phone" 40; ok "welcome screen"
 tap_text "Start on this phone"
+wait_text "A quick look around" 20; ok "walkthrough first card"
+tap_text "Skip"
 wait_text "No vehicles yet" 20; ok "empty garage"
 
 step "Add a real vehicle (2015 Lexus RC 350)"
@@ -32,6 +34,11 @@ type_into "Make" "Lexus"
 type_into "Model" "RC 350"
 type_into "Current mileage" "42000"
 tap_text "Save vehicle"
+wait_text "Step 1 of 8" 20; ok "vehicle tour"
+tap_text "Next"; wait_text "Step 2 of 8" 10
+tap_text "Skip"
+wait_text "of 11 done" 15; ok "setup list"
+adb shell input keyevent KEYCODE_BACK   # Back is "I'll do it later": the vehicle, with a note where the list lives
 wait_text "Add entry" 20; ok "vehicle saved and opened"
 
 step "Record real maintenance"
