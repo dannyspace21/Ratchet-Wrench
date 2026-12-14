@@ -6,6 +6,7 @@
 <title>Walkthrough A: full-screen cards, then add your first vehicle</title>
 <meta name="claude:search" content="An example first-run walkthrough for the Ratchet Wrench Android app, shown as five full-screen cards inside a phone frame. Each card has a picture of one area of the app, a short title and plain explanation, dots, Back, Next and Skip. Also called onboarding or a product tour.">
 <script src="icons.js"></script>
+<script src="art.js"></script>
 <script src="text.js"></script>
 <script src="shared.js"></script>
 <style>
@@ -17,14 +18,14 @@
 .txt h2{margin:0;font-size:26px;line-height:1.1}
 .txt p{margin:0;color:var(--m-mut);font-size:16px;line-height:1.5}
 .welcome .art{align-items:center;flex-direction:column;justify-content:center;gap:14px;color:#fff;text-align:center;padding:24px}
-.welcome .art h2{font-size:30px;margin:0;line-height:1.1}.welcome .art p{margin:0;opacity:.9}
+.welcome .art{position:relative;padding-top:34px;justify-content:flex-start}.welcome .m-logo{width:84px;height:84px;border-radius:21px}.welcome .m-logo svg{width:66px;height:66px}.welcome .scene{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,transparent 0,transparent 66%,#9a3412 66%)}.welcome .scene svg{position:absolute;left:14%;right:14%;bottom:12px;width:72%;height:auto}.welcome .art h2{font-size:30px;margin:0;line-height:1.1}.welcome .art p{margin:0;opacity:.9}
 #skip{position:absolute;top:12px;right:10px;z-index:2;background:none;border:0;color:#fff;font-size:15px;font-weight:600;min-height:44px;padding:0 14px;cursor:pointer}
 .foot{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:16px 20px 22px}
 .dots{flex:1;display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:99px;background:var(--m-line);transition:width .25s,background .25s}.dots i.on{width:22px;background:var(--m-acc)}
 .foot button{min-height:48px;border-radius:99px;font-size:16px;font-weight:600;padding:0 22px;cursor:pointer}
 #back{background:none;border:0;color:var(--m-mut)}#back[hidden]{display:none}
 #next{background:var(--m-acc);color:#fff;border:0}
-.fin .art{flex-basis:38%;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff;text-align:center;padding:24px}.fin .big{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--m-acc);display:grid;place-items:center;box-shadow:0 10px 24px #0004}.fin .big svg{width:42px;height:42px}.fin .art b{font-size:18px}.fin .art span{opacity:.92;font-size:15px;max-width:240px}.lk{background:none;border:0;color:var(--m-acc);font-weight:600;font-size:15px;min-height:44px;padding:0;cursor:pointer;align-self:flex-start}
+.fin .art{flex-basis:44%;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff;text-align:center;padding:24px}.fin .shot{position:relative;width:224px;background:#fff;border-radius:14px;padding:10px 10px 22px;transform:rotate(-3deg);box-shadow:0 12px 26px #0005}.fin .pic{background:linear-gradient(180deg,#dbeafe 0,#eef2f7 68%,#cbd5e1 68%);border-radius:8px;padding:6px 8px 0}.fin .pic svg{width:100%;height:auto;display:block}.fin .cam{position:absolute;right:-14px;bottom:-14px;width:52px;height:52px;border-radius:50%;background:var(--m-acc);color:#fff;display:grid;place-items:center;border:3px solid #fff;transform:rotate(3deg)}.fin .big{width:84px;height:84px;border-radius:50%;background:#fff;color:var(--m-acc);display:grid;place-items:center;box-shadow:0 10px 24px #0004}.fin .big svg{width:42px;height:42px}.fin .art b{font-size:18px}.fin .art span{opacity:.92;font-size:15px;max-width:240px}.lk{background:none;border:0;color:var(--m-acc);font-weight:600;font-size:15px;min-height:44px;padding:0;cursor:pointer;align-self:flex-start}
 .done{display:grid;place-items:center;height:100%;padding:30px;text-align:center;color:var(--m-mut)}
 </style>
 </head>
@@ -48,9 +49,9 @@
   const back = document.getElementById('back'), next = document.getElementById('next'), skip = document.getElementById('skip');
   const foot = document.querySelector('.foot');
   const card = k => k === N - 1
-    ? `<div class="card fin"><div class="art"><div class="big">${WT.ic('plus', 42)}</div><b>${fmt(W().final.art)}</b><span>${fmt(W().final.artSub)}</span></div><div class="txt"><h2>${fmt(W().final.head)}</h2><p>${fmt(W().final.body)}</p><button class="lk" type="button" id="look">Look around first</button></div></div>`
+    ? `<div class="card fin"><div class="art"><div class="shot"><div class="pic">${WT.art('truck')}</div><span class="cam">${WT.ic('camera', 26)}</span></div><b>${fmt(W().final.art)}</b><span>${fmt(W().final.artSub)}</span></div><div class="txt"><h2>${fmt(W().final.head)}</h2><p>${fmt(W().final.body)}</p><button class="lk" type="button" id="look">Look around first</button></div></div>`
     : k === 0
-    ? `<div class="card welcome"><div class="art">${LOGO}<h2>${fmt(W().welcome.title)}</h2><p>${fmt(W().welcome.tag)}</p></div><div class="txt"><h2>${fmt(W().welcome.head)}</h2><p>${fmt(W().welcome.body)}</p></div></div>`
+    ? `<div class="card welcome"><div class="art">${LOGO}<h2>${fmt(W().welcome.title)}</h2><p>${fmt(W().welcome.tag)}</p><div class="scene">${WT.art('car')}</div></div><div class="txt"><h2>${fmt(W().welcome.head)}</h2><p>${fmt(W().welcome.body)}</p></div></div>`
     : `<div class="card"><div class="art"><div class="mini">${screen(STEPS[k - 1].screen)}</div></div><div class="txt"><h2>${fmt(STEPS[k - 1].title)}</h2><p>${fmt(STEPS[k - 1].text)}</p></div></div>`;
   const end = look => { foot.hidden = skip.hidden = true; slide(stage, `<div class="done"><p>${look === true || i < N - 1 ? 'The walkthrough ends here and the Garage opens. A Replay link stays in Settings.' : 'The walkthrough ends here and the Add Vehicle screen opens, ready to scan the VIN.'}</p></div>`, true); };
   function show(k, fwd) {

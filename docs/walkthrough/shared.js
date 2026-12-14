@@ -30,15 +30,15 @@ window.WT = (() => {
 
   // ---- the example vehicles (made up)
   const VEH = [
-    { name: 'Daily Driver', full: '2019 Honda CR-V', km: '48,210 mi', kind: 'car', pill: ['Due soon', 'warn'] },
-    { name: 'Weekend Hauler', full: '2015 Ford F-150', km: '112,900 mi', kind: 'car', pill: null },
-    { name: 'Trail Bike', full: '2012 Kawasaki KLR650', km: '9,480 mi', kind: 'motorcycle', pill: ['Overdue', 'bad'] },
+    { name: 'Daily Driver', full: '2019 Honda CR-V', km: '48,210 mi', kind: 'car', art: 'car', pill: ['Due soon', 'warn'] },
+    { name: 'Weekend Hauler', full: '2015 Ford F-150', km: '112,900 mi', kind: 'car', art: 'truck', pill: null },
+    { name: 'Trail Bike', full: '2012 Kawasaki KLR650', km: '9,480 mi', kind: 'motorcycle', art: 'bike', pill: ['Overdue', 'bad'] },
   ];
-  const garage = () => `${top('Garage')}<div class="m-body scroll">${VEH.map(v => `<div class="m-card gc"><div class="m-cover">${ic(v.kind, 40)}</div>
+  const garage = () => `${top('Garage')}<div class="m-body scroll">${VEH.map(v => `<div class="m-card gc"><div class="m-cover">${(window.ART || {})[v.art] || ic(v.kind, 40)}</div>
     <div class="m-gb"><b>${v.name}</b><small>${v.full}</small><div class="m-gr"><b class="mi">${v.km}</b>${v.pill ? pill(...v.pill) : ''}<span class="m-edit">${ic('edit', 20)}</span></div></div></div>`).join('')}</div>${bar('garage')}`;
 
   // ---- a vehicle's tabs
-  const TABS = ['Reminders', 'Parts', 'History', 'Metrics', 'Sauron', 'Pulse', 'Frodo', 'Specs', 'Documents', 'More'];
+  const TABS = ['Reminders', 'Parts', 'History', 'Metrics', 'Sauron', 'Pulse', 'Specs', 'Documents', 'More'];
   const cartBtns = `<span class="m-ib">${ic('cart', 22)}</span><span class="m-ib">${ic('basket_plus', 22)}</span>`;
   const BODY = {
     Reminders: () => `<div class="m-pad">${btn('Add Reminder', 'plus', 'pri', 'wide')}
@@ -103,7 +103,8 @@ window.WT = (() => {
   .m-k{color:var(--m-mut);font-size:11px;font-weight:700;letter-spacing:.04em}.m-sub{color:var(--m-mut)}
   .m-card{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px}
   .m-card small,.m-lt small{display:block;color:var(--m-mut);font-size:12px}
-  .m-cover{aspect-ratio:16/9;background:var(--m-sv);display:grid;place-items:center;color:var(--m-mut);border-radius:15px 15px 0 0}
+  .m-cover{aspect-ratio:16/9;background:linear-gradient(180deg,light-dark(#dbeafe,#172554) 0,light-dark(#eef2f7,#1e2a44) 68%,light-dark(#cbd5e1,#2b3852) 68%);display:grid;place-items:end center;color:var(--m-mut);border-radius:15px 15px 0 0;padding:6px 10px 0;overflow:hidden}.m-cover svg{width:100%;height:100%}
+  .art-pic{display:block}.art-pic svg{width:100%;height:auto;display:block}
   .gc{overflow:hidden;flex:none}.m-gb{padding:12px 12px 12px 16px;display:flex;flex-direction:column;gap:3px}.m-gb>b{font-size:16px}.m-gb small{font-size:12px}
   .m-gr{display:flex;align-items:center;gap:8px}.m-gr .mi{flex:1;font-size:16px;font-weight:800}
   .m-edit{width:44px;height:44px;border-radius:12px;background:var(--m-accS);color:var(--m-acc);display:grid;place-items:center}
@@ -157,5 +158,6 @@ window.WT = (() => {
   function pane(el, html) { el.innerHTML = `<div class="wt-pane">${html}</div>`; }
 
   if (location.hash === '#embed') document.documentElement.classList.add('embed');
-  return { STEPS, screen, vscreen, tabs, ic, slide, pane, LOGO, listen, fmt, esc, TABS };
+  const art = k => (window.ART || {})[k] || '';
+  return { STEPS, screen, vscreen, tabs, ic, slide, pane, LOGO, listen, fmt, esc, TABS, art };
 })();

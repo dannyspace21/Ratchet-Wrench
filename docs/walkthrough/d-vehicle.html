@@ -6,6 +6,7 @@
 <title>Walkthrough D: your first vehicle</title>
 <meta name="claude:search" content="An example walkthrough for a new vehicle in the Ratchet Wrench Android app. Spotlight tips over an example vehicle explain each tab, then a grouped Set up your vehicle checklist of twelve things to do: import the VIN, owner's manual, Carfax, service schedule and warranty, add mileage, a past service, a reminder and parts, then door sticker, notifications and an OBD-II adapter.">
 <script src="icons.js"></script>
+<script src="art.js"></script>
 <script src="text.js"></script>
 <script src="shared.js"></script>
 <style>
@@ -24,6 +25,7 @@ button{cursor:pointer}
 .setup b{display:block;font-size:15px}.setup small{display:block;color:var(--m-mut);font-size:12px}.setup .ring{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:11px;color:var(--m-acc)}
 .empty{color:var(--m-mut);font-size:13px;padding:0 2px;margin:0}
 .gs{position:absolute;inset:0;background:var(--m-bg);display:flex;flex-direction:column;padding:18px 14px 12px;gap:8px}
+.hero{flex:none;height:96px;border-radius:16px;background:linear-gradient(180deg,var(--m-accS) 0,var(--m-accS) 70%,var(--m-sv) 70%);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding:4px 0 0}.hero svg{height:100%;width:auto}
 .gs h2{margin:0;font-size:24px;line-height:1.1}.gs>p{margin:0;color:var(--m-mut);font-size:14px}
 .bar{height:8px;border-radius:9px;background:var(--m-line);overflow:hidden}.bar i{display:block;height:100%;background:var(--m-acc);transition:width .35s}
 .items{flex:1;display:flex;flex-direction:column;gap:6px;overflow:auto;padding-bottom:6px}
@@ -56,7 +58,7 @@ button{cursor:pointer}
   const { ic, fmt } = WT;
   const W = () => window.WORDS.d;
   // which tab and which part to light up for each tour step; the words are in text.js
-  const STEPS = [['Reminders', '.m-mile'], ['Reminders', '.m-pad'], ['Parts', '.m-pad'], ['History', '.m-pad'], ['Metrics', '.m-pad'], ['Specs', '.m-pad'], ['Documents', '.m-pad'], ['More', '.m-pad']]
+  const STEPS = [['Reminders', '.m-body'], ['Reminders', '.m-pad'], ['Parts', '.m-pad'], ['History', '.m-pad'], ['Metrics', '.m-pad'], ['Specs', '.m-pad'], ['Documents', '.m-pad'], ['More', '.m-pad']]
     .map(([tab, spot], i) => ({ tab, spot, get title() { return W().tour[i].title; }, get text() { return W().tour[i].text; } }));
   const groups = () => W().groups, total = () => groups().reduce((n, g) => n + g.items.length, 0);
 
@@ -80,7 +82,7 @@ button{cursor:pointer}
   function checklist(fwd = true) {
     i = STEPS.length; spot.hidden = tip.hidden = true;
     const n = done.size, TOTAL = total(); let idx = -1;
-    const html = `<div class="gs"><small class="m-k">${STEPS.length + 1} of ${STEPS.length + 1}</small><h2>${fmt(W().list.title)}</h2>
+    const html = `<div class="gs"><div class="hero">${WT.art('car')}${WT.art('truck')}${WT.art('bike')}</div><small class="m-k">${STEPS.length + 1} of ${STEPS.length + 1}</small><h2>${fmt(W().list.title)}</h2>
       ${W().list.intro ? `<p>${fmt(W().list.intro)}</p>` : ''}
       <div class="bar"><i style="width:${Math.round(n / TOTAL * 100)}%"></i></div><small class="m-k">${n} of ${TOTAL} done</small>
       <div class="items">${groups().map(g => `<div class="gh"><b>${fmt(g.title)}</b><small>${fmt(g.sub)}</small></div>` + g.items.map(it => { idx++; const j = idx;
