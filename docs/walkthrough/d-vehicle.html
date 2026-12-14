@@ -21,8 +21,8 @@ button{cursor:pointer}
 .ghost{background:none;color:var(--m-mut)}.pri{background:var(--m-acc);color:#fff}
 #body{animation:in .3s cubic-bezier(.2,0,0,1)}#body.rev{animation-name:out}
 @keyframes in{from{transform:translateX(40px);opacity:0}}@keyframes out{from{transform:translateX(-40px);opacity:0}}
-.setup{display:flex;align-items:center;gap:12px;background:var(--m-accS);border:1px solid var(--m-acc);border-radius:16px;padding:10px 12px;color:var(--m-ink);width:100%;text-align:left;font:inherit}
-.setup b{display:block;font-size:15px}.setup small{display:block;color:var(--m-mut);font-size:12px}.setup .ring{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:11px;color:var(--m-acc)}
+.setup-tile{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center;gap:12px!important;background:var(--m-accS);border-color:var(--m-acc)!important;cursor:pointer}.setup-tile>span:nth-child(2){flex:1}.setup-tile b{font-size:15px}.setup-tile small{display:block}
+.snack{position:absolute;z-index:3;left:12px;right:12px;bottom:92px;background:#1f2937;color:#f3f4f6;border-radius:12px;padding:12px 8px 12px 16px;display:flex;align-items:center;gap:8px;font-size:14px;box-shadow:0 6px 18px #0006;animation:in .3s cubic-bezier(.2,0,0,1)}.snack span{flex:1}.snack button{background:none;border:0;color:#fdba74;font-weight:700;font-size:14px;min-height:40px;padding:0 12px}
 .empty{color:var(--m-mut);font-size:13px;padding:0 2px;margin:0}
 .gs{position:absolute;inset:0;background:var(--m-bg);display:flex;flex-direction:column;padding:18px 14px 12px;gap:8px}
 .hero{flex:none;height:96px;border-radius:16px;background:linear-gradient(180deg,var(--m-accS) 0,var(--m-accS) 70%,var(--m-sv) 70%);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;padding:4px 0 0}.hero svg{height:100%;width:auto}
@@ -100,17 +100,19 @@ button{cursor:pointer}
       el.querySelector('.do').onclick = () => { done.add(j); open = -1; checklist(null); };
     });
     app.querySelector('#prev').onclick = () => show(STEPS.length - 1, false);
-    app.querySelector('#later').onclick = real;
+    app.querySelector('#later').onclick = () => real();
   }
 
-  // After the tour: the real vehicle, new and empty, with a setup card that stays until the list is finished.
-  function real() {
-    const n = done.size, TOTAL = total(), pct = Math.round(n / TOTAL * 100);
-    const card = n === TOTAL ? '' : `<button type="button" class="setup" id="cont"><span class="ring" style="background:conic-gradient(var(--m-acc) ${pct}%,var(--m-line) 0)"><span style="background:var(--m-accS);border-radius:50%;width:34px;height:34px;display:grid;place-items:center">${n}/${TOTAL}</span></span><span><b>${fmt(W().list.title)}</b><small>${W().list.cardHint ? fmt(W().list.cardHint) : (n === 0 ? TOTAL + ' things to do' : TOTAL - n + ' things left')}</small></span></button>`;
-    app.innerHTML = `<div class="m-screen"><header class="m-top">${ic('chevron_left', 24)}<b>Daily Driver</b></header><div class="m-body"><div class="m-mile"><b>0 mi</b></div>${WT.tabs('Reminders')}
-      <div class="m-pad">${card}<span class="m-btn pri wide">${ic('plus', 20)}Add Reminder</span><p class="empty">Example: oil change every 5,000 mi or 6 months, whichever comes first.</p></div></div>
-      <span class="m-fab">${ic('plus', 22)}Add Service</span></div>`;
-    const c = app.querySelector('#cont'); if (c) c.onclick = () => checklist();
+  // After the tour: the real vehicle, new and empty.  Nothing is added to Reminders.  The list lives in More (first tile),
+  // and a short note says so.  (In the app the same list is also reachable from Settings.)
+  function real(tab = 'Reminders', note = true) {
+    const n = done.size, TOTAL = total();
+    let html = WT.vscreen(tab, '0 mi');
+    if (tab === 'Reminders') html = html.replace(/<div class="m-pad">.*<\/div><\/div>(<span class="m-fab")/s, `<div class="m-pad"><span class="m-btn pri wide">${ic('plus', 20)}Add Reminder</span><p class="empty">Example: oil change every 5,000 mi or 6 months, whichever comes first.</p></div></div>$1`);
+    if (tab === 'More') html = html.replace('<div class="m-more">', `<div class="m-more"><div class="m-card setup-tile" id="cont" role="button" tabindex="0"><span class="m-badge neutral">${ic('checklist', 26)}</span><span><b>${fmt(W().list.title)}</b><small>${n === TOTAL ? 'All done' : W().list.cardHint ? fmt(W().list.cardHint) : n + ' of ' + TOTAL + ' done'}</small></span><span>${ic('chevron_right', 18)}</span></div>`);
+    app.innerHTML = html + (tab === 'Reminders' && note && W().list.snack ? `<div class="snack" id="snack"><span>${fmt(W().list.snack)}</span><button type="button" id="show">Show me</button></div>` : '');
+    const c = app.querySelector('#cont'); if (c) { c.onclick = () => checklist(); c.onkeydown = e => e.key === 'Enter' && checklist(); }
+    const s = app.querySelector('#show'); if (s) s.onclick = () => real('More');
   }
 
   next.onclick = () => i < STEPS.length - 1 ? show(i + 1) : checklist();

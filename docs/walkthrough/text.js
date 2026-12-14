@@ -38,7 +38,8 @@ window.WORDS = {
     list: {
       title: "Time to get your favorite ratchet!",
       intro: "",
-      cardHint: ""
+      cardHint: "",
+      snack: "You can find this list any time in More."
     },
     groups: [
       { title: "Start here", sub: "These five fill in most of the information", items: [

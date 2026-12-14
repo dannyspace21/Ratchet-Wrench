@@ -52,7 +52,7 @@ dialog textarea{height:260px;font:13px/1.4 ui-monospace,monospace;overflow:auto}
 <dialog id="dlg"><p id="dmsg" style="margin-top:0">Select all, copy, and paste it into the chat.</p><textarea id="dta" readonly></textarea><p style="text-align:right;margin-bottom:0"><button id="dclose" type="button">Close</button></p></dialog>
 <script>
 {
-  const KEY = 'wt-words-v2';
+  const KEY = 'wt-words-v3';
   const clone = o => JSON.parse(JSON.stringify(o));
   const DEFAULTS = clone(window.WORDS);
   let W = clone(DEFAULTS), fromSaved = false;
@@ -67,7 +67,7 @@ dialog textarea{height:260px;font:13px/1.4 ui-monospace,monospace;overflow:auto}
 
   // the form: one box for every line of wording
   const SHORT = new Set(['title', 'tag', 'head', 'art', 'artSub', 'sub', 'where', 'cardHint']);
-  const NAMES = { title: 'Title', tag: 'Line under the title', head: 'Heading', body: 'Text', text: 'Explanation', art: 'Big label on the picture', artSub: 'Small line under it', sub: 'Short line', more: 'Details (shown when the row is opened)', where: 'Where it is in the app (orange line)', intro: 'Intro line', cardHint: 'Hint on the small setup card' };
+  const NAMES = { title: 'Title', tag: 'Line under the title', head: 'Heading', body: 'Text', text: 'Explanation', art: 'Big label on the picture', artSub: 'Small line under it', sub: 'Short line', more: 'Details (shown when the row is opened)', where: 'Where it is in the app (orange line)', intro: 'Intro line', cardHint: 'Line under the title on the More tile', snack: 'Note shown after "I\u2019ll do it later"' };
   const sections = [];
   const sec = (h, hint) => { const s = { h, hint, boxes: [] }; sections.push(s); return s; };
   const box = (s, legend, path, keys, g) => s.boxes.push({ legend, path, keys, g });
@@ -78,7 +78,7 @@ dialog textarea{height:260px;font:13px/1.4 ui-monospace,monospace;overflow:auto}
   s = sec('D · Opening a new vehicle: the tour', 'Shown once, over an example vehicle.');
   W.d.tour.forEach((_, i) => box(s, `Tour ${i + 1} of ${W.d.tour.length} · ${DEFAULTS.d.tour[i].title}`, ['d', 'tour', i], ['title', 'text'], { page: 'd', index: i }));
   s = sec('D · The setup list', 'The heading and the list of things to do. Tap a row in the phone, or a box here, to open it.');
-  box(s, 'Heading and intro', ['d', 'list'], ['title', 'intro', 'cardHint'], { page: 'd', list: true, index: 0 });
+  box(s, 'Heading and intro', ['d', 'list'], ['title', 'intro', 'cardHint', 'snack'], { page: 'd', list: true, index: 0 });
   let flat = 0;
   W.d.groups.forEach((g, gi) => {
     box(s, `Group ${gi + 1}`, ['d', 'groups', gi], ['title', 'sub'], { page: 'd', list: true, index: flat });
