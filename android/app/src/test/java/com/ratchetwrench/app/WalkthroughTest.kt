@@ -61,7 +61,7 @@ class WalkthroughScreensTest {
     }
     private fun click(text: String) {
         val m = hasText(text) or hasContentDescription(text)
-        waitForText(text)
+        try { rule.waitUntil(15_000) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { waitForText(text) }
         val n = rule.onAllNodes(m)[0]
         runCatching { n.performScrollTo() }
         n.performClick(); rule.waitForIdle()
