@@ -423,7 +423,7 @@ fun AboutCard() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text("A self-hosted maintenance and repair log for your cars and motorcycles. Free and open source.",
+        Text("A self-hosted maintenance and repair log for your cars and motorcycles.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Privacy: no ads, no tracking, no analytics. The app only connects to: your own computer or server (if you " +
             "connect one), the U.S. government NHTSA service (to decode a VIN, when you ask), and GitHub (to check for " +
