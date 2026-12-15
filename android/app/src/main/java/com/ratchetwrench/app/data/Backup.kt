@@ -236,7 +236,7 @@ object Backup {
             val store = SecureStore(app)
             if (store.mode == "server" && store.token == null) store.mode = "local"
             if (store.mode.isEmpty()) store.mode = "local"
-            store.walkthroughPending = false
+            if (store.walkthroughPending) store.walkthroughPending = false
             aside.deleteRecursively(); staging.deleteRecursively()
         } catch (e: Exception) {
             // Put the phone back as it was.
