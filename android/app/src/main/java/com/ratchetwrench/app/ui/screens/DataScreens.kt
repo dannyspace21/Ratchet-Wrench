@@ -389,7 +389,7 @@ fun EraseScreen(nav: NavHostController) {
                         Text("Last chance. This bolt was torqued to spec… by you. Pull the breaker bar all the way down to erase everything.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         BreakerBar(Modifier.weight(1f).fillMaxWidth()) { erase() }
-                        TextButton(leave, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text("Never mind, put the tools away") }
+                        TextButton(leave, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text("Never mind, I had a change of heart") }
                     }
                     "erasing" -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
