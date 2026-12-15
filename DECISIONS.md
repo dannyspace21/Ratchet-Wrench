@@ -1181,3 +1181,11 @@ Daniel: after the welcome and the walkthrough, the Garage should say once that t
 - It stays until one of the buttons is tapped, then never shows again (`SecureStore.devNotePending`, set on a new install beside the walkthrough flag). Phones updating from an earlier version don't see it. The walkthrough itself is unchanged. The web app has no walkthrough, so it has no note.
 - Tests: `WalkthroughScreensTest.garageShowsTheDevelopmentNoteOnce`, `developmentNoteOpensSettings`.
 - **2.5.13 (Daniel's wording):** no title. Text: "This app is in active development with bugs and enhancements constantly being addressed and implemented. If you find a bug or have an idea for a feature you'd like to see, please share it by going to Settings and scrolling down to Feedback & Support." Buttons: Sounds Good, Open Settings.
+
+## D162 — Ratchet Wrench is proprietary: all rights reserved (no release)
+
+- Daniel does not want the code open source for anyone to use, including the desktop and Docker parts.
+- The repository never had a license file, so it was never open source; this makes that explicit. `LICENSE` is now a proprietary "all rights reserved" license (© 2026 DSM Labs): no copying, changing, distributing, hosting or reuse without written permission. People who get a released build may install and run it for their own use.
+- Third-party parts keep their own licenses and are listed in `LICENSE` (PDF.js, Swagger UI, the OFL fonts, three Lucide icons).
+- The Docker image carries OCI labels (`org.opencontainers.image.licenses=LicenseRef-DSM-Labs-Proprietary`, vendor DSM Labs) and `/app/LICENSE`; the desktop build bundles `LICENSE`. README has a License section.
+- The repository and the ghcr.io image are still public. Making either private is Daniel's decision (a private image would need a sign-in for `docker compose pull` and the Docker updater).

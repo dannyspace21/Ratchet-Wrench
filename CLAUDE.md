@@ -78,3 +78,4 @@ Run what applies before you commit. Report the counts.
 - 2.5.12 (D161): a new install shows a one-time "in active development" note at the top of the Garage after the walkthrough (`SecureStore.devNotePending`); Sounds Good or Open Settings closes it for good; no title, Daniel's wording (2.5.13). Updating phones don't see it.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.
+- D162: the code is proprietary, all rights reserved (© 2026 DSM Labs, `LICENSE`). Never add an open-source license or license field. The repo and the ghcr.io image are still public; making them private is Daniel's call.
