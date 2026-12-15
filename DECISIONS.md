@@ -1149,3 +1149,8 @@ Daniel: Crashlytics for the Play build, with Google Analytics enabled in the Fir
 - **Google's data channel:** Crashlytics sends through Google's "datatransport" (cct) channel, which the main manifest closes so ML Kit's anonymous usage counts never leave the phone. The Play build opens it again; ML Kit's counts then use it too. Declare both on the Data safety form. The direct build keeps it closed.
 - `android/check_play_build.py` also checks: Play has Crashlytics, the channel, and collection off at start; direct has neither.
 - Analytics is not in the app; adding it later needs its own consent and disclosure.
+
+## D157 — Free and Pro split confirmed on the preview; Frodo is left out of the Google Play build
+Daniel, after the phone preview: Pro is $4.99 once, phone only for launch. Metrics: the four totals and By category stay free; most frequent services by year and the records behind the numbers are Pro. Sauron, Pulse, Documents and photos (vehicle photo too), manual and schedule reading, Generate Report and sync are Pro. Carfax import, warranty, Basket and data export stay free.
+- **Frodo** (a test area) is not in the Play build: the tab list leaves it out when `BuildConfig.STORE == "play"`, and tabs are picked by name so the others still open. His direct build keeps Frodo for testing in the car. Pulse's note no longer names Frodo in the Play build.
+- The Pro purchase and the PRO tags themselves are the next step (Play Billing).

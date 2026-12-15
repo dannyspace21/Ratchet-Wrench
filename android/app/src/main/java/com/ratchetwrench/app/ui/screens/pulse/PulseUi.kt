@@ -233,7 +233,7 @@ fun PulseTab(nav: NavHostController, v: Vehicle) {
         if (on) {
             item { Text("LIVE READINGS", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.muted, modifier = Modifier.padding(top = 4.dp)) }
             item { TileGrid(available, live, v.mileage_unit) }
-            item { Text("Readings refresh about once a second. A reading of each is saved every minute for Frodo.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
+            item { Text("Readings refresh about once a second. A reading of each is saved every minute" + (if (com.ratchetwrench.app.BuildConfig.STORE == "play") "." else " for Frodo."), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
         }
     }
 }

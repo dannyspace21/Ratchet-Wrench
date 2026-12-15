@@ -109,7 +109,9 @@ import java.time.LocalDate
 // The door sticker is read from Edit vehicle, right under the VIN (D153).
 // Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
 // Documents (issue #116) comes right after Specs: every file read there, with Open and Delete.
+// Frodo is a test area: the Google Play build leaves it out (Daniel, D157).
 private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
+    .filter { it != "Frodo" || com.ratchetwrench.app.BuildConfig.STORE != "play" }
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
@@ -154,7 +156,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var savedKind by rememberSaveable { mutableStateOf<String?>(null) }
     // After Add Service saves, show History on the kind just saved (issue #87).
-    nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = 2 }
+    nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = TABS.indexOf("History") }
     var showMileage by remember { mutableStateOf(false) }
     var showQuick by remember { mutableStateOf(false) }
     // Scrolling down hides the header (mileage) and the Add Service button so the list gets the room; scrolling up brings them back (D143).
@@ -231,22 +233,22 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
                 TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = { Text(t, fontWeight = FontWeight.SemiBold) }) }
             }
-            when (tab) {
-                0 -> RemindersTab(nav, v)
-                1 -> PartsTab(v)
-                2 -> HistoryTab(nav, v, savedKind) { savedKind = null }
-                3 -> MetricsTab(nav, v)
-                4 -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
-                5 -> com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
-                6 -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v, frodo = true)
-                7 -> SpecsTab(nav, v)
-                8 -> DocumentsTab(v)
+            when (TABS.getOrNull(tab)) {
+                "Reminders" -> RemindersTab(nav, v)
+                "Parts" -> PartsTab(v)
+                "History" -> HistoryTab(nav, v, savedKind) { savedKind = null }
+                "Metrics" -> MetricsTab(nav, v)
+                "Sauron" -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
+                "Pulse" -> com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
+                "Frodo" -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v, frodo = true)
+                "Specs" -> SpecsTab(nav, v)
+                "Documents" -> DocumentsTab(v)
                 else -> MoreTab(v, ownersUrl, onOpen = { nav.navigate(it) }, onWebsite = { openLink(ctx, ownersUrl) })
             }
         }
     }
     if (showQuick) com.ratchetwrench.app.ui.screens.pulse.PulseQuickSheet(v,
-        onOpenPulse = { showQuick = false; tab = 5 }, onOpenCodes = { showQuick = false; nav.navigate("codes/${v.id}") }, onDismiss = { showQuick = false })
+        onOpenPulse = { showQuick = false; tab = TABS.indexOf("Pulse") }, onOpenCodes = { showQuick = false; nav.navigate("codes/${v.id}") }, onDismiss = { showQuick = false })
     if (showMileage) {
         var text by remember { mutableStateOf(v.current_mileage?.toString() ?: "") }
         AlertDialog(onDismissRequest = { showMileage = false }, title = { Text("Update mileage") },
