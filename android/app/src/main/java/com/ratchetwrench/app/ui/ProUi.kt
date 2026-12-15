@@ -1,0 +1,100 @@
+// ProUi.kt — how Pro shows in the Google Play build (D157, D160): small PRO / FREE tags inside words, and the Pro page.
+// The direct build always has Pro, so it shows none of this.
+package com.ratchetwrench.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.ratchetwrench.app.BuildConfig
+import com.ratchetwrench.app.data.SecureStore
+import com.ratchetwrench.app.domain.ProText
+import com.ratchetwrench.app.domain.Walkthrough
+
+object Pro {
+    /** Tests only: pretend to be this build ("play" / "direct"). */
+    @androidx.annotation.VisibleForTesting @Volatile var storeForTests: String? = null
+    val isPlay: Boolean get() = (storeForTests ?: BuildConfig.STORE) == "play"
+    /** Has Pro: always in the direct build; in the Play build once bought. */
+    fun has(context: android.content.Context): Boolean = !isPlay || SecureStore(context).proUnlocked
+}
+
+/** Whether this phone should see Pro tags (the Play build, Pro not bought). */
+@Composable
+fun showProTags(): Boolean = !Pro.has(LocalContext.current)
+
+val PRO_BG = Color(0xFFFFF1E8)
+val PRO_FG = Color(0xFFC2410C)
+val FREE_BG = Color(0xFFDCFCE7)
+val FREE_FG = Color(0xFF15803D)
+
+/** A small PRO or FREE tag. */
+@Composable
+fun ProTag(tag: String = "PRO", modifier: Modifier = Modifier) {
+    val pro = tag == "PRO"
+    Text(tag, modifier.clip(RoundedCornerShape(50)).background(if (pro) PRO_BG else FREE_BG).padding(horizontal = 6.dp, vertical = 1.dp),
+        color = if (pro) PRO_FG else FREE_FG, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp)
+}
+
+/** Words that may carry Pro marks ({PRO}, {FREE}, [[...]]): drawn with small tags for someone without Pro, plain otherwise. */
+@Composable
+fun TaggedText(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge, fontWeight: FontWeight? = null) {
+    val parts = ProText.parts(text, showProTags())
+    if (parts.none { it.tag != null }) { Text(parts.joinToString("") { it.text }, modifier, style = style, fontWeight = fontWeight); return }
+    val annotated = buildAnnotatedString {
+        parts.forEach { p -> if (p.tag == null) append(p.text) else { append("\u00A0"); appendInlineContent(p.tag, " (${p.tag})") } }
+    }
+    val inline = mapOf(
+        "PRO" to InlineTextContent(Placeholder(3.0.em, 1.25.em, PlaceholderVerticalAlign.TextCenter)) { ProTag("PRO") },
+        "FREE" to InlineTextContent(Placeholder(3.6.em, 1.25.em, PlaceholderVerticalAlign.TextCenter)) { ProTag("FREE") },
+    )
+    Text(annotated, modifier, style = style, fontWeight = fontWeight, inlineContent = inline)
+}
+
+/** The Pro page: what Pro adds, or a thank-you once it's bought.  Its buttons belong to whoever shows it. */
+@Composable
+fun ProPage(owned: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2D32)).padding(vertical = 28.dp),
+            contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppLogo(72.dp)
+                Text(if (owned) "PRO UNLOCKED" else "PRO", Modifier.clip(RoundedCornerShape(50)).background(if (owned) FREE_BG else PRO_BG)
+                    .padding(horizontal = 12.dp, vertical = 4.dp), color = if (owned) FREE_FG else PRO_FG, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+        Text(Walkthrough.PRO_TITLE, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(if (owned) Walkthrough.PRO_OWNED_TEXT else Walkthrough.PRO_TEXT, color = LocalExtra.current.muted)
+        Walkthrough.proLines.forEach { line ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                UiIcon("check", Modifier.size(20.dp), FREE_FG); Text(line)
+            }
+        }
+    }
+}

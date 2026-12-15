@@ -39,6 +39,23 @@ class WalkthroughWordsTest {
         val all = (Walkthrough.cards + Walkthrough.tour).joinToString(" ") { it.title + " " + it.text }.lowercase()
         assertFalse(all.contains("frodo")); assertFalse(all.contains("door sticker"))
     }
+    /** D160: the Pro marks.  With Pro (and in the direct build) the words read as before; without it, tags and Pro-only sentences. */
+    @Test fun proMarksShowOnlyWithoutPro() {
+        val t = "Import the manual{PRO} and warranty{FREE}.[[ Photos are Pro.{PRO}]]"
+        assertEquals("Import the manual and warranty.", com.ratchetwrench.app.domain.ProText.plain(t, showPro = false))
+        assertEquals("Import the manual (PRO) and warranty (FREE). Photos are Pro. (PRO)", com.ratchetwrench.app.domain.ProText.plain(t, showPro = true))
+        // Every walkthrough text is clean with Pro: no braces or brackets left.
+        (Walkthrough.cards + Walkthrough.tour + Walkthrough.welcome + Walkthrough.final).forEach { c ->
+            val shown = com.ratchetwrench.app.domain.ProText.plain(c.title + " " + c.text, showPro = false)
+            assertFalse(shown, shown.contains('{') || shown.contains('[') || shown.contains("Pro"))
+        }
+    }
+    @Test fun proItemsCountOnlyWithPro() {
+        assertEquals(11, Walkthrough.counted(play = false, pro = true).size)          // direct build: everything
+        assertEquals(10, Walkthrough.counted(play = true, pro = true).size)           // Play: no OBD-II until Pulse is on
+        assertEquals(8, Walkthrough.counted(play = true, pro = false).size)           // ...and the manual and schedule wait for Pro
+        assertEquals(1, Walkthrough.doneCount(setOf("vin", "manual", "obd"), play = true, pro = false))
+    }
     @Test fun doneCountIgnoresUnknownKeys() {
         assertEquals(2, Walkthrough.doneCount(setOf("vin", "obd", "nonsense")))
         assertEquals(0, Walkthrough.doneCount(emptySet()))
@@ -82,6 +99,34 @@ class WalkthroughScreensTest {
         click("Look around first")
         waitForText("No vehicles yet")
         assertFalse(store().walkthroughPending)
+    }
+
+    /** D160, Google Play build without Pro: the Pro page comes after Metrics, its "Maybe later" goes on to the last card,
+     *  and the setup list tags the manual and schedule, opens the Pro page from them, and doesn't count them. */
+    @Test fun playBuildShowsProInTheWalkthroughAndList() {
+        com.ratchetwrench.app.ui.Pro.storeForTests = "play"
+        try {
+            click("Start on this phone")
+            click("Let’s go")
+            repeat(4) { click("Next") }
+            waitForText("Metrics, Metrics, & Metrics")
+            waitForText("Services by year", substring = true)
+            click("Next")
+            waitForText(Walkthrough.PRO_TITLE); waitForText(Walkthrough.PRO_BUY); waitForText("Two or more vehicles")
+            click(Walkthrough.PRO_LATER)
+            waitForText("Time to get your hands dirty!")
+            click("Add vehicle")
+            waitForText("Save vehicle")
+            rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
+            click("Save vehicle")
+            waitForText("Step 1 of 8")
+            click("Skip")
+            waitForText("of 8 done", substring = true)
+            assertTrue("no OBD-II item", rule.onAllNodesWithText("Connect an OBD-II adapter (optional)").fetchSemanticsNodes().isEmpty())
+            click("Import the Owner’s Manual")
+            click(Walkthrough.PRO_SEE)
+            waitForText(Walkthrough.PRO_BUY)
+        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 
     /** Skip goes straight to the Garage. */

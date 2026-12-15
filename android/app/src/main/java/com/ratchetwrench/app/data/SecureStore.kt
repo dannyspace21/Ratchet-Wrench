@@ -271,6 +271,10 @@ class SecureStore(context: Context) {
     }
 
     /** Pulse (D141): the OBD-II adapter this phone uses ("demo" = the built-in demo adapter), which vehicle it is plugged into, and the quiet code check. */
+    /** Ratchet Wrench Pro bought on this phone (Google Play build; set by the purchase check once Play Billing is in). */
+    var proUnlocked: Boolean
+        get() = prefs.getBoolean("pro_unlocked", false)
+        set(v) { prefs.edit().putBoolean("pro_unlocked", v).commit() }
     var obdAddress: String
         get() = prefs.getString("obd_address", "") ?: ""
         set(v) = prefs.edit().putString("obd_address", v).apply()

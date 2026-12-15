@@ -656,7 +656,7 @@ private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onW
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // First: the setup list and how far along it is (D154).
-        MoreTile(com.ratchetwrench.app.domain.Walkthrough.LIST_TITLE, "checklist", "${setup.count} of ${com.ratchetwrench.app.domain.Walkthrough.total} done",
+        MoreTile(com.ratchetwrench.app.domain.Walkthrough.LIST_TITLE, "checklist", "${setup.count} of ${setup.total} done",
             wide = true, modifier = Modifier.fillMaxWidth()) { onOpen("setup/${v.id}") }
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

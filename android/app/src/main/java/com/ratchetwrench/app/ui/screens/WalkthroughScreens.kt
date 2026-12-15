@@ -126,7 +126,12 @@ private fun Dots(count: Int, at: Int) {
 fun WalkthroughScreen(nav: NavHostController, replay: Boolean) {
     val repo = LocalRepo.current
     var page by rememberSaveable { mutableIntStateOf(0) }
-    val last = 6
+    val ctx = LocalContext.current
+    // The Google Play build has a Pro page between the area cards and the last card (D160).
+    val play = com.ratchetwrench.app.ui.Pro.isPlay
+    val owned = com.ratchetwrench.app.ui.Pro.has(ctx)
+    val proPage = if (play) 6 else -1
+    val last = if (play) 7 else 6
     fun finish(addVehicle: Boolean) {
         repo.store.walkthroughPending = false
         if (replay) {
@@ -144,10 +149,19 @@ fun WalkthroughScreen(nav: NavHostController, replay: Boolean) {
                 if (page < last) TextButton({ finish(false) }) { Text("Skip") } else Spacer(Modifier.height(48.dp))
             }
             AnimatedContent(page, Modifier.weight(1f), transitionSpec = { Motion.page(targetState >= initialState) }, label = "walk") { p ->
-                WalkCard(p)
+                if (p == proPage) com.ratchetwrench.app.ui.ProPage(owned) else WalkCard(if (p == last) 6 else p)
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center) { Dots(last + 1, page) }
-            if (page < last) {
+            if (page == proPage && !owned) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // Play Billing isn't in yet: say so plainly instead of a button that does nothing.
+                    PrimaryButton(Walkthrough.PRO_BUY, null, Modifier.fillMaxWidth()) {
+                        android.widget.Toast.makeText(ctx, "Buying Pro opens with the Google Play release.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    TextButton({ page++ }, Modifier.fillMaxWidth()) { Text(Walkthrough.PRO_LATER) }
+                    Text(Walkthrough.PRO_PAYMENT, Modifier.fillMaxWidth(), color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+            } else if (page < last) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (page > 0) SecondaryButton("Back", null, Modifier.weight(1f)) { page-- }
                     PrimaryButton(if (page == 0) "Let’s go" else "Next", null, Modifier.weight(1f)) { page++ }
@@ -182,8 +196,8 @@ private fun WalkCard(p: Int) {
                     PhonePicture(name, "Picture of the ${card.title} screen", modifier = Modifier.fillMaxHeight().aspectRatio(0.5f))
                 }
                 Column(Modifier.weight(0.54f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(card.text)
+                    com.ratchetwrench.app.ui.TaggedText(card.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    com.ratchetwrench.app.ui.TaggedText(card.text)
                 }
             }
         }
@@ -201,7 +215,7 @@ private fun WalkCard(p: Int) {
             }
             Column(Modifier.weight(0.58f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(Walkthrough.final.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(Walkthrough.final.text)
+                com.ratchetwrench.app.ui.TaggedText(Walkthrough.final.text)
             }
         }
     }
@@ -240,14 +254,16 @@ fun VehicleTourScreen(nav: NavHostController, vehicleId: String) {
             AnimatedContent(step, Modifier.weight(1f), transitionSpec = { Motion.page(targetState >= initialState) }, label = "tour") { s ->
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.weight(0.5f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        PhonePicture(TOUR_PICS[s], "Picture of the vehicle page: ${Walkthrough.tour[s].title}", RINGS[s], Modifier.fillMaxHeight().aspectRatio(0.5f))
+                        PhonePicture(TOUR_PICS[s], "Picture of the vehicle page: ${com.ratchetwrench.app.domain.ProText.plain(Walkthrough.tour[s].title, false)}", RINGS[s], Modifier.fillMaxHeight().aspectRatio(0.5f))
                     }
                     Column(Modifier.weight(0.5f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(Walkthrough.tour[s].title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(Walkthrough.tour[s].text)
+                        com.ratchetwrench.app.ui.TaggedText(Walkthrough.tour[s].title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        com.ratchetwrench.app.ui.TaggedText(Walkthrough.tour[s].text)
                     }
                 }
             }
+            if (step == last && com.ratchetwrench.app.ui.showProTags())
+                TextButton({ nav.navigate("pro") }, Modifier.fillMaxWidth()) { Text(Walkthrough.PRO_SEE) }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (step > 0) SecondaryButton("Back", null, Modifier.weight(1f)) { step-- }
                 PrimaryButton(if (step == last) "Set up my vehicle" else "Next", null, Modifier.weight(1f)) { if (step == last) toList() else step++ }
@@ -269,8 +285,11 @@ object VehicleTabRequest {
 /** Bumped when a hand-ticked row changes, so every screen showing the progress updates. */
 private object SetupTicks { var version by mutableIntStateOf(0) }
 
-class SetupState(val done: Set<String>, val auto: Set<String>, val toggle: (String) -> Unit) {
-    val count: Int get() = Walkthrough.doneCount(done)
+class SetupState(val done: Set<String>, val auto: Set<String>, val play: Boolean, val pro: Boolean, val toggle: (String) -> Unit) {
+    val count: Int get() = Walkthrough.doneCount(done, play, pro)
+    val total: Int get() = Walkthrough.counted(play, pro).size
+    /** A Pro item someone without Pro sees: tagged, opens the Pro page, not counted. */
+    fun locked(item: Walkthrough.Item): Boolean = item.pro && !pro
 }
 
 /** What is done for one vehicle: found from its records, plus rows ticked by hand. */
@@ -294,7 +313,7 @@ fun rememberSetupState(v: com.ratchetwrench.app.data.Vehicle): SetupState {
         if (ReminderWorker.canNotify(ctx)) add("notifications")
         if (repo.store.obdAddress.isNotEmpty()) add("obd")
     }
-    return SetupState(auto + ticks, auto) { key ->
+    return SetupState(auto + ticks, auto, com.ratchetwrench.app.ui.Pro.isPlay, com.ratchetwrench.app.ui.Pro.has(ctx)) { key ->
         val now = repo.store.setupTicks(v.id)
         repo.store.setSetupTicks(v.id, if (key in now) now - key else now + key)
         SetupTicks.version++
@@ -341,8 +360,8 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
                         Image(painterResource(R.drawable.walk_truck), null, Modifier.weight(1f).heightIn(max = 70.dp))
                         Image(painterResource(R.drawable.walk_bike), null, Modifier.weight(1f).heightIn(max = 70.dp))
                     }
-                    Text("${st.count} of ${Walkthrough.total} done", fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { st.count.toFloat() / Walkthrough.total }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = BRAND)
+                    Text("${st.count} of ${st.total} done", fontWeight = FontWeight.Bold)
+                    LinearProgressIndicator(progress = { st.count.toFloat() / st.total }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = BRAND)
                 }
             }
             Walkthrough.groups.forEach { g ->
@@ -352,7 +371,7 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
                         Text(g.sub, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                g.items.forEach { it ->
+                g.items.filter { i -> i in Walkthrough.itemsFor(st.play) }.forEach { it ->
                     item(key = it.key) {
                         val done = it.key in st.done
                         androidx.compose.material3.OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
@@ -366,7 +385,10 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
                                         if (done) UiIcon("check", Modifier.size(16.dp), Color.White)
                                     }
                                     Column(Modifier.weight(1f)) {
-                                        Text(it.title, fontWeight = FontWeight.SemiBold)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(it.title, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold)
+                                            if (st.locked(it)) com.ratchetwrench.app.ui.ProTag()
+                                        }
                                         Text(it.sub, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                                     }
                                     UiIcon(if (open == it.key) "chevron_down" else "chevron_right", Modifier.size(20.dp), LocalExtra.current.muted)
@@ -376,8 +398,9 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
                                         Text(it.more, style = MaterialTheme.typography.bodyMedium)
                                         Text(it.where, color = BRAND, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            if (!done) PrimaryButton("Do this now", null, Modifier.weight(1f)) { doIt(it.key) }
-                                            if (it.key !in st.auto) SecondaryButton(if (it.key in st.done) "Not done" else "Mark done", null, Modifier.weight(1f)) { st.toggle(it.key) }
+                                            if (st.locked(it)) PrimaryButton(Walkthrough.PRO_SEE, null, Modifier.weight(1f)) { nav.navigate("pro") }
+                                            else if (!done) PrimaryButton("Do this now", null, Modifier.weight(1f)) { doIt(it.key) }
+                                            if (it.key !in st.auto && !st.locked(it)) SecondaryButton(if (it.key in st.done) "Not done" else "Mark done", null, Modifier.weight(1f)) { st.toggle(it.key) }
                                         }
                                         it.link?.let { url -> SecondaryButton("Open carfax.com", "external", Modifier.fillMaxWidth()) { openLink(ctx, url) } }
                                     }
@@ -417,4 +440,28 @@ fun HelpCard(nav: NavHostController) {
     if (picking) androidx.compose.material3.AlertDialog(onDismissRequest = { picking = false }, title = { Text("Which vehicle?") },
         text = { Column { vehicles.forEach { veh -> TextButton({ picking = false; nav.navigate("setup/${veh.id}") }, Modifier.fillMaxWidth()) { Text(veh.displayName()) } } } },
         confirmButton = {}, dismissButton = { TextButton({ picking = false }) { Text("Cancel") } })
+}
+
+
+// =====================================================================================================================
+// The Pro page on its own (Google Play build): from the tour's "See what Pro adds" and the setup list's Pro items
+// =====================================================================================================================
+
+@Composable
+fun ProScreen(nav: NavHostController) {
+    val ctx = LocalContext.current
+    val owned = com.ratchetwrench.app.ui.Pro.has(ctx)
+    Scaffold(topBar = { TopBar(Walkthrough.PRO_TITLE, onBack = { nav.safeBack() }) }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 20.dp, vertical = 8.dp)) {
+            com.ratchetwrench.app.ui.ProPage(owned, Modifier.weight(1f))
+            if (!owned) {
+                PrimaryButton(Walkthrough.PRO_BUY, null, Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    android.widget.Toast.makeText(ctx, "Buying Pro opens with the Google Play release.", android.widget.Toast.LENGTH_LONG).show()
+                }
+                TextButton({ nav.safeBack() }, Modifier.fillMaxWidth()) { Text(Walkthrough.PRO_LATER) }
+                Text(Walkthrough.PRO_PAYMENT, Modifier.fillMaxWidth().navigationBarsPadding(), color = LocalExtra.current.muted,
+                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
+        }
+    }
 }

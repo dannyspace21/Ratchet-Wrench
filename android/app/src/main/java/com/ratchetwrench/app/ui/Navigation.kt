@@ -133,6 +133,7 @@ fun AppRoot() {
                     arguments = listOf(androidx.navigation.navArgument("replay") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
                     com.ratchetwrench.app.ui.screens.WalkthroughScreen(nav, it.arguments?.getBoolean("replay") ?: false)
                 }
+                composable("pro") { com.ratchetwrench.app.ui.screens.ProScreen(nav) }
                 composable("vehicle-tour/{id}") { com.ratchetwrench.app.ui.screens.VehicleTourScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("setup/{id}?fromTour={fromTour}",
                     arguments = listOf(androidx.navigation.navArgument("fromTour") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
