@@ -1025,6 +1025,7 @@ class ScreensTest {
         waitForText("Smart Shopping")
         waitForText("About Ratchet Wrench")
         waitForText("Version", substring = true)
+        waitForText("\u00A9 2026 DSM Labs. All rights reserved.")
         click("Garage")  // Settings is a bottom-bar screen: no back arrow (D143)
         waitForText("Lexus RC 350")
     }

@@ -1,0 +1,55 @@
+Ratchet Wrench — Proprietary License
+
+Copyright © 2026 DSM Labs. All rights reserved.
+
+This repository and everything in it — the Android app, the web app, the
+server, the desktop app, the Docker image and its files, the build scripts,
+the catalog, the documentation, the artwork and the logo (together, "the
+Software") — is the property of DSM Labs and is protected by copyright law.
+
+The Software is NOT open source. No license is granted to anyone except as
+written below.
+
+1. Seeing the code is not permission to use it. The Software may be visible
+   in a public place (for example on GitHub). That does not grant any right
+   to use it.
+
+2. Without the prior written permission of DSM Labs, you may not:
+   a. copy the Software, in whole or in part;
+   b. modify it, translate it, or make works based on it;
+   c. distribute, publish, sublicense, sell, rent, lend or host it for
+      others, in source or compiled form, including as a container image;
+   d. reverse engineer, decompile or disassemble it, except where the law
+      allows this despite this restriction;
+   e. remove or change any copyright notice or this license;
+   f. use it, or any part of it, to build a competing product or service.
+
+3. Use of the released apps. A person who obtains a released build of
+   Ratchet Wrench from DSM Labs (from Google Play, from the project's GitHub
+   Releases, or from the published Docker image) may install and run that
+   build for their own personal use, under the terms of the store or release
+   it came from. This permission covers running the build only. It does not
+   grant any right to the source code, and it ends if these terms are broken.
+
+4. Third-party components. Some files in this repository are the work of
+   others and keep their own licenses, which this license does not change.
+   They are listed with their notices, including:
+     - web/vendor/pdfjs-*/ (PDF.js, Apache-2.0, with the notices in that folder)
+     - server/app/static/docs/vendor/ (Swagger UI, Apache-2.0)
+     - web/fonts/ and android/app/src/main/assets/font-licenses.txt
+       (fonts under the SIL Open Font License)
+     - icons/LICENSE-LUCIDE.txt (Lucide icons, ISC)
+   Libraries the apps download or build against (Python packages, Android
+   and Kotlin libraries) are covered by their own licenses.
+
+5. No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+   IN NO EVENT SHALL DSM LABS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS
+   USE.
+
+For permission to use the Software in any way not allowed above, contact
+DSM Labs through the project's GitHub page.
+
+SPDX-License-Identifier: LicenseRef-DSM-Labs-Proprietary

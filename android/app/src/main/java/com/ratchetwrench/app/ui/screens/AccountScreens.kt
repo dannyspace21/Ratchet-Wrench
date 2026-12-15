@@ -400,6 +400,9 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     }
 }
 
+/** Shown at the foot of About; the web Settings page uses the same words. */
+const val COPYRIGHT_LINE = "\u00A9 2026 DSM Labs. All rights reserved."
+
 /**
  * About — what this app is, which version is installed, and exactly what it
  * connects to.  Links open in the phone's browser (nothing is fetched here).
@@ -420,7 +423,7 @@ fun AboutCard() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text("A self-hosted maintenance and repair log for your cars and motorcycles. Free and open source.",
+        Text("A self-hosted maintenance and repair log for your cars and motorcycles.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Privacy: no ads, no tracking, no analytics. The app only connects to: your own computer or server (if you " +
             "connect one), the U.S. government NHTSA service (to decode a VIN, when you ask), and GitHub (to check for " +
@@ -428,6 +431,7 @@ fun AboutCard() {
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         SecondaryButton("Project page and help", "external") { open("https://github.com/dannyspace21/Ratchet-Wrench") }
         SecondaryButton("Security and privacy details", "book") { open("https://github.com/dannyspace21/Ratchet-Wrench/blob/main/SECURITY.md") }
+        Text(COPYRIGHT_LINE, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 

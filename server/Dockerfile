@@ -15,6 +15,12 @@
 
 FROM python:3.15.2-slim-trixie@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682ea70885d2132f5d473a8a5
 
+# Copyright © 2026 DSM Labs. All rights reserved. Proprietary: see LICENSE.
+LABEL org.opencontainers.image.title="Ratchet Wrench" \
+      org.opencontainers.image.vendor="DSM Labs" \
+      org.opencontainers.image.licenses="LicenseRef-DSM-Labs-Proprietary" \
+      org.opencontainers.image.description="Ratchet Wrench server. Proprietary software; all rights reserved."
+
 # Fail a build step if ANY command in a pipe fails, not just the last one.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -47,6 +53,7 @@ RUN pip install --require-hashes --only-binary=:all: -r requirements.txt \
 
 # Application code and shared assets (read-only for the rw user).
 COPY server/app ./app
+COPY LICENSE /app/LICENSE
 COPY catalog/catalog.json /app/catalog/catalog.json
 COPY icons /app/icons
 COPY brand /app/brand

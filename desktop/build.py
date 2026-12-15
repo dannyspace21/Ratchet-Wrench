@@ -71,6 +71,7 @@ def main() -> None:
         data("server/app/static", "server/app/static"),
         data("server/app/static", "app/static"),
         data("desktop/icon.png", "desktop"),
+        data("LICENSE", "."),        # proprietary license travels with the app
     ]
     # In-app bug reports go through the relay (relay/worker.js): no GitHub
     # key is bundled into the app.

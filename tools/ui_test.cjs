@@ -1008,6 +1008,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, BASE + "/#/settings");
     await page.waitForSelector("text=Feedback & Support", { timeout: 15000 });
     check("Settings shows Feedback & Support", true);
+    check("About ends with the copyright line", (await page.locator(".about-card").innerText()).includes("\u00A9 2026 DSM Labs. All rights reserved."));
     check("both rows with their descriptions", (await page.getByText("Something isn't working as expected? Let us know.").count()) === 1 && (await page.getByText("Have an idea for a new feature or improvement?").count()) === 1);
     check("rows are real buttons (keyboard accessible)", (await page.locator("button.support-row").count()) === 2);
     await page.locator("button.support-row", { hasText: "Suggest a Feature" }).click();
