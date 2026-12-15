@@ -1174,3 +1174,9 @@ Daniel reviewed and edited the preview boards 9a-11 ("push out"). Words in `doma
 - **Tags:** Your Vehicle (service schedule), Metrics (Pro-only line about services by year and the records behind the numbers), last card (manual and schedule PRO, Carfax and warranty FREE); tour: Reminders, Parts, History (Pro-only line about photos and receipts), I Love Metrics, Specs, Documents (Pro, per Daniel), Rest of the Toolbox (Carfax FREE, report PRO), and "See what Pro adds" on the last step (route `pro`).
 - **Setup list (Play):** the manual and schedule items are tagged, open the Pro page, and don't count until Pro is bought; the OBD-II item is hidden until Pulse is turned on. Tests: `WalkthroughWordsTest`, `WalkthroughScreensTest.playBuildShowsProInTheWalkthroughAndList`.
 
+
+## D161 — A one-time "in active development" note in the Garage (next release after 2.5.11)
+Daniel: after the welcome and the walkthrough, the Garage should say once that the app is still being built and where to send bugs and ideas.
+- A new install (phone, both builds) shows a small card at the top of the Garage, after the walkthrough is finished or skipped: "Welcome to Ratchet Wrench. This app is in active development. If you find a bug or have an idea for a feature, go to Settings and add it there." Buttons: Got it, Open Settings (Settings has Report a Bug and Suggest a Feature).
+- It stays until one of the buttons is tapped, then never shows again (`SecureStore.devNotePending`, set on a new install beside the walkthrough flag). Phones updating from an earlier version don't see it. The walkthrough itself is unchanged. The web app has no walkthrough, so it has no note.
+- Tests: `WalkthroughScreensTest.garageShowsTheDevelopmentNoteOnce`, `developmentNoteOpensSettings`.

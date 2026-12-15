@@ -97,6 +97,11 @@ class SecureStore(context: Context) {
         get() = prefs.getBoolean("walk_pending", false)
         set(v) = prefs.edit().putBoolean("walk_pending", v).apply()
 
+    /** A new install shows the "in active development" note in the Garage once, after the walkthrough (D161). */
+    var devNotePending: Boolean
+        get() = prefs.getBoolean("dev_note_pending", false)
+        set(v) = prefs.edit().putBoolean("dev_note_pending", v).apply()
+
     /** Google Play build: the user has answered "Send crash reports?" (D156).  The answer itself is kept by Crashlytics. */
     var crashReportsAsked: Boolean
         get() = prefs.getBoolean("crash_asked", false)

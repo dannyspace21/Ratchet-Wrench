@@ -75,6 +75,7 @@ fun AppRoot() {
                 // ...and the walkthrough and the new-vehicle tour are shown once (D154).
                 repo.store.walkthroughPending = true
                 repo.store.vehicleTourPending = true
+                repo.store.devNotePending = true   // ...and the "in active development" note in the Garage (D161)
                 "welcome"
             }
         }

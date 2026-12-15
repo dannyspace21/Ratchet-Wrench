@@ -129,6 +129,29 @@ class WalkthroughScreensTest {
         } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 
+    /** D161: after the walkthrough the Garage shows the "in active development" note once; closed, it never comes back. */
+    @Test fun garageShowsTheDevelopmentNoteOnce() {
+        click("Start on this phone")
+        click("Skip")
+        waitForText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT)
+        click("Got it")
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT).fetchSemanticsNodes().isEmpty() }
+        assertFalse(store().devNotePending)
+        click("Settings")                                  // away and back: still gone
+        click("Garage")
+        waitForText("No vehicles yet")
+        assertTrue(rule.onAllNodesWithText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** Its "Open Settings" closes it for good and opens Settings, where Report a Bug and Suggest a Feature are. */
+    @Test fun developmentNoteOpensSettings() {
+        click("Start on this phone")
+        click("Skip")
+        click("Open Settings")
+        waitForText("Suggest a Feature")
+        assertFalse(store().devNotePending)
+    }
+
     /** Skip goes straight to the Garage. */
     @Test fun skipGoesToGarage() {
         click("Start on this phone")

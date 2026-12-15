@@ -152,6 +152,11 @@ fun GarageScreen(nav: NavHostController) {
         )
     }
 
+    // A new install, once the walkthrough is done: a small note that the app is in active development (D161).
+    // It stays at the top of the Garage until closed, then never shows again.
+    var devNote by remember { mutableStateOf(repo.store.devNotePending && !repo.store.walkthroughPending) }
+    val closeDevNote = { repo.store.devNotePending = false; devNote = false }
+
     // Reminder notifications are on by default, but Android 13+ also needs the
     // app to ask permission — ask once here so they actually arrive (issue #5).
     val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -200,6 +205,7 @@ fun GarageScreen(nav: NavHostController) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { UpdateBanner() }
+                if (devNote) item(key = "dev-note") { DevNoteCard(onSettings = { closeDevNote(); nav.openTop("settings") }, onClose = closeDevNote) }
                 // Compact: the phone often isn't near the computer.  Resync, a short
                 // fix link after a failed retry (details are in Settings), and ✕ to hide
                 // it until the next sync problem.
@@ -236,6 +242,30 @@ fun GarageScreen(nav: NavHostController) {
                 items(vehicles, key = { it.id }) { v ->
                     val statuses = reminders.filter { it.vehicle_id == v.id }.map { Reminders.status(it, v.current_mileage).status }
                     GarageCard(v, photos, statuses, openCodes.count { it.vehicle_id == v.id }, onOpen = { nav.navigate("vehicle/${v.id}") }, onEdit = { nav.navigate("vehicle-edit/${v.id}") })
+                }
+            }
+        }
+    }
+}
+
+const val DEV_NOTE_TITLE = "Welcome to Ratchet Wrench"
+const val DEV_NOTE_TEXT = "This app is in active development. If you find a bug or have an idea for a feature, go to Settings and add it there."
+
+/** The one-time "in active development" note at the top of the Garage (D161). */
+@Composable
+private fun DevNoteCard(onSettings: () -> Unit, onClose: () -> Unit) {
+    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))) {
+        Row(Modifier.padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            UiIcon("lightbulb", Modifier.padding(top = 2.dp).size(20.dp), MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(DEV_NOTE_TITLE, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(DEV_NOTE_TEXT, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    androidx.compose.material3.TextButton(onClose) { Text("Got it") }
+                    androidx.compose.material3.TextButton(onSettings) { Text("Open Settings") }
                 }
             }
         }
