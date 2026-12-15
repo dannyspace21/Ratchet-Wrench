@@ -1428,6 +1428,42 @@ class ScreensTest {
         }
     }
 
+    /** 2.5.9: on Add vehicle with nothing typed, Door sticker looked like a button and did nothing.  It opens the scanner now. */
+    @Test
+    fun doorStickerOpensTheScannerOnANewVehicle() {
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Add vehicle")
+        waitForText("Save vehicle")
+        click("Door sticker")
+        waitForText("Photograph or upload the tire", substring = true)
+        waitForText("Camera"); waitForText("Gallery")
+        tapIcon("Back")
+        waitForText("Save vehicle")
+        // Nothing was saved just by looking at the sticker screen.
+        org.junit.Assert.assertEquals(0, kotlinx.coroutines.runBlocking {
+            com.ratchetwrench.app.data.AppDatabase.get(ApplicationProvider.getApplicationContext()).vehicles().all().size })
+    }
+
+    /** Daniel, 2.5.9: the shop labor rate didn't stick.  Typed in Settings, it is still there after leaving and reopening the app. */
+    @Test
+    fun shopRateStaysAfterTheAppIsReopened() {
+        startPhoneOnlyWithVehicle()
+        tapIcon("Back")
+        click("Settings")
+        waitForText("Job time")
+        type("Shop labor rate (per hour)", "125")
+        click("Job time")                                                       // leave the box: written with cents
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals(12500, com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).shopRateCents)
+        rule.activityRule.scenario.recreate()
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals(12500, com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).shopRateCents)
+        rule.activityRule.scenario.close()
+        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
+            org.junit.Assert.assertEquals(12500, com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).shopRateCents)
+        }
+    }
+
     @Test
     fun addVehicleFormKeepsWhatYouTyped() {
         // Going to the camera / barcode scanner and back rebuilds the screen;

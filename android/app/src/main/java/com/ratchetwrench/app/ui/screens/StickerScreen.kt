@@ -84,6 +84,11 @@ private suspend fun <T> com.google.android.gms.tasks.Task<T>.awaitResult(): T = 
     addOnFailureListener { cont.resumeWithException(it) }
 }
 
+/** The route id for a vehicle that isn't saved yet, and the results it hands back to Add vehicle. */
+const val NEW_VEHICLE = "new"
+const val STICKER_SPECS = "sticker_specs"
+const val STICKER_PHOTOS = "sticker_photos"
+
 /** One proposed field on the review screen. */
 private class Proposal(val key: String, value: String) {
     var value by mutableStateOf(value)
@@ -95,6 +100,9 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    // "new": the vehicle isn't saved yet (Add vehicle with no make or nickname typed).  What is read goes back to the form,
+    // which saves it with the vehicle.
+    val draft = vehicleId == NEW_VEHICLE
     val vehicle by repo.db.vehicles().observe(vehicleId).collectAsState(initial = null)
     // Saveable: attached photos survive turning the phone.
     val photos = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf<String>() }
@@ -143,7 +151,8 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
         } catch (e: Exception) { status = "AI vision failed: ${e.message}" } finally { busy = false }
     }
 
-    val v = vehicle ?: return
+    val v = vehicle
+    if (v == null && !draft) { com.ratchetwrench.app.ui.WrenchLoader(Modifier.fillMaxSize()); return }
     Scaffold(topBar = { TopBar("Door Sticker", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Photograph or upload the tire & loading placard and the certification label inside the driver's door jamb.", color = LocalExtra.current.muted)
@@ -156,7 +165,7 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
             }
             if (photos.isNotEmpty()) {
                 PrimaryButton("Read stickers (on this phone)", "scan", Modifier.fillMaxWidth(), enabled = !busy) { readOnPhone() }
-                if (repo.store.mode == "server" && repo.store.serverAiVision) SecondaryButton("Try AI vision instead…", "warning", Modifier.fillMaxWidth(), enabled = !busy) { askAi = true }
+                if (!draft && repo.store.mode == "server" && repo.store.serverAiVision) SecondaryButton("Try AI vision instead…", "warning", Modifier.fillMaxWidth(), enabled = !busy) { askAi = true }
             }
             status?.let { Text(it, color = LocalExtra.current.muted) }
 
@@ -174,6 +183,16 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
                     }
                 }
                 PrimaryButton("Save approved fields", "check", Modifier.fillMaxWidth()) {
+                    if (v == null) {
+                        // Not saved yet: hand everything back to Add vehicle, which keeps it with the vehicle when it's saved.
+                        val kept = proposals.filter { it.keep && it.value.isNotBlank() }
+                        val handle = nav.previousBackStackEntry?.savedStateHandle
+                        kept.firstOrNull { it.key == "vin" }?.let { Vin.normalize(it.value) }?.takeIf { it.length == 17 }?.let { handle?.set("vin", it) }
+                        handle?.set(STICKER_SPECS, ArrayList(kept.filter { it.key != "vin" }.map { "${it.key}\u0001${it.value.trim()}" }))
+                        handle?.set(STICKER_PHOTOS, ArrayList(photos.toList()))
+                        nav.safeBack()
+                        return@PrimaryButton
+                    }
                     scope.launch {
                         for (p in proposals.filter { it.keep && it.value.isNotBlank() }) {
                             if (p.key == "vin") {

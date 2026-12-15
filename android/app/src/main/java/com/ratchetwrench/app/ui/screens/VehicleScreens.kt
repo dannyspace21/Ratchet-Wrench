@@ -807,6 +807,9 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
     // What the VIN lookup said about itself (plain sentences) and a corrected VIN to offer, if there is a safe one.
     var vinNotes by remember { mutableStateOf<List<String>>(emptyList()) }
     var vinFix by remember { mutableStateOf<String?>(null) }
+    // Read from the door sticker before the vehicle was saved: kept here and saved with it ("key\u0001value", photo paths).
+    var stickerRaw by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+    var stickerPhotos by rememberSaveable { mutableStateOf(ArrayList<String>()) }
     fun setDecoded(list: List<Pair<String, String>>) { decodedRaw = ArrayList(list.map { "${it.first}\u0001${it.second}" }) }
     // How it was acquired (issue #17): all optional; empty means "not entered", never zero.
     val moneySymbol = remember { runCatching { java.util.Currency.getInstance(repo.store.currency).symbol }.getOrDefault("$") }
@@ -841,6 +844,8 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
     }
     // A VIN coming back from the barcode scanner, or a photo from the camera.
     nav.takeResult<String>("vin")?.let { vin = it }
+    nav.takeResult<ArrayList<String>>(STICKER_SPECS)?.let { stickerRaw = it }
+    nav.takeResult<ArrayList<String>>(STICKER_PHOTOS)?.let { stickerPhotos = it }
     nav.takeResult<ArrayList<String>>("photos")?.let { list ->
         repo.store.tracePhoto("camera returned ${list.size} photo(s); first exists=${list.firstOrNull()?.let { java.io.File(it).exists() }}")
         list.firstOrNull()?.let { photoPath = it }
@@ -878,9 +883,14 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             purchase_type = buyType)
         repo.saveVehicle(v)
         for ((k, value) in decodedSpecs) repo.saveSpec(v.id, k, value, "vin")
+        for (raw in stickerRaw) repo.saveSpec(v.id, raw.substringBefore('\u0001'), raw.substringAfter('\u0001'), "sticker")
+        for (p in stickerPhotos) repo.addPhoto(v.id, null, "sticker", p, "image/jpeg", "Door sticker")
         newPhoto?.let { repo.store.tracePhoto("saved new vehicle photo ${it.take(8)} as the vehicle's photo") }
         // Saved: not again on the next save (a second save must not add the photo twice or put the VIN's specs over the sticker's).
-        com.ratchetwrench.app.ui.onMain { if (photoPath != null) savedPhoto = photoPath; photoPath = null; setDecoded(emptyList()); base = v }
+        com.ratchetwrench.app.ui.onMain {
+            if (photoPath != null) savedPhoto = photoPath; photoPath = null; setDecoded(emptyList()); base = v
+            stickerRaw = ArrayList(); stickerPhotos = ArrayList()
+        }
         return v
     }
     Scaffold(topBar = { TopBar(if (id == null) "Add vehicle" else "Edit vehicle", onBack = { nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
@@ -935,12 +945,17 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                 }
             }
             // Door sticker, right under the VIN (D153): the tire size and pressures are read from it while you're at the door.
-            SecondaryButton("Door sticker", "sticker", Modifier.fillMaxWidth(), enabled = id != null || canSave) {
-                if (id != null) nav.navigate("sticker/$id")
-                else scope.launch { val v = persist(); com.ratchetwrench.app.ui.onMain { nav.navigate("sticker/${v.id}") } }
+            // Always works: before the vehicle can be saved (no make or nickname yet) the sticker is read now and kept with
+            // the form, so it's saved with the vehicle (and its VIN fills the VIN box).
+            SecondaryButton("Door sticker", "sticker", Modifier.fillMaxWidth()) {
+                when {
+                    id != null -> nav.navigate("sticker/$id")
+                    canSave -> scope.launch { val v = persist(); com.ratchetwrench.app.ui.onMain { nav.navigate("sticker/${v.id}") } }
+                    else -> nav.navigate("sticker/$NEW_VEHICLE")
+                }
             }
-            Text(if (id != null || canSave) "Read the tire size and pressures from the sticker in the driver's door jamb."
-                else "Enter the make or a nickname first: the sticker is kept with the vehicle.",
+            Text(if (stickerRaw.isNotEmpty()) "${stickerRaw.size} value${if (stickerRaw.size == 1) "" else "s"} read from the door sticker. They're saved with the vehicle."
+                else "Read the VIN, tire size and pressures from the sticker in the driver's door jamb.",
                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             Field("Year", year, { year = it.filter { c -> c.isDigit() }.take(4) }, numeric = true)
             com.ratchetwrench.app.ui.SuggestField("Make", make, { make = it }, Catalog.makeNames(ctx, kind))

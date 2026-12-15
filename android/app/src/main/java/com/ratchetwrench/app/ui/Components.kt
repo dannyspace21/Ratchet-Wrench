@@ -138,8 +138,10 @@ fun PrimaryButton(text: String, icon: String? = null, modifier: Modifier = Modif
 @Composable
 fun SecondaryButton(text: String, icon: String? = null, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     OutlinedButton(onClick, enabled = enabled, modifier = modifier.heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
-        if (icon != null) { UiIcon(icon, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        // A switched-off button must look switched off (it looked live and did nothing: the door sticker, 2.5.9).
+        val ink = MaterialTheme.colorScheme.onSurface.let { if (enabled) it else it.copy(alpha = 0.38f) }
+        if (icon != null) { UiIcon(icon, Modifier.size(20.dp), ink); Spacer(Modifier.width(8.dp)) }
+        Text(text, fontWeight = FontWeight.SemiBold, color = ink)
     }
 }
 
