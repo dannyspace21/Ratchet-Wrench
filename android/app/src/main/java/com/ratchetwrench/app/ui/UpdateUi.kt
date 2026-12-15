@@ -113,9 +113,10 @@ private fun PlayUpdatesCard() {
 
 /** What a crash report holds, shown in the first-launch question and in Settings (D156). */
 const val CRASH_REPORTS_TEXT =
-    "If the app crashes, send a report to Google Firebase Crashlytics: the error, the app version and your " +
-        "phone model and Android version, so it can be fixed. Your vehicles, VINs, records and documents are " +
-        "never added to a report. You can change this any time in Settings."
+    "If the app crashes, send a report to Google Firebase Crashlytics so it can be fixed: the error and where in " +
+        "the app it happened, the app version, your phone model and Android version, and a random ID for this " +
+        "install. Ratchet Wrench never adds your vehicles, VINs, records, documents, photos or anything else you " +
+        "enter to a report. You can change this any time in Settings."
 
 /** "Crash reports" card for Settings, in the Google Play build only. */
 @Composable
