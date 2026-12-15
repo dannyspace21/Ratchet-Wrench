@@ -76,6 +76,7 @@ Run what applies before you commit. Report the counts.
 - 2.5.10 (D159): the shop rate is written to disk at once and all settings are flushed before an in-app update installs; Door sticker works on Add vehicle before anything is typed (`sticker/new`). Confirm with Daniel after the next update that the rate stayed.
 - 2.5.11 (D160): walkthrough words carry Pro marks (`{PRO}`, `{FREE}`, `[[...]]`), shown only in the Play build without Pro; Pro page in the tour and route `pro`. Unlock Pro waits for Play Billing (next step); then set `SecureStore.proUnlocked`.
 - 2.5.12 (D161): a new install shows a one-time "in active development" note at the top of the Garage after the walkthrough (`SecureStore.devNotePending`); Sounds Good or Open Settings closes it for good; no title, Daniel's wording (2.5.13). Updating phones don't see it.
+- 2.5.14 (D162, D163): proprietary license (all rights reserved, DSM Labs); About ends with "© 2026 DSM Labs. All rights reserved." on phone and web; no "open source" on the phone.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.
 - D162: the code is proprietary, all rights reserved (© 2026 DSM Labs, `LICENSE`). Never add an open-source license or license field. The repo and the ghcr.io image are still public; making them private is Daniel's call.

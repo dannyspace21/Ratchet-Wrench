@@ -1189,3 +1189,9 @@ Daniel: after the welcome and the walkthrough, the Garage should say once that t
 - Third-party parts keep their own licenses and are listed in `LICENSE` (PDF.js, Swagger UI, the OFL fonts, three Lucide icons).
 - The Docker image carries OCI labels (`org.opencontainers.image.licenses=LicenseRef-DSM-Labs-Proprietary`, vendor DSM Labs) and `/app/LICENSE`; the desktop build bundles `LICENSE`. README has a License section.
 - The repository and the ghcr.io image are still public. Making either private is Daniel's decision (a private image would need a sign-in for `docker compose pull` and the Docker updater).
+
+## D163 — The copyright line in About (release 2.5.14)
+
+- Settings > About ends with "© 2026 DSM Labs. All rights reserved." on the phone and on the web page (the server, Docker and the desktop app all show the web page). Same words everywhere (`COPYRIGHT_LINE` in `AccountScreens.kt`, `web/js/views/settings.js`).
+- The phone's About no longer says "Free and open source." (Daniel, with D162).
+- Released together with D162's license change.
