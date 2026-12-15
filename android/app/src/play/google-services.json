@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "865450701646",
+    "project_id": "ratchet-wrench-f1f4e",
+    "storage_bucket": "ratchet-wrench-f1f4e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:865450701646:android:8d47c8274ad4107ff1241f",
+        "android_client_info": {
+          "package_name": "com.dsmlabs.ratchetwrench"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCI7F85rt8rkWcghfKEZpDFwdQ0sBziXXo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

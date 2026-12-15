@@ -23,6 +23,11 @@ DIRECT_ID = "com.ratchetwrench.app"
 PERMISSION = "android.permission.REQUEST_INSTALL_PACKAGES"
 RECEIVER = "com.ratchetwrench.app.update.InstallResultReceiver"
 UPDATER = "Lcom/ratchetwrench/app/update/Updater;"
+# Crash reports (D156): Play sends them through Google's "cct" channel, off until the user agrees;
+# the direct build keeps that channel closed and has no Crashlytics.
+CCT = "backend:com.google.android.datatransport.cct.CctBackendFactory"
+CRASHLYTICS_OFF = "firebase_crashlytics_collection_enabled"
+CRASHLYTICS = "Lcom/google/firebase/crashlytics/CrashlyticsRegistrar;"  # kept by name; R8 renames the rest
 
 
 def manifest(apk: Path, tools: Path) -> str:
@@ -58,8 +63,13 @@ def main() -> int:
         failures.append(f"Play build asks for {PERMISSION}")
     if RECEIVER in play:
         failures.append(f"Play build declares {RECEIVER}")
-    if UPDATER in class_names(play_apk, tools):
+    play_classes = class_names(play_apk, tools)
+    if UPDATER in play_classes:
         failures.append("Play build still contains the updater code (Updater)")
+    if CRASHLYTICS not in play_classes or CCT not in play:
+        failures.append("Play build has no working crash reporting (Crashlytics class or cct channel missing)")
+    if not re.search(CRASHLYTICS_OFF + r'".*\n.*value\(0x01010024\)=(false|\(type 0x12\)0x0)', play):
+        failures.append("Play build does not start with crash reports off")
     if re.search(r'debuggable\(0x0101000f\)=(true|\(type 0x12\)0xffffffff)', play):
         failures.append("Play build is debuggable")
 
@@ -79,12 +89,14 @@ def main() -> int:
         failures.append(f"Direct build app ID is {package(direct)!r}, expected {DIRECT_ID}")
     if PERMISSION not in direct or RECEIVER not in direct:
         failures.append("Direct build lost its self-updater (permission or receiver missing)")
+    if CCT in direct or CRASHLYTICS in class_names(direct_apk, tools):
+        failures.append("Direct build can send data to Google (cct channel or Crashlytics present)")
 
     for f in failures:
         print(f"FAIL {f}")
     if not failures:
-        print(f"ok  Play build {PLAY_ID}: no install permission, no updater; bundle matches")
-        print(f"ok  Direct build {DIRECT_ID}: self-updater present")
+        print(f"ok  Play build {PLAY_ID}: no install permission, no updater; crash reports present and off until agreed; bundle matches")
+        print(f"ok  Direct build {DIRECT_ID}: self-updater present; no Crashlytics, cct channel closed")
     return 1 if failures else 0
 
 

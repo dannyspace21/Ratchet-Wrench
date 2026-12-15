@@ -9,5 +9,23 @@
 
     <application>
         <receiver android:name="com.ratchetwrench.app.update.InstallResultReceiver" tools:node="remove" />
+
+        <!-- Crash reports (Firebase Crashlytics, D156): nothing is collected until the user agrees
+             (first-launch question or Settings > Crash reports turns it on). -->
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
+
+        <!-- Crashlytics sends its reports through Google's "datatransport" channel, which the main
+             manifest closes for privacy.  This build opens it again (Daniel's choice, D156); ML Kit's
+             anonymous usage counts then use it too, which the Data safety form declares.  The direct
+             build keeps it closed.  check_play_build.py checks both. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                android:value="cct"
+                tools:node="replace" />
+        </service>
     </application>
 </manifest>

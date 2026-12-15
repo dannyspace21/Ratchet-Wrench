@@ -90,6 +90,16 @@ class SecureStore(context: Context) {
         get() = prefs.getBoolean("walk_pending", false)
         set(v) = prefs.edit().putBoolean("walk_pending", v).apply()
 
+    /** Google Play build: the user has answered "Send crash reports?" (D156).  The answer itself is kept by Crashlytics. */
+    var crashReportsAsked: Boolean
+        get() = prefs.getBoolean("crash_asked", false)
+        set(v) = prefs.edit().putBoolean("crash_asked", v).apply()
+
+    /** Google Play build: crash reports are switched on (mirrors what was last given to Crashlytics). */
+    var crashReportsOn: Boolean
+        get() = prefs.getBoolean("crash_on", false)
+        set(v) = prefs.edit().putBoolean("crash_on", v).apply()
+
     /** The vehicle tour runs the first time a vehicle is opened on a new install. */
     var vehicleTourPending: Boolean
         get() = prefs.getBoolean("vtour_pending", false)

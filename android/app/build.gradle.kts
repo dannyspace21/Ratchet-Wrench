@@ -6,6 +6,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
+    // Crash reports in the Google Play build only (D156).  google-services.json lives in src/play,
+    // so the direct build has no Firebase configuration and no Crashlytics library (see below).
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
+}
+
+// The direct build has no google-services.json (only src/play has one): that is expected.
+googleServices {
+    missingGoogleServicesStrategy = com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.IGNORE
 }
 
 android {
@@ -46,6 +55,8 @@ android {
             applicationId = "com.ratchetwrench.app"
             buildConfigField("boolean", "SELF_UPDATE", "true")
             buildConfigField("String", "STORE", "\"direct\"")
+            // No crash reports in this build, so nothing to upload.
+            configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> { mappingFileUploadEnabled = false }
         }
         create("play") {
             dimension = "store"
@@ -187,6 +198,9 @@ dependencies {
 
     // Networking + JSON
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    // Crash reports, Google Play build only (D156).  The BoM pins every Firebase library's version.
+    "playImplementation"(platform("com.google.firebase:firebase-bom:35.3.0"))
+    "playImplementation"("com.google.firebase:firebase-crashlytics")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 

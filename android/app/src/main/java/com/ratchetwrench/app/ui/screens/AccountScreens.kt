@@ -350,6 +350,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                 }
             }
             UpdateSettingsCard()
+            com.ratchetwrench.app.ui.CrashReportsCard()
             message?.let { Text(it, color = LocalExtra.current.muted) }
             ShoppingSettingsCard()
             com.ratchetwrench.app.ui.ReleaseNotesCard()

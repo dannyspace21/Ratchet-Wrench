@@ -110,3 +110,31 @@ private fun PlayUpdatesCard() {
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
+
+/** What a crash report holds, shown in the first-launch question and in Settings (D156). */
+const val CRASH_REPORTS_TEXT =
+    "If the app crashes, send a report to Google Firebase Crashlytics: the error, the app version and your " +
+        "phone model and Android version, so it can be fixed. Your vehicles, VINs, records and documents are " +
+        "never added to a report. You can change this any time in Settings."
+
+/** "Crash reports" card for Settings, in the Google Play build only. */
+@Composable
+fun CrashReportsCard() {
+    if (!com.ratchetwrench.app.CrashReporting.AVAILABLE) return
+    val ctx = LocalContext.current
+    val store = remember { com.ratchetwrench.app.data.SecureStore(ctx) }
+    var on by remember { mutableStateOf(store.crashReportsOn) }
+    SectionCard {
+        Text("Crash reports", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Send crash reports", Modifier.weight(1f))
+            Switch(on, {
+                on = it
+                store.crashReportsAsked = true
+                store.crashReportsOn = it
+                com.ratchetwrench.app.CrashReporting.setEnabled(it)
+            })
+        }
+        Text(CRASH_REPORTS_TEXT, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}

@@ -132,6 +132,26 @@ fun GarageScreen(nav: NavHostController) {
     // After an update: "What's new" (once per version; not while the crash notice shows).
     if (crash == null) com.ratchetwrench.app.ui.WhatsNewDialog()
 
+    // Google Play build only: ask once, after the walkthrough, whether to send crash reports (D156).
+    var askCrashReports by remember {
+        mutableStateOf(com.ratchetwrench.app.CrashReporting.AVAILABLE && !repo.store.crashReportsAsked && !repo.store.walkthroughPending)
+    }
+    if (askCrashReports && crash == null) {
+        val answer = { on: Boolean ->
+            repo.store.crashReportsAsked = true
+            repo.store.crashReportsOn = on
+            com.ratchetwrench.app.CrashReporting.setEnabled(on)
+            askCrashReports = false
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Send crash reports?") },
+            text = { Text(com.ratchetwrench.app.ui.CRASH_REPORTS_TEXT) },
+            confirmButton = { androidx.compose.material3.TextButton({ answer(true) }) { Text("Send reports") } },
+            dismissButton = { androidx.compose.material3.TextButton({ answer(false) }) { Text("Don't send") } },
+        )
+    }
+
     // Reminder notifications are on by default, but Android 13+ also needs the
     // app to ask permission — ask once here so they actually arrive (issue #5).
     val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
