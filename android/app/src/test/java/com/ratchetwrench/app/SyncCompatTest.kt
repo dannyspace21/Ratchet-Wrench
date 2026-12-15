@@ -44,11 +44,15 @@ class SyncCompatTest {
     private var duringPush: (() -> Unit)? = null
     /** Extra kinds the fake server's GET /api/sync returns (e.g. ,"diag_codes":[…]). */
     private var pullExtra = ""
+    /** The shop rate the fake server holds (GET /api/sync returns it in settings once set), and a hook run while it takes a PUT. */
+    private var serverRate: String? = null
+    private var duringSettingsPut: (() -> Unit)? = null
 
     @After fun cleanUp() {
         server?.stop(0)
         SecureStore.tokenForTests = null
         val store = SecureStore(ctx); store.mode = "local"; store.serverFeatures = ""; store.serverEntryKinds = ""
+        store.shopRateCents = null; store.shopRateDirty = false
         AppDatabase.resetForTests()
     }
 
@@ -65,7 +69,8 @@ class SyncCompatTest {
         }
         s.createContext("/api/sync") { ex ->
             if (ex.requestMethod == "GET") {
-                reply(ex, 200, """{"server_time":"2026-01-01T00:00:00Z","next_since":"2026-01-01T00:00:00Z"$pullExtra}"""); return@createContext
+                val settings = serverRate?.let { ""","settings":{"shop_rate_cents":$it}""" } ?: ""
+                reply(ex, 200, """{"server_time":"2026-01-01T00:00:00Z","next_since":"2026-01-01T00:00:00Z"$pullExtra$settings}"""); return@createContext
             }
             val body = Json.parseToJsonElement(ex.requestBody.readBytes().decodeToString()).jsonObject
             pushes += body
@@ -79,6 +84,12 @@ class SyncCompatTest {
                 "\"$kind\":[" + items.jsonArray.joinToString(",") { r -> """{"id":${r.jsonObject["id"]},"status":"applied","record":${r}}""" } + "]"
             }
             reply(ex, 200, """{"server_time":"2026-01-01T00:00:00Z","results":{$results}}""")
+        }
+        s.createContext("/api/auth/settings") { ex ->
+            val body = Json.parseToJsonElement(ex.requestBody.readBytes().decodeToString()).jsonObject
+            body["shop_rate_cents"]?.let { serverRate = it.toString() }
+            duringSettingsPut?.invoke(); duringSettingsPut = null
+            reply(ex, 200, """{"shop_rate_cents":${serverRate ?: "null"}}""")
         }
         s.start(); server = s
         return "http://127.0.0.1:${s.address.port}"
@@ -265,5 +276,36 @@ class SyncCompatTest {
         assertTrue("no jobs sent", pushes.none { it.containsKey("jobs") })
         assertEquals("the time is kept on the phone", 40, db.entries().get(e.id)!!.minutes)
         assertEquals("the job waits, still queued", 1, db.jobs().dirty().size)
+    }
+
+    /** Daniel, 2.5.9: the shop labor rate kept disappearing.  Each keystroke saves it and starts a sync; a sync that sent
+     *  an earlier keystroke (a cleared box) marked the rate as sent, and the pull then put the blank back over the new rate. */
+    @Test fun aShopRateTypedWhileASyncRunsIsKeptAndSent() = runBlocking {
+        connect(startServer(features = listOf("jobs")))
+        val store = SecureStore(ctx)
+        store.shopRateCents = null; store.shopRateDirty = true                  // the box was cleared...
+        duringSettingsPut = { store.shopRateCents = 12500; store.shopRateDirty = true } // ...and 125.00 typed while that was sent
+        SyncEngine(ctx).run()
+        assertNull("no sync error", SecureStore(ctx).lastSyncError)
+        assertEquals("the pull doesn't put the blank back", 12500, SecureStore(ctx).shopRateCents)
+        assertTrue("the new rate is still waiting to go", SecureStore(ctx).shopRateDirty)
+        SyncEngine(ctx).run()
+        assertEquals("the computer gets the new rate", "12500", serverRate)
+        assertFalse(SecureStore(ctx).shopRateDirty)
+        assertEquals(12500, SecureStore(ctx).shopRateCents)
+    }
+
+    /** The rate set on the phone is still there after the app is closed and opened again, and after a sync. */
+    @Test fun theShopRateStaysAfterARestartAndASync() = runBlocking {
+        connect(startServer(features = listOf("jobs")))
+        SecureStore(ctx).apply { shopRateCents = 9500; shopRateDirty = true }
+        SyncEngine(ctx).run()
+        AppDatabase.resetForTests()                                             // the app is closed and opened again
+        SyncEngine(ctx).run()
+        assertEquals(9500, SecureStore(ctx).shopRateCents)
+        assertEquals("9500", serverRate)
+        SecureStore(ctx).mode = "local"                                         // and on the phone only
+        SecureStore(ctx).shopRateCents = 11000
+        assertEquals(11000, SecureStore(ctx).shopRateCents)
     }
 }

@@ -279,16 +279,19 @@ class SyncEngine(private val context: Context) {
     /** The Quick Log row, when it was changed on this phone: sent to the account so the web app shows the same one. */
     private suspend fun pushQuickServices() {
         if (!store.quickDirty || !store.serverHas("quick_services")) return
-        val body = JsonObject(mapOf("quick_services" to kotlinx.serialization.json.JsonPrimitive(store.quickServices.joinToString(","))))
-        try { api.send("PUT", "/api/auth/settings", body); store.quickDirty = false }
+        val sent = store.quickServices.joinToString(",")
+        val body = JsonObject(mapOf("quick_services" to kotlinx.serialization.json.JsonPrimitive(sent)))
+        // Changed again while this was on its way: keep it queued, or the next pull would put the older value back.
+        try { api.send("PUT", "/api/auth/settings", body); if (store.quickServices.joinToString(",") == sent) store.quickDirty = false }
         catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) store.quickDirty = false else throw e }
     }
 
     /** The report's "Prepared by" name, when it was changed on this phone. */
     private suspend fun pushReportName() {
         if (!store.reportNameDirty || !store.serverHas("report_name")) return
-        val body = JsonObject(mapOf("report_name" to kotlinx.serialization.json.JsonPrimitive(store.reportName)))
-        try { api.send("PUT", "/api/auth/settings", body); store.reportNameDirty = false }
+        val sent = store.reportName
+        val body = JsonObject(mapOf("report_name" to kotlinx.serialization.json.JsonPrimitive(sent)))
+        try { api.send("PUT", "/api/auth/settings", body); if (store.reportName == sent) store.reportNameDirty = false }
         catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) store.reportNameDirty = false else throw e }
     }
 
@@ -298,7 +301,9 @@ class SyncEngine(private val context: Context) {
         if (!store.shopRateDirty || !store.serverHas("jobs")) return
         val rate = store.shopRateCents
         val body = JsonObject(mapOf("shop_rate_cents" to (if (rate == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(rate))))
-        try { api.send("PUT", "/api/auth/settings", body); store.shopRateDirty = false }
+        // Typed into while this was on its way (each keystroke saves): keep it queued, or the next pull would put the
+        // half-typed value back, or a blank one when the box was cleared before typing the new rate.
+        try { api.send("PUT", "/api/auth/settings", body); if (store.shopRateCents == rate) store.shopRateDirty = false }
         catch (e: com.ratchetwrench.app.data.ApiException) { if (e.status == 422) store.shopRateDirty = false else throw e }
     }
 
