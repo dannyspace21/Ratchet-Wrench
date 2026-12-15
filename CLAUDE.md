@@ -32,7 +32,7 @@ Run what applies before you commit. Report the counts.
 - Server: `cd server && python -m pytest -q` (Windows CI runs this too).
 - Web unit: `node --test web/tests/*.test.mjs relay/worker.test.mjs` (the second is the bug-report relay).
 - Web browser checks: `tools/ui_test.cjs` against a locally running app (see `.github/workflows/system-test.yml`). Known pre-existing failure: the Recalls "Check for New" check (Loading… stuck); it fails on `main` too.
-- Android unit: `cd android && ./gradlew -I /tmp/s/mirror.gradle --offline :app:testDebugUnitTest` (the mirror file lets Gradle run offline here; recreate it if `/tmp` was cleared).
+- Android unit: `cd android && ./gradlew -I /tmp/s/mirror.gradle --offline :app:testDirectDebugUnitTest` (the mirror file lets Gradle run offline here; recreate it if `/tmp` was cleared).
 - Shared JVM logic: `tools/kotlin_logic_tests.sh`.
 - Any rule with a shared case file (`catalog/*.json`) must pass on **both** web and phone. Add the case to the shared file, not just one platform.
 

@@ -5,7 +5,7 @@
 //
 // Opt-in: it only runs when RW_E2E_URL points at a running server, e.g.
 //   RW_E2E_URL=http://127.0.0.1:8766 RW_E2E_USER=admin RW_E2E_PASS=... \
-//   ./gradlew :app:testDebugUnitTest --tests '*LiveSyncTest*'
+//   ./gradlew :app:testDirectDebugUnitTest --tests '*LiveSyncTest*'
 // Normal builds skip it.
 package com.ratchetwrench.app
 

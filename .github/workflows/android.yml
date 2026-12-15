@@ -13,7 +13,9 @@
 #   1. check  — this version has release notes (android/release_notes.py)
 #   2. android + desktop (in parallel)
 #        android: unit + screen tests, lint, signed release APK, APK checks,
-#                 signature check
+#                 signature check; also the Google Play bundle (.aab, its own app ID,
+#                 no self-updater: android/check_play_build.py), kept as a build
+#                 download for Play Console and never published here
 #        desktop: build on Windows and START it there to prove it works
 #                 (/api/health) before publishing
 #        emulator: install the signed release APK on a real Android emulator,
@@ -143,26 +145,35 @@ jobs:
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
 
-      - name: Test, lint and build the signed release APK
+      - name: Test, lint and build the signed release APK (direct) and the Google Play bundle
         working-directory: android
         env:
           RW_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           RW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           RW_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           RW_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease
+        # direct = the GitHub APK that updates itself; play = the bundle for Google Play (issue #120).
+        run: ./gradlew --no-daemon testDirectDebugUnitTest lintDirectRelease lintPlayRelease assembleDirectRelease assemblePlayRelease bundlePlayRelease
 
       - name: Check components created by name survived code shrinking
         run: |
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          python3 android/check_apk.py android/app/build/outputs/apk/release/app-release.apk "$TOOLS"
+          python3 android/check_apk.py android/app/build/outputs/apk/direct/release/app-direct-release.apk "$TOOLS"
+          python3 android/check_apk.py android/app/build/outputs/apk/play/release/app-play-release.apk "$TOOLS"
+
+      - name: Check the Google Play build has no self-updater (and the direct build keeps it)
+        run: |
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          python3 android/check_play_build.py android/app/build/outputs/apk/play/release/app-play-release.apk \
+            android/app/build/outputs/bundle/playRelease/app-play-release.aab \
+            android/app/build/outputs/apk/direct/release/app-direct-release.apk "$TOOLS"
 
       - name: Verify the APK is signed with the permanent key
         id: verify
         run: |
           rm -f "$RUNNER_TEMP/release.jks"
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          APK=android/app/build/outputs/apk/release/app-release.apk
+          APK=android/app/build/outputs/apk/direct/release/app-direct-release.apk
           "$APKSIGNER" verify --print-certs "$APK" | tee signing.txt
           if grep -qi "CN=Android Debug" signing.txt; then
             echo "::error::APK is signed with a debug key; refusing to publish."; exit 1
@@ -170,12 +181,24 @@ jobs:
           echo "cert=$(grep -m1 'certificate SHA-256 digest' signing.txt | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
           mkdir -p dist
           cp "$APK" "dist/ratchet-wrench-$RW_VERSION_NAME.apk"
+          # The Play bundle is signed with the same key (it becomes Play's upload key).  It is kept as a
+          # build download for the owner to upload in Play Console; it is never attached to the GitHub Release.
+          AAB=android/app/build/outputs/bundle/playRelease/app-play-release.aab
+          jarsigner -verify "$AAB" >/dev/null || { echo "::error::The Play bundle is not signed."; exit 1; }
+          mkdir -p play
+          cp "$AAB" "play/ratchet-wrench-play-$RW_VERSION_NAME.aab"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-apk
           path: dist/ratchet-wrench-*.apk
           retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: google-play-bundle
+          path: play/ratchet-wrench-play-*.aab
+          retention-days: 30
 
   desktop:
     needs: check
@@ -338,6 +361,8 @@ jobs:
           merge-multiple: true
       - name: Make sure every download is there
         run: |
+          # The Google Play bundle is for Play Console only, never a GitHub Release download.
+          rm -f dist/*.aab
           for f in "ratchet-wrench-$RW_VERSION_NAME.apk" RatchetWrench-Windows.zip; do
             [ -s "dist/$f" ] || { echo "::error::Missing $f — refusing to publish a partial release."; exit 1; }
           done

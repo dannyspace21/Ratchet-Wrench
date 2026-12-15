@@ -1,7 +1,7 @@
 // PhoneScreenshots.kt — the README's Android screenshots, rendered from the
 // REAL app screens (Robolectric draws them with the actual Android graphics
 // code; no emulator needed).  Opt-in, so normal builds skip it:
-//   RW_PHONE_SHOTS=1 ./gradlew :app:testDebugUnitTest --tests '*PhoneScreenshots*'
+//   RW_PHONE_SHOTS=1 ./gradlew :app:testDirectDebugUnitTest --tests '*PhoneScreenshots*'
 // Saves docs/screenshots/phone-*.png.  The data is sample data.
 package com.ratchetwrench.app
 

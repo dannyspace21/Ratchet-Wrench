@@ -30,6 +30,31 @@ android {
         buildConfigField("String", "ISSUE_REPO", "\"dannyspace21/Ratchet-Wrench\"")
     }
 
+    // TWO WAYS THE PHONE APP IS DISTRIBUTED (issue #120), built from the same code:
+    //   direct: the APK on GitHub Releases.  Keeps its app ID and updates itself from GitHub
+    //           (Updater.kt, REQUEST_INSTALL_PACKAGES).  This is the owner's own copy.
+    //   play:   the app bundle (.aab) uploaded to Google Play.  Its own app ID, which can never
+    //           change once on Play; no self-updater and no install permission (Play forbids an
+    //           app updating itself: Play delivers the updates).  src/play/AndroidManifest.xml
+    //           removes the permission and receiver; SELF_UPDATE=false lets the code shrinker
+    //           drop the updater code.  android/check_play_build.py proves both in the release workflow.
+    // Different app IDs, so both can be installed on one phone side by side.
+    flavorDimensions += "store"
+    productFlavors {
+        create("direct") {
+            dimension = "store"
+            applicationId = "com.ratchetwrench.app"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+            buildConfigField("String", "STORE", "\"direct\"")
+        }
+        create("play") {
+            dimension = "store"
+            applicationId = "com.dsmlabs.ratchetwrench"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("String", "STORE", "\"play\"")
+        }
+    }
+
     // PERMANENT RELEASE SIGNING KEY
     // Android only installs an update if it is signed with the SAME key as
     // the installed app.  The key itself is never stored in this repository:

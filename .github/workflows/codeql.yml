@@ -65,7 +65,7 @@ jobs:
         # --no-build-cache: CodeQL only sees code the compiler actually runs on; a
         # build cache restored with the Gradle files would skip the compile and
         # leave it with nothing to scan ("could not process any code").
-        run: ./gradlew --no-daemon --no-build-cache assembleDebug
+        run: ./gradlew --no-daemon --no-build-cache assembleDirectDebug assemblePlayDebug
 
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:

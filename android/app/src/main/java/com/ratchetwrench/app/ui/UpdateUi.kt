@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ratchetwrench.app.BuildConfig
 import com.ratchetwrench.app.update.UpdateState
 import com.ratchetwrench.app.update.Updater
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ fun openInstallPermission(context: android.content.Context) {
 /** Slim banner shown on the Garage screen only while an update needs attention. */
 @Composable
 fun UpdateBanner() {
+    if (!BuildConfig.SELF_UPDATE) return // Play build: Google Play does the updates
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by Updater.state.collectAsState()
@@ -71,6 +73,7 @@ fun UpdateBanner() {
 /** "App updates" card for the Settings screen. */
 @Composable
 fun UpdateSettingsCard() {
+    if (!BuildConfig.SELF_UPDATE) { PlayUpdatesCard(); return }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by Updater.state.collectAsState()
@@ -93,6 +96,17 @@ fun UpdateSettingsCard() {
             else -> {}
         }
         Text("Updates come from this project's GitHub Releases and are installed only if they're signed with the app's own key.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** "App updates" card in the Google Play build: Play installs the updates, so there is nothing to switch on here. */
+@Composable
+private fun PlayUpdatesCard() {
+    SectionCard {
+        Text("App updates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Installed version: ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Updates come from Google Play. To get them automatically, turn on auto-update for Ratchet Wrench in the Play Store.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }

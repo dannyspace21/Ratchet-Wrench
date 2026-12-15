@@ -277,7 +277,7 @@ Everything is in one script: [`scripts/security-scan.sh`](scripts/security-scan.
    Semgrep runs with `--metrics=off`, so it sends no usage data.
 4. **Android checks:**
    ```bash
-   cd android && ./gradlew lintRelease testDebugUnitTest
+   cd android && ./gradlew lintDirectRelease lintPlayRelease testDirectDebugUnitTest
    ```
 
 On GitHub, **CodeQL** runs on every push and weekly. **Dependabot** alerts appear under the repository's *Security* tab. Make sure these are switched on under *Settings → Code security*:

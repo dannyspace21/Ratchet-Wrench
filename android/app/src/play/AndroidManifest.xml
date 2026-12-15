@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play build only (issue #120).  Play does the updates, and its policy does not allow an
+     app to install its own updates, so this build has neither the install permission nor the
+     receiver that reports an install's result.  android/check_play_build.py checks the result. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+
+    <application>
+        <receiver android:name="com.ratchetwrench.app.update.InstallResultReceiver" tools:node="remove" />
+    </application>
+</manifest>
