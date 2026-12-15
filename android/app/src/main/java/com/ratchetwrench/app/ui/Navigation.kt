@@ -115,6 +115,7 @@ fun AppRoot() {
                     WelcomeScreen(
                         onPhoneOnly = { repo.store.mode = "local"; afterSetup() },
                         onConnect = { nav.navigate("login") },
+                        onRestore = { nav.navigate("restore") },
                     )
                 }
                 composable("login") {
@@ -165,6 +166,10 @@ fun AppRoot() {
                 composable("scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
                 composable("capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
                 composable("codes/{vehicleId}") { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                // Your data (D158): Back up, Restore, Erase everything.
+                composable("backup") { com.ratchetwrench.app.ui.screens.BackupScreen(nav) }
+                composable("restore") { com.ratchetwrench.app.ui.screens.RestoreScreen(nav) }
+                composable("erase") { com.ratchetwrench.app.ui.screens.EraseScreen(nav) }
                 composable("obd-adapter") { com.ratchetwrench.app.ui.screens.pulse.AdapterScreen(nav) }
                 composable("settings") {
                     SettingsScreen(nav, onSignedOut = { nav.navigate("welcome") { popUpTo(0) } })

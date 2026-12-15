@@ -69,7 +69,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** First launch: use the app on this phone only, or connect to a computer/server. */
 @Composable
-fun WelcomeScreen(onPhoneOnly: () -> Unit, onConnect: () -> Unit) {
+fun WelcomeScreen(onPhoneOnly: () -> Unit, onConnect: () -> Unit, onRestore: () -> Unit = {}) {
     Scaffold { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -91,6 +91,12 @@ fun WelcomeScreen(onPhoneOnly: () -> Unit, onConnect: () -> Unit) {
                     Text("Sync with the Ratchet Wrench desktop app on your computer, or with your own home server, " +
                         "so the phone and the computer show the same records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SecondaryButton("Connect", "sync", Modifier.fillMaxWidth()) { onConnect() }
+                }
+                SectionCard {
+                    Text("Restore from a backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Bring back everything from a .${com.ratchetwrench.app.data.Backup.EXTENSION} file you saved with Back up.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SecondaryButton("Restore", "upload", Modifier.fillMaxWidth()) { onRestore() }
                 }
             }
         }
@@ -311,6 +317,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                 }
             }
             ShopRateCard()
+            YourDataCard(nav)
             SectionCard {
                 Text("Sync", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (repo.store.mode == "server") {
@@ -363,6 +370,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                 Text("Reports and suggestions go straight to the project's GitHub page. You'll see everything before it's sent.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
+            DangerZoneCard(nav)
             AboutCard()
             if (repo.store.mode == "server") SectionCard {
                 Text("Account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

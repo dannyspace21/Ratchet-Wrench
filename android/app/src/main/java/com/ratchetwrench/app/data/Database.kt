@@ -433,6 +433,9 @@ abstract class AppDatabase : RoomDatabase() {
                 .build().also { instance = it }
         }
 
+        /** Restore and Erase (D158): close the database so its files can be swapped or removed.  The app restarts after. */
+        fun closeForRestore() = synchronized(this) { instance?.close(); instance = null }
+
         /** Tests only: close the database so the next test starts fresh. */
         @androidx.annotation.VisibleForTesting
         fun resetForTests() = synchronized(this) { instance?.close(); instance = null }
