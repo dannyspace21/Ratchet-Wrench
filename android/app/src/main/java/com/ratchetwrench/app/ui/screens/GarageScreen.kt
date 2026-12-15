@@ -249,7 +249,7 @@ fun GarageScreen(nav: NavHostController) {
 }
 
 const val DEV_NOTE_TITLE = "Welcome to Ratchet Wrench"
-const val DEV_NOTE_TEXT = "This app is in active development. If you find a bug or have an idea for a feature, go to Settings and add it there."
+const val DEV_NOTE_TEXT = "This app is in active development with bugs and enhancements constantly being addressed and implemented. If you find a bug or have an idea for a feature you'd like to see, please share it by going to Settings and scrolling down to Feedback & Support."
 
 /** The one-time "in active development" note at the top of the Garage (D161). */
 @Composable
@@ -264,7 +264,7 @@ private fun DevNoteCard(onSettings: () -> Unit, onClose: () -> Unit) {
                 Text(DEV_NOTE_TITLE, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 Text(DEV_NOTE_TEXT, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    androidx.compose.material3.TextButton(onClose) { Text("Got it") }
+                    androidx.compose.material3.TextButton(onClose) { Text("Sounds Good") }
                     androidx.compose.material3.TextButton(onSettings) { Text("Open Settings") }
                 }
             }

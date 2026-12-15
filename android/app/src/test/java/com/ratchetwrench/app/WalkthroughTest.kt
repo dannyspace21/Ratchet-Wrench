@@ -134,7 +134,7 @@ class WalkthroughScreensTest {
         click("Start on this phone")
         click("Skip")
         waitForText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT)
-        click("Got it")
+        click("Sounds Good")
         rule.waitUntil(5_000) { rule.onAllNodesWithText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT).fetchSemanticsNodes().isEmpty() }
         assertFalse(store().devNotePending)
         click("Settings")                                  // away and back: still gone
