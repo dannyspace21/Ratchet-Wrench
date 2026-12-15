@@ -308,4 +308,12 @@ class SyncCompatTest {
         SecureStore(ctx).shopRateCents = 11000
         assertEquals(11000, SecureStore(ctx).shopRateCents)
     }
+
+    /** An app update replaces the app without pausing it: only what is on disk survives.  The rate is on disk. */
+    @Test fun theShopRateIsOnDiskBeforeAnUpdateInstalls() {
+        SecureStore(ctx).shopRateCents = 13500
+        SecureStore.flushToDisk(ctx)
+        val xml = java.io.File(ctx.applicationInfo.dataDir, "shared_prefs/rw_prefs.xml").readText()
+        assertTrue("written to disk: $xml", xml.contains("name=\"shop_rate_cents\" value=\"13500\""))
+    }
 }

@@ -31,6 +31,13 @@ class SecureStore(context: Context) {
          *  test can hold the token here instead.  Never set by the app. */
         @androidx.annotation.VisibleForTesting
         @Volatile internal var tokenForTests: String? = null
+
+        /** Wait until every saved setting is on disk (commit() runs after the queued apply() writes).  Before an update
+         *  installs, which stops the app without the usual pause that writes them. */
+        fun flushToDisk(context: Context) {
+            for (name in listOf("rw_prefs", "manual-viewer", "rw_updates"))
+                context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().commit()
+        }
     }
 
     /** Get (or create on first use) the Keystore key. */
@@ -190,7 +197,7 @@ class SecureStore(context: Context) {
     /** Shop labor rate per hour in cents (D143): "a shop would charge" and "you saved" for DIY hours.  null = not set. Shared with the account. */
     var shopRateCents: Int?
         get() = prefs.getInt("shop_rate_cents", -1).takeIf { it >= 0 }
-        set(v) = prefs.edit().putInt("shop_rate_cents", v ?: -1).apply()
+        set(v) { prefs.edit().putInt("shop_rate_cents", v ?: -1).commit() }  // on disk at once: it must survive an app update
 
     /** The rate was changed here and the computer hasn't been told yet. */
     var shopRateDirty: Boolean

@@ -275,6 +275,9 @@ object Updater {
                 setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
         }
+        // The installer replaces the app at once, without pausing it: write every setting saved a moment ago to disk first,
+        // or the update can drop it (the shop labor rate, 2.5.9).
+        com.ratchetwrench.app.data.SecureStore.flushToDisk(context)
         val sessionId = installer.createSession(params)
         installer.openSession(sessionId).use { session ->
             apk.inputStream().use { input ->
