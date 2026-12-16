@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -129,7 +130,7 @@ fun WalkthroughScreen(nav: NavHostController, replay: Boolean) {
     val ctx = LocalContext.current
     // The Google Play build has a Pro page between the area cards and the last card (D160).
     val play = com.ratchetwrench.app.ui.Pro.isPlay
-    val owned = com.ratchetwrench.app.ui.Pro.has(ctx)
+    val owned = com.ratchetwrench.app.ui.hasPro()
     val proPage = if (play) 6 else -1
     val last = if (play) 7 else 6
     fun finish(addVehicle: Boolean) {
@@ -153,14 +154,7 @@ fun WalkthroughScreen(nav: NavHostController, replay: Boolean) {
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center) { Dots(last + 1, page) }
             if (page == proPage && !owned) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // Play Billing isn't in yet: say so plainly instead of a button that does nothing.
-                    PrimaryButton(Walkthrough.PRO_BUY, null, Modifier.fillMaxWidth()) {
-                        android.widget.Toast.makeText(ctx, "Buying Pro opens with the Google Play release.", android.widget.Toast.LENGTH_LONG).show()
-                    }
-                    TextButton({ page++ }, Modifier.fillMaxWidth()) { Text(Walkthrough.PRO_LATER) }
-                    Text(Walkthrough.PRO_PAYMENT, Modifier.fillMaxWidth(), color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                }
+                ProBuyButtons(restore = false) { page++ }
             } else if (page < last) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (page > 0) SecondaryButton("Back", null, Modifier.weight(1f)) { page-- }
@@ -313,7 +307,7 @@ fun rememberSetupState(v: com.ratchetwrench.app.data.Vehicle): SetupState {
         if (ReminderWorker.canNotify(ctx)) add("notifications")
         if (repo.store.obdAddress.isNotEmpty()) add("obd")
     }
-    return SetupState(auto + ticks, auto, com.ratchetwrench.app.ui.Pro.isPlay, com.ratchetwrench.app.ui.Pro.has(ctx)) { key ->
+    return SetupState(auto + ticks, auto, com.ratchetwrench.app.ui.Pro.isPlay, com.ratchetwrench.app.ui.hasPro()) { key ->
         val now = repo.store.setupTicks(v.id)
         repo.store.setSetupTicks(v.id, if (key in now) now - key else now + key)
         SetupTicks.version++
@@ -449,19 +443,49 @@ fun HelpCard(nav: NavHostController) {
 
 @Composable
 fun ProScreen(nav: NavHostController) {
-    val ctx = LocalContext.current
-    val owned = com.ratchetwrench.app.ui.Pro.has(ctx)
+    val owned = com.ratchetwrench.app.ui.hasPro()
     Scaffold(topBar = { TopBar(Walkthrough.PRO_TITLE, onBack = { nav.safeBack() }) }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 20.dp, vertical = 8.dp).navigationBarsPadding()) {
             com.ratchetwrench.app.ui.ProPage(owned, Modifier.weight(1f))
-            if (!owned) {
-                PrimaryButton(Walkthrough.PRO_BUY, null, Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    android.widget.Toast.makeText(ctx, "Buying Pro opens with the Google Play release.", android.widget.Toast.LENGTH_LONG).show()
-                }
-                TextButton({ nav.safeBack() }, Modifier.fillMaxWidth()) { Text(Walkthrough.PRO_LATER) }
-                Text(Walkthrough.PRO_PAYMENT, Modifier.fillMaxWidth().navigationBarsPadding(), color = LocalExtra.current.muted,
-                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            }
+            if (!owned) ProBuyButtons(restore = true, modifier = Modifier.padding(top = 10.dp)) { nav.safeBack() }
         }
     }
+}
+
+/**
+ * Unlock Pro (Google Play's own payment sheet), Maybe later, and on the Pro screen Restore purchase (D164).
+ * While Play works it shows the wrench loader; a pending payment or a problem is a line of text, never a crash.
+ */
+@Composable
+fun ProBuyButtons(restore: Boolean, modifier: Modifier = Modifier, later: () -> Unit) {
+    val ctx = LocalContext.current
+    val status by com.ratchetwrench.app.ui.Pro.status.collectAsState()
+    DisposableEffect(Unit) { onDispose { if (com.ratchetwrench.app.ui.Pro.status.value !is com.ratchetwrench.app.ui.Pro.Status.Pending) com.ratchetwrench.app.ui.Pro.status.value = com.ratchetwrench.app.ui.Pro.Status.Idle } }
+    val working = status == com.ratchetwrench.app.ui.Pro.Status.Working
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        when (val s = status) {
+            com.ratchetwrench.app.ui.Pro.Status.Working -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { com.ratchetwrench.app.ui.WrenchLoader(size = 56.dp) }
+            com.ratchetwrench.app.ui.Pro.Status.Pending -> Text(com.ratchetwrench.app.domain.ProPurchase.PENDING_TEXT, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            is com.ratchetwrench.app.ui.Pro.Status.Message -> Text(s.text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            com.ratchetwrench.app.ui.Pro.Status.Idle -> Unit
+        }
+        PrimaryButton(Walkthrough.PRO_BUY, null, Modifier.fillMaxWidth()) {
+            if (working) return@PrimaryButton
+            val activity = ctx.findActivity()
+            if (!com.ratchetwrench.app.ProBilling.AVAILABLE || activity == null)
+                com.ratchetwrench.app.ui.Pro.status.value = com.ratchetwrench.app.ui.Pro.Status.Message(com.ratchetwrench.app.domain.ProPurchase.NO_PLAY)
+            else com.ratchetwrench.app.ProBilling.buy(activity)
+        }
+        TextButton(later, Modifier.fillMaxWidth()) { Text(Walkthrough.PRO_LATER) }
+        if (restore) TextButton({ if (!working) com.ratchetwrench.app.ProBilling.refresh(ctx, tell = true) }, Modifier.fillMaxWidth()) {
+            Text(com.ratchetwrench.app.domain.ProPurchase.RESTORE)
+        }
+        Text(Walkthrough.PRO_PAYMENT, Modifier.fillMaxWidth(), color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+    }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

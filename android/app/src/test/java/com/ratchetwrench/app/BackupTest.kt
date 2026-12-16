@@ -147,6 +147,24 @@ class BackupTest {
         assertTrue(File(path).isFile)
     }
 
+    /** D164: Pro is never in a backup, and restoring one leaves this phone's Pro as it was (Google Play decides it). */
+    @Test fun proIsNotBackedUpOrRestored() {
+        freshPhone()
+        fillEveryTable()
+        SecureStore(ctx).proUnlocked = true
+        val bytes = backup()
+        assertFalse("backup holds Pro", String(bytes, Charsets.ISO_8859_1).contains("pro_unlocked"))
+        // Restored on a phone without Pro: still without Pro.
+        SecureStore(ctx).proUnlocked = false
+        Backup.apply(ctx, Backup.unpack(ctx, ByteArrayInputStream(bytes)))
+        assertFalse(SecureStore(ctx).proUnlocked)
+        // Restored on a phone with Pro: keeps it.
+        SecureStore(ctx).proUnlocked = true
+        Backup.apply(ctx, Backup.unpack(ctx, ByteArrayInputStream(bytes)))
+        assertTrue(SecureStore(ctx).proUnlocked)
+        AppDatabase.resetForTests()
+    }
+
     @Test fun aFileThatIsNotABackupChangesNothing() {
         freshPhone()
         fillEveryTable()

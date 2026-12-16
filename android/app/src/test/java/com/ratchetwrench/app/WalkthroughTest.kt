@@ -126,7 +126,15 @@ class WalkthroughScreensTest {
             click("Import the Owner’s Manual")
             click(Walkthrough.PRO_SEE)
             waitForText(Walkthrough.PRO_BUY)
-        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
+            // D164: the Pro screen has Restore purchase, and a purchase landing turns the page into the thank-you at once.
+            waitForText(com.ratchetwrench.app.domain.ProPurchase.RESTORE)
+            rule.runOnIdle { com.ratchetwrench.app.ui.Pro.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), true) }
+            waitForText("PRO UNLOCKED")
+            assertTrue("buttons gone with Pro", rule.onAllNodesWithText(Walkthrough.PRO_BUY).fetchSemanticsNodes().isEmpty())
+        } finally {
+            com.ratchetwrench.app.ui.Pro.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
+            com.ratchetwrench.app.ui.Pro.storeForTests = null
+        }
     }
 
     /** D161: after the walkthrough the Garage shows the "in active development" note once; closed, it never comes back. */

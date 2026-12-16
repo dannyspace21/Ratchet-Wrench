@@ -294,10 +294,14 @@ object Backup {
     }
 
     /** A settings file as typed JSON: {"key": {"t": "s|b|i|l|f|set", "v": ...}}. */
+    /** Settings that never go into a backup or come out of one: Pro belongs to the Google account, and only Google Play's
+     *  answer sets it (D164), so a backup restored on another phone can't turn Pro on there. */
+    internal val NOT_BACKED_UP = setOf("pro_unlocked")
+
     internal fun prefsToJson(app: Context, name: String): JsonObject {
         val all = app.getSharedPreferences(name, Context.MODE_PRIVATE).all
         return buildJsonObject {
-            for ((k, v) in all) put(k, when (v) {
+            for ((k, v) in all) if (k !in NOT_BACKED_UP) put(k, when (v) {
                 is String -> buildJsonObject { put("t", "s"); put("v", v) }
                 is Boolean -> buildJsonObject { put("t", "b"); put("v", v) }
                 is Int -> buildJsonObject { put("t", "i"); put("v", v) }
@@ -310,8 +314,12 @@ object Backup {
     }
 
     internal fun jsonToPrefs(app: Context, name: String, json: JsonObject) {
-        val ed = app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()
+        val prefs = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+        val kept = prefs.all.filterKeys { it in NOT_BACKED_UP }
+        val ed = prefs.edit().clear()
+        kept.forEach { (k, v) -> if (v is Boolean) ed.putBoolean(k, v) }
         for ((k, el) in json) {
+            if (k in NOT_BACKED_UP) continue
             val o = el as? JsonObject ?: continue
             val v = o["v"] ?: continue
             when (o["t"]?.jsonPrimitive?.contentOrNull) {

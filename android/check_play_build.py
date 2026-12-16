@@ -28,6 +28,10 @@ UPDATER = "Lcom/ratchetwrench/app/update/Updater;"
 CCT = "backend:com.google.android.datatransport.cct.CctBackendFactory"
 CRASHLYTICS_OFF = "firebase_crashlytics_collection_enabled"
 CRASHLYTICS = "Lcom/google/firebase/crashlytics/CrashlyticsRegistrar;"  # kept by name; R8 renames the rest
+# Buying Pro (D164): Play Billing is in the Play build only.  The billing library brings play-services-location along,
+# which must not add a location permission.
+BILLING = "com.android.vending.BILLING"
+LOCATION = "android.permission.ACCESS_"
 
 
 def manifest(apk: Path, tools: Path) -> str:
@@ -70,6 +74,10 @@ def main() -> int:
         failures.append("Play build has no working crash reporting (Crashlytics class or cct channel missing)")
     if not re.search(CRASHLYTICS_OFF + r'".*\n.*value\(0x01010024\)=(false|\(type 0x12\)0x0)', play):
         failures.append("Play build does not start with crash reports off")
+    if BILLING not in play:
+        failures.append(f"Play build cannot sell Pro ({BILLING} missing)")
+    if LOCATION in play:
+        failures.append("Play build asks for a location permission")
     if re.search(r'debuggable\(0x0101000f\)=(true|\(type 0x12\)0xffffffff)', play):
         failures.append("Play build is debuggable")
 
@@ -89,14 +97,16 @@ def main() -> int:
         failures.append(f"Direct build app ID is {package(direct)!r}, expected {DIRECT_ID}")
     if PERMISSION not in direct or RECEIVER not in direct:
         failures.append("Direct build lost its self-updater (permission or receiver missing)")
+    if BILLING in direct:
+        failures.append("Direct build has Play Billing (it always has Pro)")
     if CCT in direct or CRASHLYTICS in class_names(direct_apk, tools):
         failures.append("Direct build can send data to Google (cct channel or Crashlytics present)")
 
     for f in failures:
         print(f"FAIL {f}")
     if not failures:
-        print(f"ok  Play build {PLAY_ID}: no install permission, no updater; crash reports present and off until agreed; bundle matches")
-        print(f"ok  Direct build {DIRECT_ID}: self-updater present; no Crashlytics, cct channel closed")
+        print(f"ok  Play build {PLAY_ID}: no install permission, no updater; crash reports present and off until agreed; Play Billing in; bundle matches")
+        print(f"ok  Direct build {DIRECT_ID}: self-updater present; no Crashlytics, cct channel closed, no Play Billing")
     return 1 if failures else 0
 
 
