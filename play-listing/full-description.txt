@@ -1,0 +1,43 @@
+Ratchet Wrench is a maintenance log for the people who work on their own vehicles. Park your car, truck or motorcycle in the Garage and keep its service history, reminders, parts, recalls and costs in one place.
+
+Everything is kept on your phone. There is no account to make, and the app works without an internet connection. Only looking up a VIN or checking for recalls needs one.
+
+YOUR GARAGE
+• Add a vehicle by scanning the VIN. The scanner reads the barcode or the printed number, and fills in the year, make and model.
+• Take a picture of the door sticker to fill in the tire size and pressure.
+• Keep the mileage up to date and see what is coming due at a glance.
+
+REMINDERS
+• See what is due by mileage or by date.
+• Add your own reminders and set the intervals that fit how you maintain your vehicle.
+
+SERVICE BOARD
+• Your upcoming maintenance and open recalls on one board.
+• Start a job, time it from wrench-on to done, and see how quickly you get the work finished.
+
+HISTORY
+• Log every service with the date, mileage, cost and notes.
+• Import your Carfax report to bring in past service records and mileage.
+
+PARTS AND BASKET
+• Save the parts you use, from oil and filters to bulbs and wipers, with their part numbers.
+• Build a shopping list for the next job so you spend less time hunting for that 10mm.
+
+METRICS
+• See what your vehicle costs you: total spending, time spent, cost per mile and spending by category.
+
+AND THE REST OF THE TOOLBOX
+• Check for safety recalls on your vehicle.
+• Keep your warranty details, with a bar that shows how much coverage is left.
+• Back up everything to one file and restore it on a new phone.
+
+RATCHET WRENCH PRO
+Most of the app is free. Pro is a one-time purchase with no subscription, and it adds the heavy-duty tools:
+• Two or more vehicles in your Garage
+• Reads your owner's manual and service schedule to help fill in specs, parts and reminders
+• Photos and receipts on service records
+• Documents: keep your manuals, reports and pictures in one place on your phone
+• Advanced metrics and analytics, including services by year and the records behind every number
+• Generate a vehicle report you can save or share when it is time to sell
+
+Ratchet Wrench is in active development. If you find a bug or have an idea for a feature, send it from Settings under Feedback & Support.
