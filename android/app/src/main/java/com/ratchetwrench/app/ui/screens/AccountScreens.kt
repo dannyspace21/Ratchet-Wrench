@@ -440,8 +440,11 @@ fun AboutCard() {
         Text(aboutPrivacyText(com.ratchetwrench.app.BuildConfig.STORE == "play"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         SecondaryButton("Privacy policy", "book") { open(PRIVACY_POLICY_URL) }
-        SecondaryButton("Project page and help", "external") { open("https://github.com/dannyspace21/Ratchet-Wrench") }
-        SecondaryButton("Security details", "book") { open("https://github.com/dannyspace21/Ratchet-Wrench/blob/main/SECURITY.md") }
+        // The Google Play build links only to the privacy policy: the repository is to become private (Daniel).
+        if (com.ratchetwrench.app.BuildConfig.STORE != "play") {
+            SecondaryButton("Project page and help", "external") { open("https://github.com/dannyspace21/Ratchet-Wrench") }
+            SecondaryButton("Security details", "book") { open("https://github.com/dannyspace21/Ratchet-Wrench/blob/main/SECURITY.md") }
+        }
         Text(COPYRIGHT_LINE, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }

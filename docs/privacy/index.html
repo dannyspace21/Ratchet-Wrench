@@ -39,13 +39,13 @@
   <li>Your vehicles, service records, costs, photos, receipts and documents are kept on your phone. We (DSM Labs) never receive them.</li>
   <li>There is no account, no ads, no tracking of how you use the app and no selling of data. The only diagnostic data is described below: crash reports (if you agree) and Google ML Kit's scanner performance counts.</li>
   <li>If you connect the app to your own computer or server, your data syncs to that computer, which you run. We can't see it.</li>
-  <li>In the Google Play version, crash reports go to Google Firebase Crashlytics only if you say yes. In that version you can change your answer in Settings. The version installed from GitHub has no crash reporting at all.</li>
-  <li>A bug report or suggestion is sent only when you press Send, and it is posted publicly on GitHub.</li>
+  <li>Crash reports go to Google Firebase Crashlytics only if you say yes. You can change your answer any time in Settings.</li>
+  <li>A bug report or suggestion is sent only when you press Send.</li>
 </ul>
 </div>
 
 <h2>Who we are</h2>
-<p>"We", "us" and "DSM Labs" mean the developer of Ratchet Wrench. This policy covers the Ratchet Wrench app for Android (the Google Play version and the version installed from GitHub) and the Ratchet Wrench desktop and Docker apps. Questions go to <a href="mailto:dsm.develops@outlook.com">dsm.develops@outlook.com</a>.</p>
+<p>"We", "us" and "DSM Labs" mean the developer of Ratchet Wrench. This policy covers the Ratchet Wrench app for Android, distributed on Google Play. Questions go to <a href="mailto:dsm.develops@outlook.com">dsm.develops@outlook.com</a>.</p>
 
 <h2>What stays on your phone</h2>
 <p>Everything you put into Ratchet Wrench is saved on your phone and stays there:</p>
@@ -64,14 +64,14 @@
 <p>Ratchet Wrench sends data off your phone only in the cases below.</p>
 
 <h3>1. Sync with your own computer or server (optional)</h3>
-<p>If you connect the phone to a Ratchet Wrench computer, desktop app or Docker server, your records, photos and documents sync between the phone and that computer. You run that computer; DSM Labs does not host it and cannot see what is on it. The sign-in for that computer is kept encrypted on the phone.</p>
+<p>If you connect the phone to your own computer or home server running Ratchet Wrench, your records, photos and documents sync between the phone and that computer. You run that computer; DSM Labs does not host it and cannot see what is on it. The sign-in for that computer is kept encrypted on the phone.</p>
 
-<h3>2. Crash reports (Google Play version, only if you agree)</h3>
-<p>This applies only to the version from Google Play. After the first-launch walkthrough, the Garage asks once: "Send crash reports?" Nothing is sent unless you choose Send reports. You can change your answer any time with the <strong>Send crash reports</strong> switch in <strong>Settings</strong> (the "Crash reports" card, below "App updates"). Turning it off also deletes reports that have not been sent yet. The version installed from GitHub has no crash reporting, so it has no such question or switch.</p>
+<h3>2. Crash reports (only if you agree)</h3>
+<p>After the first-launch walkthrough, the Garage asks once: "Send crash reports?" Nothing is sent unless you choose Send reports. You can change your answer any time with the <strong>Send crash reports</strong> switch in <strong>Settings</strong> (the "Crash reports" card, below "App updates"). Turning it off also deletes reports that have not been sent yet.</p>
 <p>A crash report goes to <strong>Google Firebase Crashlytics</strong> and holds: the error and where in the app it happened, the app version, your phone's model and Android version, other technical details Crashlytics records about the phone at the moment of the crash, and a random installation identifier created by Firebase. The app never adds your vehicles, VINs, records, documents, photos or anything else you typed. We use crash reports only to find and fix bugs. Google processes them for us as a service provider and deletes them after a retention period that Google sets.</p>
 
-<h3>3. Google ML Kit usage counts (Google Play version)</h3>
-<p>The barcode and text scanner is Google ML Kit. It runs on the phone and never uploads your photos or what it reads. In the Google Play version, ML Kit sends Google anonymous technical information about how the scanner is used and how it performs, through the same Google channel that carries crash reports. This is not covered by the crash report switch. The version installed from GitHub blocks it.</p>
+<h3>3. Google ML Kit usage counts</h3>
+<p>The barcode and text scanner is Google ML Kit. It runs on the phone and never uploads your photos or what it reads. ML Kit sends Google anonymous technical information about how the scanner is used and how it performs, through the same Google channel that carries crash reports. This is not covered by the crash report switch.</p>
 
 <h3>4. Bug reports and feature suggestions (only when you press Send)</h3>
 <p>In <strong>Settings &gt; Feedback &amp; Support</strong> you can report a bug or suggest a feature. The form shows everything that will be sent before you send it:</p>
@@ -80,7 +80,7 @@
   <li>unless you switch it off: the app version, your phone's maker and model, Android version, whether the phone is connected to a computer, the last sync error, the last steps of saving a vehicle photo, and the first lines of the last crash;</li>
   <li>a random number for this install of the app (not linked to you), used only to limit how many reports one phone can send.</li>
 </ul>
-<p>The report goes to our relay, a small service run on <strong>Cloudflare</strong>, which files it as an issue on the project's GitHub page. <strong>Reports are public on GitHub</strong>, so don't put your name, email, VIN or anything private in them. To stop spam, the relay counts reports by network (IP) address and by install number; those counts expire after two days. It stores nothing else. If you want a report removed, email us.</p>
+<p>The report goes to our relay, a small service run on <strong>Cloudflare</strong>, which files it as an issue in our issue tracker on GitHub. <strong>Treat a report as public</strong>: don't put your name, email, VIN or anything private in it. To stop spam, the relay counts reports by network (IP) address and by install number; those counts expire after two days. It stores nothing else. If you want a report removed, email us.</p>
 
 <h3>5. Vehicle lookups with the US government (NHTSA)</h3>
 <ul>
@@ -96,7 +96,7 @@
 <p>Some buttons open a website in your browser or another app, for example Smart Shopping searches at a parts retailer, NHTSA's recall page, Carfax or a web search. The search text can include part numbers, sizes and your vehicle's year, make and model, never the VIN. Once the page is open, that website's own privacy policy applies. Smart Shopping can be turned off in Settings. These links carry no affiliate tracking today; if that changes, the link will say so and this policy will be updated.</p>
 
 <h3>8. App updates</h3>
-<p>The Google Play version is updated by Google Play. The version installed from GitHub checks GitHub for a new release when you open the app (at most every six hours) or tap Check for updates. The automatic check stops if you turn off "Update automatically when I open the app" in Settings &gt; App updates. The check sends nothing about you or your data.</p>
+<p>Updates come from Google Play. The app does not download or install updates itself.</p>
 
 <h2>Permissions the app asks for</h2>
 <table>
@@ -122,8 +122,8 @@
 <h2>Who receives data</h2>
 <table>
   <tr><th>Who</th><th>What</th><th>Why</th></tr>
-  <tr><td>Google (Firebase Crashlytics, ML Kit)</td><td>Crash reports if you agree; anonymous scanner performance counts (Google Play version)</td><td>Fixing crashes; Google's service for us</td></tr>
-  <tr><td>Cloudflare and GitHub</td><td>Bug reports and suggestions you send</td><td>Delivering and tracking your report (public)</td></tr>
+  <tr><td>Google (Firebase Crashlytics, ML Kit)</td><td>Crash reports if you agree; anonymous scanner performance counts</td><td>Fixing crashes; Google's service for us</td></tr>
+  <tr><td>Cloudflare and GitHub</td><td>Bug reports and suggestions you send</td><td>Delivering and tracking your report</td></tr>
   <tr><td>NHTSA (US government)</td><td>VIN, or year, make and model</td><td>Decoding the VIN and listing recalls, at your request</td></tr>
   <tr><td>Websites you choose</td><td>Normal web requests</td><td>Opening or downloading what you asked for</td></tr>
 </table>
@@ -132,8 +132,8 @@
 <h2>Keeping and deleting your data</h2>
 <ul>
   <li><strong>On your phone:</strong> delete any record in the app, use <strong>Settings &gt; Danger zone &gt; Erase everything</strong>, or uninstall the app. Uninstalling removes all of the app's data from the phone (backup files you saved elsewhere stay where you put them).</li>
-  <li><strong>Crash reports (Google Play version):</strong> turn off the Send crash reports switch in Settings to stop sending and delete unsent reports. Reports already sent are deleted by Google after its retention period; to ask for them to be deleted sooner, email us.</li>
-  <li><strong>Bug reports:</strong> they are public on GitHub until removed. Email us to have one deleted.</li>
+  <li><strong>Crash reports:</strong> turn off the Send crash reports switch in Settings to stop sending and delete unsent reports. Reports already sent are deleted by Google after its retention period; to ask for them to be deleted sooner, email us.</li>
+  <li><strong>Bug reports:</strong> email us to have one deleted.</li>
   <li><strong>Your own computer or server:</strong> you control it and can delete anything on it.</li>
 </ul>
 
@@ -146,8 +146,6 @@
 <h2>Your choices and rights</h2>
 <p>You can use Ratchet Wrench fully without crash reports, bug reports, sync or any of the online lookups. Wherever you live, you can ask us what we hold about you (normally nothing beyond a bug report you sent) and ask us to delete it, by emailing <a href="mailto:dsm.develops@outlook.com">dsm.develops@outlook.com</a>.</p>
 
-<h2>Desktop and Docker apps</h2>
-<p>The desktop and Docker versions run on a computer you control and keep your data there. They use the same NHTSA lookups, manual links and bug report relay described above, and have no crash reporting or analytics. In the Docker version, Settings &gt; Updates &gt; Check for updates contacts GitHub's container registry (ghcr.io) to look for and download a new version; nothing about you or your data is sent. If the person running the server sets up push reminders (ntfy) or optional AI sticker reading (Anthropic's Claude API, off by default and shown with a warning before use), the server sends that data to the service its owner configured.</p>
 
 <h2>Changes to this policy</h2>
 <p>If this policy changes, the new version will be posted on this page with a new effective date, and an important change will be noted in the app's release notes.</p>

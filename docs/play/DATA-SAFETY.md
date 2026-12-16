@@ -67,5 +67,6 @@ Not declared. The VIN (or year, make and model) goes straight from the phone to 
 
 ## Still to do
 
+- **Before making the repository private:** GitHub Pages on a private repository needs a paid GitHub plan (Pro, Team or Enterprise). On the free plan the policy page goes offline when the repository goes private, and Play needs it live. Move the page to its own small public repository (only `index.html`, no code), pay for GitHub Pro, or host it elsewhere, and update `PRIVACY_POLICY_URL` (phone) and `settings.js` (web) if the address changes.
 - Turn on GitHub Pages: Settings > Pages > Deploy from a branch > `main` / `/docs`. The page goes live once this is on `main`. This also makes the other `docs/` pages browsable on the site (they are already public in the repo).
 - When Play Billing is built: if a server of ours ever verifies purchases, add Financial info > Purchase history.
