@@ -6,7 +6,7 @@ Draft copy and graphics for Play Console > Grow users > Store presence > Main st
 |---|---|---|
 | App name | 30 characters | `Ratchet Wrench` |
 | Short description | 80 characters | contents of `short-description.txt` (79) |
-| Full description | 4,000 characters | contents of `full-description.txt` (about 2,380) |
+| Full description | 4,000 characters | contents of `full-description.txt` (about 3,580) |
 | App icon | 512 x 512 PNG, 32-bit, up to 1 MB | `icon-512.png` (from the launcher icon; Play rounds the corners itself) |
 | Feature graphic | 1024 x 500 PNG or JPEG, no transparency | `feature-graphic-1024x500.png` |
 | Phone screenshots | 2 to 8, 16:9 or 9:16, 320 to 3840 px | take them on a phone with the Play build (list below) |
@@ -15,7 +15,7 @@ Draft copy and graphics for Play Console > Grow users > Store presence > Main st
 | Privacy policy | | URL required (the app uses the camera and optional crash reports) |
 
 ## Notes on the copy
-- It describes only what the Play build does today. Pulse, Sauron by name, and computer sync are left out (sync needs the computer app).
+- It describes only what the Play build does today. Pulse, Sauron by name, and computer sync are left out (sync needs the computer app). Each Pro feature is marked "(Pro)" in the text.
 - Pro is described as a one-time purchase in the present tense, without a price, since Play shows "In-app purchases" and the price comes from Play Billing.
 - The free version holds one vehicle; "Two or more vehicles" is listed under Pro.
 - "Carfax" names the report the app reads. If Play objects to the trademark, change it to "vehicle history report".
