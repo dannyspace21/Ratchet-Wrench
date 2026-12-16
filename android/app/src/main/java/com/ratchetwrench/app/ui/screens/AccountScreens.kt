@@ -405,10 +405,11 @@ const val PRIVACY_POLICY_URL = "https://dannyspace21.github.io/Ratchet-Wrench/pr
 
 /** The short privacy note in About.  The Google Play build has crash reports (if agreed) and no GitHub update check. */
 fun aboutPrivacyText(play: Boolean): String =
-    "Privacy: no ads, no tracking, no analytics. Your vehicles, records, photos and documents stay on this phone. " +
+    "Privacy: no ads and no tracking of how you use the app. Your vehicles, records, photos and documents stay on this phone. " +
         "The app only connects to: your own computer or server (if you connect one), the U.S. government NHTSA " +
         "service (to decode a VIN and list recalls), " +
-        (if (play) "and Google Firebase Crashlytics for crash reports, only if you turn them on."
+        (if (play) "Google Firebase Crashlytics for crash reports (only if you turn them on), and Google ML Kit, which sends " +
+            "anonymous scanner performance counts to Google."
         else "and GitHub (to check for app updates). Crash details are kept on this phone only.")
 
 /** Shown at the foot of About; the web Settings page uses the same words. */
