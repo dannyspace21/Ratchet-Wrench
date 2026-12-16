@@ -31,7 +31,7 @@ CRASHLYTICS = "Lcom/google/firebase/crashlytics/CrashlyticsRegistrar;"  # kept b
 # Buying Pro (D164): Play Billing is in the Play build only.  The billing library brings play-services-location along,
 # which must not add a location permission.
 BILLING = "com.android.vending.BILLING"
-LOCATION = "android.permission.ACCESS_"
+LOCATION = re.compile(r"android\.permission\.ACCESS_\w*LOCATION")
 
 
 def manifest(apk: Path, tools: Path) -> str:
@@ -76,7 +76,7 @@ def main() -> int:
         failures.append("Play build does not start with crash reports off")
     if BILLING not in play:
         failures.append(f"Play build cannot sell Pro ({BILLING} missing)")
-    if LOCATION in play:
+    if LOCATION.search(play):
         failures.append("Play build asks for a location permission")
     if re.search(r'debuggable\(0x0101000f\)=(true|\(type 0x12\)0xffffffff)', play):
         failures.append("Play build is debuggable")
