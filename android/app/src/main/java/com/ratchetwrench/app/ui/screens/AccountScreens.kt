@@ -400,6 +400,17 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     }
 }
 
+/** The privacy policy (docs/privacy/index.html, served by GitHub Pages); Google Play requires a link in the app.  Web: settings.js. */
+const val PRIVACY_POLICY_URL = "https://dannyspace21.github.io/Ratchet-Wrench/privacy/"
+
+/** The short privacy note in About.  The Google Play build has crash reports (if agreed) and no GitHub update check. */
+fun aboutPrivacyText(play: Boolean): String =
+    "Privacy: no ads, no tracking, no analytics. Your vehicles, records, photos and documents stay on this phone. " +
+        "The app only connects to: your own computer or server (if you connect one), the U.S. government NHTSA " +
+        "service (to decode a VIN and list recalls), " +
+        (if (play) "and Google Firebase Crashlytics for crash reports, only if you turn them on."
+        else "and GitHub (to check for app updates). Crash details are kept on this phone only.")
+
 /** Shown at the foot of About; the web Settings page uses the same words. */
 const val COPYRIGHT_LINE = "\u00A9 2026 DSM Labs. All rights reserved."
 
@@ -425,12 +436,11 @@ fun AboutCard() {
         }
         Text("A self-hosted maintenance and repair log for your cars and motorcycles.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Privacy: no ads, no tracking, no analytics. The app only connects to: your own computer or server (if you " +
-            "connect one), the U.S. government NHTSA service (to decode a VIN, when you ask), and GitHub (to check for " +
-            "app updates). Crash details are kept on this phone only.",
+        Text(aboutPrivacyText(com.ratchetwrench.app.BuildConfig.STORE == "play"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        SecondaryButton("Privacy policy", "book") { open(PRIVACY_POLICY_URL) }
         SecondaryButton("Project page and help", "external") { open("https://github.com/dannyspace21/Ratchet-Wrench") }
-        SecondaryButton("Security and privacy details", "book") { open("https://github.com/dannyspace21/Ratchet-Wrench/blob/main/SECURITY.md") }
+        SecondaryButton("Security details", "book") { open("https://github.com/dannyspace21/Ratchet-Wrench/blob/main/SECURITY.md") }
         Text(COPYRIGHT_LINE, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }

@@ -54,12 +54,18 @@ Nothing else: no analytics SDK (D156 says Analytics is not in the app), no ads S
 
 Not declared. The VIN (or year, make and model) goes straight from the phone to a government database at the user's request, DSM Labs never receives it, and Play's sharing exemption covers transfers the user starts and expects. Covered in the policy (section 5). See Q5.
 
-## Open questions for Daniel
+## Decisions (Daniel, 2026-12-15)
 
-1. **ML Kit counts are always on in the Play build.** D156 opened Google's data channel for Crashlytics, and ML Kit's anonymous usage counts ride it without asking. That makes Diagnostics "required" on the form. Options: (a) declare it as written here, or (b) change the app so the channel opens only after the user agrees to crash reports, then mark Diagnostics optional. Recommend (b) if it can be done cleanly; check if Crashlytics still works with the channel closed until consent.
-2. **Sync to the user's own computer.** I treated it as not collected, because DSM Labs never receives it and the user runs the server. Google's wording ("transmitting data off the device") is broad, so a strict reading would add Photos, Files and docs, and vehicle records as "collected, optional, App functionality". Plain HTTP is allowed on a home network if the user turns it on, which would make "encrypted in transit" No under the strict reading. Confirm you are comfortable with "not collected".
-3. **Bug reports become public GitHub issues.** I marked them collected, not shared (the user presses Send on a form that says it is public). Confirm.
-4. **Play Billing.** When Pro purchases are built: if the app checks purchases only with Google Play on the phone, nothing changes. If a server of ours ever verifies purchases, add Financial info > Purchase history.
-5. **NHTSA lookups.** Confirm leaving them off the form (exempt as user-initiated). The recalls lookup runs when a vehicle's history is opened, not only on a tap; it sends only year, make and model, which is not about the person.
-6. **Contact email and effective date** for the policy (placeholders `[CONTACT EMAIL]`, `[EFFECTIVE DATE]`).
-7. **Turning on GitHub Pages:** Settings > Pages > Deploy from a branch > `main` / `docs`. This also makes the other `docs/` pages browsable on the site (they are already public in the repo). Then add a "Privacy policy" link in the app (Settings > About) pointing at the URL above, which Play requires.
+1. **ML Kit counts:** declare them as they are. Diagnostics is "collected, required" (ML Kit's anonymous counts go to Google in the Play build whether or not crash reports are on).
+2. **Sync to the user's own computer:** not collected (DSM Labs never receives it; the user runs the server).
+3. **Bug reports:** collected, not shared (the user presses Send on a form that says the report is public).
+4. **NHTSA lookups:** not on the form (user-initiated, straight from the phone to the government database).
+5. **Contact:** dsm.develops@outlook.com. Policy effective December 15, 2026.
+6. **In-app link:** Settings > About has "Privacy policy" (phone and web), pointing at the Pages address above.
+
+**Encrypted in transit: Yes.** Everything the app collects goes over HTTPS: Crashlytics and ML Kit (Google's HTTPS endpoints), and bug reports (`https://ratchet-wrench-reports.dsm-develops.workers.dev/`, set in `build.gradle.kts`; the relay calls GitHub over HTTPS). The only plain-HTTP traffic the app can make is sync to the user's own computer on a home network, when the user turns that on, and sync is not collection (decision 2).
+
+## Still to do
+
+- Turn on GitHub Pages: Settings > Pages > Deploy from a branch > `main` / `/docs`. The page goes live once this is on `main`. This also makes the other `docs/` pages browsable on the site (they are already public in the repo).
+- When Play Billing is built: if a server of ours ever verifies purchases, add Financial info > Purchase history.

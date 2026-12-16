@@ -89,6 +89,7 @@ export async function settingsView(main) {
       // About (issue #100), last, worded like the phone's.
       h("section", { class: "about-card" }, h("img", { src: "/brand/logo-mark.svg", alt: "", width: 40, height: 40 }),
         h("b", {}, "About Ratchet Wrench"), h("span", { class: "muted" }, `Version ${version}`),
+        h("a", { href: "https://dannyspace21.github.io/Ratchet-Wrench/privacy/", target: "_blank", rel: "noopener" }, "Privacy policy"),
         h("small", { class: "muted" }, "\u00A9 2026 DSM Labs. All rights reserved."))));
 }
 
