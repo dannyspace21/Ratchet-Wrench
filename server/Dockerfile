@@ -19,7 +19,8 @@ FROM python:3.15.2-slim-trixie@sha256:63bb298d2b7b88f176f51b5189f54ce6535c997682
 LABEL org.opencontainers.image.title="Ratchet Wrench" \
       org.opencontainers.image.vendor="DSM Labs" \
       org.opencontainers.image.licenses="LicenseRef-DSM-Labs-Proprietary" \
-      org.opencontainers.image.description="Ratchet Wrench server. Proprietary software; all rights reserved."
+      org.opencontainers.image.description="Ratchet Wrench server. © 2026 DSM Labs. All rights reserved. Proprietary software." \
+      org.opencontainers.image.authors="DSM Labs"
 
 # Fail a build step if ANY command in a pipe fails, not just the last one.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
