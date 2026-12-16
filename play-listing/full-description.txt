@@ -1,61 +1,47 @@
-Ratchet Wrench is a maintenance log for the people who work on their own vehicles. Park your car, truck or motorcycle in the Garage and keep its service history, specs, reminders, parts, recalls and costs in one place.
+Ratchet Wrench is a maintenance log built for people who work on their own vehicles. Log the work you do, time your jobs, and see your totals add up, including what you saved by not paying a shop.
 
-Everything is kept on your phone. There is no account to make, and the app works without an internet connection. Only looking up a VIN or checking for recalls needs one.
+No account to make. Your records stay on your phone, and the app works offline. Looking up a VIN or checking for recalls needs a connection.
 
-Features marked (Pro) come with Ratchet Wrench Pro. Everything else is free.
+TIME THE JOB, SEE WHAT YOU SAVED
+• The Service Board lays out your work in four columns: Coming up, Get parts, In progress and Done.
+• Tap Start job to run a timer. Mark it Done and the app writes the History record and resets the reminder.
+• Set your shop labor rate in Settings. The app uses your timed jobs and the part costs you enter to show hours worked, what a shop would charge and what you saved.
 
-YOUR GARAGE
-• Add a vehicle by scanning the VIN. The scanner reads the barcode or the printed number, and looks up the year, make and model for you to check.
-• Take a picture of the door sticker. The app reads the tire sizes and pressures, and you keep, edit or reject each one before it is saved.
-• Two or more vehicles in your Garage (Pro)
+STAY AHEAD OF WHAT'S DUE
+• Set reminders by mileage, by date, or both, with the intervals you choose.
+• Open safety recalls for your vehicle show up on the Service Board next to your maintenance.
 
-REMINDERS
-• See what is due by mileage or by date.
-• Add your own reminders and set the intervals that fit how you maintain your vehicle.
+A COMPLETE SERVICE HISTORY
+• Log each service with the date, mileage, cost, parts used and notes, and whether you did it or a shop did.
+• Import a Carfax report to bring in past service records and mileage readings.
 
-SERVICE BOARD
-• Your upcoming maintenance and open recalls on one board.
-• Start a job, time it, and mark it done. Done writes the History record and resets the reminder.
+YOUR NUMBERS, ADDED UP
+Metrics are built from the records you enter:
+• Number of records, total spent, how often a service is done and the average miles between them
+• Spending by category
+• Hours worked on DIY jobs, month by month
 
-HISTORY
-• Log every service with the date, mileage, cost, parts used and notes, done yourself or at a shop.
-• Import your Carfax report to bring in past service records and mileage.
-• Photos and receipts on service records (Pro)
+GET SET UP FAST
+• Scan the VIN from its barcode or the printed number. The app looks up the year, make and model for you to check.
+• Take a picture of the door sticker. The app reads the tire sizes and pressures, and you keep, edit or reject each value.
+• Save specs and part numbers. When a spec is a part, like an oil filter or wiper size, it is added to your Parts list.
+• Build a shopping list in the Basket for the next job.
 
-METRICS
-Metrics are built from the services, costs and mileage you enter. The app adds them up for you.
-• Records, total spent, how often a service is done and the average miles between them.
-• Spending by category.
-• Time on DIY jobs: from the jobs you time and the shop labor rate you set, the hours worked, spent on parts, what a shop would charge and what you saved.
-• Services by year, and the records behind every number (Pro)
-
-ADVANCED METRICS (Pro)
-• Built from your records: spending over time, cost per mile, workshop time, ownership cost, maintenance intelligence, components and recurring repairs, OEM vs aftermarket parts, a timeline and a knowledge graph of your vehicle's records.
-
-OWNER'S MANUAL AND SERVICE SCHEDULE (Pro)
-• Import your owner's manual and the app suggests specs it finds in the text, such as oil type and capacity, coolant, filter and spark plug part numbers, bulbs, wiper and tire sizes, battery and lug nut torque. Each value shows the page it was found on, and you approve it before it is saved.
-• Import your service schedule and see the maker's maintenance by mileage and months, filtered by the driving conditions you choose.
-• As a service milestone comes up, its services are added to Reminders and the Service Board by themselves.
-• Reading a PDF on the phone needs Android 15 or newer. On older phones you can use a link or paste the text.
-
-PARTS AND BASKET
-• Save the parts you use with their part numbers.
-• When you save a spec that is a part, like an oil filter number or wiper size, it is added to your Parts list.
-• Build a shopping list for the next job.
-
-REPORTS (Pro)
-• Generate a Vehicle History Report as a PDF to save or share when it is time to sell.
-• Start from Complete Vehicle History, For Sale / Buyer Summary, Maintenance History or Costs & Metrics, or choose your own sections, date range, photos, notes and documents.
-
-DOCUMENTS (Pro)
-• Keep your manuals, reports and pictures in one place on your phone.
-
-AND THE REST OF THE TOOLBOX
-• Check for safety recalls on your vehicle.
-• Keep your warranty coverage, with a bar that shows how much is left from the dates and mileage on it.
+PROTECT YOUR RECORDS
+• Keep your warranty coverage, with a bar that shows how much coverage is left.
 • Back up everything to one file and restore it on a new phone.
 
-RATCHET WRENCH PRO
-Most of the app is free. Pro is a one-time purchase with no subscription.
+RATCHET WRENCH PRO: $4.99, ONE TIME
+Pro is a single in-app purchase through Google Play. No subscription. It adds:
+• Two or more vehicles in your Garage
+• Owner's manual reading: the app suggests specs it finds in the manual's text, such as fluids and capacities, filter and spark plug numbers, bulbs, wiper and tire sizes, battery and lug nut torque. Each one shows the page it came from, and you approve it before it is saved.
+• Service schedule reading: see the maker's maintenance by mileage and months, filtered by the driving conditions you choose. As a milestone comes up, its services are added to your reminders.
+• Photos and receipts on service records
+• Documents: your manuals, reports and pictures kept together on your phone
+• Services by year, and the records behind every number
+• Advanced metrics built from your records: spending over time, cost per mile, workshop time, ownership cost, maintenance intelligence, components and recurring repairs, OEM vs aftermarket parts, a timeline and a knowledge graph
+• Vehicle History Report: a PDF to save or share when you sell. Start from Complete Vehicle History, For Sale / Buyer Summary, Maintenance History or Costs & Metrics, or pick your own sections, dates, photos, notes and documents.
 
-Ratchet Wrench is in active development. If you find a bug or have an idea for a feature, send it from Settings under Feedback & Support.
+Reading a PDF on the phone needs Android 15 or newer. On older phones, use a link or paste the text.
+
+Ratchet Wrench is in active development. Report a bug or suggest a feature from Settings, under Feedback & Support.

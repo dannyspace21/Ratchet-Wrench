@@ -8,7 +8,7 @@ Paths are under `android/app/src/main/java/com/ratchetwrench/app/` unless they s
 | VIN lookup and recalls need internet | `data/Nhtsa.kt` (vpic.nhtsa.dot.gov decode, api.nhtsa.gov recalls) |
 | VIN scan: barcode or printed text | `ui/screens/VehicleScreens.kt` (barcode scanning), `camera/Camera.kt` + `domain/VinFinder.kt` (text recognition) |
 | Door sticker fills tire sizes and pressures | `ui/screens/StickerScreen.kt`, `domain/StickerParser.kt` |
-| Reminders by mileage or date, own intervals | `ui/screens/ReminderScreen.kt` |
+| Reminders by mileage, date or both (whichever comes first), own intervals | `ui/screens/ReminderScreen.kt` lines 113-114 |
 | Service Board with recalls; Start job, timer, Done writes History and resets reminder | `ui/screens/BoardScreens.kt` (columns Coming up, Get parts, In progress, Done; header comment), `domain/JobTime.kt` |
 | History: date, mileage, cost, parts used, notes, DIY or shop; photos and receipts | `ui/screens/EntryForm.kt` (sections Basic Details, Parts Used, Cost, DIY or Shop, Notes, Photos and Receipts) |
 | Carfax import | `ui/screens/CarfaxScreen.kt`, `domain/CarfaxReader.kt` |
@@ -28,3 +28,6 @@ Paths are under `android/app/src/main/java/com/ratchetwrench/app/` unless they s
 | Back up and Restore | `data/Backup.kt`, `ui/screens/AccountScreens.kt` |
 | Feedback & Support in Settings | `ui/screens/SuggestFeatureScreen.kt`, `ui/screens/BugReportScreen.kt` |
 | Which features are Pro | D157 and the Pro marks in `domain/Walkthrough.kt`. **Not enforced in code yet:** `Pro.has` is only used for the walkthrough tags (`ui/ProUi.kt`, `ui/screens/WalkthroughScreens.kt`); the locks arrive with Play Billing. |
+| Recalls shown on the Service Board | `ui/screens/BoardScreens.kt` line 118 |
+| Hours worked per month on DIY jobs | `ui/screens/MetricsTab.kt` line 387 |
+| Pro is $4.99, one time, no subscription, through Google Play | `domain/Walkthrough.kt` lines 33 and 43-45, D157 |
