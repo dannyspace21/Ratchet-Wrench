@@ -1195,3 +1195,11 @@ Daniel: after the welcome and the walkthrough, the Garage should say once that t
 - Settings > About ends with "© 2026 DSM Labs. All rights reserved." on the phone and on the web page (the server, Docker and the desktop app all show the web page). Same words everywhere (`COPYRIGHT_LINE` in `AccountScreens.kt`, `web/js/views/settings.js`).
 - The phone's About no longer says "Free and open source." (Daniel, with D162).
 - Released together with D162's license change.
+
+## D164 — Deleting a vehicle sends it to the crusher (release 2.5.15)
+
+- Edit vehicle > Delete vehicle > Delete opens a crusher screen (`ui/screens/CrushScreen.kt`, route `crush/{id}`). The side walls squeeze the vehicle first; then the top platen drops between them and crushes it into a cube. The platen is one fixed size, the gap the walls close to, and never shrinks (Daniel). The left wall then shoves the cube off the side and the Garage comes back, with a short note of what was deleted (records and photos counted). About 4.3 seconds.
+- Car and motorcycle each have their own drawing and cube. The crunch uses the breaker bar's shake and strong buzz; the squeeze ticks.
+- The delete (`Repository.deleteVehicle`) starts when the screen opens and runs in the background; the animation only waits for it. If it fails, the show stops and the error is shown with a Back to the Garage button. Animations off on the phone: no show, straight to the Garage.
+- Timing and positions are pure maths in `domain/CrushTimeline.kt`, tested by `CrushTimelineTest`.
+- Delete vehicle is a red outline with a red trash can (Daniel picked option 1 of three), like Erase everything. Phone only; the web's delete is unchanged.
