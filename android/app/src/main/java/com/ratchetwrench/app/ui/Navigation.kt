@@ -142,6 +142,7 @@ fun AppRoot() {
                 }
                 composable("garage") { GarageScreen(nav) }
                 composable("vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }
+                composable("crush/{id}") { com.ratchetwrench.app.ui.screens.CrushScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("vehicle-edit/{id}") { VehicleEditScreen(nav, it.arguments!!.getString("id")!!.takeIf { id -> id != "new" }) }
                 composable("entry-edit/{vehicleId}/{entryId}?type={type}",
                     arguments = listOf(androidx.navigation.navArgument("type") { type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null })) {

@@ -1196,7 +1196,14 @@ Daniel: after the welcome and the walkthrough, the Garage should say once that t
 - The phone's About no longer says "Free and open source." (Daniel, with D162).
 - Released together with D162's license change.
 
-## D165 — Buying Pro through Google Play Billing (Google Play build; no release yet)
+## D164 — Deleting a vehicle sends it to the crusher (release 2.5.15)
+
+- Edit vehicle > Delete vehicle > Delete opens a crusher screen (`ui/screens/CrushScreen.kt`, route `crush/{id}`). The side walls squeeze the vehicle first; then the top platen drops between them and crushes it into a cube. The platen is one fixed size, the gap the walls close to, and never shrinks (Daniel). The left wall then shoves the cube off the side and the Garage comes back, with a short note of what was deleted (records and photos counted). About 4.3 seconds.
+- Car and motorcycle each have their own drawing and cube. The crunch uses the breaker bar's shake and strong buzz; the squeeze ticks.
+- The delete (`Repository.deleteVehicle`) starts when the screen opens and runs in the background; the animation only waits for it. If it fails, the show stops and the error is shown with a Back to the Garage button. Animations off on the phone: no show, straight to the Garage.
+- Timing and positions are pure maths in `domain/CrushTimeline.kt`, tested by `CrushTimelineTest`.
+- Delete vehicle is a red outline with a red trash can (Daniel picked option 1 of three), like Erase everything. Phone only; the web's delete is unchanged.
+## D165 — Buying Pro through Google Play Billing (Google Play build; release 2.5.15)
 Daniel approved the plan ("Approve, billing only"): buying and restoring Pro now, with no Pro feature locked yet (that is a separate step).
 - **Library:** Play Billing `billing-ktx` 9.2.1, in the Play build only. The direct build has no billing code and always has Pro. `check_play_build.py` checks the Play build has `com.android.vending.BILLING` and no location permission (the library brings `play-services-location`), and that the direct build has no billing.
 - **One product:** `pro_unlock` (`ProPurchase.PRODUCT_ID`), a one-time product at $4.99, never used up. A finished purchase is confirmed to Play at once (Play refunds an unconfirmed one after 3 days); a failed confirmation is retried the next time the app opens. A pending payment shows "Waiting for your payment to clear…" and turns Pro on by itself when Play confirms it.
@@ -1205,7 +1212,7 @@ Daniel approved the plan ("Approve, billing only"): buying and restoring Pro now
 - **Screens:** Unlock Pro opens Google Play's payment sheet from the walkthrough's Pro page and the Pro screen; the wrench loader shows while Play works; problems are a line of text under the buttons, never a crash. The Pro page turns into the thank-you the moment Pro lands (`hasPro()`).
 - **Play Console (Daniel):** payments profile; upload a build with billing to Internal testing; create the one-time product `pro_unlock` at $4.99 and activate it; add license testers.
 
-## D166 — Computer sync is "coming soon" in the Google Play build (no release yet)
+## D166 — Computer sync is "coming soon" in the Google Play build (release 2.5.15)
 Daniel: launch the Play build phone only, with computer sync shown as coming soon ("Phone only, sync coming soon"); greyed out rather than hidden; leave the privacy policy as it is (it covers sync for later).
 - **Play build (`Pro.syncSoon`):** the first-launch "Connect to my computer or home server" card and Settings → Sync are shown greyed out with a COMING SOON tag and a "Coming soon" button that can't be pressed. "Use on this phone only" says "Syncing with your computer is coming soon." The Pro page's sync line reads "Sync with your computer (coming soon)" (`Walkthrough.proLines(syncSoon)`).
 - **Unchanged:** the direct build, the desktop app and Docker sync as before. Sync becomes a Pro feature when Daniel turns it on; people who bought Pro get it then.
