@@ -28,7 +28,7 @@ UPDATER = "Lcom/ratchetwrench/app/update/Updater;"
 CCT = "backend:com.google.android.datatransport.cct.CctBackendFactory"
 CRASHLYTICS_OFF = "firebase_crashlytics_collection_enabled"
 CRASHLYTICS = "Lcom/google/firebase/crashlytics/CrashlyticsRegistrar;"  # kept by name; R8 renames the rest
-# Buying Pro (D164): Play Billing is in the Play build only.  The billing library brings play-services-location along,
+# Buying Pro (D165): Play Billing is in the Play build only.  The billing library brings play-services-location along,
 # which must not add a location permission.
 BILLING = "com.android.vending.BILLING"
 LOCATION = re.compile(r"android\.permission\.ACCESS_\w*LOCATION")

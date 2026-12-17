@@ -1,4 +1,4 @@
-// ProPurchase.kt — what Google Play's answer means for Pro (D164).  Plain logic with no Play code, so the direct
+// ProPurchase.kt — what Google Play's answer means for Pro (D165).  Plain logic with no Play code, so the direct
 // build's tests check it too.  The Play build's ProBilling (src/play) feeds it what Play returns.
 package com.ratchetwrench.app.domain
 

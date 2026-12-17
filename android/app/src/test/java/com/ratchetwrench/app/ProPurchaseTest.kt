@@ -1,4 +1,4 @@
-// ProPurchaseTest.kt — what Google Play's answer does to Pro (D164): a purchase turns it on, a refund turns it off,
+// ProPurchaseTest.kt — what Google Play's answer does to Pro (D165): a purchase turns it on, a refund turns it off,
 // being offline never does, a pending payment waits, and every new purchase is confirmed to Play.
 package com.ratchetwrench.app
 

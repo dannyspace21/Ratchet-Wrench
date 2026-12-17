@@ -126,7 +126,7 @@ class WalkthroughScreensTest {
             click("Import the Owner’s Manual")
             click(Walkthrough.PRO_SEE)
             waitForText(Walkthrough.PRO_BUY)
-            // D164: the Pro screen has Restore purchase, and a purchase landing turns the page into the thank-you at once.
+            // D165: the Pro screen has Restore purchase, and a purchase landing turns the page into the thank-you at once.
             waitForText(com.ratchetwrench.app.domain.ProPurchase.RESTORE)
             rule.runOnIdle { com.ratchetwrench.app.ui.Pro.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), true) }
             waitForText("PRO UNLOCKED")

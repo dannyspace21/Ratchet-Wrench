@@ -54,7 +54,7 @@ object Pro {
         if (store.proUnlocked != on) { store.proUnlocked = on; changes.value++ }
     }
 
-    /** What the Pro screen shows under its buttons while buying or restoring (D164). */
+    /** What the Pro screen shows under its buttons while buying or restoring (D165). */
     sealed interface Status {
         data object Idle : Status
         data object Working : Status

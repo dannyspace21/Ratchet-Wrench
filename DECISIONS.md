@@ -1196,7 +1196,7 @@ Daniel: after the welcome and the walkthrough, the Garage should say once that t
 - The phone's About no longer says "Free and open source." (Daniel, with D162).
 - Released together with D162's license change.
 
-## D164 — Buying Pro through Google Play Billing (Google Play build; no release yet)
+## D165 — Buying Pro through Google Play Billing (Google Play build; no release yet)
 Daniel approved the plan ("Approve, billing only"): buying and restoring Pro now, with no Pro feature locked yet (that is a separate step).
 - **Library:** Play Billing `billing-ktx` 9.2.1, in the Play build only. The direct build has no billing code and always has Pro. `check_play_build.py` checks the Play build has `com.android.vending.BILLING` and no location permission (the library brings `play-services-location`), and that the direct build has no billing.
 - **One product:** `pro_unlock` (`ProPurchase.PRODUCT_ID`), a one-time product at $4.99, never used up. A finished purchase is confirmed to Play at once (Play refunds an unconfirmed one after 3 days); a failed confirmation is retried the next time the app opens. A pending payment shows "Waiting for your payment to clear…" and turns Pro on by itself when Play confirms it.

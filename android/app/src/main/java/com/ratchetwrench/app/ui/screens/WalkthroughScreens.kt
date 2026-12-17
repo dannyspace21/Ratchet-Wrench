@@ -453,7 +453,7 @@ fun ProScreen(nav: NavHostController) {
 }
 
 /**
- * Unlock Pro (Google Play's own payment sheet), Maybe later, and on the Pro screen Restore purchase (D164).
+ * Unlock Pro (Google Play's own payment sheet), Maybe later, and on the Pro screen Restore purchase (D165).
  * While Play works it shows the wrench loader; a pending payment or a problem is a line of text, never a crash.
  */
 @Composable

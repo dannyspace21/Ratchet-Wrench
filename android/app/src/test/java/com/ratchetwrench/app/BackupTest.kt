@@ -147,7 +147,7 @@ class BackupTest {
         assertTrue(File(path).isFile)
     }
 
-    /** D164: Pro is never in a backup, and restoring one leaves this phone's Pro as it was (Google Play decides it). */
+    /** D165: Pro is never in a backup, and restoring one leaves this phone's Pro as it was (Google Play decides it). */
     @Test fun proIsNotBackedUpOrRestored() {
         freshPhone()
         fillEveryTable()
