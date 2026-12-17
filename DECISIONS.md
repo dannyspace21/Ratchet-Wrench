@@ -1204,3 +1204,10 @@ Daniel approved the plan ("Approve, billing only"): buying and restoring Pro now
 - **Kept on the phone:** `SecureStore.proUnlocked`, set only from Play's answer (`Pro.set`). No server of ours sees the purchase (privacy policy, PR 132). It is left out of Back up and Restore (`Backup.NOT_BACKED_UP`), so a backup can't carry Pro to another phone.
 - **Screens:** Unlock Pro opens Google Play's payment sheet from the walkthrough's Pro page and the Pro screen; the wrench loader shows while Play works; problems are a line of text under the buttons, never a crash. The Pro page turns into the thank-you the moment Pro lands (`hasPro()`).
 - **Play Console (Daniel):** payments profile; upload a build with billing to Internal testing; create the one-time product `pro_unlock` at $4.99 and activate it; add license testers.
+
+## D166 — Computer sync is "coming soon" in the Google Play build (no release yet)
+Daniel: launch the Play build phone only, with computer sync shown as coming soon ("Phone only, sync coming soon"); greyed out rather than hidden; leave the privacy policy as it is (it covers sync for later).
+- **Play build (`Pro.syncSoon`):** the first-launch "Connect to my computer or home server" card and Settings → Sync are shown greyed out with a COMING SOON tag and a "Coming soon" button that can't be pressed. "Use on this phone only" says "Syncing with your computer is coming soon." The Pro page's sync line reads "Sync with your computer (coming soon)" (`Walkthrough.proLines(syncSoon)`).
+- **Unchanged:** the direct build, the desktop app and Docker sync as before. Sync becomes a Pro feature when Daniel turns it on; people who bought Pro get it then.
+- **Store listing text** (`store-listing/listing-text.md`): "Coming soon: sync with Ratchet Wrench on your own computer"; no other sync promise. Privacy policy untouched.
+- Test: `WalkthroughScreensTest.playBuildShowsProInTheWalkthroughAndList` checks the greyed-out card and the Pro line.

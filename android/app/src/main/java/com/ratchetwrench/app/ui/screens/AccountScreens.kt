@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -82,15 +83,23 @@ fun WelcomeScreen(onPhoneOnly: () -> Unit, onConnect: () -> Unit, onRestore: () 
                 SectionCard {
                     Text("Use on this phone only", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("No computer or server needed. Everything is stored privately on this phone and works offline. " +
-                        "You can connect to your computer later — everything you've added will be copied over.",
+                        if (com.ratchetwrench.app.ui.Pro.syncSoon) "Syncing with your computer is coming soon."
+                        else "You can connect to your computer later — everything you've added will be copied over.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     PrimaryButton("Start on this phone", "check", Modifier.fillMaxWidth()) { onPhoneOnly() }
                 }
                 SectionCard {
-                    Text("Connect to my computer or home server", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Sync with the Ratchet Wrench desktop app on your computer, or with your own home server, " +
-                        "so the phone and the computer show the same records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SecondaryButton("Connect", "sync", Modifier.fillMaxWidth()) { onConnect() }
+                    // Google Play build: computer sync is coming soon (D166), so the card is greyed out and can't be pressed.
+                    val soon = com.ratchetwrench.app.ui.Pro.syncSoon
+                    Column(Modifier.alpha(if (soon) 0.55f else 1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Connect to my computer or home server", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (soon) com.ratchetwrench.app.ui.SoonTag()
+                        }
+                        Text("Sync with the Ratchet Wrench desktop app on your computer, or with your own home server, " +
+                            "so the phone and the computer show the same records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SecondaryButton(if (soon) "Coming soon" else "Connect", "sync", Modifier.fillMaxWidth(), enabled = !soon) { onConnect() }
+                    }
                 }
                 SectionCard {
                     Text("Restore from a backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -351,9 +360,21 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                     }
                 } else {
                     Text("This phone only — your data stays on this phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Connect to the desktop app on your computer (or a home server) to sync. Everything you've added is copied over.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    PrimaryButton("Connect to my computer or server", "sync") { nav.navigate("login") }
+                    if (com.ratchetwrench.app.ui.Pro.syncSoon) {
+                        // Google Play build (D166): shown, greyed out, not pressable.
+                        Column(Modifier.alpha(0.55f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Sync with your computer", fontWeight = FontWeight.SemiBold); com.ratchetwrench.app.ui.SoonTag()
+                            }
+                            Text("Syncing with the Ratchet Wrench desktop app on your computer is coming soon.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            PrimaryButton("Coming soon", "sync", Modifier.fillMaxWidth(), enabled = false) {}
+                        }
+                    } else {
+                        Text("Connect to the desktop app on your computer (or a home server) to sync. Everything you've added is copied over.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        PrimaryButton("Connect to my computer or server", "sync") { nav.navigate("login") }
+                    }
                 }
             }
             UpdateSettingsCard()
