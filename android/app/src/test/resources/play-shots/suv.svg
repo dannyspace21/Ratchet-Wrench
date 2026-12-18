@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" width="1600" height="800">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8fc7"/><stop offset=".55" stop-color="#a9c6e0"/><stop offset=".8" stop-color="#f3d7b0"/><stop offset="1" stop-color="#f6c98f"/></linearGradient>
+  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b59a76"/><stop offset="1" stop-color="#7d6649"/></linearGradient>
+  <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8890"/><stop offset=".35" stop-color="#5f6a72"/><stop offset=".62" stop-color="#4a545b"/><stop offset="1" stop-color="#2e353a"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3541"/><stop offset=".45" stop-color="#3f5466"/><stop offset=".5" stop-color="#8fa7bb"/><stop offset=".56" stop-color="#3a4d5e"/><stop offset="1" stop-color="#1b232b"/></linearGradient>
+  <radialGradient id="rim" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#d9dde0"/><stop offset=".7" stop-color="#8b9399"/><stop offset="1" stop-color="#4c5358"/></radialGradient>
+  <radialGradient id="shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd8de"/></linearGradient>
+</defs>
+<rect width="1600" height="800" fill="url(#sky)"/>
+<path d="M0 470 L120 400 L230 440 L360 360 L470 420 L590 330 L720 410 L830 380 L960 300 L1090 390 L1210 350 L1340 420 L1460 370 L1600 430 L1600 560 L0 560 Z" fill="#8fa3b5" opacity=".75"/>
+<path d="M0 520 L160 470 L300 505 L450 455 L610 500 L780 460 L930 505 L1110 450 L1280 500 L1440 470 L1600 500 L1600 600 L0 600 Z" fill="#6f8070" opacity=".85"/>
+<rect y="560" width="1600" height="240" fill="url(#ground)"/>
+<g fill="#6b563c" opacity=".35"><ellipse cx="200" cy="700" rx="30" ry="6"/><ellipse cx="1450" cy="740" rx="40" ry="7"/><ellipse cx="900" cy="760" rx="26" ry="5"/><ellipse cx="420" cy="770" rx="22" ry="4"/></g>
+<ellipse cx="820" cy="652" rx="600" ry="34" fill="url(#shadow)"/>
+<!-- roof rails -->
+<rect x="420" y="268" width="470" height="12" rx="6" fill="#1e2428"/>
+<rect x="450" y="280" width="16" height="16" fill="#1e2428"/><rect x="850" y="280" width="16" height="16" fill="#1e2428"/>
+<!-- body -->
+<path d="M300 600 L300 332 Q302 298 335 295 L905 290 Q945 290 968 312 L1065 432 L1292 456 Q1342 463 1347 502 L1352 590 Q1352 612 1330 612 L1248 612 A118 118 0 0 0 1012 612 L640 612 A118 118 0 0 0 404 612 L322 612 Q300 612 300 600 Z" fill="url(#body)"/>
+<!-- shoulder highlight -->
+<path d="M312 425 L1062 432 L1290 456 Q1320 460 1330 470 L320 455 Z" fill="#fff" opacity=".10"/>
+<!-- windows -->
+<path d="M335 312 L935 308 Q950 308 958 318 L1035 418 L335 414 Z" fill="#1a2128"/>
+<path d="M350 322 L560 321 L560 404 L350 404 Z" fill="url(#glass)"/>
+<path d="M580 321 L760 320 L760 405 L580 405 Z" fill="url(#glass)"/>
+<path d="M780 320 L928 319 Q940 319 946 327 L1012 408 L780 406 Z" fill="url(#glass)"/>
+<!-- windshield edge -->
+<path d="M968 312 L1065 432 L1052 432 L958 318 Z" fill="#11161a"/>
+<!-- door lines -->
+<g stroke="#20272c" stroke-width="3" fill="none"><path d="M770 316 L772 600"/><path d="M1020 430 Q1032 520 1010 600"/><path d="M570 318 L568 470"/></g>
+<rect x="690" y="448" width="54" height="11" rx="5" fill="#2a3136"/><rect x="935" y="450" width="54" height="11" rx="5" fill="#2a3136"/>
+<!-- mirror -->
+<path d="M1010 420 L1060 414 Q1072 414 1070 428 L1066 446 L1018 446 Z" fill="#2b3237"/>
+<!-- lower cladding + flares -->
+<path d="M300 540 L404 540 L404 612 L322 612 Q300 612 300 600 Z" fill="#23292d"/>
+<path d="M640 548 L1012 548 L1012 612 L640 612 Z" fill="#23292d"/>
+<path d="M1248 560 L1352 560 L1352 590 Q1352 612 1330 612 L1248 612 Z" fill="#23292d"/>
+<path d="M388 612 A134 134 0 0 1 656 612 L640 612 A118 118 0 0 0 404 612 Z" fill="#1c2125"/>
+<path d="M996 612 A134 134 0 0 1 1264 612 L1248 612 A118 118 0 0 0 1012 612 Z" fill="#1c2125"/>
+<!-- lights -->
+<path d="M1300 470 L1346 478 L1348 520 L1306 514 Z" fill="url(#hl)"/><path d="M1306 516 L1348 522 L1348 532 L1306 528 Z" fill="#f59e0b"/>
+<rect x="300" y="350" width="18" height="90" rx="4" fill="#b91c1c"/><rect x="302" y="356" width="10" height="30" rx="3" fill="#ef4444"/>
+<!-- bumper/skid -->
+<path d="M1300 560 L1360 562 L1362 600 Q1360 618 1338 618 L1290 618 Z" fill="#15191c"/>
+<path d="M290 560 L320 560 L320 618 L296 618 Q288 618 288 604 Z" fill="#15191c"/>
+<!-- step -->
+<rect x="650" y="606" width="350" height="12" rx="5" fill="#15191c"/>
+<!-- wheels -->
+<g id="w">
+  <circle cx="522" cy="560" r="100" fill="#141618"/>
+  <circle cx="522" cy="560" r="92" fill="none" stroke="#24282b" stroke-width="10" stroke-dasharray="10 8"/>
+  <circle cx="522" cy="560" r="62" fill="url(#rim)"/>
+  <g fill="#5a6167">
+    <path d="M522 560 L512 502 L532 502 Z"/><path d="M522 560 L512 502 L532 502 Z" transform="rotate(60 522 560)"/><path d="M522 560 L512 502 L532 502 Z" transform="rotate(120 522 560)"/>
+    <path d="M522 560 L512 502 L532 502 Z" transform="rotate(180 522 560)"/><path d="M522 560 L512 502 L532 502 Z" transform="rotate(240 522 560)"/><path d="M522 560 L512 502 L532 502 Z" transform="rotate(300 522 560)"/>
+  </g>
+  <circle cx="522" cy="560" r="62" fill="none" stroke="#3c4247" stroke-width="5"/>
+  <circle cx="522" cy="560" r="16" fill="#2d3236"/><circle cx="522" cy="560" r="7" fill="#9aa1a6"/>
+</g>
+<use href="#w" x="608"/>
+</svg>

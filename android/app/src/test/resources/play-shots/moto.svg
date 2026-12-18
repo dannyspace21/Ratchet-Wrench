@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" width="1600" height="800">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f6fa8"/><stop offset=".6" stop-color="#9dbad6"/><stop offset="1" stop-color="#efd3b0"/></linearGradient>
+  <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c6166"/><stop offset="1" stop-color="#3a3e42"/></linearGradient>
+  <linearGradient id="tank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f05a4a"/><stop offset=".5" stop-color="#c62828"/><stop offset="1" stop-color="#7f1414"/></linearGradient>
+  <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset=".5" stop-color="#9aa3aa"/><stop offset="1" stop-color="#596168"/></linearGradient>
+  <linearGradient id="eng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5258"/><stop offset="1" stop-color="#1f2326"/></linearGradient>
+  <radialGradient id="shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="800" fill="url(#sky)"/>
+<path d="M0 500 L140 430 L300 470 L460 380 L620 450 L780 400 L940 460 L1100 390 L1260 450 L1420 410 L1600 460 L1600 580 L0 580 Z" fill="#7f95aa" opacity=".8"/>
+<path d="M0 560 L200 520 L420 555 L640 515 L860 550 L1080 510 L1300 550 L1600 525 L1600 600 L0 600 Z" fill="#5f7362"/>
+<rect y="590" width="1600" height="210" fill="url(#road)"/>
+<g fill="#e9e4d4" opacity=".85"><rect x="60" y="730" width="180" height="10" rx="3"/><rect x="460" y="730" width="180" height="10" rx="3"/><rect x="860" y="730" width="180" height="10" rx="3"/><rect x="1260" y="730" width="180" height="10" rx="3"/></g>
+<ellipse cx="800" cy="688" rx="470" ry="26" fill="url(#shadow)"/>
+<!-- wheels -->
+<g id="wh">
+  <circle cx="440" cy="560" r="122" fill="#141618"/>
+  <circle cx="440" cy="560" r="96" fill="#2a2e31"/>
+  <circle cx="440" cy="560" r="88" fill="none" stroke="#c62828" stroke-width="5"/>
+  <g stroke="#1c1f22" stroke-width="12"><path d="M440 560 L440 474"/><path d="M440 560 L440 474" transform="rotate(72 440 560)"/><path d="M440 560 L440 474" transform="rotate(144 440 560)"/><path d="M440 560 L440 474" transform="rotate(216 440 560)"/><path d="M440 560 L440 474" transform="rotate(288 440 560)"/></g>
+  <circle cx="440" cy="560" r="24" fill="#3a3f43"/><circle cx="440" cy="560" r="9" fill="#a8afb4"/>
+</g>
+<use href="#wh" x="740"/>
+<!-- brake discs -->
+<circle cx="1180" cy="560" r="58" fill="none" stroke="#9aa3aa" stroke-width="10" opacity=".9"/>
+<!-- swingarm -->
+<path d="M440 560 L700 520 L712 548 L450 582 Z" fill="#2b3034"/>
+<!-- rear shock -->
+<path d="M640 430 L700 528" stroke="#e0a526" stroke-width="16" stroke-linecap="round"/>
+<!-- exhaust -->
+<path d="M760 560 Q700 590 600 596 L470 590" stroke="url(#chrome)" stroke-width="22" fill="none" stroke-linecap="round"/>
+<rect x="470" y="565" width="150" height="46" rx="20" fill="url(#chrome)" transform="rotate(-6 545 588)"/>
+<!-- engine -->
+<path d="M690 450 L900 440 L930 560 L880 600 L730 600 L690 540 Z" fill="url(#eng)"/>
+<g stroke="#5f676d" stroke-width="5"><path d="M760 455 L800 560"/><path d="M790 452 L830 560"/><path d="M820 450 L860 560"/></g>
+<circle cx="760" cy="560" r="26" fill="#30363a" stroke="#6d757b" stroke-width="5"/>
+<!-- trellis frame -->
+<g stroke="#c62828" stroke-width="10" fill="none" stroke-linejoin="round"><path d="M640 420 L700 520 L840 420 L960 340"/><path d="M700 420 L840 420 L900 470"/><path d="M760 420 L820 500 L900 420"/></g>
+<!-- seat & tail -->
+<path d="M470 360 Q520 345 600 372 L760 392 L760 418 L600 412 Q520 404 460 380 Z" fill="#191b1d"/>
+<path d="M420 350 Q450 336 492 352 L520 386 L460 384 Z" fill="#c62828"/>
+<rect x="420" y="352" width="18" height="12" rx="3" fill="#ef4444"/>
+<!-- tank -->
+<path d="M740 392 Q760 320 860 318 Q950 316 985 352 L990 400 Q900 430 760 424 Z" fill="url(#tank)"/>
+<path d="M790 340 Q860 326 950 338" stroke="#fff" stroke-opacity=".45" stroke-width="8" fill="none" stroke-linecap="round"/>
+<!-- fork -->
+<path d="M1000 330 L1180 560" stroke="url(#chrome)" stroke-width="24" stroke-linecap="round"/>
+<path d="M1100 458 L1180 560" stroke="#d4a21e" stroke-width="30" stroke-linecap="round"/>
+<!-- front fender -->
+<path d="M1095 470 Q1180 430 1265 480" stroke="#c62828" stroke-width="14" fill="none" stroke-linecap="round"/>
+<!-- headlight + bars -->
+<path d="M990 300 L1060 270 L1090 262" stroke="#1c1f22" stroke-width="12" stroke-linecap="round" fill="none"/>
+<circle cx="1052" cy="345" r="40" fill="#2a2e31"/><circle cx="1058" cy="345" r="30" fill="#f8f4e3"/><circle cx="1062" cy="340" r="11" fill="#fff"/>
+<!-- footpeg / mirrors -->
+<path d="M1040 268 L1020 220 L1050 210" stroke="#1c1f22" stroke-width="7" fill="none" stroke-linecap="round"/>
+<rect x="640" y="520" width="60" height="10" rx="4" fill="#2b3034"/>
+</svg>

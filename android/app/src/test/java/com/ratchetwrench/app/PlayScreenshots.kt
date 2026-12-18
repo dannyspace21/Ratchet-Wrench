@@ -68,11 +68,18 @@ class PlayScreenshots {
             waitFor("No vehicles yet")
             val today = LocalDate.now()
             runBlocking {
-                val runner = Vehicle(kind = "car", year = 2019, make = "Toyota", model = "4Runner", trim = "TRD Off-Road", nickname = "4Runner",
+                val runner = Vehicle(kind = "car", year = 2019, make = "Toyota", model = "4Runner", trim = "TRD Off-Road", nickname = "4Runner", created_at = java.time.Instant.now().minusSeconds(120).toString(),
                     vin = "JTEBU5JR4K5612345", current_mileage = 86450)
+                val duc = Vehicle(kind = "motorcycle", year = 2012, make = "Ducati", model = "Monster 696", nickname = "Monster", current_mileage = 15800, created_at = java.time.Instant.now().minusSeconds(60).toString())
                 val civic = Vehicle(kind = "car", year = 2017, make = "Honda", model = "Civic", trim = "Si", nickname = "Civic Si", current_mileage = 64120)
-                val duc = Vehicle(kind = "motorcycle", year = 2012, make = "Ducati", model = "Monster 696", nickname = "Monster", current_mileage = 15800)
-                listOf(runner, civic, duc).forEach { repo.saveVehicle(it) }
+                // Illustrated vehicle photos (src/test/resources/play-shots, drawn from the .svg files there) on the 4Runner and the Ducati.
+                fun photo(v: Vehicle, res: String): Vehicle {
+                    val f = File(ctx.filesDir, "photos/$res").also { it.parentFile!!.mkdirs() }
+                    javaClass.getResourceAsStream("/play-shots/$res")!!.use { i -> f.outputStream().use { i.copyTo(it) } }
+                    val id = runBlocking { repo.addPhoto(v.id, null, "vehicle_photo", f.absolutePath, "image/jpeg", "Vehicle photo") }
+                    return v.copy(photo_attachment_id = id)
+                }
+                listOf(photo(runner, "suv.jpg"), photo(duc, "moto.jpg"), civic).forEach { repo.saveVehicle(it) }
                 // About 6 years of service history for the 4Runner.
                 var seed = 11L
                 fun rnd(): Double { seed = (seed * 16807) % 2147483647; return seed / 2147483647.0 }
@@ -122,13 +129,15 @@ class PlayScreenshots {
                     ShoppingItem(vehicle_id = runner.id, description = "Engine air filter", part_number = "17801-0P051"),
                     ShoppingItem(vehicle_id = civic.id, description = "Wiper blades", spec = "26 in + 16 in"),
                     ShoppingItem(description = "Nitrile gloves", notes = "large")))
-                repo.saveJob(Job(vehicle_id = runner.id, title = "Oil change", type_key = "oil_change", status = "in_progress",
-                    started_at = java.time.Instant.now().minusSeconds(23 * 60).toString()))
                 repo.saveJob(Job(vehicle_id = runner.id, title = "Rotate tires", type_key = "tire_rotation", status = "up"))
                 repo.saveJob(Job(vehicle_id = runner.id, title = "Replace engine air filter", type_key = "air_filter", status = "parts"))
                 repo.saveJob(Job(vehicle_id = civic.id, title = "Replace wiper blades", type_key = "wipers", status = "up"))
             }
-            waitFor("4Runner"); shot("01-garage")
+            waitFor("4Runner"); Thread.sleep(1500); shot("01-garage")
+            runBlocking {   // a job running for the other screens' timer bar (left out of the Garage, where it would cover the second vehicle)
+                repo.saveJob(Job(vehicle_id = repo.db.vehicles().all().first { it.model == "4Runner" }.id, title = "Oil change", type_key = "oil_change",
+                    status = "in_progress", started_at = java.time.Instant.now().minusSeconds(23 * 60).toString()))
+            }
             tap("4Runner"); waitFor("Reminders"); shot("02-reminders")
             tap("History"); waitFor("Summit Toyota"); shot("03-history")
             tap("Metrics"); waitFor("TOTAL SPENT"); shot("04-metrics")
