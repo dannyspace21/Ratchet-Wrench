@@ -110,8 +110,8 @@ import java.time.LocalDate
 // Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
 // Documents (issue #116) comes right after Specs: every file read there, with Open and Delete.
 // Frodo is a test area: the Google Play build leaves it out (Daniel, D157).
-private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
-    .filter { it != "Frodo" || com.ratchetwrench.app.BuildConfig.STORE != "play" }
+private val TABS get() = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
+    .filter { it != "Frodo" || !com.ratchetwrench.app.ui.Pro.isPlay }
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
