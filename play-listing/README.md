@@ -9,7 +9,7 @@ Draft copy and graphics for Play Console > Grow users > Store presence > Main st
 | Full description | 4,000 characters | contents of `full-description.txt` (about 3,510) |
 | App icon | 512 x 512 PNG, 32-bit, up to 1 MB | `icon-512.png` (from the launcher icon; Play rounds the corners itself) |
 | Feature graphic | 1024 x 500 PNG or JPEG, no transparency | `feature-graphic-1024x500.png` |
-| Phone screenshots | 2 to 8, 16:9 or 9:16, 320 to 3840 px | take them on a phone with the Play build (list below) |
+| Phone screenshots | 2 to 8, 16:9 or 9:16, 320 to 3840 px | the 8 rendered screenshots in the project's `play-screenshots/` folder (list below) |
 | Category | | Auto & Vehicles |
 | Contact email | | your support email (required) |
 | Privacy policy | | URL required (the app uses the camera and optional crash reports) |
@@ -22,16 +22,18 @@ Draft copy and graphics for Play Console > Grow users > Store presence > Main st
 - "Carfax" names the report the app reads. If Play objects to the trademark, change it to "vehicle history report".
 - No ranking words ("best", "#1"), prices or calls to action, which Play's metadata policy rejects.
 
-## Phone screenshots to take (in this order)
-Use a vehicle with real-looking data, light or dark theme throughout (pick one).
-1. Garage with a vehicle in it
-2. Vehicle home page (mileage, what's due)
-3. Reminders list with items due by miles and by date
-4. Service Board with a job running (timer showing)
-5. History with several service records
-6. Metrics (cost per mile, spending by category)
-7. VIN scanner reading a VIN
-8. Parts or Basket with part numbers
+## Phone screenshots (upload in this order)
+Rendered from the app's real screens at 1080 x 1920 (sample 2019 Toyota 4Runner, Pro unlocked), in the project's `play-screenshots/` folder:
+1. `1-garage.png`: Garage with a car and a motorcycle
+2. `2-reminders.png`: Reminders
+3. `3-service-board.png`: Service Board with a job timer running
+4. `4-history.png`: History
+5. `5-metrics.png`: Metrics
+6. `6-sauron.png`: Sauron (advanced metrics, Pro)
+7. `7-parts.png`: Parts with part numbers
+8. `8-basket.png`: Basket
+
+Extras, not uploaded by default: `extras/specs.png`, `extras/recalls.png`.
 
 ## Sources
 - `src/icon.svg`: the launcher glyph (`brand/logo-mark.svg`) on the launcher orange `#EA580C`, glyph enlarged for the store.
