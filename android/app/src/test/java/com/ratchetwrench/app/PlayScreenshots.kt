@@ -49,7 +49,7 @@ class PlayScreenshots {
     private fun waitFor(text: String) = rule.waitUntil(10_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String) {
         waitFor(text)
-        rule.onAllNodes(hasText(text) and hasClickAction())[0].also { runCatching { it.performScrollTo() } }.performClick()
+        rule.onAllNodes(hasText(text, substring = true) and hasClickAction())[0].also { runCatching { it.performScrollTo() } }.performClick()
         rule.waitForIdle()
     }
     private fun shot(name: String) {
@@ -206,6 +206,43 @@ class PlayScreenshots {
                 l2[l2.fetchSemanticsNodes().size - 1].performTouchInput { swipeUp(startY = bottom * 0.85f, endY = bottom * 0.35f, durationMillis = 400) }
                 rule.waitForIdle(); Thread.sleep(800); shot("12-schedule-is-down$k")
             }
+        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
+    }
+
+    /** How a locked Pro feature looks in the Play build without Pro (D167): shots 20-*.  Same opt-in. */
+    @Test fun locked() {
+        assumeTrue("set RW_PLAY_SHOTS=1 to render the Play listing screenshots", System.getenv("RW_PLAY_SHOTS") == "1")
+        com.ratchetwrench.app.ui.Pro.storeForTests = "play"
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        SecureStore(ctx).proUnlocked = false
+        val repo = Repository(ctx)
+        try {
+            tap("Start on this phone"); tap("Skip")
+            SecureStore(ctx).vehicleTourPending = false
+            runCatching { tap("Sounds Good") }
+            waitFor("No vehicles yet")
+            runBlocking {
+                val v = Vehicle(kind = "car", year = 2019, make = "Toyota", model = "4Runner", trim = "TRD Off-Road", nickname = "4Runner", current_mileage = 86450)
+                repo.saveVehicle(v)
+                listOf(Triple("oil_change", "2026-06-02", 7900), Triple("tire_rotation", "2026-06-02", 2500), Triple("brake_pads", "2025-11-14", 28500),
+                    Triple("air_filter", "2025-08-20", 3400)).forEachIndexed { i, (t, d, c) ->
+                    repo.saveEntry(Entry(vehicle_id = v.id, type_key = t, kind = "maintenance", date = d, mileage = 86000 - i * 2100, cost_cents = c,
+                        performed_by = if (i % 2 == 0) "diy" else "shop"), isNew = true)
+                }
+            }
+            tap("4Runner"); rule.waitForIdle()
+            tap("Metrics"); shot("20-metrics-locked")
+            rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp() }; shot("20-metrics-locked-down")
+            tap("Sauron"); shot("21-sauron-locked")
+            tap("Documents"); shot("22-documents-locked")
+            tap("More"); shot("23-more-report-tag")
+            tap("Generate Report"); shot("24-report-pro-page")
+            rule.activity.onBackPressedDispatcher.onBackPressed(); rule.waitForIdle()
+            tap("History"); tap("Oil change"); shot("25-record-photos-locked")
+            rule.activity.onBackPressedDispatcher.onBackPressed(); rule.activity.onBackPressedDispatcher.onBackPressed(); rule.waitForIdle()
+            waitFor("4Runner")
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Add vehicle") or hasText("Add vehicle", substring = true))[0].performClick()
+            waitFor("Adding a second vehicle"); shot("26-second-vehicle-pro-page")
         } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 }

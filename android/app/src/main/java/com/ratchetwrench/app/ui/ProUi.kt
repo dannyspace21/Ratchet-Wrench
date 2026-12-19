@@ -30,6 +30,8 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -112,10 +114,41 @@ fun TaggedText(text: String, modifier: Modifier = Modifier, style: TextStyle = M
     Text(annotated, modifier, style = style, fontWeight = fontWeight, inlineContent = inline)
 }
 
+/**
+ * A feature kept for Pro (D167), in place: a small card naming what is locked, and "See what Pro adds" (the Pro page, with
+ * Unlock Pro).  The moment Pro is bought the screen redraws with the feature itself, because callers check [hasPro].
+ */
+@Composable
+fun ProLockedCard(text: String, onSee: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PRO_BG).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            UiIcon("key", Modifier.size(20.dp), PRO_FG); ProTag("PRO")
+        }
+        Text(text, color = Color(0xFF431407))
+        androidx.compose.material3.TextButton(onSee, Modifier.semantics { contentDescription = Walkthrough.PRO_SEE },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Text(Walkthrough.PRO_SEE, color = PRO_FG, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** A whole screen kept for Pro (D167): the Pro page naming what is locked until Pro is bought, then the screen itself. */
+@Composable
+fun ProGate(nav: androidx.navigation.NavHostController, locked: String, content: @Composable () -> Unit) {
+    if (hasPro()) content() else com.ratchetwrench.app.ui.screens.ProScreen(nav, locked)
+}
+
 /** The Pro page: what Pro adds, or a thank-you once it's bought.  Its buttons belong to whoever shows it. */
 @Composable
-fun ProPage(owned: Boolean, modifier: Modifier = Modifier) {
+fun ProPage(owned: Boolean, modifier: Modifier = Modifier, locked: String? = null) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Opened from a locked feature (D167): say what was tapped first.
+        if (locked != null && !owned) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PRO_BG).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            UiIcon("key", Modifier.size(22.dp), PRO_FG)
+            Text(locked, color = Color(0xFF431407), fontWeight = FontWeight.SemiBold)
+        }
         Box(Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2D32)).padding(vertical = 28.dp),
             contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {

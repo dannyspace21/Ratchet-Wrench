@@ -110,6 +110,16 @@ import java.time.LocalDate
 // Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
 // Documents (issue #116) comes right after Specs: every file read there, with Open and Delete.
 // Frodo is a test area: the Google Play build leaves it out (Daniel, D157).
+/** Tabs kept for Pro in the Google Play build (D157, D167): a PRO tag on the tab, and a locked card inside. */
+private val PRO_TABS = setOf("Sauron", "Documents")
+
+@Composable
+private fun LockedTab(nav: NavHostController, text: String) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        com.ratchetwrench.app.ui.ProLockedCard(text, { nav.navigate("pro") })
+    }
+}
+
 private val TABS get() = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
     .filter { it != "Frodo" || !com.ratchetwrench.app.ui.Pro.isPlay }
 
@@ -230,19 +240,25 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 // (No "Coming up" card: Reminders is the first tab and lists the same things.)
             }
             }
+            val locked = !com.ratchetwrench.app.ui.hasPro()
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
-                TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = { Text(t, fontWeight = FontWeight.SemiBold) }) }
+                TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(t, fontWeight = FontWeight.SemiBold)
+                        if (locked && t in PRO_TABS) com.ratchetwrench.app.ui.ProTag("PRO")
+                    }
+                }) }
             }
             when (TABS.getOrNull(tab)) {
                 "Reminders" -> RemindersTab(nav, v)
                 "Parts" -> PartsTab(v)
                 "History" -> HistoryTab(nav, v, savedKind) { savedKind = null }
                 "Metrics" -> MetricsTab(nav, v)
-                "Sauron" -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
+                "Sauron" -> if (locked) LockedTab(nav, com.ratchetwrench.app.domain.ProLocks.SAURON) else com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
                 "Pulse" -> com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
                 "Frodo" -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v, frodo = true)
                 "Specs" -> SpecsTab(nav, v)
-                "Documents" -> DocumentsTab(v)
+                "Documents" -> if (locked) LockedTab(nav, com.ratchetwrench.app.domain.ProLocks.DOCUMENTS) else DocumentsTab(v)
                 else -> MoreTab(v, ownersUrl, onOpen = { nav.navigate(it) }, onWebsite = { openLink(ctx, ownersUrl) })
             }
         }
@@ -651,7 +667,7 @@ private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onW
     val setup = rememberSetupState(v)
     val tiles = buildList {
         add(Triple("Import Carfax", "carfax", "Add service records from a Carfax PDF") to { onOpen("carfax/${v.id}") })
-        add(Triple("Generate Report", "download", "History report as a PDF") to { onOpen("report/${v.id}") })
+        add(Triple("Generate Report{PRO}", "download", "History report as a PDF") to { onOpen("report/${v.id}") })
         if (ownersUrl.isNotBlank()) add(Triple("Manufacturer Website", "factory", "${v.make.ifBlank { "Manufacturer" }} owners site") to onWebsite)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -677,7 +693,8 @@ private fun MoreTile(title: String, icon: String, hint: String, wide: Boolean, m
                 contentAlignment = Alignment.Center) { UiIcon(icon, Modifier.size(22.dp), brand) }
         }
         val words = @Composable {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            // A {PRO} mark draws a small tag in the Play build without Pro (D167), and nothing otherwise.
+            com.ratchetwrench.app.ui.TaggedText(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
         }
         if (wide) Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

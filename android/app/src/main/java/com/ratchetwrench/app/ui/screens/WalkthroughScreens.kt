@@ -442,11 +442,11 @@ fun HelpCard(nav: NavHostController) {
 // =====================================================================================================================
 
 @Composable
-fun ProScreen(nav: NavHostController) {
+fun ProScreen(nav: NavHostController, locked: String? = null) {
     val owned = com.ratchetwrench.app.ui.hasPro()
     Scaffold(topBar = { TopBar(Walkthrough.PRO_TITLE, onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 20.dp, vertical = 8.dp).navigationBarsPadding()) {
-            com.ratchetwrench.app.ui.ProPage(owned, Modifier.weight(1f))
+            com.ratchetwrench.app.ui.ProPage(owned, Modifier.weight(1f), locked)
             if (!owned) ProBuyButtons(restore = true, modifier = Modifier.padding(top = 10.dp)) { nav.safeBack() }
         }
     }

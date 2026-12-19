@@ -143,13 +143,16 @@ fun AppRoot() {
                 composable("garage") { GarageScreen(nav) }
                 composable("vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("crush/{id}") { com.ratchetwrench.app.ui.screens.CrushScreen(nav, it.arguments!!.getString("id")!!) }
-                composable("vehicle-edit/{id}") { VehicleEditScreen(nav, it.arguments!!.getString("id")!!.takeIf { id -> id != "new" }) }
+                composable("vehicle-edit/{id}") {
+                    val id = it.arguments!!.getString("id")!!.takeIf { id -> id != "new" }
+                    if (id == null) NewVehicleGate(nav) { VehicleEditScreen(nav, null) } else VehicleEditScreen(nav, id)
+                }
                 composable("entry-edit/{vehicleId}/{entryId}?type={type}",
                     arguments = listOf(androidx.navigation.navArgument("type") { type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null })) {
                     EntryEditScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("entryId")!!.takeIf { id -> id != "new" },
                         it.arguments!!.getString("type"))
                 }
-                composable("schedule/{vehicleId}") { com.ratchetwrench.app.ui.screens.ScheduleScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                composable("schedule/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.SCHEDULE) { com.ratchetwrench.app.ui.screens.ScheduleScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
                 composable("recall-done/{id}") { com.ratchetwrench.app.ui.screens.RecallDoneScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("suggest-feature") { com.ratchetwrench.app.ui.screens.SuggestFeatureScreen(nav) }
                 composable("report-bug") { com.ratchetwrench.app.ui.screens.BugReportScreen(nav) }
@@ -161,11 +164,11 @@ fun AppRoot() {
                 composable("reminder/{id}") { com.ratchetwrench.app.ui.screens.ReminderScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("entry/{id}") { EntryDetailScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("sticker/{vehicleId}") { StickerScreen(nav, it.arguments!!.getString("vehicleId")!!) }
-                composable("report/{vehicleId}") { com.ratchetwrench.app.ui.screens.ReportScreen(nav, it.arguments!!.getString("vehicleId")!!) }
-                composable("share-manual") { com.ratchetwrench.app.ui.screens.ShareManualScreen(nav) }
+                composable("report/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.REPORT) { com.ratchetwrench.app.ui.screens.ReportScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
+                composable("share-manual") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ShareManualScreen(nav) } }
                 composable("carfax/{vehicleId}") { com.ratchetwrench.app.ui.screens.CarfaxScreen(nav, it.arguments!!.getString("vehicleId")!!) }
                 composable("warranty/{vehicleId}") { com.ratchetwrench.app.ui.screens.WarrantyScreen(nav, it.arguments!!.getString("vehicleId")!!) }
-                composable("manual/{vehicleId}") { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                composable("manual/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
                 composable("scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
                 composable("capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
                 composable("codes/{vehicleId}") { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) }
@@ -197,4 +200,22 @@ fun AppRoot() {
  */
 fun androidx.navigation.NavHostController.safeBack() {
     if (previousBackStackEntry != null) popBackStack()
+}
+
+/**
+ * Add vehicle in the Google Play build without Pro (D167): the first vehicle is free; with one already in the Garage this
+ * is the Pro page instead.  The count is taken once, as the screen opens, so saving the first vehicle never swaps the
+ * form for the Pro page under the user's thumb.
+ */
+@androidx.compose.runtime.Composable
+private fun NewVehicleGate(nav: androidx.navigation.NavHostController, content: @androidx.compose.runtime.Composable () -> Unit) {
+    val pro = com.ratchetwrench.app.ui.hasPro()
+    if (pro) { content(); return }
+    val repo = LocalRepo.current
+    val count by androidx.compose.runtime.produceState<Int?>(null) { value = repo.db.vehicles().all().size }
+    when {
+        count == null -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize())
+        com.ratchetwrench.app.domain.ProLocks.mayAddVehicle(false, count!!) -> content()
+        else -> com.ratchetwrench.app.ui.screens.ProScreen(nav, com.ratchetwrench.app.domain.ProLocks.VEHICLES)
+    }
 }

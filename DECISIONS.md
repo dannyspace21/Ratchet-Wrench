@@ -1218,3 +1218,11 @@ Daniel: launch the Play build phone only, with computer sync shown as coming soo
 - **Unchanged:** the direct build, the desktop app and Docker sync as before. Sync becomes a Pro feature when Daniel turns it on; people who bought Pro get it then.
 - **Store listing text** (`store-listing/listing-text.md`): "Coming soon: sync with Ratchet Wrench on your own computer"; no other sync promise. Privacy policy untouched.
 - Test: `WalkthroughScreensTest.playBuildShowsProInTheWalkthroughAndList` checks the greyed-out card and the Pro line.
+
+## D167 — Pro features are locked in the Google Play build until Pro is bought (not released yet)
+Daniel: "Pro should unlock everything... if I download it and I don't have Pro, I should not be able to use the stuff that is marked Pro. But if I do buy it... I should be able to just use it as I currently do offline."
+- **Locked without Pro (Play build only):** a second vehicle (the first is free); reading the owner's manual and the service schedule (`manual/`, `schedule/`, `share-manual`); Generate Report; the Sauron and Documents tabs; photos and receipts on service records (notes stay free); in Metrics, most frequent services, the by-year chart and the records behind the numbers (the totals and By category stay free).
+- **How it looks:** a locked tab or section shows a small card with a key, PRO and one sentence on what is locked, and "See what Pro adds". A locked screen (second vehicle, report, manual, schedule) opens the Pro page with that sentence at the top, above Unlock Pro · $4.99, Maybe later and Restore purchase. Tabs and the Generate Report tile carry a PRO tag. Words are in `domain/ProLocks.kt`.
+- **Buying Pro** opens everything at once, on the screen that is showing, with no restart; it works offline after that (Google Play's answer is kept on the phone).
+- **Unchanged:** the direct build (always Pro), Carfax import, warranty, Basket, backup and restore, the vehicle photo, record notes.
+- Tests: `ProLocksTest` (locked without Pro, open with Pro, opens in place on purchase, first vehicle free).
