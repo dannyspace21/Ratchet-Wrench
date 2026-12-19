@@ -8,6 +8,7 @@ Draft copy and graphics for Play Console > Grow users > Store presence > Main st
 | Short description | 80 characters | contents of `short-description.txt` (76) |
 | Full description | 4,000 characters | contents of `full-description.txt` (about 3,510) |
 | App icon | 512 x 512 PNG, 32-bit, up to 1 MB | `icon-512.png` (from the launcher icon; Play rounds the corners itself) |
+| Pro product icon (`pro_unlock`) | 512 to 1080 px square, 32-bit PNG, no text | `pro-icon-1080.png` |
 | Feature graphic | 1024 x 500 PNG or JPEG, no transparency | `feature-graphic-1024x500.png` |
 | Phone screenshots | 2 to 8, 16:9 or 9:16, 320 to 3840 px | the 8 rendered screenshots in the project's `play-screenshots/` folder (list below) |
 | Category | | Auto & Vehicles |
