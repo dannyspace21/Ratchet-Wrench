@@ -15,6 +15,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import com.ratchetwrench.app.data.Entry
 import com.ratchetwrench.app.data.Job
@@ -149,6 +152,60 @@ class PlayScreenshots {
             rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle()
             tap("Service Board"); waitFor("In progress"); shot("09-board")
             tap("Basket"); waitFor("Engine oil"); shot("10-basket")
+        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
+    }
+
+    /** Specs > Service Schedule with a maker's schedule read and accepted (the Ford F-150 manual excerpt the tests use). */
+    @Test fun schedule() {
+        assumeTrue("set RW_PLAY_SHOTS=1 to render the Play listing screenshots", System.getenv("RW_PLAY_SHOTS") == "1")
+        com.ratchetwrench.app.ui.Pro.storeForTests = "play"
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        SecureStore(ctx).proUnlocked = true
+        val repo = Repository(ctx)
+        try {
+            tap("Start on this phone"); tap("Skip")
+            SecureStore(ctx).vehicleTourPending = false
+            runCatching { tap("Sounds Good") }
+            waitFor("No vehicles yet")
+            val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "server/tests/real_schedule_excerpts.json").isFile }
+            fun pagesOf(key: String) = kotlinx.serialization.json.Json.parseToJsonElement(File(root, "server/tests/real_schedule_excerpts.json").readText())
+                .let { it as kotlinx.serialization.json.JsonObject }["docs"].let { it as kotlinx.serialization.json.JsonObject }[key]
+                .let { it as kotlinx.serialization.json.JsonObject }["pages"].let { it as kotlinx.serialization.json.JsonArray }
+                .map { (it as kotlinx.serialization.json.JsonPrimitive).content }
+            val pages = pagesOf("ford_f150_2017")
+            runBlocking {
+                val f150 = Vehicle(kind = "car", year = 2017, make = "Ford", model = "F-150", trim = "XLT", nickname = "F-150", current_mileage = 62400)
+                repo.saveVehicle(f150)
+                val doc = repo.readScheduleDocument(f150.id, com.ratchetwrench.app.data.ScheduleIntake.Source(pages))
+                repo.db.schedule().itemsOf(doc.id).forEach { repo.db.schedule().upsertItem(it.copy(review = "accepted", dirty = true)) }
+                repo.saveScheduleSettings(f150.id, answers = "dipstick=no;drivetrain=4wd;fuel=gasoline;region=other;tires=same_size;turbo=no")
+                val lex = Vehicle(kind = "car", year = 2022, make = "Lexus", model = "IS 300", trim = "AWD", nickname = "IS 300", current_mileage = 27300)
+                repo.saveVehicle(lex)
+                val ldoc = repo.readScheduleDocument(lex.id, com.ratchetwrench.app.data.ScheduleIntake.Source(pagesOf("lexus_mms_22is")))
+                repo.db.schedule().itemsOf(ldoc.id).forEach { repo.db.schedule().upsertItem(it.copy(review = "accepted", dirty = true)) }
+                repo.saveScheduleSettings(lex.id, answers = "dipstick=no;drivetrain=awd;fuel=gasoline;region=other;tires=same_size;turbo=no")
+                for ((type, mi) in listOf("oil_change" to 15100, "oil_change" to 20200, "tire_rotation" to 20200, "oil_change" to 25050, "tire_rotation" to 25050))
+                    repo.saveEntry(Entry(vehicle_id = lex.id, type_key = type, kind = "maintenance", mileage = mi,
+                        date = LocalDate.now().minusDays(((27300 - mi) / 35).toLong()).toString(), cost_cents = 9000, performed_by = "shop"), isNew = true)
+                for ((type, mi) in listOf("oil_change" to 52500, "oil_change" to 60100, "tire_rotation" to 60100, "air_filter" to 30200, "brake_inspection" to 45000))
+                    repo.saveEntry(Entry(vehicle_id = f150.id, type_key = type, kind = "maintenance", mileage = mi,
+                        date = LocalDate.now().minusDays(((62400 - mi) / 40).toLong()).toString(), cost_cents = 6500, performed_by = "diy"), isNew = true)
+            }
+            tap("F-150"); tap("Specs"); tap("Service Schedule"); Thread.sleep(2000); shot("11-schedule")
+            val lists = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange))
+            for (k in 1..3) {
+                lists[lists.fetchSemanticsNodes().size - 1].performTouchInput { swipeUp(startY = bottom * 0.85f, endY = bottom * 0.35f, durationMillis = 400) }
+                rule.waitForIdle(); Thread.sleep(800); shot("11-schedule-down$k")
+            }
+            repeat(4) { lists[lists.fetchSemanticsNodes().size - 1].performTouchInput { swipeDown(startY = bottom * 0.2f, endY = bottom * 0.9f, durationMillis = 300) } }
+            rule.waitForIdle(); tap("Next due"); Thread.sleep(1500); shot("11-schedule-next")
+            repeat(3) { rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
+            tap("IS 300"); tap("Specs"); tap("Service Schedule"); Thread.sleep(2000); shot("12-schedule-is")
+            val l2 = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange))
+            for (k in 1..2) {
+                l2[l2.fetchSemanticsNodes().size - 1].performTouchInput { swipeUp(startY = bottom * 0.85f, endY = bottom * 0.35f, durationMillis = 400) }
+                rule.waitForIdle(); Thread.sleep(800); shot("12-schedule-is-down$k")
+            }
         } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 }
