@@ -2,6 +2,17 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.5.17",
+      "date": "2026-12-21",
+      "new": [
+        "Your computer or home server can now list this phone under Settings > Connected devices, with its make and model, so you can rename it or disconnect it there."
+      ],
+      "fixed": [
+        "Scanning the Connect QR code signs you in by itself again, with no password to type.",
+        "Connecting to a computer or home server now always sends everything on this phone, so your vehicles and photos show up there. A phone that was already connected catches up on its next sync."
+      ]
+    },
+    {
       "version": "2.5.16",
       "date": "2026-12-21",
       "new": [
