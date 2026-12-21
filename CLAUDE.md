@@ -83,6 +83,7 @@ Run what applies before you commit. Report the counts.
 - 2.5.14 (D162, D163): proprietary license (all rights reserved, DSM Labs); About ends with "© 2026 DSM Labs. All rights reserved." on phone and web; no "open source" on the phone.
 - 2.5.16 (D167): the Docker image is published for amd64 and arm64 (native ARM runner, joined by the `docker-manifest` job). Keep both when changing the docker job.
 - 2.5.17 (D169-D173): phone sync sends everything at sign-in; QR sign-in fixed; Settings > Connected devices (web); lower Docker memory; phone release jobs run side by side.
+- 2.5.18 (D174, D175): a connected phone sends everything once after updating (`full_send_v1`); Disconnect is a filled button; phone Gradle steps retry once on a refused download.
 - D168: phone and Docker release separately (`android.yml`, `docker.yml`); Windows releases paused until Daniel says otherwise. The first Docker-only release is 2.5.17.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.
