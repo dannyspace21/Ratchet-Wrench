@@ -123,6 +123,9 @@ class SyncEngine(private val context: Context) {
     }
 
     private var heldBack = 0
+    // Records the server refused this sync (D176): they stay queued and the reason is shown, instead of being dropped silently.
+    private var refused = 0
+    private var refusedWhy: String? = null
 
     private companion object {
         val BREAKDOWN = listOf("parts_cost_cents", "labor_cost_cents", "other_cost_cents")
@@ -178,7 +181,10 @@ class SyncEngine(private val context: Context) {
         }
         store.fullSendDone = true
         store.lastSyncOk = nowIso()
-        store.lastSyncError = if (heldBack > 0)
+        store.lastSyncError = if (refused > 0)
+            "Your computer or server didn't accept $refused record${if (refused == 1) "" else "s"}" +
+                (refusedWhy?.let { ": $it" } ?: ".") + " They stay on this phone and are sent again next sync."
+        else if (heldBack > 0)
             "$heldBack record${if (heldBack == 1) " is" else "s are"} waiting here: your computer or server is an older Ratchet Wrench that doesn't know " +
                 "Inspections and Ownership expenses yet. Update it (Docker: docker compose pull, then docker compose up -d) and they'll sync."
         else null
@@ -390,7 +396,13 @@ class SyncEngine(private val context: Context) {
             val id = obj["id"]?.jsonPrimitive?.content ?: continue
             val status = obj["status"]?.jsonPrimitive?.content
             val rec = obj["record"]
-            if (status != "rejected" && rec != null && rec !is kotlinx.serialization.json.JsonNull) {
+            if (status == "rejected") {
+                // Keep it queued (still dirty) and say why; it is sent again next sync.
+                refused++
+                refusedWhy = refusedWhy ?: obj["error"]?.let { e -> (e as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                continue
+            }
+            if (rec != null && rec !is kotlinx.serialization.json.JsonNull) {
                 val server = json.decodeFromJsonElement(ser, rec)
                 if (server.id != id) remove(id)
                 val local = get(server.id)
