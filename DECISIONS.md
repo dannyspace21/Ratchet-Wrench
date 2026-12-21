@@ -1300,3 +1300,13 @@ Daniel: there has to be a way to reset a password when someone forgets it. The s
 - **An administrator** resets anyone else's password in Settings > Account > Users ("Reset password"). The account is unlocked and signed out on every device (`POST /api/auth/users/{id}/password`).
 - **The administrator's own password**: run `sudo docker exec -it ratchet-wrench python -m app.reset_password <username>` on the server (`server/app/reset_password.py`). It prints a new random password (three groups of four easy-to-read characters), unlocks the account and signs it out everywhere. Only someone who can run commands on the server can do it.
 - **The web sign-in** has "Forgot password?", which explains both. Docker only: no phone release (Daniel).
+
+## D182 — More Smart Shopping stores, matched to the vehicle
+Daniel, from a mockup he approved:
+- **Cars:** Advance Auto Parts, RockAuto, AutoZone, O'Reilly, NAPA. **Motorcycles:** RevZilla, Partzilla, Cycle Gear. **Both:** Amazon, Walmart, eBay. Cars never show motorcycle stores, nor the other way round. No Rocky Mountain ATV/MC (Daniel doesn't want it).
+- A store's `kinds` in the catalog says which vehicles it is for (left out = both). An item for no vehicle shows every store.
+- **Find Products** shows one thing to buy at a time, picked at the top, and its stores in groups, the specialists first. Settings lists the stores in the same groups.
+- Partzilla sells by the maker's part number, so a known number is searched on its own there.
+- Logos: AutoZone and eBay from Simple Icons; RevZilla, Partzilla and Cycle Gear from their own sites; O'Reilly (name part only) and NAPA from Wikimedia Commons. Same terms as D115: they identify the store, and the box says they belong to their owners. No affiliate links.
+- AutoZone, O'Reilly, NAPA and RevZilla block automated visits, so their search addresses must be checked by hand in a browser.
+- The list is in the shared catalog, so the phone and the Docker app both change, each with its own release.

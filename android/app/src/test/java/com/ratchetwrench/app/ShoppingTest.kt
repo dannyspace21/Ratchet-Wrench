@@ -117,9 +117,28 @@ class ShoppingTest {
     }
 
     @Test fun preferredRetailerFirstAndTurnedOffHidden() {
-        assertEquals(listOf("advance_auto", "amazon", "rockauto"),
+        assertEquals(listOf("advance_auto", "amazon", "ebay", "rockauto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"),
             Shopping.activeRetailers(catalog, setOf("walmart"), "advance_auto").map { it.key })
-        assertEquals(4, catalog.retailers.size)
+        assertEquals(11, catalog.retailers.size)
+    }
+
+    @Test fun storesFitTheVehicle() {
+        for (case in cases["stores_by_kind"]!!.jsonArray) {
+            val o = case.jsonObject
+            val off = o["disabled"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+            val stores = Shopping.retailersFor(catalog, str(o["kind"]), off, str(o["preferred"]))
+            assertEquals(str(o["name"]), o["keys"]!!.jsonArray.map { it.jsonPrimitive.content }, stores.map { it.key })
+            assertEquals(str(o["name"]), o["groups"]!!.jsonArray.map { g -> str(g.jsonArray[0]) to g.jsonArray[1].jsonArray.map { it.jsonPrimitive.content } },
+                Shopping.storeGroups(stores).map { (k, l) -> k to l.map { it.key } })
+        }
+    }
+
+    @Test fun knownPartNumberIsSearchedOnItsOwnWhereTheStoreSellsByNumber() {
+        for (case in cases["part_number_urls"]!!.jsonArray) {
+            val o = case.jsonObject
+            val r = catalog.retailers.first { it.key == str(o["retailer"]) }
+            assertEquals(str(o["url"]), Shopping.searchUrl(r, str(o["query"])!!, ShopTarget(str(o["part_number"]), null)))
+        }
     }
 
     // ---- RockAuto (issue #20): same cases as the web app ------------------------------------------------------
@@ -130,7 +149,7 @@ class ShoppingTest {
     private fun target(o: JsonElement?): ShopTarget? = if (o == null || o is JsonNull) null else o.jsonObject.let { ShopTarget(str(it["part_number"]), vehicle(it["vehicle"])) }
 
     @Test fun rockautoIsRegisteredLikeTheOthers() {
-        assertEquals(listOf("amazon", "walmart", "advance_auto", "rockauto"), catalog.retailers.map { it.key })
+        assertEquals(listOf("amazon", "walmart", "ebay", "advance_auto", "rockauto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"), catalog.retailers.map { it.key })
         val r = rockauto
         assertEquals("RockAuto", r.name); assertTrue(r.enabled); assertEquals("cart", r.icon)
         assertTrue(Regex("#[0-9a-fA-F]{6}").matches(r.color))
@@ -161,7 +180,7 @@ class ShoppingTest {
 
     @Test fun otherRetailersIgnoreThePartNumberAndVehicle() {
         val t = ShopTarget("04152-YZZA1", ShopVehicle(2015, "Lexus", "RC 350"))
-        for (r in catalog.retailers.filter { it.key != "rockauto" }) {
+        for (r in catalog.retailers.filter { it.part_search_url.isEmpty() }) {
             assertEquals(r.key, "search", Shopping.searchKind(r, "oil filter", t))
             assertEquals(r.key, Shopping.searchUrl(r, "oil filter"), Shopping.searchUrl(r, "oil filter", t))
             assertEquals(r.key, null, Shopping.searchNote(r, "oil filter", t))
@@ -177,7 +196,7 @@ class ShoppingTest {
     @Test fun rockautoCanBeTurnedOffInSettings() {
         assertTrue(Shopping.activeRetailers(catalog, emptySet(), null).any { it.key == "rockauto" })
         assertFalse(Shopping.activeRetailers(catalog, setOf("rockauto"), null).any { it.key == "rockauto" })
-        assertEquals(listOf("amazon", "walmart", "advance_auto"), Shopping.activeRetailers(catalog, setOf("rockauto"), null).map { it.key })
+        assertEquals(listOf("amazon", "walmart", "ebay", "advance_auto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"), Shopping.activeRetailers(catalog, setOf("rockauto"), null).map { it.key })
         assertEquals("rockauto", Shopping.activeRetailers(catalog, emptySet(), "rockauto").first().key)
     }
 }

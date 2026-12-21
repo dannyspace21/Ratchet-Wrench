@@ -267,6 +267,46 @@
    "retailer": "amazon",
    "query": "26\" & 18\" blades",
    "url": "https://www.amazon.com/s?k=26%22%20%26%2018%22%20blades"
+  },
+  {
+   "retailer": "autozone",
+   "query": "2015 Lexus RC 350 oil filter",
+   "url": "https://www.autozone.com/searchresult?searchText=2015%20Lexus%20RC%20350%20oil%20filter"
+  },
+  {
+   "retailer": "oreilly",
+   "query": "255/35R19 tires",
+   "url": "https://www.oreillyauto.com/search?q=255%2F35R19%20tires"
+  },
+  {
+   "retailer": "napa",
+   "query": "0W-20 full synthetic motor oil",
+   "url": "https://www.napaonline.com/en/search?text=0W-20%20full%20synthetic%20motor%20oil"
+  },
+  {
+   "retailer": "revzilla",
+   "query": "2012 Ducati Monster 696 oil filter",
+   "url": "https://www.revzilla.com/search?query=2012%20Ducati%20Monster%20696%20oil%20filter"
+  },
+  {
+   "retailer": "partzilla",
+   "query": "2012 Ducati Monster 696 oil filter",
+   "url": "https://www.partzilla.com/search?q=2012%20Ducati%20Monster%20696%20oil%20filter"
+  },
+  {
+   "retailer": "partzilla",
+   "query": "15410-MFJ-D01",
+   "url": "https://www.partzilla.com/search?q=15410-MFJ-D01"
+  },
+  {
+   "retailer": "cyclegear",
+   "query": "2012 Ducati Monster 696 oil filter",
+   "url": "https://www.cyclegear.com/search?query=2012%20Ducati%20Monster%20696%20oil%20filter"
+  },
+  {
+   "retailer": "ebay",
+   "query": "255/35R19 tires",
+   "url": "https://www.ebay.com/sch/i.html?_nkw=255%2F35R19%20tires"
   }
  ],
  "list_items": [
@@ -773,5 +813,221 @@
     "items": []
    }
   ]
- }
+ },
+ "part_number_urls": [
+  {
+   "retailer": "partzilla",
+   "query": "OEM 15410-MFJ-D01 oil filter",
+   "part_number": "15410-MFJ-D01",
+   "url": "https://www.partzilla.com/search?q=15410-MFJ-D01"
+  },
+  {
+   "retailer": "revzilla",
+   "query": "OEM 15410-MFJ-D01 oil filter",
+   "part_number": "15410-MFJ-D01",
+   "url": "https://www.revzilla.com/search?query=OEM%2015410-MFJ-D01%20oil%20filter"
+  }
+ ],
+ "stores_by_kind": [
+  {
+   "name": "car",
+   "kind": "car",
+   "disabled": [],
+   "preferred": null,
+   "keys": [
+    "amazon",
+    "walmart",
+    "ebay",
+    "advance_auto",
+    "rockauto",
+    "autozone",
+    "oreilly",
+    "napa"
+   ],
+   "groups": [
+    [
+     "car",
+     [
+      "advance_auto",
+      "rockauto",
+      "autozone",
+      "oreilly",
+      "napa"
+     ]
+    ],
+    [
+     "general",
+     [
+      "amazon",
+      "walmart",
+      "ebay"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "motorcycle",
+   "kind": "motorcycle",
+   "disabled": [],
+   "preferred": null,
+   "keys": [
+    "amazon",
+    "walmart",
+    "ebay",
+    "revzilla",
+    "partzilla",
+    "cyclegear"
+   ],
+   "groups": [
+    [
+     "motorcycle",
+     [
+      "revzilla",
+      "partzilla",
+      "cyclegear"
+     ]
+    ],
+    [
+     "general",
+     [
+      "amazon",
+      "walmart",
+      "ebay"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "no vehicle: every store",
+   "kind": null,
+   "disabled": [],
+   "preferred": null,
+   "keys": [
+    "amazon",
+    "walmart",
+    "ebay",
+    "advance_auto",
+    "rockauto",
+    "autozone",
+    "oreilly",
+    "napa",
+    "revzilla",
+    "partzilla",
+    "cyclegear"
+   ],
+   "groups": [
+    [
+     "car",
+     [
+      "advance_auto",
+      "rockauto",
+      "autozone",
+      "oreilly",
+      "napa"
+     ]
+    ],
+    [
+     "motorcycle",
+     [
+      "revzilla",
+      "partzilla",
+      "cyclegear"
+     ]
+    ],
+    [
+     "general",
+     [
+      "amazon",
+      "walmart",
+      "ebay"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "preferred first in its group",
+   "kind": "motorcycle",
+   "disabled": [
+    "amazon"
+   ],
+   "preferred": "partzilla",
+   "keys": [
+    "partzilla",
+    "walmart",
+    "ebay",
+    "revzilla",
+    "cyclegear"
+   ],
+   "groups": [
+    [
+     "motorcycle",
+     [
+      "partzilla",
+      "revzilla",
+      "cyclegear"
+     ]
+    ],
+    [
+     "general",
+     [
+      "walmart",
+      "ebay"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a preferred store that does not fit is not offered",
+   "kind": "car",
+   "disabled": [],
+   "preferred": "revzilla",
+   "keys": [
+    "amazon",
+    "walmart",
+    "ebay",
+    "advance_auto",
+    "rockauto",
+    "autozone",
+    "oreilly",
+    "napa"
+   ],
+   "groups": [
+    [
+     "car",
+     [
+      "advance_auto",
+      "rockauto",
+      "autozone",
+      "oreilly",
+      "napa"
+     ]
+    ],
+    [
+     "general",
+     [
+      "amazon",
+      "walmart",
+      "ebay"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "only a motorcycle store left on: nothing for a car",
+   "kind": "car",
+   "disabled": [
+    "amazon",
+    "walmart",
+    "ebay",
+    "advance_auto",
+    "rockauto",
+    "autozone",
+    "oreilly",
+    "napa"
+   ],
+   "preferred": null,
+   "keys": [],
+   "groups": []
+  }
+ ]
 }

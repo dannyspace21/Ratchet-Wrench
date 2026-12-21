@@ -226,10 +226,14 @@ MAKE_NAMES = {
 # app (web, desktop, Docker, Android) reads them from catalog.json.
 #   key          stable id (saved as the user's preferred retailer)
 #   name         shown on the button
-#   icon / color UI icon name and accent colour (no third-party logos are
-#                bundled: retailer logos are trademarks)
+#   icon / color UI icon name and accent colour (logos ship with each app,
+#                by key: web/img/retailers, res/drawable-nodpi)
 #   search_url   "{q}" is replaced by the URL-encoded search text
 #   enabled      on by default (each user can turn retailers off in Settings)
+#   kinds        only offered for these vehicles: ["car"] or ["motorcycle"].
+#                Left out = offered for every vehicle
+#   part_search_url  (optional) used instead of search_url when the exact
+#                part number is known
 #   affiliate    for future use: {"param": "...", "value": "..."} appended as
 #                &param=value ONLY when value is set.  Empty = no tracking.
 # Searches simply open the retailer's own website or app; nothing is sent
@@ -240,7 +244,9 @@ RETAILERS = [
      "search_url": "https://www.amazon.com/s?k={q}", "enabled": True},
     {"key": "walmart", "name": "Walmart", "icon": "cart", "color": "#0071ce",
      "search_url": "https://www.walmart.com/search?q={q}", "enabled": True},
-    {"key": "advance_auto", "name": "Advance Auto Parts", "icon": "cart", "color": "#e31837",
+    {"key": "ebay", "name": "eBay", "icon": "cart", "color": "#e53238",
+     "search_url": "https://www.ebay.com/sch/i.html?_nkw={q}", "enabled": True},
+    {"key": "advance_auto", "name": "Advance Auto Parts", "icon": "cart", "color": "#e31837", "kinds": ["car"],
      "search_url": "https://shop.advanceautoparts.com/web/SearchResults?searchTerm={q}", "enabled": True},
     # RockAuto has NO free-text search address (a ?q= link does nothing) and its vehicle catalog needs the engine
     # (a numeric ID) and a category picked on the site, so it can't be searched like the others.  What it does
@@ -250,7 +256,7 @@ RETAILERS = [
     #                     model, e.g. "rc+f"; one it doesn't know lands on that year's list of models)
     #   search_url      — the home page, when there is neither a part number nor a year and make
     # The link priority (part number, then vehicle, then home) is the same on web, desktop and Android.
-    {"key": "rockauto", "name": "RockAuto", "icon": "cart", "color": "#1f5fa8",
+    {"key": "rockauto", "name": "RockAuto", "icon": "cart", "color": "#1f5fa8", "kinds": ["car"],
      "search_url": "https://www.rockauto.com/",
      "part_search_url": "https://www.rockauto.com/en/partsearch/?partnum={q}",
      "catalog_url": "https://www.rockauto.com/en/catalog/",
@@ -258,6 +264,20 @@ RETAILERS = [
                "vehicle": "RockAuto: opens your vehicle's page — choose the engine, then the part category.",
                "home": "RockAuto: opens its home page — add the year, make and model in Edit vehicle to open your vehicle's page."},
      "enabled": True},
+    {"key": "autozone", "name": "AutoZone", "icon": "cart", "color": "#d52b1e", "kinds": ["car"],
+     "search_url": "https://www.autozone.com/searchresult?searchText={q}", "enabled": True},
+    {"key": "oreilly", "name": "O'Reilly", "icon": "cart", "color": "#00843d", "kinds": ["car"],
+     "search_url": "https://www.oreillyauto.com/search?q={q}", "enabled": True},
+    {"key": "napa", "name": "NAPA", "icon": "cart", "color": "#0a3a82", "kinds": ["car"],
+     "search_url": "https://www.napaonline.com/en/search?text={q}", "enabled": True},
+    {"key": "revzilla", "name": "RevZilla", "icon": "cart", "color": "#f26522", "kinds": ["motorcycle"],
+     "search_url": "https://www.revzilla.com/search?query={q}", "enabled": True},
+    # Partzilla sells by the maker's own part number, so a known number is searched on its own.
+    {"key": "partzilla", "name": "Partzilla", "icon": "cart", "color": "#3f9c35", "kinds": ["motorcycle"],
+     "search_url": "https://www.partzilla.com/search?q={q}",
+     "part_search_url": "https://www.partzilla.com/search?q={q}", "enabled": True},
+    {"key": "cyclegear", "name": "Cycle Gear", "icon": "cart", "color": "#003a7d", "kinds": ["motorcycle"],
+     "search_url": "https://www.cyclegear.com/search?query={q}", "enabled": True},
 ]
 
 # ---------------------------------------------------------------------------
@@ -277,6 +297,7 @@ def check_retailers() -> None:
         assert r["key"] not in keys, f"duplicate retailer {r['key']!r}"
         keys.add(r["key"])
         assert r["search_url"].startswith("https://"), f"{r['key']}: search_url must be https"
+        assert set(r.get("kinds", [])) <= set(MAKE_NAMES), f"{r['key']}: kinds are car / motorcycle"
         if "part_search_url" in r:
             assert r["part_search_url"].startswith("https://") and "{q}" in r["part_search_url"], f"{r['key']}: part_search_url needs https and {{q}}"
         if "catalog_url" in r:

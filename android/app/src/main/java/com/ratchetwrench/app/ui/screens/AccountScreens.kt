@@ -585,14 +585,17 @@ fun ShoppingSettingsCard() {
             Switch(on, { on = it; repo.store.shoppingEnabled = it })
         }
         if (on) {
-            retailers.forEach { r ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(r.name, modifier = Modifier.weight(1f))
+            val heads = mapOf("car" to "Cars", "motorcycle" to "Motorcycles", "general" to "Cars and motorcycles")
+            com.ratchetwrench.app.domain.Shopping.storeGroups(retailers).forEach { (group, stores) ->
+                Text(heads.getValue(group), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                stores.forEach { r -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    com.ratchetwrench.app.ui.RetailerLogo(r.key, r.icon)
+                    Text(r.name, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     Switch(r.key !in disabled, { enabled ->
                         disabled = if (enabled) disabled - r.key else disabled + r.key
                         repo.store.shoppingDisabled = disabled
                     })
-                }
+                } }
             }
             Text("Preferred retailer (listed first)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { itemsFor, partQuery, retailerUrl, searchUrl, searchKind, searchNote, activeRetailers, listItemsFor, listItemQuery, asPartNumber, slug, vehicleOf } from "../js/shopping.js";
+import { itemsFor, partQuery, retailerUrl, searchUrl, searchKind, searchNote, activeRetailers, retailersFor, storeGroups, listItemsFor, listItemQuery, asPartNumber, slug, vehicleOf } from "../js/shopping.js";
 
 const root = new URL("../../", import.meta.url);
 const catalog = JSON.parse(readFileSync(new URL("catalog/catalog.json", root), "utf8"));
@@ -52,7 +52,22 @@ test("a commission can never change what is searched for", () => {
 
 test("retailer preferences: turned-off retailers hidden, preferred first", () => {
   assert.deepEqual(activeRetailers(catalog, { enabled: true, disabled: ["walmart"], preferred: "advance_auto" }).map((r) => r.key),
-    ["advance_auto", "amazon", "rockauto"]);
+    ["advance_auto", "amazon", "ebay", "rockauto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"]);
+});
+
+test("stores fit the vehicle: car stores for cars, motorcycle stores for motorcycles (shared cases)", () => {
+  for (const c of cases.stores_by_kind) {
+    const stores = retailersFor(catalog, c.kind, { enabled: true, disabled: c.disabled, preferred: c.preferred });
+    assert.deepEqual(stores.map((r) => r.key), c.keys, c.name);
+    assert.deepEqual(storeGroups(stores).map((g) => [g.key, g.stores.map((r) => r.key)]), c.groups, c.name);
+  }
+});
+
+test("a known part number is searched on its own where the store sells by number (shared cases)", () => {
+  for (const c of cases.part_number_urls) {
+    const r = catalog.retailers.find((x) => x.key === c.retailer);
+    assert.equal(searchUrl(r, c.query, { partNumber: c.part_number, vehicle: null }), c.url, c.retailer);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -60,8 +75,8 @@ test("retailer preferences: turned-off retailers hidden, preferred first", () =>
 // ---------------------------------------------------------------------------
 const rockauto = catalog.retailers.find((r) => r.key === "rockauto");
 
-test("RockAuto is registered like the other retailers, and is the last of the defaults", () => {
-  assert.deepEqual(catalog.retailers.map((r) => r.key), ["amazon", "walmart", "advance_auto", "rockauto"]);
+test("RockAuto is registered like the other retailers, and the newer stores follow it", () => {
+  assert.deepEqual(catalog.retailers.map((r) => r.key), ["amazon", "walmart", "ebay", "advance_auto", "rockauto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"]);
   assert.equal(rockauto.name, "RockAuto");
   assert.equal(rockauto.enabled, true);
   assert.equal(rockauto.icon, "cart");
@@ -97,7 +112,7 @@ test("items carry the part number and vehicle RockAuto needs", () => {
 
 test("the other retailers ignore the part number and vehicle — their links are exactly what they were", () => {
   const target = { partNumber: "04152-YZZA1", vehicle: { year: 2015, make: "Lexus", model: "RC 350" } };
-  for (const r of catalog.retailers.filter((x) => x.key !== "rockauto")) {
+  for (const r of catalog.retailers.filter((x) => !x.part_search_url)) {
     assert.equal(searchKind(r, "oil filter", target), "search", r.key);
     assert.equal(searchUrl(r, "oil filter", target), searchUrl(r, "oil filter"), r.key);
     assert.equal(searchNote(r, "oil filter", target), null, r.key);
@@ -119,7 +134,7 @@ test("Settings: RockAuto can be turned off and back on like the others", () => {
   const keys = (p) => activeRetailers(catalog, { enabled: true, disabled: [], preferred: null, ...p }).map((r) => r.key);
   assert.ok(keys({}).includes("rockauto"));
   assert.ok(!keys({ disabled: ["rockauto"] }).includes("rockauto"));
-  assert.deepEqual(keys({ disabled: ["rockauto"] }), ["amazon", "walmart", "advance_auto"]);   // the rest unchanged
+  assert.deepEqual(keys({ disabled: ["rockauto"] }), ["amazon", "walmart", "ebay", "advance_auto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"]);   // the rest unchanged
   assert.equal(keys({ preferred: "rockauto" })[0], "rockauto");                                   // can be the preferred one
 });
 

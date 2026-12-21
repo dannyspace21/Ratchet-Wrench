@@ -2,7 +2,8 @@
 // docs, sign out) and the icon set overview.
 
 import { api, getCatalog, getMe, refreshMe, forgetMe } from "../api.js";
-import { affiliateOn, prefs as shopPrefs, savePrefs as saveShopPrefs, webPlatform } from "../shopping.js";
+import { affiliateOn, prefs as shopPrefs, savePrefs as saveShopPrefs, webPlatform, storeGroups } from "../shopping.js";
+import { retailerLogo } from "./shopping-ui.js";
 import { h, mount, icon, field, moneyField, parseMoney, segmented, toast, showError, setPrefs, modal, confirmBox, applyTheme } from "../ui.js";
 import { wrenchLoader } from "../wrench-loader.js";
 import { UPDATE_BUSY, updateStep } from "../updates.js";
@@ -412,14 +413,16 @@ async function shoppingCard() {
   const save = () => { saveShopPrefs(p); toast("Saved"); };
   const on = h("input", { type: "checkbox", checked: p.enabled });
   on.addEventListener("change", () => { p.enabled = on.checked; save(); });
-  const boxes = (catalog.retailers || []).filter((r) => r.enabled).map((r) => {
+  const box = (r) => {
     const b = h("input", { type: "checkbox", checked: !p.disabled.includes(r.key) });
     b.addEventListener("change", () => {
       p.disabled = b.checked ? p.disabled.filter((k) => k !== r.key) : [...new Set([...p.disabled, r.key])];
       save();
     });
-    return h("label", { class: "row option-row" }, b, h("span", {}, r.name));
-  });
+    return h("label", { class: "row option-row" }, b, retailerLogo(r), h("span", {}, r.name));
+  };
+  const heads = { car: "Cars", motorcycle: "Motorcycles", general: "Cars and motorcycles" };
+  const boxes = storeGroups((catalog.retailers || []).filter((r) => r.enabled)).map((g) => h("div", { class: "stack" }, h("span", { class: "muted small" }, heads[g.key]), g.stores.map(box)));
   const preferred = field("Preferred retailer (listed first)", { tag: "select", value: p.preferred || "",
     options: [{ value: "", label: "No preference" }, ...(catalog.retailers || []).filter((r) => r.enabled).map((r) => ({ value: r.key, label: r.name }))] });
   preferred.input.addEventListener("change", () => { p.preferred = preferred.input.value || null; save(); });

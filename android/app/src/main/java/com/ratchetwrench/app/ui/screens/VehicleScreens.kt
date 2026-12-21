@@ -524,7 +524,7 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
         }
     }
     if (creating) ReminderEditor(v, null) { creating = false }
-    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items) { shopping = null } }
+    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items, v.kind) { shopping = null } }
 }
 
 /**
@@ -753,7 +753,7 @@ private fun PartsTab(v: Vehicle) {
             }
         }
     }
-    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items) { shopping = null } }
+    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items, v.kind) { shopping = null } }
     editing?.let { p ->
         var type by remember(p.id) { mutableStateOf(p.type_key) }
         var name by remember(p.id) { mutableStateOf(p.name) }

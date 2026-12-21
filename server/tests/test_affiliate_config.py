@@ -57,4 +57,4 @@ def test_invalid_settings_refused(tmp_path, bad):
 
 def test_unknown_retailer_refused(tmp_path):
     with pytest.raises(AssertionError):
-        _builder(tmp_path, {"ebay": amazon()["amazon"]}).load_affiliates()
+        _builder(tmp_path, {"no_such_store": amazon()["amazon"]}).load_affiliates()

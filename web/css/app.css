@@ -420,6 +420,16 @@ a.item:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border))
 /* Smart Shopping */
 .shop-item { display: grid; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .shop-item:last-of-type { border-bottom: 0; }
+.shop-item[hidden] { display: none; }
+.shop-item.slide-in { animation: rw-page-in .25s cubic-bezier(.2, .8, .2, 1); }
+.shop-item.slide-back { animation: rw-page-back .25s cubic-bezier(.2, .8, .2, 1); }
+@keyframes rw-page-back { from { transform: translateX(-24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .shop-item.slide-in, .shop-item.slide-back { animation: none; } }
+.seg.shop-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.shop-group { display: grid; gap: 6px; margin-top: 6px; }
+.shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.seg.shop-tabs button { justify-content: center; text-align: center; padding: 4px 8px; }
+.shop-grid .btn.shop-retailer { justify-self: stretch; justify-content: flex-start; min-height: 44px; white-space: normal; text-align: left; line-height: 1.2; padding: 4px 8px; }
 .shop-retailer { border-left: 4px solid var(--retailer, var(--brand)); }
 .shop-btn { min-height: 36px; }
 /* Retailer logos sit on a white chip so they read in light and dark. */
