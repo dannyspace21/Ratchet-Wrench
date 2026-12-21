@@ -1239,3 +1239,8 @@ Daniel paired his phone with the new Docker server on his NAS: the phone said th
 - **Cause:** at sign-in the phone queued everything for upload only when it came from phone-only mode or the address was new. The address is saved before signing in, so a second try at the same address (after a failed one) queued nothing. The phone's vehicles never went up, and their photos were refused because the server had no such vehicle.
 - **Fix 1 (`AccountScreens.kt`):** every sign-in queues everything for upload. Harmless for the same server: the newest copy of each record wins.
 - **Fix 2 (`SyncEngine.uploadPhotos`):** when the server answers 404 to a photo, its vehicle and record are queued again, so the next sync sends them first and the photo after them. A phone already in this state heals itself after updating, with no new sign-in.
+
+## D170 — Scanning the connect QR code signs in by itself again
+Daniel scanned the web app's "Connect a phone" QR code with the app's Scan QR code button, and still had to type his password. The server never heard from the phone.
+- **Cause:** the scanned code reached the Connect screen for one frame only. The next frame of the slide-back animation passed nothing, which cancelled the sign-in before it started.
+- **Fix (`Navigation.kt`):** the Connect screen keeps the scanned code until it has been used. No password is needed, which is the design: the code works once, for 10 minutes, for the account that made it.
