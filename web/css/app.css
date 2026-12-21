@@ -1054,3 +1054,13 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .pill.device-ok { background: var(--ok-soft); color: var(--ok); }
 .pill.device-self { background: var(--inspect-soft); color: var(--inspect); }
 .device-foot { margin: 0; padding: 14px 22px; background: var(--surface-2); }
+
+/* Settings → Your data: Back up and Restore (D174).  Each step slides in from the right, like the phone. */
+.data-sum { display: grid; gap: 6px; }
+.data-sum-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.data-sum-row:last-child { border-bottom: 0; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 600; }
+.check-row input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.data-page.slide-in { animation: rw-page-in .25s cubic-bezier(.2, .8, .2, 1); }
+@keyframes rw-page-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .data-page.slide-in { animation: none; } }

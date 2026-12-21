@@ -35,7 +35,7 @@ from .config import asset_path, get_settings
 from .database import get_db, init_db, session_scope
 from .schemas import ENTRY_KINDS
 from .models import User
-from .routers import attachments, auth, bugs, imports, items, schedule, sync, updates, vehicles
+from .routers import attachments, auth, backup, bugs, imports, items, schedule, sync, updates, vehicles
 from .security import current_user, hash_password, user_from_cookie
 
 log = logging.getLogger("ratchetwrench")
@@ -121,8 +121,8 @@ async def lifespan(_app: FastAPI):
         task.cancel()
 
 
-# The only requests that carry files: photos / receipts / PDFs, and the manual, sticker and Carfax readers.
-_UPLOAD_PATH = re.compile(r"^/api/(attachments|vehicles/[^/]+/(manual|sticker|carfax|schedule|read)/[^/]+)/?$")
+# The only requests that carry files: photos / receipts / PDFs, the manual, sticker and Carfax readers, and a backup to restore.
+_UPLOAD_PATH = re.compile(r"^/api/(attachments|backup/restore|vehicles/[^/]+/(manual|sticker|carfax|schedule|read)/[^/]+)/?$")
 
 
 class BodySizeLimit:
@@ -218,7 +218,7 @@ def create_app() -> FastAPI:
 
     # --- API routes ------------------------------------------------------
     for r in (auth.router, attachments.router, vehicles.router, schedule.router, imports.router, sync.router, items.router,
-              bugs.router, bugs.feature_router, updates.router):
+              bugs.router, bugs.feature_router, updates.router, backup.router):
         app.include_router(r)
 
     @app.get("/api/health", tags=["meta"])

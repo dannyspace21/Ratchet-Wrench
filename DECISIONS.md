@@ -1261,3 +1261,12 @@ Daniel: 118 MB idle on a 3.8 GB NAS.
 Daniel: "as long as it does not degrade performance and cause false builds to occur, yes."
 - `android.yml` splits the old single phone job into three that start together after `check`: `android-tests` (unit and screen tests), `android-lint` (lint of both builds) and `android` (signed APK and Play bundle, then the APK checks). The emulator still waits for the APK, and **publish waits for all of them**: a failing test or lint still stops the release. Same checks as before, nothing skipped.
 - Test builds of a branch run in their own queue (`concurrency: release-<branch>`), so they never hold up a release from `main`.
+
+## D174 — Back up and Restore on the computer / Docker app
+Daniel: "there should be a Back and restore like on Android for the docker".
+- **Settings > Your data** (web, administrators only, because a backup holds every account): **Back up** and **Restore**, the same steps as the phone (D158). The phone's `.rwbackup` name is kept; the file is a zip with `manifest.json` (`"source": "server"`), the whole database copied with SQLite's own backup call (the app keeps running) and every file in the uploads folder.
+- Back up runs in the background with the wrench loader, progress and Cancel, then the browser downloads the file. The finished file can be downloaded again for 6 hours.
+- Restore is two steps: the file is uploaded and checked first (a server backup, a sound database, a layout this version can open; nothing changes yet), then the page shows what is in it. When the server already holds data there is a red warning and a box to tick before **Replace everything with this backup** works. An older backup is brought up to date by the usual upgrade on opening.
+- The data from before a restore is moved (not copied) into `before-restore/` in the data folder, one copy, replaced by the next restore. If the swap fails, everything is put back.
+- Accounts, passwords and connected phones come back as they were in the backup. A phone backup is refused with a message that says to restore it on the phone (its database is laid out differently); a phone's data reaches the server by connecting it.
+- Code: `server/app/backup.py`, `server/app/routers/backup.py`, `web/js/views/your-data.js`, `web/js/backup.js`; tests `server/tests/test_backup.py`, `web/tests/backup.test.mjs`.

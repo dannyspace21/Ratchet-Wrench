@@ -6,6 +6,7 @@ import { affiliateOn, prefs as shopPrefs, savePrefs as saveShopPrefs, webPlatfor
 import { h, mount, icon, field, moneyField, parseMoney, segmented, toast, showError, setPrefs, modal, confirmBox, applyTheme } from "../ui.js";
 import { wrenchLoader } from "../wrench-loader.js";
 import { UPDATE_BUSY, updateStep } from "../updates.js";
+import { yourDataPage } from "./your-data.js";
 
 export async function settingsView(main) {
   const me = await getMe();
@@ -79,7 +80,9 @@ export async function settingsView(main) {
         h("div", { class: "field" }, h("span", {}, "Theme"), theme)),
       "shop_rate_cents" in s ? h("section", { class: "card stack" }, h("h2", {}, "Job time"), rate) : null,
       h("section", { class: "card stack" }, row("u-user", "Account", me.is_admin ? "Password and users" : "Password", showAccount),
-        row("u-sync", "Connected devices", "Phones and browsers signed in", () => devicesPage(main))),
+        row("u-sync", "Connected devices", "Phones and browsers signed in", () => devicesPage(main)),
+        // Back up and Restore (D174): the whole server, every account, so administrators only.
+        me.is_admin ? row("u-download", "Your data", "Back up and Restore", () => yourDataPage(main, () => settingsView(main, {}))) : null),
       pairCard(),
       await shoppingCard(),
       bugCard(me),
