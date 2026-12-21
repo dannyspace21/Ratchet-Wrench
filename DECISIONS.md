@@ -1274,3 +1274,7 @@ A phone test build failed with "429 Too Many Requests" from Maven Central (a dow
 Daniel, after 2.5.18: still nothing from the phone in the NAS Garage. The phone marked a record the server refused as sent, without a word, and the server log only showed "POST /api/sync 200".
 - **Server (`routers/sync.py`):** each sync from a phone writes one line to the log ("Sync from admin: received 4 vehicles, 12 entries") and one line per kind of refusal with the server's reason.
 - **Phone (`SyncEngine.applyResults`):** a refused record stays queued and is sent again next sync, and Settings shows "Your computer or server didn't accept N records: <reason>".
+
+## D178 — A car with a photo reaches a new server
+Daniel, NAS (brand new Docker server): the phone said it synced, a car added afterwards showed up, but none of the older cars did, and every photo upload got "not found". The server refused a vehicle whose photo it hadn't received yet, and the photo can only be uploaded once its vehicle is on the server, so a car with a photo (and with it every record of that car) never got in.
+- **Server (`records.upsert`):** a vehicle's photo link is kept when the server doesn't have that photo yet; the phone's upload fills it in right after. A photo that belongs to another account is still refused.
