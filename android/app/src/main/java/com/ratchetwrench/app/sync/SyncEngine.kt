@@ -158,6 +158,8 @@ class SyncEngine(private val context: Context) {
             api.ping()   // the computer isn't there (away from home): stop now, not after 15 seconds
             api.serverEntryKinds().takeIf { it.isNotEmpty() }?.let { store.serverEntryKinds = it.joinToString(",") }
             api.serverFeatures()?.let { store.serverFeatures = it.joinToString(",").ifEmpty { "none" } }
+            // Once per phone: send everything, so records an older version never sent reach the server (D174).
+            if (!store.fullSendDone) kotlinx.coroutines.runBlocking { db.markEverythingForUpload() }
             push()
             pushEntryParts()
             kotlinx.coroutines.runBlocking { pushRecalls() }
@@ -174,6 +176,7 @@ class SyncEngine(private val context: Context) {
             store.lastSyncError = com.ratchetwrench.app.data.UrlPolicy.explainSync(e, store.serverUrl)
             throw e
         }
+        store.fullSendDone = true
         store.lastSyncOk = nowIso()
         store.lastSyncError = if (heldBack > 0)
             "$heldBack record${if (heldBack == 1) " is" else "s are"} waiting here: your computer or server is an older Ratchet Wrench that doesn't know " +

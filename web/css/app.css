@@ -1054,3 +1054,8 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .pill.device-ok { background: var(--ok-soft); color: var(--ok); }
 .pill.device-self { background: var(--inspect-soft); color: var(--inspect); }
 .device-foot { margin: 0; padding: 14px 22px; background: var(--surface-2); }
+/* Disconnect reads like the other filled buttons: white words in light mode, dark words in dark mode (Daniel, D174) */
+.device-actions .btn.danger { background: var(--repair); border-color: var(--repair); color: #ffffff; }
+.device-actions .btn.danger:hover { filter: brightness(.92); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .device-actions .btn.danger { color: #1b0d05; } }
+:root[data-theme="dark"] .device-actions .btn.danger { color: #1b0d05; }

@@ -162,6 +162,12 @@ class SecureStore(context: Context) {
         get() = prefs.getBoolean("server_ai", false)
         set(v) = prefs.edit().putBoolean("server_ai", v).apply()
 
+    /** One full send of everything on this phone has reached the server (D174).  Phones connected before 2.5.17 could
+     *  have records the server never got (D169); the first sync after updating sends them all once. */
+    var fullSendDone: Boolean
+        get() = prefs.getBoolean("full_send_v1", false)
+        set(v) = prefs.edit().putBoolean("full_send_v1", v).apply()
+
     /** Sync bookmark: the server's next_since from the last pull. */
     var lastSince: String?
         get() = prefs.getString("last_since", null)

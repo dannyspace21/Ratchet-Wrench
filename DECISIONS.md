@@ -1261,3 +1261,8 @@ Daniel: 118 MB idle on a 3.8 GB NAS.
 Daniel: "as long as it does not degrade performance and cause false builds to occur, yes."
 - `android.yml` splits the old single phone job into three that start together after `check`: `android-tests` (unit and screen tests), `android-lint` (lint of both builds) and `android` (signed APK and Play bundle, then the APK checks). The emulator still waits for the APK, and **publish waits for all of them**: a failing test or lint still stops the release. Same checks as before, nothing skipped.
 - Test builds of a branch run in their own queue (`concurrency: release-<branch>`), so they never hold up a release from `main`.
+
+## D174 — A connected phone sends everything once after updating; Disconnect is a filled button
+Daniel, after 2.5.17: the phone shows under Connected devices and says it synced, but nothing reaches the Garage on the server. The D169 fix only re-sent records at a new sign-in, or for a photo the server refused; a phone already connected, with no refused photo, still never sent its older records.
+- **Phone (`SyncEngine.run`, `SecureStore.fullSendDone`):** the first sync after updating queues everything on the phone once, then remembers it did (`full_send_v1`, kept out of backups). Harmless for records the server already has: the newest copy wins.
+- **Web:** Disconnect on Settings > Connected devices is a filled red button with white words in light mode and dark words in dark mode, like the other filled buttons (Daniel).
