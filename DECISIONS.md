@@ -1233,3 +1233,9 @@ Daniel: "the android and docker release be their own separate pipeline cause not
 - The two counters are independent, so a phone 2.5.N and a Docker 2.5.N can be different builds.
 - **Windows desktop:** the `desktop` job is switched off (`if: false`) and no release includes the Windows zip. The code and `desktop/` stay; bringing it back is a two-line change.
 - A shared file (`catalog/`, `icons/`, `brand/`) releases both.
+
+## D169 — Signing in to a server always sends the phone's data up; a refused photo re-sends its vehicle
+Daniel paired his phone with the new Docker server on his NAS: the phone said the sync went through, but nothing reached the server, and every photo upload got "404 Not Found".
+- **Cause:** at sign-in the phone queued everything for upload only when it came from phone-only mode or the address was new. The address is saved before signing in, so a second try at the same address (after a failed one) queued nothing. The phone's vehicles never went up, and their photos were refused because the server had no such vehicle.
+- **Fix 1 (`AccountScreens.kt`):** every sign-in queues everything for upload. Harmless for the same server: the newest copy of each record wins.
+- **Fix 2 (`SyncEngine.uploadPhotos`):** when the server answers 404 to a photo, its vehicle and record are queued again, so the next sync sends them first and the photo after them. A phone already in this state heals itself after updating, with no new sign-in.

@@ -134,7 +134,6 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
         scope.launch {
             try {
                 val syncProblem = withContext(Dispatchers.IO) {
-                    val previousUrl = repo.store.serverUrl
                     repo.store.serverUrl = url
                     repo.store.allowHttpLocal = allowHttp
                     repo.store.token = null
@@ -156,11 +155,14 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
                     repo.store.serverAiVision = me["server"]?.jsonObject?.get("ai_vision_available")?.jsonPrimitive?.content == "true"
                     me["settings"]?.jsonObject?.get("theme")?.jsonPrimitive?.content?.let { repo.store.theme = it }
                     repo.store.lastSince = null
-                    // Coming from phone-only mode, or signing in to a different
-                    // computer/server: send everything this phone has, so the
-                    // two sides end up with the same data.  (Harmless when it's
-                    // the same server: the server keeps whichever copy is newest.)
-                    if (repo.store.mode == "local" || previousUrl != url) repo.db.markEverythingForUpload()
+                    // Every sign-in sends everything this phone has, so the two
+                    // sides end up with the same data.  (Harmless when it's the
+                    // same server: the server keeps whichever copy is newest.)
+                    // It used to happen only from phone-only mode or for a new
+                    // address, which missed a retry after a failed sign-in (the
+                    // address is saved before signing in): the phone's vehicles
+                    // never went up and its photos were refused (404, D169).
+                    repo.db.markEverythingForUpload()
                     repo.store.mode = "server"
                     // First full upload + download.  Signed in either way: if
                     // this fails, background sync simply tries again later.

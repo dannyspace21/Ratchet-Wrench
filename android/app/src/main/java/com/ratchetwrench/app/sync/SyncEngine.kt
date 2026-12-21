@@ -430,11 +430,21 @@ class SyncEngine(private val context: Context) {
             val res = try { api.upload("/api/attachments", file, a.content_type, fields) }
                 catch (e: com.ratchetwrench.app.data.ApiException) {
                     if (a.category == "vehicle_photo") store.tracePhoto("upload: server said ${e.status} for photo ${a.id.take(8)}")
+                    // 404: the server doesn't have this photo's vehicle or record (it was never sent up).  Queue them, so the
+                    // next sync sends them first and the photo goes up after them (D169).  If the server deleted them, the
+                    // newest edit wins there and the phone gets the deletion back.
+                    if (e.status == 404) requeueParents(a)
                     if (e.status in 400..499) continue else throw e }
             val server = json.decodeFromString(Attachment.serializer(), res)
             db.attachments().upsert(server.copy(localPath = a.localPath, dirty = false))
             if (a.category == "vehicle_photo") store.tracePhoto("upload: photo ${a.id.take(8)} uploaded, server category ${server.category}")
         }
+    }
+
+    /** Mark a photo's vehicle and record as changed here, so the next push sends them to the server. */
+    private suspend fun requeueParents(a: Attachment) {
+        a.vehicle_id?.let { id -> db.vehicles().get(id)?.takeIf { !it.dirty }?.let { db.vehicles().upsert(it.copy(dirty = true)) } }
+        a.entry_id?.let { id -> db.entries().get(id)?.takeIf { !it.dirty }?.let { db.entries().upsert(it.copy(dirty = true)) } }
     }
 
     // ---------------------------------------------------------------- PULL
