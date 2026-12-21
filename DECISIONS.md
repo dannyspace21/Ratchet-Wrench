@@ -1256,3 +1256,8 @@ Daniel approved the mock-up (without its intro paragraph): "connected device moc
 Daniel: 118 MB idle on a 3.8 GB NAS.
 - The PDF report library (fpdf2 and fontTools) loads on the first report, and HEIC photo support on the first HEIC photo, not at start-up. Measured at start-up: 99 MB before, 77 MB after.
 - The image sets `MALLOC_ARENA_MAX=2`, so the many request threads share two memory pools instead of one each, which keeps memory from creeping up over time.
+
+## D173 — Phone releases run the tests, the code checks and the build at the same time
+Daniel: "as long as it does not degrade performance and cause false builds to occur, yes."
+- `android.yml` splits the old single phone job into three that start together after `check`: `android-tests` (unit and screen tests), `android-lint` (lint of both builds) and `android` (signed APK and Play bundle, then the APK checks). The emulator still waits for the APK, and **publish waits for all of them**: a failing test or lint still stops the release. Same checks as before, nothing skipped.
+- Test builds of a branch run in their own queue (`concurrency: release-<branch>`), so they never hold up a release from `main`.
