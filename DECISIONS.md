@@ -1269,6 +1269,7 @@ Daniel, after 2.5.17: the phone shows under Connected devices and says it synced
 
 ## D175 — A phone build retries once when Maven Central refuses a download
 A phone test build failed with "429 Too Many Requests" from Maven Central (a download refusal, not the code). `scripts/gradle-retry.sh` runs each Gradle step and, only when the log shows a refused or timed-out download and no failing test, lint error or compile error, waits 90 seconds and tries once more. Every real failure still stops the release at once.
+
 ## D176 — Back up and Restore on the computer / Docker app
 Daniel: "there should be a Back and restore like on Android for the docker".
 - **Settings > Your data** (web, administrators only, because a backup holds every account): **Back up** and **Restore**, the same steps as the phone (D158). The phone's `.rwbackup` name is kept; the file is a zip with `manifest.json` (`"source": "server"`), the whole database copied with SQLite's own backup call (the app keeps running) and every file in the uploads folder.
