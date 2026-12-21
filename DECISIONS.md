@@ -1225,3 +1225,11 @@ Daniel's UGREEN NAS (ARM, arm64) couldn't pull `ghcr.io/dannyspace21/ratchet-wre
 - **Nothing changes for amd64 users:** same names, Docker picks the matching image. The Docker updater (Settings → Updates) and `install.sh` pull by name, so they get the right one too.
 - The base image (`python:3.15.2-slim-trixie`, pinned digest) is multi-processor, and every Python package in `server/requirements.txt` has a hashed arm64 wheel, so the ARM build uses the same locked, hash-checked inputs.
 - 32-bit ARM is not supported. `docs/DOCKER.md` says so.
+
+## D168 — Phone and Docker release separately; Windows releases paused
+Daniel: "the android and docker release be their own separate pipeline cause not every fix requires both items be updated. For windows I want to pause future release for now and just focus on docker and android."
+- **Phone (`android.yml`, unchanged name so run numbers and version codes keep going up):** runs on pushes to `main` that touch `android/`, `catalog/`, `icons/`, `brand/`, the emulator scripts or the workflow. Builds, tests and publishes the APK as a GitHub Release (with the Play bundle as a build download, as before). Release notes are still required. Version from `.github/version-base`, as before.
+- **Docker (`docker.yml`, new):** runs on pushes to `main` that touch `server/app`, `server/requirements.txt`, `server/Dockerfile`, `web/`, `catalog/`, `icons/`, `brand/`, `LICENSE` or the workflow. Web unit tests, then the amd64 + arm64 build and smoke test (D167), then `X.Y.N` and `latest`. **No GitHub Release**: the phone's self-updater reads the newest GitHub Release, so that stays the phone's. Version from `.github/docker-version-base` (series and base, N = run number - base; the first Docker-only release is 2.5.17).
+- The two counters are independent, so a phone 2.5.N and a Docker 2.5.N can be different builds.
+- **Windows desktop:** the `desktop` job is switched off (`if: false`) and no release includes the Windows zip. The code and `desktop/` stay; bringing it back is a two-line change.
+- A shared file (`catalog/`, `icons/`, `brand/`) releases both.

@@ -38,9 +38,13 @@ Run what applies before you commit. Report the counts.
 
 ## Deploying
 - Work on the designated dev branch `claude/ratchet-wrench-tracker-q1olt9`, commit, and push it.
-- **Deploy = fast-forward `main` to the dev branch and push `main`.** A push to `main` runs the release workflow, which publishes the next version (`2.5.N`: `.github/version-base` holds the series and the run that was `.0`; see D122, D142, D143, D146).
-- **Test build without releasing:** start the release workflow by hand on the dev branch (`gh api -X POST repos/dannyspace21/ratchet-wrench/actions/workflows/android.yml/dispatches -f ref=<branch>`). Off `main` it builds and tests everything and publishes nothing. Use it when this machine can't build the phone app (Google's Android downloads are blocked here). Each run uses a run number, so set `.github/version-base` right before the real release.
-- Before a release: add release notes at the **top** of `android/app/src/main/assets/release_notes.json` for the exact version, then run `python3 android/release_notes.py check <version>`. CI refuses to publish without it.
+- **Deploy = fast-forward `main` to the dev branch and push `main`.** There are two release pipelines (D168), each started by a push to `main` that touches its files:
+  - **Phone** (`.github/workflows/android.yml`, files under `android/`, `catalog/`, `icons/`, `brand/`): publishes the APK as a GitHub Release, version `2.5.N` (`.github/version-base` holds the series and the run that was `.0`; see D122, D142, D143, D146). Needs release notes (below).
+  - **Docker** (`.github/workflows/docker.yml`, files under `server/`, `web/`, `catalog/`, `icons/`, `brand/`): publishes the image for amd64 and arm64 as `2.5.N` and `latest`, no GitHub Release (phones read the newest release). Its own counter: `.github/docker-version-base` (series and base; N = run number - base).
+  - Windows desktop releases are **paused** (Daniel, D168): the `desktop` job is `if: false`.
+  - A change to only the workflow files, docs or `CLAUDE.md` can go to `main` with `[skip ci]` in the commit message so nothing is released.
+- **Test build without releasing:** start a release workflow by hand on the dev branch (`gh api -X POST repos/dannyspace21/ratchet-wrench/actions/workflows/android.yml/dispatches -f ref=<branch>`, or `docker.yml`). Off `main` it builds and tests everything and publishes nothing. Use it when this machine can't build the phone app (Google's Android downloads are blocked here). Each run uses a run number, so set `.github/version-base` (or `.github/docker-version-base`) right before the real release.
+- Before a phone release: add release notes at the **top** of `android/app/src/main/assets/release_notes.json` for the exact version, then run `python3 android/release_notes.py check <version>`. CI refuses to publish without it.
 - Record each user-visible decision in `DECISIONS.md` (next number after the last one).
 - After the release run finishes, verify it succeeded and that `main` and the dev branch point at the same commit (`git ls-remote origin main claude/ratchet-wrench-tracker-q1olt9`).
 - Pushing to `main` is approved for deploys Daniel asks for. Don't push to `main` for anything else.
@@ -78,6 +82,7 @@ Run what applies before you commit. Report the counts.
 - 2.5.12 (D161): a new install shows a one-time "in active development" note at the top of the Garage after the walkthrough (`SecureStore.devNotePending`); Sounds Good or Open Settings closes it for good; no title, Daniel's wording (2.5.13). Updating phones don't see it.
 - 2.5.14 (D162, D163): proprietary license (all rights reserved, DSM Labs); About ends with "© 2026 DSM Labs. All rights reserved." on phone and web; no "open source" on the phone.
 - 2.5.16 (D167): the Docker image is published for amd64 and arm64 (native ARM runner, joined by the `docker-manifest` job). Keep both when changing the docker job.
+- D168: phone and Docker release separately (`android.yml`, `docker.yml`); Windows releases paused until Daniel says otherwise. The first Docker-only release is 2.5.17.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.
 - D162: the code is proprietary, all rights reserved (© 2026 DSM Labs, `LICENSE`). Never add an open-source license or license field. The repo and the ghcr.io image are still public; making them private is Daniel's call.
