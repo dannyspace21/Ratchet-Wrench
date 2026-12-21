@@ -223,8 +223,11 @@ class ScreensTest {
         // Smart Shopping on a part: the exact OEM part number is searched.
         click("Find Products for Oil filter")
         waitForText("Find Products — Oil filter")
-        waitForText("“04152-YZZA1”")
-        waitForText("Amazon"); waitForText("Walmart"); waitForText("Advance Auto Parts")
+        waitForText("Searches for “04152-YZZA1”")
+        // A car shows the car parts stores and the general ones, never the motorcycle stores (D182).
+        waitForText("Car parts stores"); waitForText("Advance Auto Parts"); waitForText("AutoZone")
+        waitForText("General stores"); waitForText("Amazon"); waitForText("Walmart"); waitForText("eBay")
+        rule.onAllNodesWithText("RevZilla").assertCountEquals(0)
         click("Close")
 
         // Smart Shopping on a reminder: oil + the saved oil filter part number;
@@ -232,9 +235,10 @@ class ScreensTest {
         click("Reminders")
         click("Find Products for Oil change")
         waitForText("Find Products — Oil change")
-        waitForText("“Lexus RC 350 engine oil”")
-        waitForText("“OEM 04152-YZZA1 oil filter”")
+        waitForText("Searches for “Lexus RC 350 engine oil”")
         waitForText("Tip: add", substring = true)
+        clickLast("Oil filter")   // one thing at a time, picked at the top
+        waitForText("Searches for “OEM 04152-YZZA1 oil filter”")
         click("Close")
 
         // History tab filters.

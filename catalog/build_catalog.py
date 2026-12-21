@@ -268,8 +268,9 @@ RETAILERS = [
      "search_url": "https://www.autozone.com/searchresult?searchText={q}", "enabled": True},
     {"key": "oreilly", "name": "O'Reilly", "icon": "cart", "color": "#00843d", "kinds": ["car"],
      "search_url": "https://www.oreillyauto.com/search?q={q}", "enabled": True},
+    # Without referer=v2 NAPA drops the search and opens its home page (checked by Daniel, Dec 2026).
     {"key": "napa", "name": "NAPA", "icon": "cart", "color": "#0a3a82", "kinds": ["car"],
-     "search_url": "https://www.napaonline.com/en/search?text={q}", "enabled": True},
+     "search_url": "https://www.napaonline.com/en/search?text={q}&referer=v2", "enabled": True},
     {"key": "revzilla", "name": "RevZilla", "icon": "cart", "color": "#f26522", "kinds": ["motorcycle"],
      "search_url": "https://www.revzilla.com/search?query={q}", "enabled": True},
     # Partzilla sells by the maker's own part number, so a known number is searched on its own.

@@ -89,6 +89,7 @@ Run what applies before you commit. Report the counts.
 - Docker 2.5.21 (D177): Settings > Your data on the web (admins only) has Back up and Restore of the whole server (`server/app/backup.py`, `routers/backup.py`, `web/js/views/your-data.js`). A phone `.rwbackup` is refused there. The data from before a restore stays in `before-restore/` in the data folder (one copy).
 - Docker 2.5.22/2.5.23 (D179, D180): filled red buttons (confirm boxes) use `--on-brand` words; an open web page reloads itself onto a new version (`X-RW-Web` header vs its `/w/<tag>/`).
 - D181 (Docker 2.5.24, no phone change): password reset: admin in Settings > Account > Users; own admin password with `python -m app.reset_password <username>` in the container; "Forgot password?" on web sign-in.
+- 2.5.20 phone / Docker 2.5.25 (D182): Find Products stores by vehicle (`kinds` in the catalog) with logos; no Rocky Mountain ATV/MC (Daniel). NAPA's link needs `&referer=v2`.
 - D168: phone and Docker release separately (`android.yml`, `docker.yml`); Windows releases paused until Daniel says otherwise. The first Docker-only release is 2.5.17.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

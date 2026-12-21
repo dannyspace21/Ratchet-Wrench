@@ -1963,7 +1963,7 @@
       "kinds": [
         "car"
       ],
-      "search_url": "https://www.napaonline.com/en/search?text={q}",
+      "search_url": "https://www.napaonline.com/en/search?text={q}&referer=v2",
       "enabled": true,
       "affiliate": {
         "program": "",

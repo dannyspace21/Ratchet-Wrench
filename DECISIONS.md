@@ -1308,5 +1308,5 @@ Daniel, from a mockup he approved:
 - **Find Products** shows one thing to buy at a time, picked at the top, and its stores in groups, the specialists first. Settings lists the stores in the same groups.
 - Partzilla sells by the maker's part number, so a known number is searched on its own there.
 - Logos: AutoZone and eBay from Simple Icons; RevZilla, Partzilla and Cycle Gear from their own sites; O'Reilly (name part only) and NAPA from Wikimedia Commons. Same terms as D115: they identify the store, and the box says they belong to their owners. No affiliate links.
-- AutoZone, O'Reilly, NAPA and RevZilla block automated visits, so their search addresses must be checked by hand in a browser.
+- AutoZone, O'Reilly, NAPA and RevZilla block automated visits, so Daniel checked their search addresses in a browser. NAPA needs `&referer=v2`; without it the search is dropped and its home page opens.
 - The list is in the shared catalog, so the phone and the Docker app both change, each with its own release.
