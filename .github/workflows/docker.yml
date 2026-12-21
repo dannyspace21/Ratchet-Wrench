@@ -39,7 +39,7 @@ permissions:
 
 # Never build two Docker releases at the same time.
 concurrency:
-  group: release-docker
+  group: release-docker-${{ github.ref }}   # a test build of a branch never holds up a release from main
   cancel-in-progress: false
 
 jobs:

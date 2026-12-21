@@ -51,7 +51,7 @@ permissions:
 
 # Never build two releases at the same time.
 concurrency:
-  group: release
+  group: release-${{ github.ref }}   # a test build of a branch never holds up a release from main
   cancel-in-progress: false
 
 env:
