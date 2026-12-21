@@ -1266,3 +1266,6 @@ Daniel: "as long as it does not degrade performance and cause false builds to oc
 Daniel, after 2.5.17: the phone shows under Connected devices and says it synced, but nothing reaches the Garage on the server. The D169 fix only re-sent records at a new sign-in, or for a photo the server refused; a phone already connected, with no refused photo, still never sent its older records.
 - **Phone (`SyncEngine.run`, `SecureStore.fullSendDone`):** the first sync after updating queues everything on the phone once, then remembers it did (`full_send_v1`, kept out of backups). Harmless for records the server already has: the newest copy wins.
 - **Web:** Disconnect on Settings > Connected devices is a filled red button with white words in light mode and dark words in dark mode, like the other filled buttons (Daniel).
+
+## D175 — A phone build retries once when Maven Central refuses a download
+A phone test build failed with "429 Too Many Requests" from Maven Central (a download refusal, not the code). `scripts/gradle-retry.sh` runs each Gradle step and, only when the log shows a refused or timed-out download and no failing test, lint error or compile error, waits 90 seconds and tries once more. Every real failure still stops the release at once.

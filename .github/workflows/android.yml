@@ -45,7 +45,7 @@ on:
     branches: [main]
     # Phone files only (plus the shared catalog, icons and brand).  Server, web and Docker changes release through docker.yml.
     paths: ["android/**", "catalog/**", "icons/**", "brand/**",
-            "scripts/emulator-smoke.sh", "scripts/emulator-lib.sh", "scripts/emulator-start.sh", ".github/workflows/android.yml"]
+            "scripts/emulator-smoke.sh", "scripts/gradle-retry.sh", "scripts/emulator-lib.sh", "scripts/emulator-start.sh", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -156,7 +156,7 @@ jobs:
         # direct = the GitHub APK that updates itself; play = the bundle for Google Play (issue #120).
         # The tests and the code checks (lint) run at the same time on their own machines (android-tests, android-lint);
         # the release waits for all three.
-        run: ./gradlew --no-daemon assembleDirectRelease assemblePlayRelease bundlePlayRelease
+        run: ../scripts/gradle-retry.sh assembleDirectRelease assemblePlayRelease bundlePlayRelease
 
       - name: Check components created by name survived code shrinking
         run: |
@@ -227,7 +227,7 @@ jobs:
           restore-keys: robolectric-${{ runner.os }}-
       - name: Unit and screen tests
         working-directory: android
-        run: ./gradlew --no-daemon testDirectDebugUnitTest
+        run: ../scripts/gradle-retry.sh testDirectDebugUnitTest
 
   android-lint:
     # Android's code checks (lint) for both builds, on their own machine at the same time.  No signing key needed.
@@ -247,7 +247,7 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
       - name: Lint the direct and Google Play builds
         working-directory: android
-        run: ./gradlew --no-daemon lintDirectRelease lintPlayRelease
+        run: ../scripts/gradle-retry.sh lintDirectRelease lintPlayRelease
 
   desktop:
     # PAUSED (Daniel, D168): no Windows releases for now.  Remove this line to bring it back.
