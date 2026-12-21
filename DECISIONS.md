@@ -1288,3 +1288,6 @@ Daniel: "there should be a Back and restore like on Android for the docker".
 Daniel, NAS (brand new Docker server): the phone said it synced, a car added afterwards showed up, but none of the older cars did, and every photo upload got "not found". The server refused a vehicle whose photo it hadn't received yet, and the photo can only be uploaded once its vehicle is on the server, so a car with a photo (and with it every record of that car) never got in.
 - **Server (`records.upsert`):** a vehicle's photo link is kept when the server doesn't have that photo yet; the phone's upload fills it in right after. A photo that belongs to another account is still refused.
 - **Phone 2.5.19 (`SecureStore.fullSendDone`, now `full_send_v2`):** the phone had marked those refused cars as sent, so its first sync after updating sends everything once more.
+
+## D179 — Delete and Disconnect in a confirm box are easy to read
+Daniel: the Disconnect button was still hard to read. The confirm box's red button (Disconnect, Delete) had red words on the orange button. Every filled red button now has a red background with white words in light mode and dark words in dark mode, like the other filled buttons (`.btn.primary.danger`, `--on-brand`).
