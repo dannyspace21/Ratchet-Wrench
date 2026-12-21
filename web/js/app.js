@@ -17,7 +17,7 @@
 //   #/ledger               the Ledger: every record in one table (issue #99); ?v=<vehicle>&year=<yyyy>
 //   #/settings, #/icons, #/login
 
-import { api, getMe } from "./api.js";
+import { api, getMe, noteServerWeb, pageIsStale } from "./api.js";
 import { h, mount, loading, showError, setPrefs, applyTheme, icon } from "./ui.js";
 import { loginView, setupView } from "./views/login.js";
 import { dashboardView } from "./views/dashboard.js";
@@ -142,5 +142,16 @@ async function render() {
   if (!opts.public) updateBasketCount();
 }
 
-window.addEventListener("hashchange", render);
+// After an update the page loads the new web app by itself (D180): when you move to another screen, or come back
+// to the tab, and no box is open.  The page then opens where you were.
+const reloadIfStale = () => {
+  if (pageIsStale() && !document.querySelector(".modal-back")) { location.reload(); return true; }
+  return false;
+};
+window.addEventListener("hashchange", () => { if (!reloadIfStale()) render(); });
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible") return;
+  try { noteServerWeb((await fetch("/api/health", { cache: "no-store" })).headers.get("X-RW-Web")); } catch { /* offline */ }
+  reloadIfStale();
+});
 render();

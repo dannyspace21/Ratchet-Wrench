@@ -989,12 +989,13 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     }
                 }
             }
-            if (id != null) SecondaryButton("Delete vehicle", "trash", Modifier.fillMaxWidth()) { confirmDelete = true }
+            if (id != null) RedDeleteButton("Delete vehicle", Modifier.fillMaxWidth()) { confirmDelete = true }
         }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete vehicle?") },
         text = { Text("This deletes the vehicle and all of its records and photos.") },
-        confirmButton = { TextButton({ scope.launch { repo.deleteVehicle(id!!); com.ratchetwrench.app.ui.onMain { nav.popBackStack("garage", false) } } }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+        // The crusher deletes it (CrushScreen.kt, D164).
+        confirmButton = { TextButton({ confirmDelete = false; nav.navigate("crush/${id!!}") }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
 }
 

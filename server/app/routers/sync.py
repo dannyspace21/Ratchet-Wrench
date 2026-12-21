@@ -16,6 +16,8 @@ are placeholders still waiting for their upload.
 
 from __future__ import annotations
 
+import logging
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -35,6 +37,7 @@ router = APIRouter(prefix="/api/sync", tags=["sync"])
 PUSH_ORDER = ["vehicles", "entries", "entry_parts", "specs", "reminders", "odometer", "parts", "attachments", "recalls", "jobs", "shopping",
               "schedule_docs", "schedule_items", "schedule_settings", "diag_codes", "diag_events", "obd_snapshots", "warranty_items"]
 OVERLAP = timedelta(seconds=5)
+log = logging.getLogger("ratchet.sync")
 
 
 @router.get("")
@@ -61,6 +64,7 @@ def pull(since: datetime | None = Query(None), user: User = Depends(current_user
 def push(body: schemas.SyncPushIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     """Apply a batch of offline changes from the phone."""
     results: dict = {}
+    refused: Counter = Counter()
     for kind in PUSH_ORDER:
         items = getattr(body, kind)
         results[kind] = []
@@ -73,10 +77,16 @@ def push(body: schemas.SyncPushIn, user: User = Depends(current_user), db: Sessi
             except HTTPException as exc:
                 db.rollback()
                 results[kind].append({"id": item.id, "status": "rejected", "error": exc.detail})
+                refused[(kind, str(exc.detail))] += 1
                 continue
             results[kind].append({
                 "id": item.id,
                 "status": "applied" if applied else "kept_server_copy",
                 "record": serialize(obj) if obj is not None else None,
             })
+    # Say in the server log what came in and what was refused, so a sync problem can be seen (D176).
+    counts = {k: len(v) for k, v in results.items() if v}
+    log.info("Sync from %s: received %s", user.username, ", ".join(f"{n} {k}" for k, n in counts.items()) or "nothing")
+    for (kind, why), n in refused.items():
+        log.warning("Sync from %s: refused %d %s: %s", user.username, n, kind, why)
     return {"server_time": iso(utcnow()), "results": results}

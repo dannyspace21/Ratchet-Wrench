@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,18 +42,52 @@ object Pro {
     /** Tests only: pretend to be this build ("play" / "direct"). */
     @androidx.annotation.VisibleForTesting @Volatile var storeForTests: String? = null
     val isPlay: Boolean get() = (storeForTests ?: BuildConfig.STORE) == "play"
+    /** Syncing with a computer is "coming soon" in the Google Play build (D166): shown greyed out, can't be started. */
+    val syncSoon: Boolean get() = isPlay
     /** Has Pro: always in the direct build; in the Play build once bought. */
     fun has(context: android.content.Context): Boolean = !isPlay || SecureStore(context).proUnlocked
+
+    /** Counts changes to Pro, so screens redraw the moment a purchase or a restore lands. */
+    val changes = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    /** Saves Pro on this phone (only Google Play's answer calls this: ProBilling). */
+    fun set(context: android.content.Context, on: Boolean) {
+        val store = SecureStore(context)
+        if (store.proUnlocked != on) { store.proUnlocked = on; changes.value++ }
+    }
+
+    /** What the Pro screen shows under its buttons while buying or restoring (D165). */
+    sealed interface Status {
+        data object Idle : Status
+        data object Working : Status
+        data object Pending : Status
+        data class Message(val text: String) : Status
+    }
+    val status = kotlinx.coroutines.flow.MutableStateFlow<Status>(Status.Idle)
+}
+
+/** Has Pro, redrawn when it changes. */
+@Composable
+fun hasPro(): Boolean {
+    Pro.changes.collectAsState().value
+    return Pro.has(LocalContext.current)
 }
 
 /** Whether this phone should see Pro tags (the Play build, Pro not bought). */
 @Composable
-fun showProTags(): Boolean = !Pro.has(LocalContext.current)
+fun showProTags(): Boolean = !hasPro()
 
 val PRO_BG = Color(0xFFFFF1E8)
 val PRO_FG = Color(0xFFC2410C)
 val FREE_BG = Color(0xFFDCFCE7)
 val FREE_FG = Color(0xFF15803D)
+
+/** The small "Coming soon" tag on greyed-out features (computer sync in the Play build, D166). */
+@Composable
+fun SoonTag(modifier: Modifier = Modifier) {
+    Text("COMING SOON", modifier.clip(RoundedCornerShape(50)).background(Color(0xFFE5E7EB)).padding(horizontal = 8.dp, vertical = 2.dp),
+        color = Color(0xFF4B5563), fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp)
+}
 
 /** A small PRO or FREE tag. */
 @Composable
@@ -91,7 +126,7 @@ fun ProPage(owned: Boolean, modifier: Modifier = Modifier) {
         }
         Text(Walkthrough.PRO_TITLE, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(if (owned) Walkthrough.PRO_OWNED_TEXT else Walkthrough.PRO_TEXT, color = LocalExtra.current.muted)
-        Walkthrough.proLines.forEach { line ->
+        Walkthrough.proLines(Pro.syncSoon).forEach { line ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 UiIcon("check", Modifier.size(20.dp), FREE_FG); Text(line)
             }

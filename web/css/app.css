@@ -214,6 +214,9 @@ main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 96px; outline: none
 .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .btn.primary:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
 .btn.danger { color: var(--repair); }
+/* A filled red button (Delete / Disconnect in a confirm box): white words in light mode, dark words in dark mode, like every filled button (D179). */
+.btn.primary.danger, .btn.primary.danger:hover { background: var(--repair); border-color: var(--repair); color: var(--on-brand); }
+.btn.primary.danger:hover { filter: brightness(.92); }
 .btn.ghost { background: transparent; border-color: transparent; }
 .btn.small { min-height: 40px; padding: 0 14px; font-size: .9rem; }
 .btn.icon-only { padding: 0; width: 48px; }
@@ -1038,3 +1041,37 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
   .viewer { grid-template-columns: 1fr; }
   .toc { border-right: 0; border-bottom: 1px solid var(--border); max-height: 160px; }
 }
+
+/* Settings > Connected devices (D171) */
+.device-card { padding: 0; overflow: hidden; }
+.device-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.device-head h2 { margin: 0; }
+.device-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.device-icon { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-strong); }
+.device-icon.tablet { background: var(--maint-soft); color: var(--maint); }
+.device-icon.browser { background: var(--inspect-soft); color: var(--inspect); }
+.device-text { flex: 1 1 200px; min-width: 0; display: grid; gap: 3px; }
+.device-name { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 1.05rem; }
+.device-rename { display: flex; flex-wrap: wrap; gap: 8px; }
+.device-rename input { flex: 1 1 220px; min-height: 44px; font-size: 16px; }
+.device-actions { margin-left: auto; }
+.pill.device-ok { background: var(--ok-soft); color: var(--ok); }
+.pill.device-self { background: var(--inspect-soft); color: var(--inspect); }
+.device-foot { margin: 0; padding: 14px 22px; background: var(--surface-2); }
+/* Disconnect reads like the other filled buttons: white words in light mode, dark words in dark mode (Daniel, D174) */
+.device-actions .btn.danger { background: var(--repair); border-color: var(--repair); color: var(--on-brand); }
+.device-actions .btn.danger:hover { filter: brightness(.92); }
+
+/* Settings → Your data: Back up and Restore (D177).  Each step slides in from the right, like the phone. */
+.data-sum { display: grid; gap: 6px; }
+.data-sum-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.data-sum-row:last-child { border-bottom: 0; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 600; }
+.check-row input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.data-page.slide-in { animation: rw-page-in .25s cubic-bezier(.2, .8, .2, 1); }
+@keyframes rw-page-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .data-page.slide-in { animation: none; } }
+
+/* Forgot password? (D181) */
+.login .forgot { display: block; margin: 14px auto 0; }
+.code-line { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); font: 600 .85rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }

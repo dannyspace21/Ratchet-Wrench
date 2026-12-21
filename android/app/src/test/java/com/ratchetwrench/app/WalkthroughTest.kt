@@ -17,6 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsNotEnabled
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -112,7 +114,7 @@ class WalkthroughScreensTest {
             waitForText("Metrics, Metrics, & Metrics")
             waitForText("Services by year", substring = true)
             click("Next")
-            waitForText(Walkthrough.PRO_TITLE); waitForText(Walkthrough.PRO_BUY); waitForText("Two or more vehicles")
+            waitForText(Walkthrough.PRO_TITLE); waitForText(Walkthrough.PRO_BUY); waitForText("Two or more vehicles"); waitForText(Walkthrough.SYNC_SOON_LINE)
             click(Walkthrough.PRO_LATER)
             waitForText("Time to get your hands dirty!")
             click("Add vehicle")
@@ -126,7 +128,15 @@ class WalkthroughScreensTest {
             click("Import the Owner’s Manual")
             click(Walkthrough.PRO_SEE)
             waitForText(Walkthrough.PRO_BUY)
-        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
+            // D165: the Pro screen has Restore purchase, and a purchase landing turns the page into the thank-you at once.
+            waitForText(com.ratchetwrench.app.domain.ProPurchase.RESTORE)
+            rule.runOnIdle { com.ratchetwrench.app.ui.Pro.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), true) }
+            waitForText("PRO UNLOCKED")
+            assertTrue("buttons gone with Pro", rule.onAllNodesWithText(Walkthrough.PRO_BUY).fetchSemanticsNodes().isEmpty())
+        } finally {
+            com.ratchetwrench.app.ui.Pro.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
+            com.ratchetwrench.app.ui.Pro.storeForTests = null
+        }
     }
 
     /** D161: after the walkthrough the Garage shows the "in active development" note once; closed, it never comes back. */
@@ -141,6 +151,19 @@ class WalkthroughScreensTest {
         click("Garage")
         waitForText("No vehicles yet")
         assertTrue(rule.onAllNodesWithText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** D166: in the Google Play build, Settings shows computer sync greyed out as coming soon, and its button can't be pressed. */
+    @Test fun playBuildShowsComputerSyncComingSoon() {
+        com.ratchetwrench.app.ui.Pro.storeForTests = "play"
+        try {
+            click("Start on this phone")
+            click("Skip")
+            click("Open Settings")
+            waitForText("Syncing with the Ratchet Wrench desktop app on your computer is coming soon.")
+            rule.onNodeWithText("Coming soon").assertIsNotEnabled()
+            assertTrue("no live connect button", rule.onAllNodesWithText("Connect to my computer or server").fetchSemanticsNodes().isEmpty())
+        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 
     /** Its "Open Settings" closes it for good and opens Settings, where Report a Bug and Suggest a Feature are. */

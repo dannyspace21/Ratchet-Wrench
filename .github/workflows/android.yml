@@ -1,30 +1,30 @@
-# android.yml — builds, tests and PUBLISHES a complete Ratchet Wrench release.
+# android.yml — builds, tests and PUBLISHES a Ratchet Wrench phone release.
 #
-# EVERY release contains EVERYTHING, even when only one part changed:
-#   * ratchet-wrench-1.0.N.apk             Android app (signed, self-updating)
-#   * RatchetWrench-Windows.zip            desktop app for Windows 10/11
-#   * SHA256SUMS.txt                       checksums of the files above
-#   * ghcr.io/<owner>/ratchet-wrench:1.0.N and :latest   the Docker server image
-#     (Mac and Linux users run the Docker image instead of a desktop app;
-#     update with: docker compose pull && docker compose up -d)
-# One release, one version number ("v1.0.N"), all downloads in one place.
+# Each release (one GitHub Release, tag v1.0.N, version X.Y.N) contains:
+#   * ratchet-wrench-X.Y.N.apk             Android app (signed, self-updating)
+#   * SHA256SUMS.txt                       checksums
+# The Google Play bundle (.aab) is built too, as a download for Play Console
+# only; it is never published here.
+#
+# The Docker server image has its own pipeline (docker.yml, D168), so a phone
+# fix doesn't ship a server and a server fix doesn't ship a phone update.
+# The Windows desktop app is PAUSED (Daniel, D168): its job below is switched
+# off and no release includes it.  To bring it back, remove "if: false" from
+# the desktop job, add it back to publish's "needs" and to the file check.
 #
 # Steps:
 #   1. check  — this version has release notes (android/release_notes.py)
-#   2. android + desktop (in parallel)
-#        android: unit + screen tests, lint, signed release APK, APK checks,
-#                 signature check; also the Google Play bundle (.aab, its own app ID,
-#                 no self-updater: android/check_play_build.py), kept as a build
-#                 download for Play Console and never published here
-#        desktop: build on Windows and START it there to prove it works
-#                 (/api/health) before publishing
-#        emulator: install the signed release APK on a real Android emulator,
-#                 open Settings and the main screens, tap randomly (monkey) and
-#                 fail on any crash.  (Desktop-JVM unit tests can't catch
-#                 differences in Android's own regex engine — that crashed 1.0.47.)
-#        docker:  build the server image, START it and check /api/health, then
-#                 push it to GitHub's container registry (ghcr.io)
-#   3. publish — only if ALL builds passed: one GitHub Release with every file.
+#   2. android: signed release APK, APK checks,
+#               signature check; also the Google Play bundle (.aab, its own app ID,
+#               no self-updater: android/check_play_build.py), kept as a build
+#               download for Play Console and never published here
+#      android-tests: unit + screen tests;  android-lint: lint of both builds
+#               (both on their own machines, at the same time as android)
+#      emulator: install the signed release APK on a real Android emulator,
+#               open Settings and the main screens, tap randomly (monkey) and
+#               fail on any crash.  (Desktop-JVM unit tests can't catch
+#               differences in Android's own regex engine — that crashed 1.0.47.)
+#   3. publish — only if ALL builds passed: one GitHub Release.
 #      If any build fails, nothing is published (a release is never partial).
 #
 # Why this file is still called android.yml: GitHub numbers runs per workflow
@@ -38,13 +38,14 @@
 #   * If the signing secrets are missing it FAILS instead of publishing an
 #     APK signed with a throwaway key (which phones couldn't install as an update).
 #   * Actions are pinned to exact commits.
-name: Release (Android + desktop)
+name: Release (Android)
 
 on:
   push:
     branches: [main]
-    paths: ["android/**", "server/app/**", "server/requirements.txt", "web/**", "desktop/**", "catalog/**", "icons/**",
-            "brand/**", "server/Dockerfile", "scripts/emulator-smoke.sh", "scripts/emulator-lib.sh", "scripts/emulator-start.sh", ".github/workflows/android.yml"]
+    # Phone files only (plus the shared catalog, icons and brand).  Server, web and Docker changes release through docker.yml.
+    paths: ["android/**", "catalog/**", "icons/**", "brand/**",
+            "scripts/emulator-smoke.sh", "scripts/gradle-retry.sh", "scripts/emulator-lib.sh", "scripts/emulator-start.sh", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -52,7 +53,7 @@ permissions:
 
 # Never build two releases at the same time.
 concurrency:
-  group: release
+  group: release-${{ github.ref }}   # a test build of a branch never holds up a release from main
   cancel-in-progress: false
 
 env:
@@ -145,7 +146,7 @@ jobs:
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
 
-      - name: Test, lint and build the signed release APK (direct) and the Google Play bundle
+      - name: Build the signed release APK (direct) and the Google Play bundle
         working-directory: android
         env:
           RW_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
@@ -153,7 +154,9 @@ jobs:
           RW_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           RW_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         # direct = the GitHub APK that updates itself; play = the bundle for Google Play (issue #120).
-        run: ./gradlew --no-daemon testDirectDebugUnitTest lintDirectRelease lintPlayRelease assembleDirectRelease assemblePlayRelease bundlePlayRelease
+        # The tests and the code checks (lint) run at the same time on their own machines (android-tests, android-lint);
+        # the release waits for all three.
+        run: ../scripts/gradle-retry.sh assembleDirectRelease assemblePlayRelease bundlePlayRelease
 
       - name: Check components created by name survived code shrinking
         run: |
@@ -200,7 +203,55 @@ jobs:
           path: play/ratchet-wrench-play-*.aab
           retention-days: 30
 
+  android-tests:
+    # The phone's unit and screen tests, on their own machine at the same time as the build and the code checks.
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Cache Robolectric's Android runtime
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-${{ runner.os }}-
+      - name: Unit and screen tests
+        working-directory: android
+        run: ../scripts/gradle-retry.sh testDirectDebugUnitTest
+
+  android-lint:
+    # Android's code checks (lint) for both builds, on their own machine at the same time.  No signing key needed.
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Lint the direct and Google Play builds
+        working-directory: android
+        run: ../scripts/gradle-retry.sh lintDirectRelease lintPlayRelease
+
   desktop:
+    # PAUSED (Daniel, D168): no Windows releases for now.  Remove this line to bring it back.
+    if: false
     needs: check
     env:
       RW_VERSION_NAME: ${{ needs.check.outputs.version }}
@@ -294,56 +345,8 @@ jobs:
         if: failure()
         run: tail -50 emulator.log || true
 
-  docker:
-    # Build the server image, prove it starts, then publish it to ghcr.io as
-    # 1.0.N and latest.  Only this job may write packages.  Uses Docker's own
-    # CLI (no third-party actions).  The first push creates a private package:
-    # make it public once (see docs/DOCKER.md).
-    needs: check
-    env:
-      RW_VERSION_NAME: ${{ needs.check.outputs.version }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the image
-        run: |
-          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"   # registry names are lower-case
-          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-          echo "VERSION = \"$RW_VERSION_NAME\"" > server/app/_version.py   # Settings > About shows it (issue #100)
-          docker build -f server/Dockerfile \
-            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.version=$RW_VERSION_NAME" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            -t "$IMAGE:$RW_VERSION_NAME" -t "$IMAGE:latest" .
-      - name: Smoke test (start it and check it answers)
-        run: |
-          docker run -d --name rw-smoke -e RW_ADMIN_PASSWORD=smoke-test-password-123 -e RW_COOKIE_SECURE=false \
-            -p 8099:8000 "$IMAGE:$RW_VERSION_NAME"
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:8099/api/health; then echo " -> OK"; docker rm -f rw-smoke; exit 0; fi
-            sleep 2
-          done
-          echo "::error::The Docker image did not start."
-          docker logs rw-smoke || true
-          exit 1
-      - name: Push to the GitHub container registry
-        # Only a release from main publishes; a test build of another branch stops after the smoke test.
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_ACTOR: ${{ github.actor }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
-          docker push "$IMAGE:$RW_VERSION_NAME"
-          docker push "$IMAGE:latest"
-
   publish:
-    needs: [check, android, emulator, desktop, docker]
+    needs: [check, android, android-tests, android-lint, emulator]
     # Only main publishes a release.  A run started by hand on another branch builds and tests everything and publishes nothing.
     if: github.ref == 'refs/heads/main'
     env:
@@ -363,7 +366,7 @@ jobs:
         run: |
           # The Google Play bundle is for Play Console only, never a GitHub Release download.
           rm -f dist/*.aab
-          for f in "ratchet-wrench-$RW_VERSION_NAME.apk" RatchetWrench-Windows.zip; do
+          for f in "ratchet-wrench-$RW_VERSION_NAME.apk"; do
             [ -s "dist/$f" ] || { echo "::error::Missing $f — refusing to publish a partial release."; exit 1; }
           done
           (cd dist && sha256sum ./* > SHA256SUMS.txt && cat SHA256SUMS.txt)
@@ -383,17 +386,14 @@ jobs:
           } > notes.md
           cat >> notes.md <<EOF
           ---
-          ## Downloads (all built from commit ${GITHUB_SHA::7})
+          ## Download (built from commit ${GITHUB_SHA::7})
 
           | Device | File |
           |---|---|
           | Android phone | \`ratchet-wrench-$RW_VERSION_NAME.apk\` — already installed? The app updates itself. |
-          | Windows 10/11 | \`RatchetWrench-Windows.zip\` |
-          | Mac, Linux, home server (Docker) | \`ghcr.io/${GITHUB_REPOSITORY,,}:$RW_VERSION_NAME\` — update with \`docker compose pull\` then \`docker compose up -d\` ([docs/DOCKER.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DOCKER.md)) |
 
           - **Android install / auto-update:** [docs/ANDROID-UPDATES.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/ANDROID-UPDATES.md)
-          - **Docker (Mac, Linux, home server):** [docs/DOCKER.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DOCKER.md)
-          - **Windows desktop app (unzip and open RatchetWrench):** [docs/DESKTOP.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DESKTOP.md)
+          - **Home server (Docker, Mac, Linux, NAS):** released on its own as \`ghcr.io/${GITHUB_REPOSITORY,,}:latest\` — [docs/DOCKER.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/DOCKER.md)
           - **Android signing certificate SHA-256:** \`$CERT\`
           - **Checksums of every file:** \`SHA256SUMS.txt\`
           EOF

@@ -1,7 +1,7 @@
 // login.js — the sign-in screen.
 
 import { api, forgetMe } from "../api.js";
-import { h, mount, field, showError } from "../ui.js";
+import { h, mount, field, showError, modal } from "../ui.js";
 
 export async function loginView(main, { query }) {
   // A brand-new desktop install has no account yet: show first-run setup.
@@ -34,8 +34,19 @@ export async function loginView(main, { query }) {
   mount(main, h("div", { class: "login" }, h("div", { class: "card" },
     h("div", { class: "logo" }, h("img", { src: "/brand/logo-mark.svg", alt: "" }),
       h("h1", {}, "Ratchet Wrench"), h("p", { class: "muted" }, "Your vehicles' maintenance & repair log")),
-    form, copyrightLine())));
+    form, h("button", { class: "btn ghost forgot", type: "button", onclick: forgotPassword }, "Forgot password?"), copyrightLine())));
   user.input.focus();
+}
+
+// D181: there is no email here, so a password is reset by the server's administrator, or on the server itself.
+function forgotPassword() {
+  const cmd = "sudo docker exec -it ratchet-wrench python -m app.reset_password <username>";
+  modal({ title: "Forgot your password?", body: h("div", { class: "stack" },
+    h("p", {}, "Ask the person who runs this server to reset it in Settings > Account > Users."),
+    h("p", {}, "If that's you, run this on the computer or NAS where Ratchet Wrench runs. It prints a new password:"),
+    h("pre", { class: "code-line" }, cmd),
+    h("p", { class: "muted" }, "Leave out <username> to see the list of accounts.")),
+    actions: [{ label: "OK", primary: true, value: true }] });
 }
 
 /**

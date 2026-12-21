@@ -123,6 +123,9 @@ class SyncEngine(private val context: Context) {
     }
 
     private var heldBack = 0
+    // Records the server refused this sync (D176): they stay queued and the reason is shown, instead of being dropped silently.
+    private var refused = 0
+    private var refusedWhy: String? = null
 
     private companion object {
         val BREAKDOWN = listOf("parts_cost_cents", "labor_cost_cents", "other_cost_cents")
@@ -158,6 +161,8 @@ class SyncEngine(private val context: Context) {
             api.ping()   // the computer isn't there (away from home): stop now, not after 15 seconds
             api.serverEntryKinds().takeIf { it.isNotEmpty() }?.let { store.serverEntryKinds = it.joinToString(",") }
             api.serverFeatures()?.let { store.serverFeatures = it.joinToString(",").ifEmpty { "none" } }
+            // Once per phone: send everything, so records an older version never sent reach the server (D174).
+            if (!store.fullSendDone) kotlinx.coroutines.runBlocking { db.markEverythingForUpload() }
             push()
             pushEntryParts()
             kotlinx.coroutines.runBlocking { pushRecalls() }
@@ -174,8 +179,12 @@ class SyncEngine(private val context: Context) {
             store.lastSyncError = com.ratchetwrench.app.data.UrlPolicy.explainSync(e, store.serverUrl)
             throw e
         }
+        store.fullSendDone = true
         store.lastSyncOk = nowIso()
-        store.lastSyncError = if (heldBack > 0)
+        store.lastSyncError = if (refused > 0)
+            "Your computer or server didn't accept $refused record${if (refused == 1) "" else "s"}" +
+                (refusedWhy?.let { ": $it" } ?: ".") + " They stay on this phone and are sent again next sync."
+        else if (heldBack > 0)
             "$heldBack record${if (heldBack == 1) " is" else "s are"} waiting here: your computer or server is an older Ratchet Wrench that doesn't know " +
                 "Inspections and Ownership expenses yet. Update it (Docker: docker compose pull, then docker compose up -d) and they'll sync."
         else null
@@ -387,7 +396,13 @@ class SyncEngine(private val context: Context) {
             val id = obj["id"]?.jsonPrimitive?.content ?: continue
             val status = obj["status"]?.jsonPrimitive?.content
             val rec = obj["record"]
-            if (status != "rejected" && rec != null && rec !is kotlinx.serialization.json.JsonNull) {
+            if (status == "rejected") {
+                // Keep it queued (still dirty) and say why; it is sent again next sync.
+                refused++
+                refusedWhy = refusedWhy ?: obj["error"]?.let { e -> (e as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                continue
+            }
+            if (rec != null && rec !is kotlinx.serialization.json.JsonNull) {
                 val server = json.decodeFromJsonElement(ser, rec)
                 if (server.id != id) remove(id)
                 val local = get(server.id)
@@ -430,11 +445,21 @@ class SyncEngine(private val context: Context) {
             val res = try { api.upload("/api/attachments", file, a.content_type, fields) }
                 catch (e: com.ratchetwrench.app.data.ApiException) {
                     if (a.category == "vehicle_photo") store.tracePhoto("upload: server said ${e.status} for photo ${a.id.take(8)}")
+                    // 404: the server doesn't have this photo's vehicle or record (it was never sent up).  Queue them, so the
+                    // next sync sends them first and the photo goes up after them (D169).  If the server deleted them, the
+                    // newest edit wins there and the phone gets the deletion back.
+                    if (e.status == 404) requeueParents(a)
                     if (e.status in 400..499) continue else throw e }
             val server = json.decodeFromString(Attachment.serializer(), res)
             db.attachments().upsert(server.copy(localPath = a.localPath, dirty = false))
             if (a.category == "vehicle_photo") store.tracePhoto("upload: photo ${a.id.take(8)} uploaded, server category ${server.category}")
         }
+    }
+
+    /** Mark a photo's vehicle and record as changed here, so the next push sends them to the server. */
+    private suspend fun requeueParents(a: Attachment) {
+        a.vehicle_id?.let { id -> db.vehicles().get(id)?.takeIf { !it.dirty }?.let { db.vehicles().upsert(it.copy(dirty = true)) } }
+        a.entry_id?.let { id -> db.entries().get(id)?.takeIf { !it.dirty }?.let { db.entries().upsert(it.copy(dirty = true)) } }
     }
 
     // ---------------------------------------------------------------- PULL

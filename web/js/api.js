@@ -35,6 +35,16 @@ function messageFrom(body, status) {
  * Call the API.  `body` may be a plain object (sent as JSON) or FormData
  * (for file uploads).  Returns the parsed JSON response.
  */
+// The web app this page runs: its scripts load from /w/<tag>/ (server/app/main.py).  When the server answers with a
+// different tag it was updated, and this page runs old scripts: it reloads at the next safe moment (D180).
+const PAGE_WEB = (import.meta.url.match(/\/w\/([0-9a-f]+)\//) || [])[1] || "";
+let stale = false;
+export function noteServerWeb(tag) {
+  if (PAGE_WEB && tag && tag !== PAGE_WEB) stale = true;
+}
+/** True when the server runs a newer web app than this page. */
+export function pageIsStale() { return stale; }
+
 export async function api(path, { method = "GET", body, raw = false } = {}) {
   const headers = {};
   let payload;
@@ -46,6 +56,7 @@ export async function api(path, { method = "GET", body, raw = false } = {}) {
   }
   if (method !== "GET") headers["X-CSRF-Token"] = cookie("rw_csrf");
   const res = await fetch(path, { method, headers, body: payload, credentials: "same-origin" });
+  noteServerWeb(res.headers.get("X-RW-Web"));
   if (res.status === 401 && !path.startsWith("/api/auth/login")) {
     const here = location.hash || "#/";
     if (!here.startsWith("#/login")) location.hash = "#/login?next=" + encodeURIComponent(here.slice(1));

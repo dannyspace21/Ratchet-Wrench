@@ -120,11 +120,16 @@ fun AppRoot() {
                     )
                 }
                 composable("login") {
+                    // Hold the scanned QR code in state.  Passing takeResult() straight in gave it for one frame only: the
+                    // next frame of the slide-back animation passed null, which cancelled the sign-in before it began, so
+                    // the phone never contacted the server and the person had to type the password (D170).
+                    val pair = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                    nav.takeResult<String>("pair")?.let { pair.value = it }
                     LoginScreen(
                         onSignedIn = { theme = repo.store.theme; afterSetup() },
                         onBack = if (nav.previousBackStackEntry != null) ({ nav.safeBack() }) else null,
                         onScanQr = { nav.navigate("scan-pair") },
-                        pairPayload = nav.takeResult<String>("pair"),
+                        pairPayload = pair.value,
                     )
                 }
                 composable("scan-pair") {
@@ -142,6 +147,7 @@ fun AppRoot() {
                 }
                 composable("garage") { GarageScreen(nav) }
                 composable("vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }
+                composable("crush/{id}") { com.ratchetwrench.app.ui.screens.CrushScreen(nav, it.arguments!!.getString("id")!!) }
                 composable("vehicle-edit/{id}") { VehicleEditScreen(nav, it.arguments!!.getString("id")!!.takeIf { id -> id != "new" }) }
                 composable("entry-edit/{vehicleId}/{entryId}?type={type}",
                     arguments = listOf(androidx.navigation.navArgument("type") { type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null })) {

@@ -40,6 +40,9 @@ object Walkthrough {
         "Generate reports",
         "Sync with your computer (Windows or Docker)",
     )
+    /** The sync line as the Google Play build shows it while computer sync is coming soon (D166). */
+    const val SYNC_SOON_LINE = "Sync with your computer (coming soon)"
+    fun proLines(syncSoon: Boolean): List<String> = if (syncSoon) proLines.map { if (it.startsWith("Sync with your computer")) SYNC_SOON_LINE else it } else proLines
     const val PRO_BUY = "Unlock Pro · $4.99"
     const val PRO_LATER = "Maybe later"
     const val PRO_PAYMENT = "Payment is handled by Google Play."
