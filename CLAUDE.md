@@ -84,7 +84,7 @@ Run what applies before you commit. Report the counts.
 - 2.5.16 (D167): the Docker image is published for amd64 and arm64 (native ARM runner, joined by the `docker-manifest` job). Keep both when changing the docker job.
 - 2.5.17 (D169-D173): phone sync sends everything at sign-in; QR sign-in fixed; Settings > Connected devices (web); lower Docker memory; phone release jobs run side by side.
 - 2.5.18 (D174, D175): a connected phone sends everything once after updating (`full_send_v1`); Disconnect is a filled button; phone Gradle steps retry once on a refused download.
-- Docker 2.5.20 (D177): Settings > Your data on the web (admins only) has Back up and Restore of the whole server (`server/app/backup.py`, `routers/backup.py`, `web/js/views/your-data.js`). A phone `.rwbackup` is refused there. The data from before a restore stays in `before-restore/` in the data folder (one copy).
+- Docker 2.5.21 (D177): Settings > Your data on the web (admins only) has Back up and Restore of the whole server (`server/app/backup.py`, `routers/backup.py`, `web/js/views/your-data.js`). A phone `.rwbackup` is refused there. The data from before a restore stays in `before-restore/` in the data folder (one copy).
 - D168: phone and Docker release separately (`android.yml`, `docker.yml`); Windows releases paused until Daniel says otherwise. The first Docker-only release is 2.5.17.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

@@ -1283,3 +1283,7 @@ Daniel: "there should be a Back and restore like on Android for the docker".
 - The data from before a restore is moved (not copied) into `before-restore/` in the data folder, one copy, replaced by the next restore. If the swap fails, everything is put back.
 - Accounts, passwords and connected phones come back as they were in the backup. A phone backup is refused with a message that says to restore it on the phone (its database is laid out differently); a phone's data reaches the server by connecting it.
 - Code: `server/app/backup.py`, `server/app/routers/backup.py`, `web/js/views/your-data.js`, `web/js/backup.js`; tests `server/tests/test_backup.py`, `web/tests/backup.test.mjs`.
+
+## D178 — A car with a photo reaches a new server
+Daniel, NAS (brand new Docker server): the phone said it synced, a car added afterwards showed up, but none of the older cars did, and every photo upload got "not found". The server refused a vehicle whose photo it hadn't received yet, and the photo can only be uploaded once its vehicle is on the server, so a car with a photo (and with it every record of that car) never got in.
+- **Server (`records.upsert`):** a vehicle's photo link is kept when the server doesn't have that photo yet; the phone's upload fills it in right after. A photo that belongs to another account is still refused.
