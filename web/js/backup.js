@@ -1,4 +1,4 @@
-// backup.js — the words Settings → Your data shows for a backup (D174).  Kept apart from the page so it can be tested
+// backup.js — the words Settings → Your data shows for a backup (D176).  Kept apart from the page so it can be tested
 // without a browser.  The page is js/views/your-data.js; the server side is server/app/backup.py.
 
 export function sizeText(bytes) {

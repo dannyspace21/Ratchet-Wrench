@@ -81,7 +81,7 @@ export async function settingsView(main) {
       "shop_rate_cents" in s ? h("section", { class: "card stack" }, h("h2", {}, "Job time"), rate) : null,
       h("section", { class: "card stack" }, row("u-user", "Account", me.is_admin ? "Password and users" : "Password", showAccount),
         row("u-sync", "Connected devices", "Phones and browsers signed in", () => devicesPage(main)),
-        // Back up and Restore (D174): the whole server, every account, so administrators only.
+        // Back up and Restore (D176): the whole server, every account, so administrators only.
         me.is_admin ? row("u-download", "Your data", "Back up and Restore", () => yourDataPage(main, () => settingsView(main, {}))) : null),
       pairCard(),
       await shoppingCard(),
