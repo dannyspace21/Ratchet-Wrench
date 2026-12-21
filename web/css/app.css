@@ -1060,7 +1060,7 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .device-actions .btn.danger { color: #1b0d05; } }
 :root[data-theme="dark"] .device-actions .btn.danger { color: #1b0d05; }
 
-/* Settings → Your data: Back up and Restore (D176).  Each step slides in from the right, like the phone. */
+/* Settings → Your data: Back up and Restore (D177).  Each step slides in from the right, like the phone. */
 .data-sum { display: grid; gap: 6px; }
 .data-sum-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
 .data-sum-row:last-child { border-bottom: 0; }

@@ -1270,7 +1270,12 @@ Daniel, after 2.5.17: the phone shows under Connected devices and says it synced
 ## D175 — A phone build retries once when Maven Central refuses a download
 A phone test build failed with "429 Too Many Requests" from Maven Central (a download refusal, not the code). `scripts/gradle-retry.sh` runs each Gradle step and, only when the log shows a refused or timed-out download and no failing test, lint error or compile error, waits 90 seconds and tries once more. Every real failure still stops the release at once.
 
-## D176 — Back up and Restore on the computer / Docker app
+## D176 — Sync problems show up: the server logs what it got and refused; the phone says what was refused
+Daniel, after 2.5.18: still nothing from the phone in the NAS Garage. The phone marked a record the server refused as sent, without a word, and the server log only showed "POST /api/sync 200".
+- **Server (`routers/sync.py`):** each sync from a phone writes one line to the log ("Sync from admin: received 4 vehicles, 12 entries") and one line per kind of refusal with the server's reason.
+- **Phone (`SyncEngine.applyResults`):** a refused record stays queued and is sent again next sync, and Settings shows "Your computer or server didn't accept N records: <reason>".
+
+## D177 — Back up and Restore on the computer / Docker app
 Daniel: "there should be a Back and restore like on Android for the docker".
 - **Settings > Your data** (web, administrators only, because a backup holds every account): **Back up** and **Restore**, the same steps as the phone (D158). The phone's `.rwbackup` name is kept; the file is a zip with `manifest.json` (`"source": "server"`), the whole database copied with SQLite's own backup call (the app keeps running) and every file in the uploads folder.
 - Back up runs in the background with the wrench loader, progress and Cancel, then the browser downloads the file. The finished file can be downloaded again for 6 hours.

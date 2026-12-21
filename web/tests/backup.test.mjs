@@ -1,4 +1,4 @@
-// Settings → Your data: the words shown for a backup (D176).
+// Settings → Your data: the words shown for a backup (D177).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sizeText, summaryLines, filesLine, madeOn, hasData, nowLine } from "../js/backup.js";
