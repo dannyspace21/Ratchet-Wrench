@@ -21,6 +21,7 @@ How logins work, in plain English:
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 import threading
 import time
@@ -262,12 +263,47 @@ def current_token(request: Request, db: Session = Depends(get_db)) -> AuthToken:
         )
     if from_cookie:
         _check_csrf(request)
-    # Record activity at most once a minute to keep writes low.
+    # Record activity (and what the device says it is) at most once a minute to keep writes low.
     now = utcnow()
     if row.last_used_at is None or (now - row.last_used_at) > timedelta(minutes=1):
         row.last_used_at = now
+        note_device(row, request)
         db.commit()
     return row
+
+
+_DEVICE_TEXT = re.compile(r"[^A-Za-z0-9 .,()_+\-/]")
+
+
+def _clean(value: str, size: int) -> str:
+    """A device's own words, kept short and plain (they are shown on the web page)."""
+    return " ".join(_DEVICE_TEXT.sub("", value or "").split())[:size]
+
+
+def browser_name(user_agent: str) -> tuple[str, str]:
+    """("Edge", "Windows") from a browser's User-Agent; ("", "") if it can't tell."""
+    ua = user_agent or ""
+    browser = next((name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"),
+                                            ("Safari/", "Safari")) if key in ua), "")
+    system = next((name for key, name in (("Windows", "Windows"), ("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
+                                           ("Mac OS X", "Mac"), ("CrOS", "ChromeOS"), ("Linux", "Linux")) if key in ua), "")
+    return browser, system
+
+
+def note_device(row: AuthToken, request: Request) -> None:
+    """Settings > Connected devices (D171): remember where this login last called from and what it is.
+    The phone sends X-RW-Device (make and model), X-RW-OS and X-RW-App; a browser is named from its User-Agent."""
+    row.last_ip = client_ip(request)[:64]
+    h = request.headers
+    if h.get("x-rw-device"):
+        row.device_model = _clean(h.get("x-rw-device", ""), 96)
+        row.device_os = _clean(h.get("x-rw-os", ""), 48)
+        row.app_version = _clean(h.get("x-rw-app", ""), 24)
+    elif row.client == "web":
+        browser, system = browser_name(h.get("user-agent", ""))
+        if browser or system:
+            row.device_model = (f"{browser} on {system}" if browser and system else browser or system)[:96]
+            row.device_os = ""
 
 
 def current_user(token: AuthToken = Depends(current_token), db: Session = Depends(get_db)) -> User:

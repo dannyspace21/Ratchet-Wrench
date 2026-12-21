@@ -1037,3 +1037,20 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
   .viewer { grid-template-columns: 1fr; }
   .toc { border-right: 0; border-bottom: 1px solid var(--border); max-height: 160px; }
 }
+
+/* Settings > Connected devices (D171) */
+.device-card { padding: 0; overflow: hidden; }
+.device-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.device-head h2 { margin: 0; }
+.device-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+.device-icon { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-strong); }
+.device-icon.tablet { background: var(--maint-soft); color: var(--maint); }
+.device-icon.browser { background: var(--inspect-soft); color: var(--inspect); }
+.device-text { flex: 1 1 200px; min-width: 0; display: grid; gap: 3px; }
+.device-name { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 1.05rem; }
+.device-rename { display: flex; flex-wrap: wrap; gap: 8px; }
+.device-rename input { flex: 1 1 220px; min-height: 44px; font-size: 16px; }
+.device-actions { margin-left: auto; }
+.pill.device-ok { background: var(--ok-soft); color: var(--ok); }
+.pill.device-self { background: var(--inspect-soft); color: var(--inspect); }
+.device-foot { margin: 0; padding: 14px 22px; background: var(--surface-2); }

@@ -47,6 +47,12 @@ class LoginIn(Strict):
     client: Literal["web", "android"] = "web"
 
 
+class DeviceRenameIn(Strict):
+    """Settings > Connected devices: the name shown for one phone or browser (D171).  Empty = back to its make and model."""
+
+    name: Annotated[str, Field(max_length=40)]
+
+
 class PairStartIn(Strict):
     """Make a "connect your phone" QR code.  address = how the PHONE reaches
     this server, e.g. http://192.168.1.20:8077 (a guess is used if omitted)."""

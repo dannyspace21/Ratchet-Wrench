@@ -102,6 +102,12 @@ class AuthToken(Base):
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
     last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Settings > Connected devices (D171): what the device says it is, a name the person can change, and where it last called from.
+    device_name: Mapped[str] = mapped_column(String(64), default="")
+    device_model: Mapped[str] = mapped_column(String(96), default="")
+    device_os: Mapped[str] = mapped_column(String(48), default="")
+    app_version: Mapped[str] = mapped_column(String(24), default="")
+    last_ip: Mapped[str] = mapped_column(String(64), default="")
 
 
 class PairingCode(Base):

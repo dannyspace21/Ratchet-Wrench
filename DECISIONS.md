@@ -1244,3 +1244,15 @@ Daniel paired his phone with the new Docker server on his NAS: the phone said th
 Daniel scanned the web app's "Connect a phone" QR code with the app's Scan QR code button, and still had to type his password. The server never heard from the phone.
 - **Cause:** the scanned code reached the Connect screen for one frame only. The next frame of the slide-back animation passed nothing, which cancelled the sign-in before it started.
 - **Fix (`Navigation.kt`):** the Connect screen keeps the scanned code until it has been used. No password is needed, which is the design: the code works once, for 10 minutes, for the account that made it.
+
+## D171 — Settings > Connected devices (web app)
+Daniel approved the mock-up (without its intro paragraph): "connected device mock up looks good lets release it".
+- **Web:** Settings > Connected devices lists every phone and browser signed in to the account, newest first with this browser on top: name, make and model, Android and app version, when it last synced, its address and when it connected. "This browser" and "Synced" (synced in the last 15 minutes) tags. **Rename** (up to 40 characters; empty goes back to the make and model) and **Disconnect** (signs it out; not for this browser) with a confirm. "Connect a phone" goes to the QR card.
+- **Server:** `GET /api/auth/devices`, `PATCH /api/auth/devices/{id}`, `DELETE /api/auth/devices/{id}`; another account's device is a 404. Each login (`auth_tokens`) keeps `device_name`, `device_model`, `device_os`, `app_version`, `last_ip` (migration 10), noted at most once a minute with its last-used time. A browser is named from its User-Agent ("Edge on Windows").
+- **Phone:** every request carries `X-RW-Device` (maker once, then model), `X-RW-OS` and `X-RW-App`, plain ASCII only (`Api.deviceName`, `DeviceHeaderTest`). A phone on an older version shows as "Android phone" until it updates.
+- Dropped from the mock-up: the "Update available" tag (the server doesn't know the newest phone version).
+
+## D172 — The Docker server uses less memory when idle
+Daniel: 118 MB idle on a 3.8 GB NAS.
+- The PDF report library (fpdf2 and fontTools) loads on the first report, and HEIC photo support on the first HEIC photo, not at start-up. Measured at start-up: 99 MB before, 77 MB after.
+- The image sets `MALLOC_ARENA_MAX=2`, so the many request threads share two memory pools instead of one each, which keeps memory from creeping up over time.

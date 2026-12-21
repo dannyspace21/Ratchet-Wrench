@@ -43,13 +43,22 @@ from PIL import Image, ImageOps
 
 from .config import get_settings
 
-try:  # HEIC support (iPhone / many Android photos).
-    from pillow_heif import register_heif_opener
+_heic: bool | None = None
 
-    register_heif_opener()
-    HEIC_SUPPORTED = True
-except ImportError:  # pragma: no cover - the library is in requirements
-    HEIC_SUPPORTED = False
+
+def heic_supported() -> bool:
+    """HEIC support (iPhone / many Android photos), loaded the first time a HEIC photo arrives: the library takes
+    several MB of memory, which an idle server shouldn't hold (D172)."""
+    global _heic
+    if _heic is None:
+        try:
+            from pillow_heif import register_heif_opener
+
+            register_heif_opener()
+            _heic = True
+        except ImportError:  # pragma: no cover - the library is in requirements
+            _heic = False
+    return _heic
 
 # Refuse absurdly large images (a "decompression bomb" is a tiny file that
 # expands to billions of pixels and eats all memory).  60 megapixels is far
@@ -125,7 +134,7 @@ def clean_image(data: bytes, sniffed: str) -> tuple[bytes, str, int, int, bytes]
 
     Returns (clean bytes, content type, width, height, thumbnail jpeg bytes).
     Raises HTTP 400 if the file isn't a valid, reasonably sized image."""
-    if sniffed == "image/heic" and not HEIC_SUPPORTED:
+    if sniffed == "image/heic" and not heic_supported():
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "HEIC images are not supported on this server.")
     try:
         with Image.open(io.BytesIO(data)) as probe:

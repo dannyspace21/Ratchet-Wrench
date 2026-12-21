@@ -179,6 +179,67 @@ def logout(response: Response, token: AuthToken = Depends(current_token), db: Se
     return {"ok": True}
 
 
+# ---------------------------------------------------------------------------
+# Settings > Connected devices (D171): every phone and browser signed in to this account.
+# ---------------------------------------------------------------------------
+def _device_out(row: AuthToken, current_id: str) -> dict:
+    kind = "browser" if row.client == "web" else "phone"
+    if kind == "phone" and any(w in row.device_model.lower() for w in ("tab", "pad")):
+        kind = "tablet"
+    default = row.device_model or ("Web browser" if row.client == "web" else "Android phone")
+    return {
+        "id": row.id,
+        "name": row.device_name or default,
+        "renamed": bool(row.device_name),
+        "kind": kind,
+        "model": row.device_model,
+        "os": row.device_os,
+        "app_version": row.app_version,
+        "last_ip": row.last_ip,
+        "created_at": row.created_at.isoformat().replace("+00:00", "Z") if row.created_at else None,
+        "last_used_at": row.last_used_at.isoformat().replace("+00:00", "Z") if row.last_used_at else None,
+        "expires_at": row.expires_at.isoformat().replace("+00:00", "Z"),
+        "current": row.id == current_id,
+    }
+
+
+def _own_device(db: Session, token: AuthToken, device_id: str) -> AuthToken:
+    row = db.get(AuthToken, device_id)
+    if row is None or row.user_id != token.user_id or row.revoked or row.expires_at <= utcnow():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.")
+    return row
+
+
+@router.get("/devices")
+def list_devices(token: AuthToken = Depends(current_token), db: Session = Depends(get_db)) -> list[dict]:
+    """This account's phones and browsers that are still signed in, most recently used first."""
+    rows = db.scalars(select(AuthToken).where(AuthToken.user_id == token.user_id, AuthToken.revoked.is_(False),
+                                              AuthToken.expires_at > utcnow())).all()
+    rows = sorted(rows, key=lambda r: (r.id != token.id, -(r.last_used_at or r.created_at).timestamp()))
+    return [_device_out(r, token.id) for r in rows]
+
+
+@router.patch("/devices/{device_id}")
+def rename_device(device_id: str, body: schemas.DeviceRenameIn, token: AuthToken = Depends(current_token),
+                  db: Session = Depends(get_db)) -> dict:
+    """Give a device a name of your own (empty: back to its make and model)."""
+    row = _own_device(db, token, device_id)
+    row.device_name = " ".join(body.name.split())[:40]
+    db.commit()
+    return _device_out(row, token.id)
+
+
+@router.delete("/devices/{device_id}")
+def disconnect_device(device_id: str, token: AuthToken = Depends(current_token), db: Session = Depends(get_db)) -> dict:
+    """Sign a device out.  A phone keeps its own data and can connect again with a new QR code."""
+    row = _own_device(db, token, device_id)
+    if row.id == token.id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That's the browser you're using. Sign out instead.")
+    row.revoked = True
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/me")
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     return user_out(db, user)
