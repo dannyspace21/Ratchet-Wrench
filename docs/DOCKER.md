@@ -81,9 +81,11 @@ Until that is done, `docker compose pull` says "denied" for everyone but you.
 
 ## Notes
 
-* The published image is for **x86-64 (amd64)** machines — PCs, mini PCs, most
-  NAS boxes and Intel/AMD Macs. On a Raspberry Pi or an Apple-silicon Mac, Docker
-  can run it under emulation, or build it natively: `docker compose up -d --build`.
+* The published image runs on **x86-64 (amd64)** and **ARM (arm64)** machines:
+  PCs, mini PCs, Intel/AMD and ARM NAS boxes (UGREEN, Synology, QNAP),
+  Raspberry Pi 4/5 with a 64-bit OS and Apple-silicon Macs. Docker picks the
+  right one by itself; the same `docker compose pull` works everywhere.
+  (32-bit ARM, such as a Pi on a 32-bit OS, is not supported.)
 * Building from source still works (`git pull && docker compose up -d --build`).
 * Nothing is sent anywhere by pulling the image except the standard download from
   GitHub's container registry.

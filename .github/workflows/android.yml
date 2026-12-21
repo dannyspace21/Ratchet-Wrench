@@ -4,7 +4,7 @@
 #   * ratchet-wrench-1.0.N.apk             Android app (signed, self-updating)
 #   * RatchetWrench-Windows.zip            desktop app for Windows 10/11
 #   * SHA256SUMS.txt                       checksums of the files above
-#   * ghcr.io/<owner>/ratchet-wrench:1.0.N and :latest   the Docker server image
+#   * ghcr.io/<owner>/ratchet-wrench:1.0.N and :latest   the Docker server image (amd64 + arm64)
 #     (Mac and Linux users run the Docker image instead of a desktop app;
 #     update with: docker compose pull && docker compose up -d)
 # One release, one version number ("v1.0.N"), all downloads in one place.
@@ -22,8 +22,9 @@
 #                 open Settings and the main screens, tap randomly (monkey) and
 #                 fail on any crash.  (Desktop-JVM unit tests can't catch
 #                 differences in Android's own regex engine — that crashed 1.0.47.)
-#        docker:  build the server image, START it and check /api/health, then
-#                 push it to GitHub's container registry (ghcr.io)
+#        docker:  build the server image for amd64 AND arm64 (each on its own
+#                 kind of runner), START each and check /api/health, then push
+#                 both to ghcr.io and join them under one name (docker-manifest)
 #   3. publish — only if ALL builds passed: one GitHub Release with every file.
 #      If any build fails, nothing is published (a release is never partial).
 #
@@ -295,14 +296,29 @@ jobs:
         run: tail -50 emulator.log || true
 
   docker:
-    # Build the server image, prove it starts, then publish it to ghcr.io as
-    # 1.0.N and latest.  Only this job may write packages.  Uses Docker's own
-    # CLI (no third-party actions).  The first push creates a private package:
-    # make it public once (see docs/DOCKER.md).
+    # Build the server image on each kind of processor it runs on, prove it
+    # starts there, then (main only) push it to ghcr.io as 1.0.N-<arch>.
+    # The docker-manifest job below joins the two into 1.0.N and latest, so one
+    # name works on x86-64 PCs and on ARM machines (UGREEN/Synology ARM NAS
+    # boxes, Raspberry Pi, Apple-silicon Macs); Docker picks the right one.
+    # Each half is built natively on GitHub's own runner for that processor,
+    # so no emulation and the smoke test runs on real ARM hardware.
+    # Only these jobs may write packages.  Uses Docker's own CLI (no
+    # third-party actions).  The first push creates a private package: make
+    # it public once (see docs/DOCKER.md).
     needs: check
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     env:
       RW_VERSION_NAME: ${{ needs.check.outputs.version }}
-    runs-on: ubuntu-latest
+      ARCH: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
@@ -315,20 +331,23 @@ jobs:
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"   # registry names are lower-case
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           echo "VERSION = \"$RW_VERSION_NAME\"" > server/app/_version.py   # Settings > About shows it (issue #100)
-          docker build -f server/Dockerfile \
+          docker build -f server/Dockerfile --platform "linux/$ARCH" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=$RW_VERSION_NAME" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            -t "$IMAGE:$RW_VERSION_NAME" -t "$IMAGE:latest" .
+            -t "$IMAGE:$RW_VERSION_NAME-$ARCH" .
+          # Refuse an image built for the wrong processor.
+          GOT=$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$IMAGE:$RW_VERSION_NAME-$ARCH")
+          [ "$GOT" = "linux/$ARCH" ] || { echo "::error::Built $GOT, expected linux/$ARCH."; exit 1; }
       - name: Smoke test (start it and check it answers)
         run: |
           docker run -d --name rw-smoke -e RW_ADMIN_PASSWORD=smoke-test-password-123 -e RW_COOKIE_SECURE=false \
-            -p 8099:8000 "$IMAGE:$RW_VERSION_NAME"
+            -p 8099:8000 "$IMAGE:$RW_VERSION_NAME-$ARCH"
           for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:8099/api/health; then echo " -> OK"; docker rm -f rw-smoke; exit 0; fi
+            if curl -sf http://127.0.0.1:8099/api/health; then echo " -> OK ($ARCH)"; docker rm -f rw-smoke; exit 0; fi
             sleep 2
           done
-          echo "::error::The Docker image did not start."
+          echo "::error::The Docker image did not start on $ARCH."
           docker logs rw-smoke || true
           exit 1
       - name: Push to the GitHub container registry
@@ -339,11 +358,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
-          docker push "$IMAGE:$RW_VERSION_NAME"
-          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$RW_VERSION_NAME-$ARCH"
+
+  docker-manifest:
+    # Join the amd64 and arm64 images into one multi-processor 1.0.N and latest.
+    # Runs only after BOTH halves built, started and were pushed, so latest
+    # never points at a half-finished release.
+    needs: [check, docker]
+    if: github.ref == 'refs/heads/main'
+    env:
+      RW_VERSION_NAME: ${{ needs.check.outputs.version }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Publish 1.0.N and latest for amd64 + arm64
+        env:
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$RW_VERSION_NAME" -t "$IMAGE:latest" \
+            "$IMAGE:$RW_VERSION_NAME-amd64" "$IMAGE:$RW_VERSION_NAME-arm64"
+          # Prove both processors are listed under latest.
+          LIST=$(docker buildx imagetools inspect "$IMAGE:latest")
+          echo "$LIST"
+          for a in linux/amd64 linux/arm64; do
+            grep -q "Platform: *$a" <<<"$LIST" || { echo "::error::latest has no $a image."; exit 1; }
+          done
 
   publish:
-    needs: [check, android, emulator, desktop, docker]
+    needs: [check, android, emulator, desktop, docker, docker-manifest]
     # Only main publishes a release.  A run started by hand on another branch builds and tests everything and publishes nothing.
     if: github.ref == 'refs/heads/main'
     env:

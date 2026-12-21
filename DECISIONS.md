@@ -1218,3 +1218,10 @@ Daniel: launch the Play build phone only, with computer sync shown as coming soo
 - **Unchanged:** the direct build, the desktop app and Docker sync as before. Sync becomes a Pro feature when Daniel turns it on; people who bought Pro get it then.
 - **Store listing text** (`store-listing/listing-text.md`): "Coming soon: sync with Ratchet Wrench on your own computer"; no other sync promise. Privacy policy untouched.
 - Test: `WalkthroughScreensTest.playBuildShowsProInTheWalkthroughAndList` checks the greyed-out card and the Pro line.
+
+## D167 — The Docker image runs on ARM as well as x86-64 (next release)
+Daniel's UGREEN NAS (ARM, arm64) couldn't pull `ghcr.io/dannyspace21/ratchet-wrench:latest` ("no matching manifest for linux/arm64/v8"): only an amd64 image was published.
+- **Release workflow (`android.yml`):** the `docker` job builds the image twice, natively on GitHub's x86-64 runner and on its ARM runner (`ubuntu-24.04-arm`, no emulation), checks each was built for the right processor and smoke-tests each (`/api/health`). On main it pushes `X.Y.N-amd64` and `X.Y.N-arm64`; the new `docker-manifest` job joins them under `X.Y.N` and `latest` (`docker buildx imagetools create`) and fails if either processor is missing. The release waits for it.
+- **Nothing changes for amd64 users:** same names, Docker picks the matching image. The Docker updater (Settings → Updates) and `install.sh` pull by name, so they get the right one too.
+- The base image (`python:3.15.2-slim-trixie`, pinned digest) is multi-processor, and every Python package in `server/requirements.txt` has a hashed arm64 wheel, so the ARM build uses the same locked, hash-checked inputs.
+- 32-bit ARM is not supported. `docs/DOCKER.md` says so.
