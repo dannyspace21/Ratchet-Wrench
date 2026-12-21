@@ -1299,4 +1299,4 @@ Daniel, after updating the NAS: he had to hard-refresh the browser to see the ne
 Daniel: there has to be a way to reset a password when someone forgets it. The server has no email, so:
 - **An administrator** resets anyone else's password in Settings > Account > Users ("Reset password"). The account is unlocked and signed out on every device (`POST /api/auth/users/{id}/password`).
 - **The administrator's own password**: run `sudo docker exec -it ratchet-wrench python -m app.reset_password <username>` on the server (`server/app/reset_password.py`). It prints a new random password (three groups of four easy-to-read characters), unlocks the account and signs it out everywhere. Only someone who can run commands on the server can do it.
-- **Sign-in screens** (web and phone) have "Forgot password?", which explains both. The phone also points to the QR code, which needs no password.
+- **The web sign-in** has "Forgot password?", which explains both. Docker only: no phone release (Daniel).
