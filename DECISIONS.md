@@ -1291,3 +1291,6 @@ Daniel, NAS (brand new Docker server): the phone said it synced, a car added aft
 
 ## D179 — Delete and Disconnect in a confirm box are easy to read
 Daniel: the Disconnect button was still hard to read. The confirm box's red button (Disconnect, Delete) had red words on the orange button. Every filled red button now has a red background with white words in light mode and dark words in dark mode, like the other filled buttons (`.btn.primary.danger`, `--on-brand`).
+
+## D180 — An open web page moves to the new version by itself after an update
+Daniel, after updating the NAS: he had to hard-refresh the browser to see the new version. Every API answer now says which web app the server runs (`X-RW-Web`, the `/w/<tag>/` fingerprint). When it differs from the page's own, the page reloads at the next safe moment: when you move to another screen, or come back to the tab, and no box is open. It reopens on the same screen.

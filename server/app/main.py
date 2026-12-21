@@ -195,6 +195,9 @@ def create_app() -> FastAPI:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")
+            # Which web app this server runs, so a page left open across an update reloads itself onto it (D180).
+            if getattr(app.state, "web_tag", None):
+                response.headers["X-RW-Web"] = app.state.web_tag
         else:
             # Web app files: always check with the server (cheap: unchanged files answer 304).  Without this, browsers
             # guessed how long to keep old scripts, so after an update the new top bar ran old code (2.3.0: Service
@@ -257,6 +260,7 @@ def create_app() -> FastAPI:
     # the Garage because the browser still ran the 2.2 scripts).  The page itself is never kept.
     web_dir = _repo_path("web")
     tag = _web_tag(web_dir)
+    app.state.web_tag = tag
 
     def _index() -> HTMLResponse:
         html = (web_dir / "index.html").read_text(encoding="utf-8")

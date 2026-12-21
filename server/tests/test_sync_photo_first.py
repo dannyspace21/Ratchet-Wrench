@@ -49,3 +49,10 @@ def test_someone_elses_photo_is_still_refused(client):
     theirs = {"id": str(uuid.uuid4()), "kind": "car", "make": "Kia", "photo_attachment_id": pid, "updated_at": "2026-12-01T10:00:00Z"}
     r = client.post("/api/sync", json={"vehicles": [theirs]}, headers=other)
     assert r.json()["results"]["vehicles"][0]["status"] == "rejected"
+
+
+def test_api_answers_say_which_web_app_runs(client):
+    """D180: every API answer names the server's web app, so an open page knows when it runs old scripts."""
+    tag = client.get("/api/health").headers.get("X-RW-Web")
+    assert tag and len(tag) == 12
+    assert f'/w/{tag}/js/' in client.get("/").text
