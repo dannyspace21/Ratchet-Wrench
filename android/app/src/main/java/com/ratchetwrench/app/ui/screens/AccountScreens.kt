@@ -125,6 +125,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
     var error by remember { mutableStateOf<String?>(null) }
     // A home-network address that answers in plain HTTP: ask before using it.
     var askHttp by remember { mutableStateOf<String?>(null) }
+    var forgot by remember { mutableStateOf(false) }   // "Forgot password?" help (D181)
     // One-time code from a scanned "connect your phone" QR code (instead of a password).
     var pairCode by remember { mutableStateOf<String?>(null) }
 
@@ -233,8 +234,22 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
                     if (problem != null) { error = problem; return@PrimaryButton }
                     attempt(url)
                 }
+                TextButton({ forgot = true }, Modifier.align(Alignment.CenterHorizontally)) { Text("Forgot password?") }
             }
         }
+    }
+    if (forgot) {
+        AlertDialog(onDismissRequest = { forgot = false },
+            title = { Text("Forgot your password?") },
+            text = {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text("Ask the person who runs your server to reset it in Settings > Account > Users.\n\n" +
+                        "If that's you, run this on the computer or NAS where Ratchet Wrench runs. It prints a new password:\n\n" +
+                        "sudo docker exec -it ratchet-wrench python -m app.reset_password <username>\n\n" +
+                        "Signed in on the computer already? Scan its QR code instead: no password needed.")
+                }
+            },
+            confirmButton = { TextButton({ forgot = false }) { Text("OK") } })
     }
     askHttp?.let { url ->
         AlertDialog(onDismissRequest = { askHttp = null; pairCode = null },

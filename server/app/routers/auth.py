@@ -310,3 +310,31 @@ def create_user(body: schemas.CreateUserIn, _admin: User = Depends(admin_user), 
     db.add(user)
     db.commit()
     return {"id": user.id, "username": user.username, "is_admin": user.is_admin}
+
+
+def reset_user_password(db: Session, user: User, password: str, keep_token_id: str | None = None) -> None:
+    """Give an account a new password (D181): it is unlocked and signed out everywhere (except `keep_token_id`)."""
+    validate_new_password(password, user.username)
+    user.password_hash = hash_password(password)
+    user.failed_logins = 0
+    user.locked_until = None
+    user.updated_at = utcnow()
+    q = update(AuthToken).where(AuthToken.user_id == user.id)
+    if keep_token_id:
+        q = q.where(AuthToken.id != keep_token_id)
+    db.execute(q.values(revoked=True))
+    db.commit()
+
+
+@router.post("/users/{user_id}/password")
+def reset_password(user_id: str, body: schemas.ResetPasswordIn, token: AuthToken = Depends(current_token),
+                   db: Session = Depends(get_db)) -> dict:
+    """An administrator sets a new password for someone who forgot theirs (D181)."""
+    admin = db.get(User, token.user_id)
+    if admin is None or not admin.is_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an administrator can do that.")
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.")
+    reset_user_password(db, user, body.password, keep_token_id=token.id if user.id == admin.id else None)
+    return {"ok": True}

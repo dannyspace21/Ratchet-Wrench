@@ -77,6 +77,10 @@ class ChangePasswordIn(Strict):
     new_password: Annotated[str, Field(min_length=1, max_length=256)]
 
 
+class ResetPasswordIn(Strict):
+    password: Annotated[str, Field(min_length=1, max_length=256)]
+
+
 class CreateUserIn(Strict):
     username: Annotated[str, Field(min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")]
     password: Annotated[str, Field(min_length=1, max_length=256)]

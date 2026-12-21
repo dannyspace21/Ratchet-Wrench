@@ -67,6 +67,17 @@ Back up first if you like:
 Want a specific version, or to stay put for a while? Set `RW_IMAGE` in `.env`,
 e.g. `RW_IMAGE=ghcr.io/dannyspace21/ratchet-wrench:1.0.48`.
 
+## Forgot a password
+
+- **Someone else's account:** an administrator opens Settings > Account > Users and presses **Reset password** next to the account. That person is signed out everywhere and signs in with the new password.
+- **Your own administrator account:** on the NAS or computer that runs Ratchet Wrench, run
+
+  ```bash
+  sudo docker exec -it ratchet-wrench python -m app.reset_password <username>
+  ```
+
+  It prints a new password, unlocks the account and signs it out everywhere. Leave out `<username>` to list the accounts. Then sign in and change the password in Settings > Account. A connected phone has to connect again (scan the QR code).
+
 ## One-time setup for the project owner: make the image public
 
 GitHub creates a container package **private** the first time it is pushed.

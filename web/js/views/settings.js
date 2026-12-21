@@ -53,7 +53,8 @@ export async function settingsView(main) {
     const users = await api("/api/auth/users");
     usersCard = h("section", { class: "card stack" }, h("h2", {}, "Users"),
       h("div", { class: "list" }, users.map((u) => h("div", { class: "item" }, h("span", { class: "type-badge neutral" }, icon("u-user", "lg")),
-        h("div", { class: "main" }, h("span", { class: "title" }, u.username), h("span", { class: "meta" }, u.is_admin ? "Administrator" : "User"))))),
+        h("div", { class: "main" }, h("span", { class: "title" }, u.username), h("span", { class: "meta" }, u.is_admin ? "Administrator" : "User")),
+        u.id === me.id ? null : h("button", { class: "btn", type: "button", onclick: () => resetPassword(u) }, "Reset password")))),
       h("div", {}, h("button", { class: "btn", type: "button", onclick: addUser }, icon("u-plus"), "Add user")));
   }
 
@@ -149,6 +150,19 @@ async function updatesCard() {
   return h("section", { class: "card stack" }, h("h2", {}, "Updates"),
     h("p", { class: "muted" }, `You have version ${info.version}. Check for a new version and install it in one step. Your vehicles and documents are kept.`),
     h("div", {}, btn), h("div", { class: "prog" }, spinner, out));
+}
+
+// Someone forgot their password (D181): an administrator gives them a new one.  They are signed out everywhere.
+async function resetPassword(u) {
+  const pass = field("New password", { type: "password", autocomplete: "new-password", minlength: 10 }, "At least 10 characters. Tell them the new password; they can change it in Settings > Account.");
+  const ok = await modal({ title: `Reset ${u.username}'s password`,
+    body: h("div", { class: "form" }, h("p", { class: "muted" }, "They are signed out on every device, and a connected phone needs to connect again."), pass),
+    actions: [{ label: "Cancel", value: false }, { label: "Reset password", primary: true, value: true }] });
+  if (!ok) return;
+  try {
+    await api(`/api/auth/users/${encodeURIComponent(u.id)}/password`, { method: "POST", body: { password: pass.input.value } });
+    toast(`${u.username}'s password was reset`);
+  } catch (e) { showError(e); }
 }
 
 async function addUser() {

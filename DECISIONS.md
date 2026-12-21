@@ -1294,3 +1294,9 @@ Daniel: the Disconnect button was still hard to read. The confirm box's red butt
 
 ## D180 — An open web page moves to the new version by itself after an update
 Daniel, after updating the NAS: he had to hard-refresh the browser to see the new version. Every API answer now says which web app the server runs (`X-RW-Web`, the `/w/<tag>/` fingerprint). When it differs from the page's own, the page reloads at the next safe moment: when you move to another screen, or come back to the tab, and no box is open. It reopens on the same screen.
+
+## D181 — A forgotten password can be reset
+Daniel: there has to be a way to reset a password when someone forgets it. The server has no email, so:
+- **An administrator** resets anyone else's password in Settings > Account > Users ("Reset password"). The account is unlocked and signed out on every device (`POST /api/auth/users/{id}/password`).
+- **The administrator's own password**: run `sudo docker exec -it ratchet-wrench python -m app.reset_password <username>` on the server (`server/app/reset_password.py`). It prints a new random password (three groups of four easy-to-read characters), unlocks the account and signs it out everywhere. Only someone who can run commands on the server can do it.
+- **Sign-in screens** (web and phone) have "Forgot password?", which explains both. The phone also points to the QR code, which needs no password.

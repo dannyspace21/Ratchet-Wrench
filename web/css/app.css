@@ -1070,3 +1070,7 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .data-page.slide-in { animation: rw-page-in .25s cubic-bezier(.2, .8, .2, 1); }
 @keyframes rw-page-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .data-page.slide-in { animation: none; } }
+
+/* Forgot password? (D181) */
+.login .forgot { display: block; margin: 14px auto 0; }
+.code-line { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12)); font: 600 .85rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
