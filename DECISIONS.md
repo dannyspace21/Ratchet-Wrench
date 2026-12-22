@@ -1345,7 +1345,7 @@ Daniel: "pulse should also be behind the paywall for now or shown as coming soon
 - **Direct build:** Pulse unchanged.
 - Test: `ProLocksTest.pulseIsComingSoonInThePlayBuild`.
 
-## D187 — Motorcycle maintenance tables are read, and one import looks for everything (not released yet)
+## D187 — Motorcycle maintenance tables are read, and one import looks for everything (release 2.5.23 phone / Docker 2.5.27)
 Daniel: the Ducati import "completely ignored the whole maintenance portion", as did his other motorcycle manuals; don't limit it to these brands or strict layouts; "don't ignore warranty information if it is found as well".
 - **How a table is read:** from where the words, symbols and lines are on the page, not from the order of the text (`server/app/bike_schedule.py` = `BikeSchedule.kt`; the page itself comes from `pdf_worker.page_grid` / `PdfGridReader.kt`). Nothing in it names a maker: it looks for a row of mileages or months, a column of jobs, and marks explained by the page's own key. Other vehicles use it only when the text gives fewer than 3 lines.
 - **Checked against real manuals:** Ducati Monster 696 (40 lines), Honda CBR500R (27), Yamaha MT-10 (45), Suzuki GSX-R1000 (30). All 142 lines were compared with the printed pages, and the phone's reader gives the same 142. Six made-up layouts cover other styles. No Triumph, Kawasaki, BMW, Indian, KTM or Harley-Davidson table has been read yet.
