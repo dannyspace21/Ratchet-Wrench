@@ -1310,3 +1310,12 @@ Daniel, from a mockup he approved:
 - Logos: AutoZone and eBay from Simple Icons; RevZilla, Partzilla and Cycle Gear from their own sites; O'Reilly (name part only) and NAPA from Wikimedia Commons. Same terms as D115: they identify the store, and the box says they belong to their owners. No affiliate links.
 - AutoZone, O'Reilly, NAPA and RevZilla block automated visits, so Daniel checked their search addresses in a browser. NAPA needs `&referer=v2`; without it the search is dropped and its home page opens.
 - The list is in the shared catalog, so the phone and the Docker app both change, each with its own release.
+
+## D183 — Motorcycle owner's manuals are read in full, and a note about sites that block links
+Daniel: the Ducati Monster 696 manual missed the fork, brake and clutch fluids, the brake pads and the chain. Motorcycle manuals had never been the focus; all of them have to read right.
+- **Motorcycle reader:** `server/app/bike_specs.py`, copied on the phone in `BikeSpecs.kt`, used only when the vehicle is a motorcycle. What it finds replaces the general rules' guesses for the same item. Cars read as before. Change both together and rebuild `catalog/manual_tests.json` (`tools/make_manual_tests.py`).
+- **Checked against real manuals:** Ducati Monster 696, Honda CBR500R 2019, Triumph Street Triple, Kawasaki Ninja 400, BMW S 1000 XR and R 1200 GS Adventure, Indian Challenger and Chief. Yamaha, KTM and Harley-Davidson only against sample text written in their style; Suzuki not at all, because no manual could be downloaded.
+- **22 new specs:** clutch fluid, fork oil amount and level, final drive and primary oil, battery, brake pads, calipers, discs and their limits, chain wear limit and lube, belt deflection, clutch and throttle play, minimum tread. Shown for motorcycles only.
+- **5 new item types with icons:** drive belt, primary oil, cush drive, swingarm, side stand.
+- **Links that a website refuses** (Daniel approved the words; every vehicle type, web and phone): a note under the link box, and an error that says to download the PDF and upload it.
+- **Not read yet:** a motorcycle's maintenance schedule. Those are grids of drawn symbols, which aren't in the PDF's text.

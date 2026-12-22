@@ -339,7 +339,7 @@ def manual_result(db: Session, user: User, vehicle: Vehicle, pages: list, where:
     rows = db.scalars(select(VehicleSpec).where(
         VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
     current = {s.key: s for s in rows}
-    specs = find_specs(pages, titles)
+    specs = find_specs(pages, titles, vehicle.kind)
     for s in specs:
         row = current.get(s["key"])
         s["current"] = row.value if row else None

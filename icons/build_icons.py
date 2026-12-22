@@ -293,6 +293,17 @@ TYPE_ICONS: dict[str, list[str]] = {
     "cables": [circle(4, 5, 1.5), line(5.4, 5.6, 11, 8), "M11 8c4 1.5 1.5 7 5.5 9s4.5-1 5.5-3", line(15.5, 15.8, 18, 18.6)],
     # Levers/controls: grip with brake lever
     "brake_lever": [rect(2, 3.5, 9, 4.5, 2.25), circle(12.5, 6, 1.6), line(13.5, 7.3, 21.5, 13.5), line(11, 8, 12, 12)],
+    # Final drive belt: a toothed belt over a big rear and a small front pulley
+    "drive_belt": [circle(16, 12, 2), circle(5, 12, 1), "M5 8.5L15.2 5.55a6.5 6.5 0 1 1 0 12.9L5 15.5a3.5 3.5 0 0 1 0-7z",
+                   line(8.5, 7.4, 8, 5.4), line(12, 6.4, 11.5, 4.4), line(8.5, 16.6, 8, 18.6), line(12, 17.6, 11.5, 19.6)],
+    # Primary chaincase oil: the oval primary cover with its two shafts and a drop
+    "primary_oil": [rect(2, 9.5, 20, 11, 5.5), circle(7.5, 15, 2), circle(16.5, 15, 2), drop(12, 4.6, 0.7)],
+    # Cush drive: the hub with rubber blocks between its vanes
+    "cush_drive": [circle(12, 12, 9.5), circle(12, 12, 2.5), radial_ticks(12, 12, 2.5, 9.5, 3, -90), ring_of_circles(12, 12, 6, 1.3, 3, -30)],
+    # Swingarm: the pivot, the two arms and the rear axle slot
+    "swingarm": [circle(5, 12, 3), dot(5, 12), "M7.6 10.5L14 7h8v4", "M7.6 13.5L14 17h8v-4", line(14, 7, 14, 17), line(18.5, 12, 21, 12)],
+    # Side stand: the leg swung out from its pivot to a foot on the ground
+    "side_stand": [circle(7, 4.5, 2), line(8.2, 6.2, 15.5, 18.5), line(12.5, 18.5, 18.5, 18.5), line(2.5, 21.5, 21.5, 21.5), "M4.5 10.5a8 8 0 0 0 3.5 5", "M8.5 12.5l-.5 3-3 .3"],
     # Scheduled service: calendar with a check mark
     "scheduled_service": [rect(3, 4.5, 18, 17, 2), line(3, 9.5, 21, 9.5), line(8, 2.5, 8, 6.5), line(16, 2.5, 16, 6.5),
                           "M8.5 15l2.5 2.5 4.5-4.5"],

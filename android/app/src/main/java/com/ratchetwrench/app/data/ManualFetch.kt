@@ -92,6 +92,9 @@ object ManualFetch {
         "automatic downloads), so it can't be read from a link. Open it in your browser, go to the Technical data / " +
         "Specifications section, select the text and use “Paste text” — or Share → Ratchet Wrench. You can paste several sections."
 
+    /** Daniel's wording (D183): the site refused the link. */
+    private const val BLOCKED = "%s blocked the app from reading this manual. Open the link in your browser, download the PDF, then upload it here."
+
     private val SPEC_TOPIC_RE = uRegex("capacit|specification|technical\\s+data|bulb|lubricant|fluids?\\b|wheel\\s+nuts?|lug\\s+nuts?|tire\\s+pressure|" +
         "inflation\\s+pressure|wiper\\s+blades?\\s+(?:size|specification)|motorcraft\\s+parts|replacement\\s+parts|parts\\s+list|" +
         "battery\\s+(?:size|specification|type)|towing\\s+weights?|weight\\s+ratings?|spark\\s+plugs?", true)
@@ -242,11 +245,10 @@ object ManualFetch {
                 url = location?.let { u.resolve(it)?.toString() } ?: throw LinkError("The website redirected without saying where.")
                 return@repeat
             }
-            if (code != 200 && looksBlocked(code, hdrs, body)) throw Refused(BROWSER_ONLY.format(u.host))
+            if (code == 401 || code == 403 || code != 200 && looksBlocked(code, hdrs, body)) throw Refused(BLOCKED.format(u.host))
             if (code != 200) {
-                val msg = "The website answered $code for ${u.host}${u.encodedPath.take(60)}." +
-                    if (code == 401 || code == 403) " It may need you to sign in — download the PDF and pick it from the phone instead." else ""
-                throw if (code in setOf(401, 403, 405, 406, 429, 503)) Refused(msg) else LinkError(msg)
+                val msg = "The website answered $code for ${u.host}${u.encodedPath.take(60)}."
+                throw if (code in setOf(405, 406, 429, 503)) Refused(msg) else LinkError(msg)
             }
             val ctype = ctypeFull.substringBefore(";").trim().lowercase()
             if (body.size >= 5 && String(body, 0, 5, Charsets.ISO_8859_1) == "%PDF-") {

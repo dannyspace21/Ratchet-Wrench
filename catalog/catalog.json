@@ -722,6 +722,56 @@
       ]
     },
     {
+      "key": "drive_belt",
+      "label": "Final drive belt",
+      "category": "Motorcycle",
+      "applies_to": "motorcycle",
+      "icon": "drive_belt.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
+      "key": "primary_oil",
+      "label": "Primary chaincase oil",
+      "category": "Motorcycle",
+      "applies_to": "motorcycle",
+      "icon": "primary_oil.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
+      "key": "cush_drive",
+      "label": "Rear wheel cush drive",
+      "category": "Motorcycle",
+      "applies_to": "motorcycle",
+      "icon": "cush_drive.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
+      "key": "swingarm",
+      "label": "Swingarm bearings / pivot",
+      "category": "Motorcycle",
+      "applies_to": "motorcycle",
+      "icon": "swingarm.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
+      "key": "side_stand",
+      "label": "Side stand / center stand",
+      "category": "Motorcycle",
+      "applies_to": "motorcycle",
+      "icon": "side_stand.svg",
+      "kinds": [
+        "maintenance"
+      ]
+    },
+    {
       "key": "scheduled_service",
       "label": "Scheduled service (e.g. 30,000-mile)",
       "category": "Paperwork",
@@ -1187,6 +1237,48 @@
       "hint": ""
     },
     {
+      "key": "fork_oil_capacity",
+      "label": "Fork oil amount (each leg)",
+      "group": "Fluids & capacities",
+      "hint": "e.g. 538 cm³"
+    },
+    {
+      "key": "fork_oil_level",
+      "label": "Fork oil level",
+      "group": "Fluids & capacities",
+      "hint": "mm from the top of the tube"
+    },
+    {
+      "key": "clutch_fluid_type",
+      "label": "Clutch fluid type",
+      "group": "Fluids & capacities",
+      "hint": "e.g. DOT 4 (hydraulic clutch)"
+    },
+    {
+      "key": "final_drive_oil_type",
+      "label": "Final drive oil type",
+      "group": "Fluids & capacities",
+      "hint": "shaft drive"
+    },
+    {
+      "key": "final_drive_oil_capacity",
+      "label": "Final drive oil capacity",
+      "group": "Fluids & capacities",
+      "hint": "shaft drive"
+    },
+    {
+      "key": "primary_oil_type",
+      "label": "Primary chaincase oil type",
+      "group": "Fluids & capacities",
+      "hint": "e.g. Harley-Davidson"
+    },
+    {
+      "key": "primary_oil_capacity",
+      "label": "Primary chaincase oil capacity",
+      "group": "Fluids & capacities",
+      "hint": "e.g. Harley-Davidson"
+    },
+    {
       "key": "fuel_capacity",
       "label": "Fuel tank capacity",
       "group": "Fluids & capacities",
@@ -1539,6 +1631,96 @@
       "label": "Brake pad wear limit",
       "group": "Motorcycle",
       "hint": "mm"
+    },
+    {
+      "key": "brake_pad_front",
+      "label": "Brake pads — front (type / material)",
+      "group": "Motorcycle",
+      "hint": "part number or friction material"
+    },
+    {
+      "key": "brake_pad_rear",
+      "label": "Brake pads — rear (type / material)",
+      "group": "Motorcycle",
+      "hint": "part number or friction material"
+    },
+    {
+      "key": "brake_caliper_front",
+      "label": "Brake caliper — front",
+      "group": "Motorcycle",
+      "hint": "the caliper decides which pads fit"
+    },
+    {
+      "key": "brake_caliper_rear",
+      "label": "Brake caliper — rear",
+      "group": "Motorcycle",
+      "hint": "the caliper decides which pads fit"
+    },
+    {
+      "key": "brake_disc_front",
+      "label": "Brake disc size — front",
+      "group": "Motorcycle",
+      "hint": "mm"
+    },
+    {
+      "key": "brake_disc_rear",
+      "label": "Brake disc size — rear",
+      "group": "Motorcycle",
+      "hint": "mm"
+    },
+    {
+      "key": "brake_disc_limit_front",
+      "label": "Brake disc wear limit — front",
+      "group": "Motorcycle",
+      "hint": "mm thick"
+    },
+    {
+      "key": "brake_disc_limit_rear",
+      "label": "Brake disc wear limit — rear",
+      "group": "Motorcycle",
+      "hint": "mm thick"
+    },
+    {
+      "key": "chain_wear_limit",
+      "label": "Chain wear limit (length)",
+      "group": "Motorcycle",
+      "hint": "mm, measured the way the manual says"
+    },
+    {
+      "key": "chain_lube_type",
+      "label": "Chain lube",
+      "group": "Motorcycle",
+      "hint": ""
+    },
+    {
+      "key": "belt_deflection",
+      "label": "Drive belt deflection",
+      "group": "Motorcycle",
+      "hint": "mm"
+    },
+    {
+      "key": "clutch_lever_play",
+      "label": "Clutch lever free play",
+      "group": "Motorcycle",
+      "hint": "mm"
+    },
+    {
+      "key": "throttle_play",
+      "label": "Throttle free play",
+      "group": "Motorcycle",
+      "hint": "mm"
+    },
+    {
+      "key": "tread_depth_min",
+      "label": "Tire tread — minimum depth",
+      "group": "Motorcycle",
+      "hint": "mm"
+    },
+    {
+      "key": "battery_type",
+      "label": "Battery type",
+      "group": "Motorcycle",
+      "hint": "e.g. YTZ10S, or 12 V 10 Ah"
     }
   ],
   "spec_sources": {
@@ -1613,7 +1795,29 @@
     "valve_clearance_intake",
     "valve_clearance_exhaust",
     "idle_speed",
-    "brake_pad_wear_limit"
+    "brake_pad_wear_limit",
+    "clutch_fluid_type",
+    "fork_oil_capacity",
+    "fork_oil_level",
+    "final_drive_oil_type",
+    "final_drive_oil_capacity",
+    "primary_oil_type",
+    "primary_oil_capacity",
+    "battery_type",
+    "tread_depth_min",
+    "brake_pad_front",
+    "brake_pad_rear",
+    "brake_caliper_front",
+    "brake_caliper_rear",
+    "brake_disc_front",
+    "brake_disc_rear",
+    "brake_disc_limit_front",
+    "brake_disc_limit_rear",
+    "chain_wear_limit",
+    "chain_lube_type",
+    "belt_deflection",
+    "clutch_lever_play",
+    "throttle_play"
   ],
   "makes": {
     "Acura": {
@@ -2168,6 +2372,7 @@
         "queries": [
           "OEM {part:battery} battery",
           "group {spec:battery_group} battery",
+          "{spec:battery_type} motorcycle battery",
           "{ymm} battery"
         ],
         "needs": "battery_group"
@@ -2231,6 +2436,45 @@
           "{ymm} fork oil"
         ],
         "needs": "fork_oil_type"
+      }
+    ],
+    "clutch_fluid": [
+      {
+        "label": "Clutch fluid",
+        "queries": [
+          "{spec:clutch_fluid_type} clutch fluid",
+          "{ymm} clutch fluid"
+        ],
+        "needs": "clutch_fluid_type"
+      }
+    ],
+    "final_drive_oil": [
+      {
+        "label": "Final drive oil",
+        "queries": [
+          "{spec:final_drive_oil_type} motorcycle final drive oil",
+          "{ymm} motorcycle final drive oil"
+        ],
+        "needs": "final_drive_oil_type"
+      }
+    ],
+    "primary_oil": [
+      {
+        "label": "Primary chaincase oil",
+        "queries": [
+          "{spec:primary_oil_type} primary chaincase oil",
+          "{ymm} primary chaincase oil"
+        ],
+        "needs": "primary_oil_type"
+      }
+    ],
+    "drive_belt": [
+      {
+        "label": "Final drive belt",
+        "queries": [
+          "OEM {part:drive_belt} motorcycle drive belt",
+          "{ymm} motorcycle drive belt"
+        ]
       }
     ],
     "chain_replacement": [
@@ -2442,6 +2686,49 @@
       "name": "License plate bulb",
       "format": "{v}",
       "skip": "^led$"
+    },
+    {
+      "spec": "clutch_fluid_type",
+      "type_key": "clutch_fluid",
+      "name": "Clutch fluid",
+      "format": "{v}"
+    },
+    {
+      "spec": "brake_pad_front",
+      "type_key": "brake_pads",
+      "name": "Front brake pads",
+      "format": "{v}"
+    },
+    {
+      "spec": "brake_pad_rear",
+      "type_key": "brake_pads",
+      "name": "Rear brake pads",
+      "format": "{v}"
+    },
+    {
+      "spec": "chain_lube_type",
+      "type_key": "chain_lube",
+      "name": "Chain lube",
+      "format": "{v}"
+    },
+    {
+      "spec": "final_drive_oil_type",
+      "type_key": "final_drive_oil",
+      "name": "Final drive oil",
+      "format": "{v}"
+    },
+    {
+      "spec": "primary_oil_type",
+      "type_key": "primary_oil",
+      "name": "Primary chaincase oil",
+      "format": "{v}"
+    },
+    {
+      "spec": "battery_type",
+      "type_key": "battery",
+      "name": "Battery",
+      "format": "{v}",
+      "skip": "^12 V"
     }
   ],
   "metric_groups": [

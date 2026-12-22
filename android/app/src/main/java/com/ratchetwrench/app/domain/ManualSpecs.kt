@@ -434,15 +434,19 @@ object ManualSpecs {
 
     private class Opt(val value: String, val page: Int, var snippet: String, var score: Int, val engines: MutableList<String> = mutableListOf())
 
-    /** Candidates for each spec found in the manual's pages, best first.  Specs not found are absent. */
-    fun find(pages: List<String>, titles: List<String?>? = null): List<ManualSpecResult> {
+    private fun tidyLines(text: String) =
+        splitLines(text).map { re("[ \t]+", false).replace(PAGE_REF_RE.replace(unkern(it), " "), " ").trim() }.filter { it.isNotEmpty() }
+
+    /** Candidates for each spec found in the manual's pages, best first.  Specs not found are absent.
+     *  For a [vehicleKind] of "motorcycle" the motorcycle reader (BikeSpecs) runs too, and what it finds is offered first. */
+    fun find(pages: List<String>, titles: List<String?>? = null, vehicleKind: String = "car"): List<ManualSpecResult> {
         val found = LinkedHashMap<String, LinkedHashMap<String, Opt>>()
         pages.forEachIndexed { idx, text ->
             val pageNo = idx + 1
             if (text.isEmpty()) return@forEachIndexed
             // A topic page's title (web manuals with one topic per page) says what the table below it is about.
             val title = titles?.getOrNull(idx).orEmpty()
-            val lines = splitLines(text).map { re("[ \t]+", false).replace(PAGE_REF_RE.replace(unkern(it), " "), " ").trim() }.filter { it.isNotEmpty() }
+            val lines = tidyLines(text)
             val specPage = SPEC_WORDS.containsMatchIn(text)
             for ((i, line) in lines.withIndex()) {
                 val window = lines.subList(i, minOf(i + 3, lines.size)).joinToString(" ")  // tables often put the value on the next line
@@ -489,8 +493,10 @@ object ManualSpecs {
                 }
             }
         }
-        return RULES.keys.mapNotNull { key ->
-            val opts = found[key] ?: return@mapNotNull null
+        val bike = if (vehicleKind == "motorcycle") BikeSpecs.find(pages.map { tidyLines(it) }, pages.map { SPEC_WORDS.containsMatchIn(it) }) else emptyMap()
+        return (RULES.keys + BikeSpecs.LABELS.keys).mapNotNull { key ->
+            if (key !in found && key !in bike) return@mapNotNull null
+            val opts = found[key] ?: LinkedHashMap()
             // "0W-20" and "0W-20 (ILSAC GF-5)" are the same answer: keep the one with the qualifier, and its score.
             for ((low, o) in opts.entries.toList()) {
                 val longer = opts.entries.filter { it.key != low && it.key.startsWith("$low(") }.map { it.value }
@@ -504,7 +510,10 @@ object ManualSpecs {
             val best = opts.values.sortedWith(compareBy<Opt>({ -it.score }, { it.page })).take(4)
             // An oil grade differs by engine: say which engine(s) the manual names it for.
             best.forEach { if (it.engines.isNotEmpty()) it.snippet = "${it.engines.joinToString("; ")} — ${it.snippet}" }
-            ManualSpecResult(key, LABELS.getValue(key), best.map { ManualFound(it.value, it.page, it.snippet) })
+            val options = best.map { ManualFound(it.value, it.page, it.snippet) }
+            // What the motorcycle reader found replaces the general rules' guesses; what only they found has to make sense on a motorcycle.
+            val kept = if (vehicleKind == "motorcycle") bike[key] ?: options.filter { BikeSpecs.plausible(key, it.value, it.snippet) } else options
+            if (kept.isEmpty()) null else ManualSpecResult(key, LABELS[key] ?: BikeSpecs.LABELS.getValue(key), kept)
         }
     }
 }

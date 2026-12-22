@@ -118,7 +118,7 @@ object DocReads {
             val readable = got.pages.count { it.isNotBlank() }
             return when (kind) {
                 "manual" -> {
-                    val specs = com.ratchetwrench.app.domain.ManualSpecs.find(got.pages, got.titles)
+                    val specs = com.ratchetwrench.app.domain.ManualSpecs.find(got.pages, got.titles, repo.db.vehicles().get(vehicleId)?.kind ?: "car")
                     if (readable == 0) throw java.io.IOException("No readable text was found (it may be a scan of paper pages). Copy the specifications and use “Paste text”.")
                     val id = keep(ctx, repo, vehicleId, got) ?: got.savedId
                     DocResult.Manual(specs, got.where, got.pages.size, readable, id)

@@ -34,7 +34,7 @@ class ManualReaderTest {
                     x["options"]!!.jsonArray.map { op -> op.jsonObject.let { Triple(it["value"]!!.jsonPrimitive.content, it["page"]!!.jsonPrimitive.int, it["snippet"]!!.jsonPrimitive.content) } })
             }
             val titles = o["titles"]?.let { t -> if (t is kotlinx.serialization.json.JsonNull) null else t.jsonArray.map { x -> if (x is kotlinx.serialization.json.JsonNull) null else x.jsonPrimitive.content } }
-            val got = ManualSpecs.find(pages, titles).map { s -> Triple(s.key, s.label, s.options.map { Triple(it.value, it.page, it.snippet) }) }
+            val got = ManualSpecs.find(pages, titles, o["kind"]?.jsonPrimitive?.content ?: "car").map { s -> Triple(s.key, s.label, s.options.map { Triple(it.value, it.page, it.snippet) }) }
             assertEquals(o["name"]!!.jsonPrimitive.content, expect, got)
         }
     }

@@ -143,9 +143,9 @@ def test_value_from_the_next_section_is_not_offered():
 def test_catalog_lists_the_same_specs_as_the_manual_reader():
     import json
     from pathlib import Path
-    from app.manual_specs import RULES
+    from app.manual_specs import KEYS
     cat = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "catalog.json").read_text(encoding="utf-8"))
-    assert sorted(cat["manual_specs"]) == sorted(RULES)
+    assert sorted(cat["manual_specs"]) == sorted(KEYS)
     assert set(cat["manual_specs"]) <= {s["key"] for s in cat["specs"]}
 
 

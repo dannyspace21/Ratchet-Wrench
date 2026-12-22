@@ -52,10 +52,10 @@ ENTRY_KINDS = [
 # It only decides what Add Entry offers: a record already saved keeps its kind, and an edited record keeps its saved type.
 MAINTENANCE_TYPES = {
     "air_filter", "battery", "brake_fluid", "brake_inspection", "brake_pads", "brake_rotors", "cabin_cleaning", "cabin_filter", "cables",
-    "carpet_mats", "chain_adjustment", "chain_lube", "clutch_fluid", "coolant", "differential_fluid", "engine_mounts",
+    "carpet_mats", "chain_adjustment", "chain_lube", "clutch_fluid", "coolant", "cush_drive", "differential_fluid", "drive_belt", "engine_mounts",
     "final_drive_oil", "fork_oil", "fuel_system_cleaning", "interior_light", "lights_bulbs", "locks_keys",
-    "oil_change", "oil_filter", "pcv_valve", "power_steering_fluid", "scheduled_service", "serpentine_belt",
-    "shock_maintenance", "shocks_struts", "spark_plugs", "steering_head_bearings", "throttle_body", "timing_belt",
+    "oil_change", "oil_filter", "pcv_valve", "power_steering_fluid", "primary_oil", "scheduled_service", "serpentine_belt",
+    "shock_maintenance", "shocks_struts", "side_stand", "spark_plugs", "steering_head_bearings", "swingarm", "throttle_body", "timing_belt",
     "tire_replacement", "tire_rotation", "transfer_case_fluid", "transmission_fluid", "valve_adjustment",
     "washer_fluid", "wheel_alignment", "wheel_balance", "wipers",
 }
@@ -169,6 +169,11 @@ TYPES = [
     ("steering_head_bearings", "Steering head bearings", "Motorcycle", "motorcycle"),
     ("cables", "Clutch / throttle cables", "Motorcycle", "motorcycle"),
     ("brake_lever", "Levers / controls", "Motorcycle", "motorcycle"),
+    ("drive_belt", "Final drive belt", "Motorcycle", "motorcycle"),
+    ("primary_oil", "Primary chaincase oil", "Motorcycle", "motorcycle"),
+    ("cush_drive", "Rear wheel cush drive", "Motorcycle", "motorcycle"),
+    ("swingarm", "Swingarm bearings / pivot", "Motorcycle", "motorcycle"),
+    ("side_stand", "Side stand / center stand", "Motorcycle", "motorcycle"),
     # --- Paperwork / other ------------------------------------------------
     ("scheduled_service", "Scheduled service (e.g. 30,000-mile)", "Paperwork", "both"),
     ("inspection", "Inspection", "Paperwork", "both"),
@@ -391,7 +396,7 @@ SHOPPING = {
         {"label": "Front tires", "queries": ["{spec:tire_size_front} tires", "{ymm} tires"], "needs": "tire_size_front"},
         {"label": "Rear tires", "queries": ["{spec:tire_size_rear} tires"], "needs": "tire_size_rear"},
     ],
-    "battery": [{"label": "Battery", "queries": ["OEM {part:battery} battery", "group {spec:battery_group} battery", "{ymm} battery"],
+    "battery": [{"label": "Battery", "queries": ["OEM {part:battery} battery", "group {spec:battery_group} battery", "{spec:battery_type} motorcycle battery", "{ymm} battery"],
                  "needs": "battery_group"}],
     "brake_fluid": [_fluid("Brake fluid", "brake_fluid_type", "brake fluid")],
     "coolant": [_fluid("Coolant", "coolant_type", "coolant")],
@@ -399,6 +404,10 @@ SHOPPING = {
     "differential_fluid": [_fluid("Differential fluid", "differential_fluid_type", "gear oil")],
     "power_steering_fluid": [_fluid("Power steering fluid", "power_steering_fluid_type", "power steering fluid")],
     "fork_oil": [_fluid("Fork oil", "fork_oil_type", "fork oil")],
+    "clutch_fluid": [_fluid("Clutch fluid", "clutch_fluid_type", "clutch fluid")],
+    "final_drive_oil": [_fluid("Final drive oil", "final_drive_oil_type", "motorcycle final drive oil")],
+    "primary_oil": [_fluid("Primary chaincase oil", "primary_oil_type", "primary chaincase oil")],
+    "drive_belt": [_filter("Final drive belt", "drive_belt", None, "motorcycle drive belt")],
     "chain_replacement": [{"label": "Drive chain", "queries": ["OEM {part:chain_replacement} chain", "{spec:chain_size} motorcycle chain",
                                                               "{ymm} motorcycle chain"], "needs": "chain_size"}],
     "chain_lube": [{"label": "Chain lube", "queries": ["motorcycle chain lube"]}],
@@ -439,6 +448,13 @@ SPECS = [
     ("transfer_case_fluid_type", "Transfer case fluid type", "Fluids & capacities", "AWD / 4x4"),
     ("power_steering_fluid_type", "Power steering fluid type", "Fluids & capacities", ""),
     ("fork_oil_type", "Fork oil type", "Fluids & capacities", ""),
+    ("fork_oil_capacity", "Fork oil amount (each leg)", "Fluids & capacities", "e.g. 538 cm³"),
+    ("fork_oil_level", "Fork oil level", "Fluids & capacities", "mm from the top of the tube"),
+    ("clutch_fluid_type", "Clutch fluid type", "Fluids & capacities", "e.g. DOT 4 (hydraulic clutch)"),
+    ("final_drive_oil_type", "Final drive oil type", "Fluids & capacities", "shaft drive"),
+    ("final_drive_oil_capacity", "Final drive oil capacity", "Fluids & capacities", "shaft drive"),
+    ("primary_oil_type", "Primary chaincase oil type", "Fluids & capacities", "e.g. Harley-Davidson"),
+    ("primary_oil_capacity", "Primary chaincase oil capacity", "Fluids & capacities", "e.g. Harley-Davidson"),
     ("fuel_capacity", "Fuel tank capacity", "Fluids & capacities", "gal or L"),
     ("washer_fluid_capacity", "Washer fluid capacity", "Fluids & capacities", "qt or L"),
     ("ac_refrigerant", "A/C refrigerant (type and amount)", "Fluids & capacities", "e.g. R-1234yf, 450 g"),
@@ -501,6 +517,21 @@ SPECS = [
     ("valve_clearance_exhaust", "Valve clearance — exhaust", "Motorcycle", "mm (cold)"),
     ("idle_speed", "Idle speed", "Motorcycle", "rpm"),
     ("brake_pad_wear_limit", "Brake pad wear limit", "Motorcycle", "mm"),
+    ("brake_pad_front", "Brake pads — front (type / material)", "Motorcycle", "part number or friction material"),
+    ("brake_pad_rear", "Brake pads — rear (type / material)", "Motorcycle", "part number or friction material"),
+    ("brake_caliper_front", "Brake caliper — front", "Motorcycle", "the caliper decides which pads fit"),
+    ("brake_caliper_rear", "Brake caliper — rear", "Motorcycle", "the caliper decides which pads fit"),
+    ("brake_disc_front", "Brake disc size — front", "Motorcycle", "mm"),
+    ("brake_disc_rear", "Brake disc size — rear", "Motorcycle", "mm"),
+    ("brake_disc_limit_front", "Brake disc wear limit — front", "Motorcycle", "mm thick"),
+    ("brake_disc_limit_rear", "Brake disc wear limit — rear", "Motorcycle", "mm thick"),
+    ("chain_wear_limit", "Chain wear limit (length)", "Motorcycle", "mm, measured the way the manual says"),
+    ("chain_lube_type", "Chain lube", "Motorcycle", ""),
+    ("belt_deflection", "Drive belt deflection", "Motorcycle", "mm"),
+    ("clutch_lever_play", "Clutch lever free play", "Motorcycle", "mm"),
+    ("throttle_play", "Throttle free play", "Motorcycle", "mm"),
+    ("tread_depth_min", "Tire tread — minimum depth", "Motorcycle", "mm"),
+    ("battery_type", "Battery type", "Motorcycle", "e.g. YTZ10S, or 12 V 10 Ah"),
 ]
 
 # Labels shown next to every spec value so you always know where it came from.
@@ -595,6 +626,14 @@ SPEC_PARTS = [
     {"spec": "bulb_brake_tail", "type_key": "lights_bulbs", "name": "Brake / tail light bulb", "format": "{v}", "skip": "^led$"},
     {"spec": "bulb_reverse", "type_key": "lights_bulbs", "name": "Reverse light bulb", "format": "{v}", "skip": "^led$"},
     {"spec": "bulb_license", "type_key": "lights_bulbs", "name": "License plate bulb", "format": "{v}", "skip": "^led$"},
+    # Motorcycle (D183).  A battery known only by its volts and Ah has no part number.
+    {"spec": "clutch_fluid_type", "type_key": "clutch_fluid", "name": "Clutch fluid", "format": "{v}"},
+    {"spec": "brake_pad_front", "type_key": "brake_pads", "name": "Front brake pads", "format": "{v}"},
+    {"spec": "brake_pad_rear", "type_key": "brake_pads", "name": "Rear brake pads", "format": "{v}"},
+    {"spec": "chain_lube_type", "type_key": "chain_lube", "name": "Chain lube", "format": "{v}"},
+    {"spec": "final_drive_oil_type", "type_key": "final_drive_oil", "name": "Final drive oil", "format": "{v}"},
+    {"spec": "primary_oil_type", "type_key": "primary_oil", "name": "Primary chaincase oil", "format": "{v}"},
+    {"spec": "battery_type", "type_key": "battery", "name": "Battery", "format": "{v}", "skip": "^12 V"},
 ]
 
 
@@ -648,7 +687,12 @@ MANUAL_SPECS = ["oil_type", "oil_capacity", "coolant_type", "coolant_capacity", 
                 "towing_capacity", "payload_capacity", "battery_cca", "spark_plug_gap", "bulb_low_beam", "bulb_high_beam",
                 "bulb_fog", "bulb_turn_front", "bulb_turn_rear", "bulb_brake_tail", "bulb_reverse", "bulb_license",
                 "front_axle_torque", "rear_axle_torque", "drain_bolt_torque", "valve_clearance_intake",
-                "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit"]
+                "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit",
+                # Found by the motorcycle reader only (bike_specs.py, D183).
+                "clutch_fluid_type", "fork_oil_capacity", "fork_oil_level", "final_drive_oil_type", "final_drive_oil_capacity",
+                "primary_oil_type", "primary_oil_capacity", "battery_type", "tread_depth_min", "brake_pad_front", "brake_pad_rear",
+                "brake_caliper_front", "brake_caliper_rear", "brake_disc_front", "brake_disc_rear", "brake_disc_limit_front",
+                "brake_disc_limit_rear", "chain_wear_limit", "chain_lube_type", "belt_deflection", "clutch_lever_play", "throttle_play"]
 
 PAINT_CODES = {
     "lexus": {
