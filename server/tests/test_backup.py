@@ -1,4 +1,4 @@
-"""Settings → Your data: Back up and Restore the whole server (D177)."""
+"""Settings → Backup and restore: Back up and Restore the whole server (D177)."""
 
 from __future__ import annotations
 

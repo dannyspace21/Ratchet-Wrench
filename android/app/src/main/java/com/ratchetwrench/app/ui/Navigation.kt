@@ -114,14 +114,14 @@ fun AppRoot() {
                     else androidx.compose.ui.Modifier),
                 enterTransition = { Motion.enter(true) }, exitTransition = { Motion.exit(true) },
                 popEnterTransition = { Motion.enter(false) }, popExitTransition = { Motion.exit(false) }) {
-                composable("welcome") {
+                page(nav, "welcome") {
                     WelcomeScreen(
                         onPhoneOnly = { repo.store.mode = "local"; afterSetup() },
                         onConnect = { nav.navigate("login") },
                         onRestore = { nav.navigate("restore") },
                     )
                 }
-                composable("login") {
+                page(nav, "login") {
                     // Hold the scanned QR code in state.  Passing takeResult() straight in gave it for one frame only: the
                     // next frame of the slide-back animation passed null, which cancelled the sign-in before it began, so
                     // the phone never contacted the server and the person had to type the password (D170).
@@ -134,63 +134,63 @@ fun AppRoot() {
                         pairPayload = pair.value,
                     )
                 }
-                composable("scan-pair") {
+                page(nav, "scan-pair") {
                     com.ratchetwrench.app.camera.PairScanScreen(onResult = { nav.returnResult("pair", it) }, onCancel = { nav.safeBack() })
                 }
-                composable("walkthrough?replay={replay}",
+                page(nav, "walkthrough?replay={replay}",
                     arguments = listOf(androidx.navigation.navArgument("replay") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
                     com.ratchetwrench.app.ui.screens.WalkthroughScreen(nav, it.arguments?.getBoolean("replay") ?: false)
                 }
-                composable("pro") { com.ratchetwrench.app.ui.screens.ProScreen(nav) }
-                composable("vehicle-tour/{id}") { com.ratchetwrench.app.ui.screens.VehicleTourScreen(nav, it.arguments!!.getString("id")!!) }
-                composable("setup/{id}?fromTour={fromTour}",
+                page(nav, "pro") { com.ratchetwrench.app.ui.screens.ProScreen(nav) }
+                page(nav, "vehicle-tour/{id}") { com.ratchetwrench.app.ui.screens.VehicleTourScreen(nav, it.arguments!!.getString("id")!!) }
+                page(nav, "setup/{id}?fromTour={fromTour}",
                     arguments = listOf(androidx.navigation.navArgument("fromTour") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
                     com.ratchetwrench.app.ui.screens.SetupListScreen(nav, it.arguments!!.getString("id")!!, it.arguments?.getBoolean("fromTour") ?: false)
                 }
-                composable("garage") { GarageScreen(nav) }
-                composable("vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }
-                composable("crush/{id}") { com.ratchetwrench.app.ui.screens.CrushScreen(nav, it.arguments!!.getString("id")!!) }
-                composable("vehicle-edit/{id}") {
+                page(nav, "garage") { GarageScreen(nav) }
+                page(nav, "vehicle/{id}") { VehicleScreen(nav, it.arguments!!.getString("id")!!) }
+                page(nav, "crush/{id}") { com.ratchetwrench.app.ui.screens.CrushScreen(nav, it.arguments!!.getString("id")!!) }
+                page(nav, "vehicle-edit/{id}") {
                     val id = it.arguments!!.getString("id")!!.takeIf { id -> id != "new" }
                     if (id == null) NewVehicleGate(nav) { VehicleEditScreen(nav, null) } else VehicleEditScreen(nav, id)
                 }
-                composable("entry-edit/{vehicleId}/{entryId}?type={type}",
+                page(nav, "entry-edit/{vehicleId}/{entryId}?type={type}",
                     arguments = listOf(androidx.navigation.navArgument("type") { type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null })) {
                     EntryEditScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("entryId")!!.takeIf { id -> id != "new" },
                         it.arguments!!.getString("type"))
                 }
-                composable("schedule/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.SCHEDULE) { com.ratchetwrench.app.ui.screens.ScheduleScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
-                composable("recall-done/{id}") { com.ratchetwrench.app.ui.screens.RecallDoneScreen(nav, it.arguments!!.getString("id")!!) }
-                composable("suggest-feature") { com.ratchetwrench.app.ui.screens.SuggestFeatureScreen(nav) }
-                composable("report-bug") { com.ratchetwrench.app.ui.screens.BugReportScreen(nav) }
-                composable("shopping") { com.ratchetwrench.app.ui.screens.ShoppingListScreen(nav) }
-                composable("shopping-item/new?vehicle={vehicle}") {
+                page(nav, "schedule/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.SCHEDULE) { com.ratchetwrench.app.ui.screens.ScheduleScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
+                page(nav, "recall-done/{id}") { com.ratchetwrench.app.ui.screens.RecallDoneScreen(nav, it.arguments!!.getString("id")!!) }
+                page(nav, "suggest-feature") { com.ratchetwrench.app.ui.screens.SuggestFeatureScreen(nav) }
+                page(nav, "report-bug") { com.ratchetwrench.app.ui.screens.BugReportScreen(nav) }
+                page(nav, "shopping") { com.ratchetwrench.app.ui.screens.ShoppingListScreen(nav) }
+                page(nav, "shopping-item/new?vehicle={vehicle}") {
                     com.ratchetwrench.app.ui.screens.ShoppingItemScreen(nav, null, it.arguments?.getString("vehicle")?.takeIf { v -> v != "none" })
                 }
-                composable("shopping-item/{id}") { com.ratchetwrench.app.ui.screens.ShoppingItemScreen(nav, it.arguments!!.getString("id")!!, null) }
-                composable("reminder/{id}") { com.ratchetwrench.app.ui.screens.ReminderScreen(nav, it.arguments!!.getString("id")!!) }
-                composable("entry/{id}") { EntryDetailScreen(nav, it.arguments!!.getString("id")!!) }
-                composable("sticker/{vehicleId}") { StickerScreen(nav, it.arguments!!.getString("vehicleId")!!) }
-                composable("report/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.REPORT) { com.ratchetwrench.app.ui.screens.ReportScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
-                composable("share-manual") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ShareManualScreen(nav) } }
-                composable("carfax/{vehicleId}") { com.ratchetwrench.app.ui.screens.CarfaxScreen(nav, it.arguments!!.getString("vehicleId")!!) }
-                composable("warranty/{vehicleId}") { com.ratchetwrench.app.ui.screens.WarrantyScreen(nav, it.arguments!!.getString("vehicleId")!!) }
-                composable("manual/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
-                composable("scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
-                composable("capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
-                composable("codes/{vehicleId}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
-                // Your data (D158): Back up, Restore, Erase everything.
-                composable("backup") { com.ratchetwrench.app.ui.screens.BackupScreen(nav) }
-                composable("restore") { com.ratchetwrench.app.ui.screens.RestoreScreen(nav) }
-                composable("erase") { com.ratchetwrench.app.ui.screens.EraseScreen(nav) }
-                composable("obd-adapter") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.AdapterScreen(nav) } }
-                composable("settings") {
+                page(nav, "shopping-item/{id}") { com.ratchetwrench.app.ui.screens.ShoppingItemScreen(nav, it.arguments!!.getString("id")!!, null) }
+                page(nav, "reminder/{id}") { com.ratchetwrench.app.ui.screens.ReminderScreen(nav, it.arguments!!.getString("id")!!) }
+                page(nav, "entry/{id}") { EntryDetailScreen(nav, it.arguments!!.getString("id")!!) }
+                page(nav, "sticker/{vehicleId}") { StickerScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                page(nav, "report/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.REPORT) { com.ratchetwrench.app.ui.screens.ReportScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
+                page(nav, "share-manual") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ShareManualScreen(nav) } }
+                page(nav, "carfax/{vehicleId}") { com.ratchetwrench.app.ui.screens.CarfaxScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                page(nav, "warranty/{vehicleId}") { com.ratchetwrench.app.ui.screens.WarrantyScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                page(nav, "manual/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
+                page(nav, "scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
+                page(nav, "capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
+                page(nav, "codes/{vehicleId}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
+                // Backup and restore (D158): Back up, Restore, Erase everything.
+                page(nav, "backup") { com.ratchetwrench.app.ui.screens.BackupScreen(nav) }
+                page(nav, "restore") { com.ratchetwrench.app.ui.screens.RestoreScreen(nav) }
+                page(nav, "erase") { com.ratchetwrench.app.ui.screens.EraseScreen(nav) }
+                page(nav, "obd-adapter") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.AdapterScreen(nav) } }
+                page(nav, "settings") {
                     SettingsScreen(nav, onSignedOut = { nav.navigate("welcome") { popUpTo(0) } })
                 }
                 // Service Board (D143)
-                composable("board") { com.ratchetwrench.app.ui.screens.BoardScreen(nav) }
-                composable("job-new") { com.ratchetwrench.app.ui.screens.JobAddScreen(nav) }
-                composable("job-log/{key}") { com.ratchetwrench.app.ui.screens.JobLogScreen(nav, it.arguments!!.getString("key")!!) }
+                page(nav, "board") { com.ratchetwrench.app.ui.screens.BoardScreen(nav) }
+                page(nav, "job-new") { com.ratchetwrench.app.ui.screens.JobAddScreen(nav) }
+                page(nav, "job-log/{key}") { com.ratchetwrench.app.ui.screens.JobLogScreen(nav, it.arguments!!.getString("key")!!) }
             }
             if (showBar) {
                 RunBar(nav)
@@ -198,6 +198,20 @@ fun AppRoot() {
             }
             }
         }
+    }
+}
+
+/**
+ * One screen of the app.  The phone's own Back (button or swipe) does exactly what the arrow does, with the same slide (D188):
+ * left to the navigation library, Back runs Android's gesture animation instead, which ended abruptly.  A screen's own
+ * BackHandler (steps, unsaved forms) is set up after this one, so it still goes first.
+ */
+private fun androidx.navigation.NavGraphBuilder.page(nav: NavHostController, route: String,
+    arguments: List<androidx.navigation.NamedNavArgument> = emptyList(), content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit) {
+    composable(route, arguments) { entry ->
+        val current by nav.currentBackStackEntryAsState()
+        androidx.activity.compose.BackHandler(current != null && nav.previousBackStackEntry != null) { nav.safeBack() }
+        content(entry)
     }
 }
 

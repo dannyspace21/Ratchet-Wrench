@@ -28,6 +28,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The breaker bar's vibration when erasing everything.  Android never asks the owner about it. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Lets the app install its OWN updates from your GitHub Releases
          (Android still asks you to confirm; see update/Updater.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

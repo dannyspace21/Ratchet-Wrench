@@ -1,4 +1,4 @@
-// DataScreens.kt — Settings → Your data (Back up, Restore) and the Danger zone's "Erase everything on this phone"
+// DataScreens.kt — Settings → Backup and restore (Back up, Restore) and the Danger zone's "Erase everything on this phone"
 // with its breaker-bar confirm (issues #126, #127, D158).  The work itself is data/Backup.kt.
 // Restore and Erase run on screens of their own (nothing else open reads the database while it is swapped or removed)
 // and finish by restarting the app.  Long work shows the wrench loader, runs in the background, and reports errors as
@@ -58,10 +58,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -95,13 +93,11 @@ import kotlin.math.sin
 
 private val DangerRed = Color(0xFFB91C1C)
 
-/** Settings: where your data lives, and Back up / Restore. */
+/** Settings: Back up / Restore. */
 @Composable
 fun YourDataCard(nav: NavHostController) {
     SectionCard {
-        Text("Your data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Your vehicles, records and documents are saved on this phone only. They are never sent to us or to any cloud, " +
-            "unless you connect your own computer or server.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Backup and restore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SecondaryButton("Back up", "download", Modifier.weight(1f)) { nav.navigate("backup") }
             SecondaryButton("Restore", "upload", Modifier.weight(1f)) { nav.navigate("restore") }
@@ -409,7 +405,7 @@ fun EraseScreen(nav: NavHostController) {
                         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                         BigIcon("check", MaterialTheme.colorScheme.primary)
                         Text("Clean slate", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text(error ?: "Everything is erased from this phone. Torque spec: zero.${if (saved != null) "\nYour backup file is still where you saved it." else ""}",
+                        Text(error ?: "Everything is erased from this phone. Torque spec: 0 ft-lb${if (saved != null) "\nYour backup file is still where you saved it." else ""}",
                             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         PrimaryButton("Start fresh", null, Modifier.fillMaxWidth()) { Backup.restartApp(ctx) }
                     }
@@ -425,6 +421,25 @@ private fun BigIcon(name: String, tint: Color) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { UiIcon(name, Modifier.size(28.dp), tint) }
 }
 
+private const val RUMBLE_FROM = 46f
+
+/** The breaker bar's vibration (D188): each tick is stronger than the last, then a full-strength hit with a kickback. */
+private class BarBuzz(ctx: android.content.Context) {
+    private val vib: android.os.Vibrator? =
+        if (android.os.Build.VERSION.SDK_INT >= 31) ctx.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+        else @Suppress("DEPRECATION") (ctx.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator)
+
+    private fun play(e: android.os.VibrationEffect) { runCatching { vib?.takeIf { it.hasVibrator() }?.vibrate(e) } }
+
+    /** [pull]: how far the bar is, 0 to 1.  Phones that can't change the strength feel longer ticks instead. */
+    fun tick(pull: Float) {
+        val p = pull.coerceIn(0f, 1f)
+        play(android.os.VibrationEffect.createOneShot((12 + 26 * p).toLong(), (50 + 170 * p).toInt()))
+    }
+
+    fun crack() = play(android.os.VibrationEffect.createWaveform(longArrayOf(0, 140, 50, 70, 40, 220), intArrayOf(0, 255, 0, 160, 0, 255), -1))
+}
+
 /**
  * The breaker bar: a long bar on a lug nut.  Drag the handle down around the nut; it resists, says things, ticks, and
  * springs back if let go early.  Pulled all the way it cracks loose (shake and a strong buzz) and [onBreak] runs.
@@ -432,7 +447,8 @@ private fun BigIcon(name: String, tint: Color) {
  */
 @Composable
 private fun BreakerBar(modifier: Modifier, onBreak: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
+    val ctx = LocalContext.current
+    val buzz = remember { BarBuzz(ctx) }
     val scope = rememberCoroutineScope()
     val angle = remember { Animatable(0f) }
     val shake = remember { Animatable(0f) }
@@ -455,7 +471,7 @@ private fun BreakerBar(modifier: Modifier, onBreak: () -> Unit) {
     fun crack() {
         if (broke) return
         broke = true; dragging = false
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        buzz.crack()
         scope.launch { angle.animateTo(85f, tween(250)) }
         scope.launch { for (x in listOf(-14f, 12f, -9f, 7f, -4f, 0f)) shake.animateTo(x, tween(60)) }
         scope.launch { delay(1200); onBreak() }
@@ -492,8 +508,9 @@ private fun BreakerBar(modifier: Modifier, onBreak: () -> Unit) {
                     // A seized bolt: the bar lags the finger more the further it goes.
                     val a = raw * (1f - 0.18f * (raw / maxAngle))
                     scope.launch { angle.snapTo(a) }
-                    val tick = (a / 8f).toInt()
-                    if (tick != lastTick) { lastTick = tick; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                    // Ticks every 8 degrees, then every 2 near the end: it rumbles just before it gives.
+                    val tick = if (a < RUMBLE_FROM) (a / 8f).toInt() else 100 + (a / 2f).toInt()
+                    if (tick != lastTick) { lastTick = tick; buzz.tick(a / maxAngle) }
                     if (raw >= maxAngle - 1f && a >= breakAt * 0.82f) crack()
                 }
             }) {

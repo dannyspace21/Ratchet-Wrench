@@ -1,4 +1,4 @@
-// Backup.kt — Settings → Your data: Back up, Restore and Erase everything (issues #126, #127, D158).
+// Backup.kt — Settings → Backup and restore: Back up, Restore and Erase everything (issues #126, #127, D158).
 //
 // A backup is one zip file (".rwbackup") holding EVERYTHING the app keeps on the phone, copied as it is rather than
 // re-written record by record, so nothing can be left out by accident:

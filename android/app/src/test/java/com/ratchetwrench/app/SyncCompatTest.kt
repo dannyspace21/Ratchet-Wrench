@@ -295,6 +295,35 @@ class SyncCompatTest {
         assertEquals(12500, SecureStore(ctx).shopRateCents)
     }
 
+    /** Daniel, 2.5.23: "didn't accept 53 records: Unknown vehicle" after every sync.  They were records of a deleted vehicle. */
+    @Test fun recordsOfADeletedVehicleAreRemovedAndNeverSent() = runBlocking {
+        connect(startServer(features = listOf("itemized_costs", "entry_parts", "jobs", "warranty", "diagnostics")))
+        val repo = Repository(ctx); seed(repo)
+        val kept = Vehicle(id = "00000000-0000-4000-8000-0000000000a2", make = "Honda", model = "Civic")
+        repo.saveVehicle(kept)
+        repo.saveEntry(Entry(id = "00000000-0000-4000-8000-0000000000b2", vehicle_id = kept.id, date = "2024-06-01", type_key = "oil_change"), isNew = true)
+        repo.deleteVehicle("00000000-0000-4000-8000-0000000000a1")
+        SyncEngine(ctx).run()
+        SyncEngine(ctx).run()
+        assertNull("no sync problem", SecureStore(ctx).lastSyncError)
+        assertTrue("the deletion itself is sent", pushes.flatMap { it["vehicles"]?.jsonArray.orEmpty() }
+            .any { it.jsonObject["id"].toString().contains("a1") && it.jsonObject["deleted_at"].toString() != "null" })
+        val sent = pushes.flatMap { p -> p.filterKeys { it !in setOf("vehicles", "jobs", "shopping", "recalls") }.values.flatMap { it.jsonArray } }
+        assertTrue("nothing of the deleted vehicle is sent", sent.none { it.jsonObject["vehicle_id"].toString().contains("a1") })
+        val db = AppDatabase.get(ctx)
+        assertNull("its history is gone from the phone", db.entries().get("00000000-0000-4000-8000-0000000000b1"))
+        assertNull(db.entryParts().get("00000000-0000-4000-8000-0000000000c1"))
+        assertNotNull("the other vehicle keeps its history", db.entries().get("00000000-0000-4000-8000-0000000000b2"))
+    }
+
+    /** A new table with a vehicle_id must join the clean-up. */
+    @Test fun everyVehicleTableIsCleanedUp() {
+        val sql = AppDatabase.get(ctx).openHelper.writableDatabase
+        val tables = mutableListOf<String>()
+        sql.query("SELECT name, sql FROM sqlite_master WHERE type = 'table'").use { c -> while (c.moveToNext()) if (c.getString(1).contains("`vehicle_id`")) tables += c.getString(0) }
+        assertEquals(tables.sorted(), AppDatabase.VEHICLE_TABLES.sorted())
+    }
+
     /** The rate set on the phone is still there after the app is closed and opened again, and after a sync. */
     @Test fun theShopRateStaysAfterARestartAndASync() = runBlocking {
         connect(startServer(features = listOf("jobs")))

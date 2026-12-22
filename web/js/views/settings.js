@@ -84,7 +84,7 @@ export async function settingsView(main) {
       h("section", { class: "card stack" }, row("u-user", "Account", me.is_admin ? "Password and users" : "Password", showAccount),
         row("u-sync", "Connected devices", "Phones and browsers signed in", () => devicesPage(main)),
         // Back up and Restore (D177): the whole server, every account, so administrators only.
-        me.is_admin ? row("u-download", "Your data", "Back up and Restore", () => yourDataPage(main, () => settingsView(main, {}))) : null),
+        me.is_admin ? row("u-download", "Backup and restore", "Everything in one file", () => yourDataPage(main, () => settingsView(main, {}))) : null),
       pairCard(),
       await shoppingCard(),
       bugCard(me),
@@ -341,7 +341,7 @@ function bugCard(me) {
       supportRow("u-bug", "Report a Bug", "Something isn't working as expected? Let us know.",
         () => reportBug(me, platform === "Macintosh" ? "macOS" : platform, details)),
       supportRow("u-lightbulb", "Suggest a Feature", "Have an idea for a new feature or improvement?", () => suggestFeature())),
-    h("p", { class: "muted small" }, "Reports and suggestions go straight to the project's GitHub page. You'll see everything before it's sent."));
+    h("p", { class: "muted small" }, "Reports and suggestions go straight to the project's GitHub page."));
 }
 
 /** The in-app feature suggestion form; sends through this server to GitHub Issues. */
@@ -440,7 +440,7 @@ async function shoppingCard() {
         "Prices and search results are the same either way, and commissions never affect what's suggested. Turn this off for ordinary links."));
   }
   return h("section", { class: "card stack" }, h("h2", {}, "Smart Shopping"),
-    h("p", { class: "muted" }, "“Find Products” buttons on reminders and parts. They open a search on the retailer's own website using your vehicle's specs and part numbers. You never have to buy anything, and nothing is sent from Ratchet Wrench."),
+    h("p", { class: "muted" }, "Search stores using your specified part number from your Basket, Parts, and Reminders tab."),
     h("label", { class: "row option-row" }, on, h("span", {}, "Show shopping buttons")),
     h("div", { class: "stack" }, h("strong", {}, "Retailers"), boxes), preferred, affiliate);
 }

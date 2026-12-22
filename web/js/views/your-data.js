@@ -1,4 +1,4 @@
-// your-data.js — Settings → Your data on the computer / Docker app: Back up and Restore the whole server (D177), the same
+// your-data.js — Settings → Backup and restore on the computer / Docker app: Back up and Restore the whole server (D177), the same
 // steps as the phone's (android ui/screens/DataScreens.kt).  Administrators only: a backup holds every account.
 //
 // Back up: the server makes the file in the background (wrench loader, progress, Cancel), then the browser downloads it.
@@ -41,15 +41,14 @@ export async function yourDataPage(main, back) {
   };
   mount(main,
     h("button", { class: "btn ghost settings-back", type: "button", onclick: back }, icon("u-chevron_left"), "Settings"),
-    h("div", { class: "page-head" }, h("h1", {}, "Your data")),
+    h("div", { class: "page-head" }, h("h1", {}, "Backup and restore")),
     page);
 
   // ------------------------------------------------------------------ start
   const start = (error) => {
     const errorLine = error ? h("p", { class: "update-error", role: "alert" }, error) : null;
     show(
-      h("section", { class: "card stack" }, h("h2", {}, "Your data"),
-        h("p", {}, "Your vehicles, records and documents are kept on this computer or server. They are never sent to us or to any cloud."),
+      h("section", { class: "card stack" }, h("h2", {}, "Backup and restore"),
         now ? h("p", { class: "muted small" }, nowLine(now)) : null,
         h("div", { class: "btn-row" },
           h("button", { class: "btn primary", type: "button", onclick: backUp }, icon("u-download"), "Back up"),

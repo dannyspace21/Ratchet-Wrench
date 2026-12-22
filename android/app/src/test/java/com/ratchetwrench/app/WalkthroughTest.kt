@@ -46,10 +46,10 @@ class WalkthroughWordsTest {
         val t = "Import the manual{PRO} and warranty{FREE}.[[ Photos are Pro.{PRO}]]"
         assertEquals("Import the manual and warranty.", com.ratchetwrench.app.domain.ProText.plain(t, showPro = false))
         assertEquals("Import the manual (PRO) and warranty (FREE). Photos are Pro. (PRO)", com.ratchetwrench.app.domain.ProText.plain(t, showPro = true))
-        // Every walkthrough text is clean with Pro: no braces or brackets left.
+        // The walkthrough itself has no marks at all (D188), with or without Pro.
         (Walkthrough.cards + Walkthrough.tour + Walkthrough.welcome + Walkthrough.final).forEach { c ->
-            val shown = com.ratchetwrench.app.domain.ProText.plain(c.title + " " + c.text, showPro = false)
-            assertFalse(shown, shown.contains('{') || shown.contains('[') || shown.contains("Pro"))
+            val shown = com.ratchetwrench.app.domain.ProText.plain(c.title + " " + c.text, showPro = true)
+            assertFalse(shown, shown.contains('{') || shown.contains('[') || shown.contains("Pro") || shown.contains("PRO") || shown.contains("FREE"))
         }
     }
     @Test fun proItemsCountOnlyWithPro() {
@@ -112,7 +112,7 @@ class WalkthroughScreensTest {
             click("Let’s go")
             repeat(4) { click("Next") }
             waitForText("Metrics, Metrics, & Metrics")
-            waitForText("Services by year", substring = true)
+            assertTrue("no Pro sentence (D188)", rule.onAllNodesWithText("Services by year", substring = true).fetchSemanticsNodes().isEmpty())
             click("Next")
             waitForText(Walkthrough.PRO_TITLE); waitForText(Walkthrough.PRO_BUY); waitForText("Two or more vehicles"); waitForText(Walkthrough.SYNC_SOON_LINE)
             click(Walkthrough.PRO_LATER)
@@ -202,5 +202,25 @@ class WalkthroughScreensTest {
         assertFalse(store().vehicleTourPending)
         click("More")
         waitForText("of ${Walkthrough.total} done", substring = true)
+        // D188: Hide takes it out of More; Undo brings it back.
+        val shown = { rule.onAllNodesWithText(Walkthrough.LIST_TITLE).fetchSemanticsNodes().isNotEmpty() }
+        click("Hide")
+        rule.waitUntil(5_000) { !shown() }
+        rule.waitUntil(30_000) { rule.onAllNodesWithText(Walkthrough.HIDDEN_NOTE).fetchSemanticsNodes().isNotEmpty() }
+        click("Undo")
+        rule.waitUntil(5_000) { shown() }
+        click("Hide")
+        rule.waitUntil(5_000) { !shown() }
+    }
+
+    /** D188: the phone's Back returns from a screen to the one before it, like the arrow. */
+    @Test fun phoneBackGoesBackOneScreen() {
+        click("Start on this phone")
+        click("Skip")
+        click("Open Settings")
+        click("Suggest a Feature")
+        waitForText("Description", substring = true)
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Enable reminders")
     }
 }

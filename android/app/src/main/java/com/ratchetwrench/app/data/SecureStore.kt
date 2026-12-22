@@ -121,6 +121,10 @@ class SecureStore(context: Context) {
     fun setupTicks(vehicleId: String): Set<String> = prefs.getStringSet("setup_$vehicleId", emptySet()) ?: emptySet()
     fun setSetupTicks(vehicleId: String, v: Set<String>) = prefs.edit().putStringSet("setup_$vehicleId", v.toSet()).apply()
 
+    /** "Hide" on the setup list in More, per vehicle (this phone only). */
+    fun setupHidden(vehicleId: String): Boolean = prefs.getBoolean("setup_hidden_$vehicleId", false)
+    fun setSetupHidden(vehicleId: String, v: Boolean) = prefs.edit().putBoolean("setup_hidden_$vehicleId", v).apply()
+
     /** Server address, e.g. https://garage.tailnet-name.ts.net */
     var serverUrl: String
         get() = prefs.getString("server_url", "") ?: ""

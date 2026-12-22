@@ -1355,3 +1355,16 @@ Daniel: the Ducati import "completely ignored the whole maintenance portion", as
 - **Protected PDFs** (Honda, Yamaha) open on the server: `cryptography` was missing.
 - **Limits:** a table on a web page or in pasted text loses its columns, and a scan has no text.
 - Tests: `test_bike_schedule.py`, `BikeScheduleTest`, `PdfGridReaderTest`, `AlsoFoundTest`, `catalog/bike_schedule_reads.json` (rebuild with `tools/make_bike_schedule_tests.py`), `catalog/warranty_tests.json`.
+
+## D188 — Shorter wording, a sync message that clears, and Back that matches the arrow (release 2.5.24 phone / Docker 2.5.28)
+Daniel, from a before/after preview he approved.
+- **Settings (phone):** Reminders has one switch, "Enable reminders". "Your data" is "Backup and restore" with no first paragraph. The GitHub sentence under App updates, "You'll see everything before it's sent" and the privacy paragraph in About are gone. Smart Shopping says "Search stores using your specified part number from your Basket, Parts, and Reminders tab." The "Security and privacy details" button stays, because Google Play asks for a privacy link in the app.
+- **Google Play build:** no App updates section; the version is in About.
+- **Each answer shows in its own card.** "Synced." used to be printed between App updates and Smart Shopping; now the Sync now button itself says Synced for 3 seconds.
+- **"Didn't accept N records: Unknown vehicle" after every sync:** deleting a vehicle left its history, specs, parts and more on the phone, and a server without that vehicle refused them each time. Nothing of a deleted vehicle is sent any more, and what is left of it is removed once its deletion is settled (`AppDatabase.removeLeftovers`; a new table with a `vehicle_id` must join `VEHICLE_TABLES`). Real problems still show.
+- **Android's Back** does what the arrow does, with the same slide (`page()` in `Navigation.kt`). Swiping back slides when the swipe ends, instead of following the finger.
+- **Setup checklist in More:** "Hide" (per vehicle, with Undo), and it goes away when everything is done. Settings > Help > Getting started still opens it.
+- **Breaker bar:** ticks grow with the pull, a rumble, then a full-strength hit (`BarBuzz`, needs the VIBRATE permission, which Android never asks about). The last screen says "Torque spec: 0 ft-lb".
+- **Walkthrough:** no PRO or FREE labels, nor sentences about Pro, on its cards and the vehicle tour (replaces that part of D160). The Pro page, the setup list's PRO tags and the tags on locked buttons stay.
+- **Release notes from now on:** high level, one or two plain sentences for each change, under New and Fixed. Name the manufacturers when a change covers specific ones. No testing details.
+- **Web and Docker:** Backup and restore, Smart Shopping and Feedback & Support changed the same way. The rest isn't on the web.

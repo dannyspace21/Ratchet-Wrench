@@ -168,7 +168,7 @@ Everything else stays on your server and your phone:
   - requests can only go to the configured server
   - redirects are not followed
 - **Permissions and components (M8):**
-  - **permissions:** only INTERNET, CAMERA (requested when you open a scanner), POST_NOTIFICATIONS and REQUEST_INSTALL_PACKAGES (for the app's own updates), plus WorkManager's network-state, wake-lock and boot permissions for background sync
+  - **permissions:** only INTERNET, CAMERA (requested when you open a scanner), POST_NOTIFICATIONS, VIBRATE (the breaker bar) and REQUEST_INSTALL_PACKAGES (for the app's own updates), plus WorkManager's network-state, wake-lock and boot permissions for background sync
   - **no storage, location, contacts or microphone access**; the gallery uses Android's photo picker
   - **only three exported components:** the launcher screen, WorkManager's job service (callable only by Android itself), and the **"Share → Ratchet Wrench" text receiver** (`ShareActivity`). That receiver accepts only `text/plain` shared by the user, reads nothing else from the intent, strips control characters, caps the length at 150,000 characters, opens no links and saves nothing: the text only goes to the owner's-manual review screen, where every value is approved by hand. Unused library components were removed.
 - **Privacy (M6):**
