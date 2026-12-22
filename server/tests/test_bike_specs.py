@@ -242,6 +242,88 @@ Deflection @ 10 lbs force
 Chief/ Sport Chief/ Chief Bobber/ Super Chief
 1.1” (28 mm)"""
 
+YAMAHA_REAL = """Specifications
+Secondary reduction ratio:
+2.688 (43/16)
+Spark plug(s):
+Manufacturer/model:
+NGK/LMAR9E-J
+Radiator (including all routes):
+2.25 L (2.38 US qt, 1.98 Imp.qt)
+Recommended coolant:
+YAMALUBE or other high-quality eth-
+ylene glycol antifreeze containing
+corrosion inhibitors for aluminum en-
+gines
+Engine idling speed:
+1200–1400 r/min
+Tire air pressure (measured on cold
+tires):
+1 person:
+Front:
+250 kPa (2.50 kgf/cm2, 36 psi)
+Rear:
+290 kPa (2.90 kgf/cm2, 42 psi)
+2 persons:
+Front:
+250 kPa (2.50 kgf/cm2, 36 psi)
+Rear:
+290 kPa (2.90 kgf/cm2, 42 psi)
+Minimum tire tread depth (front and
+rear):
+1.6 mm (0.06 in)
+3. Thoroughly lubricate the drive
+chain with a special O-ring chain
+lubricant.
+Tightening torques:
+Axle nut:
+190 N·m (19 kgf·m, 140 lb·ft)
+Bulb wattage:
+Headlight:
+LED
+Front turn signal light:
+LED
+High beam indicator light:
+LED"""
+
+SUZUKI_REAL = """SPECIFICATIONS
+Wheelbase ........................................................................... 1420 mm (55.9 in)
+Curb mass ............................................................................   204 kg (450 lbs) ... GSX-R1000
+  205 kg (452 lbs) ... GSX-R1000 (California)
+  205 kg (452 lbs) ... GSX-R1000R
+  206 kg (454 lbs) ... GSX-R1000R (California)
+Final reduction ratio.............................................................. 2.647 (45/17)
+Drive chain ........................................................................... DID525HV3, 120 links
+Front tire size........................................................................ 120/70ZR17M/C (58W), tubeless
+Rear tire size ........................................................................ 190/55ZR17M/C (75W), tubeless
+Spark plug ............................................................................ NGK CR9EIA-9 or DENSO IU27D
+Battery.................................................................................. 12V 31.0 kC(8.6 Ah)/10 HR
+Front turn signal light............................................................ 12V 21W × 2
+Rear turn signal light ............................................................ 12V 21W × 2
+High beam indicator light...................................................... LED
+Fuel tank...............................................................................  16.0 L (4.2 US gal)
+Engine oil, oil change......................................................... 3100 ml (3.3 US qt)
+With filter change ............................................. 3300 ml (3.5 US qt)
+Coolant ................................................................................. 2450 ml (2.6 US qt)
+Clutch cable play should be 10 – 15 mm
+(0.4 – 0.6 in) measured at the clutch
+lever end.
+at the tire pressure (cold)
+Front: 250 kPa
+(2.50 kgf/cm2, 36 psi)
+Rear: 290 kPa
+(2.90 kgf/cm2, 42 psi)
+Rear axle nut tightening torque:
+100 N·m (10.0 kgf-m, 72.5 lbf-ft)
+tires show visual evidence of damage,
+such as cracks or cuts, or if tread depth
+is less than 1.6 mm (0.06 in) front, 2.0
+mm (0.08 in) rear.
+Oil filter wrench (Part No. 09915-40620)
+engine idle speed should be 1150 –
+1350 r/min when the engine is warm.
+BRAKES ...................................................7-47"""
+
 BMW_STYLE = """Technical data
 Brake-pad wear limit, front min 1.0 mm (Friction pad only, without backing plate)
 Brake fluid, DOT4
@@ -384,6 +466,29 @@ def test_the_real_indian_lines():
     want = {"oil_capacity": "6 qt (5.7 L)", "fuel_capacity": "4.3 gal (16.1 L)", "fork_oil_capacity": "18.8 oz (557 cc)",
             "idle_speed": "800 ± 50 rpm", "belt_deflection": "1.1 in (28 mm)"}
     assert {k: got.get(k) for k in want} == want
+
+
+def test_the_real_yamaha_lines():
+    got = first(YAMAHA_REAL)
+    want = {"sprocket_front": "16", "sprocket_rear": "43", "spark_plug_part": "NGK LMAR9E-J", "coolant_capacity": "2.25 L (2.38 US qt)",
+            "coolant_type": "YAMALUBE or other high-quality ethylene glycol antifreeze", "idle_speed": "1200–1400 rpm",
+            "tire_pressure_front": "36 psi", "tire_pressure_rear": "42 psi", "tread_depth_min": "1.6 mm",
+            "chain_lube_type": "special O-ring chain lubricant", "rear_axle_torque": "140 ft-lb (190 N·m)", "bulb_low_beam": "LED",
+            "bulb_turn_front": "LED"}
+    assert {k: got.get(k) for k in want} == want
+
+
+def test_the_real_suzuki_lines():
+    got = first(SUZUKI_REAL)
+    want = {"wheelbase": "55.9 in", "curb_weight": "450 lb", "sprocket_front": "17", "sprocket_rear": "45", "chain_size": "DID525HV3, 120 links",
+            "tire_size_front": "120/70ZR17 58W", "tire_size_rear": "190/55ZR17 75W", "spark_plug_part": "NGK CR9EIA-9 or DENSO IU27D",
+            "battery_type": "12 V 8.6 Ah", "bulb_turn_front": "12 V 21 W", "bulb_turn_rear": "12 V 21 W", "fuel_capacity": "4.2 US gal (16.0 L)",
+            "oil_capacity": "3.5 US qt (3300 mL)", "coolant_capacity": "2.6 US qt (2450 mL)", "clutch_lever_play": "10–15 mm",
+            "tire_pressure_front": "36 psi", "tire_pressure_rear": "42 psi", "rear_axle_torque": "72.5 ft-lb (100 N·m)",
+            "tread_depth_min": "Front 1.6 mm, rear 2.0 mm", "idle_speed": "1150–1350 rpm"}
+    assert {k: got.get(k) for k in want} == want
+    assert "oil_filter_part" not in got   # that number is the wrench's
+    assert "bulb_high_beam" not in got    # the dashboard's lamp
 
 
 def test_a_car_is_read_as_before():

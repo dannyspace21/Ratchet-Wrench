@@ -40,7 +40,7 @@ rf = json.loads((Path("tests") / "real_ford_excerpts.json").read_text(encoding="
 cases.append({"name": "real_ford_escape_topic_pages", "pages": rf["pages"], "titles": rf["titles"], "expect": find_specs(rf["pages"], rf["titles"])})
 ford = [tt["expect"], "Engine Oil Capacity and Specification - 1.5L EcoBoost™/2.0L EcoBoost™\nCapacities\nIncluding the Oil Filter\nAll.\n5.7 qt (5.4 L)"]
 cases.append({"name": "ford_topic_pages", "pages": ford, "titles": None, "expect": find_specs(ford)})
-bikes = [("real_ducati_monster_696_excerpts", B.DUCATI)] + [(n, [getattr(B, n)]) for n in ["YAMAHA_STYLE", "KTM_STYLE", "BMW_STYLE", "KAWASAKI_STYLE", "HARLEY_STYLE", "KAWASAKI_REAL", "TRIUMPH_REAL", "BMW_REAL", "HONDA_REAL", "INDIAN_REAL", "INDIAN_CHIEF_REAL"]]
+bikes = [("real_ducati_monster_696_excerpts", B.DUCATI)] + [(n, [getattr(B, n)]) for n in ["YAMAHA_STYLE", "KTM_STYLE", "BMW_STYLE", "KAWASAKI_STYLE", "HARLEY_STYLE", "KAWASAKI_REAL", "TRIUMPH_REAL", "BMW_REAL", "HONDA_REAL", "INDIAN_REAL", "INDIAN_CHIEF_REAL", "YAMAHA_REAL", "SUZUKI_REAL"]]
 cases += [{"name": name, "kind": "motorcycle", "pages": pages, "titles": None, "expect": find_specs(pages, None, "motorcycle")} for name, pages in bikes]
 (CAT / "manual_tests.json").write_text(json.dumps({
     "_comment": "Owner's manual reader: every case must give exactly this result on the server (manual_specs.find_specs) and on Android (ManualSpecs.find). Regenerate with tools/make_manual_tests.py.",

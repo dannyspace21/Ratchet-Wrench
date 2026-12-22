@@ -69,7 +69,7 @@ internal object BikeSpecs {
     private val LINKS_RE = re("""\b(\d{2,3}(?:\s*\+\s*\d)?)\s*(?:links?|open|pitch|rollers)?\b""")
     private val PLUG_CODE_RE = re("""\b(?=[A-Z0-9-]*\d)([A-Z]{1,5}\d{1,3}[A-Z0-9]{0,7}(?:-[A-Z0-9]{1,5})?)\b""", false)
     private val BATTERY_CODE_RE = re("""\b((?:YT|GT|FT|CT|HT|ET|TT|YB)[XZ]?-?\d{1,2}[A-Z]{0,4}(?:-(?:BS|[A-Z]?\d[A-Z]?))?)(?![\w-])""", false)
-    private val BATTERY_AH_RE = re("""\b(?:12\s*V(?:olts?)?\b\s*[,/–-]?|battery\s+capacity)\s*(\d{1,2}(?:[.,]\d)?)\s*Ah\b""")
+    private val BATTERY_AH_RE = re("""\b(?:12\s*V(?:olts?)?\b\s*[,/–-]?(?:\s*[\d.]+\s*kC\s*\()?|battery\s+capacity)\s*(\d{1,2}(?:[.,]\d)?)\s*Ah\b""")
     private val BULB_VALUE_RE = re("""^\W*(?:12\s*V\W{0,3}\d{1,2}\s*W\W{1,3})?(?:(?:lampade\s+tipo|bulb\s+type|bulb|type)\W*)?((?:H\d{1,2}|HB\d|HS1|R?PY?\d{1,2}W|RY?\d{1,2}W|WY?\d{1,2}W|C5W|P21/5W)|LED)\b""", false)
     private val DISC_LIMIT_RE = re("""\bbrake[\s-]dis[ck]s?\b[^.\d]{0,30}\b(?:wear\s+limit|minimum\s+thickness)\b""")
     private val CHAIN_LUBE_RE = re("""\blubricate\b[^.]{0,40}\b(?:link|chain)\b[^.]{0,20}?\bwith\s+([A-Z][^.;]{3,60}?)\s*[.;]""", false)
@@ -101,7 +101,7 @@ internal object BikeSpecs {
     private val FILTER_AFTER_RE = re("""^\s*\W?\s*when\s+(?:the\s+)?(?:oil\s+)?filter\s+is\s+removed""")
     private val WHEELBASE_RE = re("""\bwheelbase\s*:?\s*(\d{4})\s*mm\b(?:\s*\(\s*(\d{2}(?:\.\d{1,2})?)\s*in)?""")
     private val HEADLIGHT_LED_RE = re("""^headlights?\s*:?\s+LED\b""")
-    private val BULB_WATTS_RE = re("""^\W*12\s*V\s*[-–]\s*(\d{1,2}(?:/\d{1,2})?)\s*W\b""")
+    private val BULB_WATTS_RE = re("""^\W*12\s*V\s*[-–]?\s*(\d{1,2}(?:/\d{1,2})?)\s*W\b""")
     private val HONDA_OIL_RE = re("""\brecommended\s+engine\s+oil\s+API\b.{0,260}?\bSAE\s*(\d{1,2}W-?\d{2})\b(?:.{0,40}?\bstandard\s+(M[AB]\d?)\b)?""")
     private val HONDA_COOLANT_RE = re("""\brecommended\s+coolant\s*:?\s+((?:Pro\s+)?Honda\s.{0,30}?coolant)\b""")
     private val HONDA_LUBE_RE = re("""\brecommended\s+drive\s+chain\s+lubricant\s*:?\s+(.{4,50}?)\s+(?:or\s+equivalent|drive\s+chain)\b""")
@@ -111,12 +111,17 @@ internal object BikeSpecs {
     private val CURB_TWO_RE = re("""\bcurb\s+weight\s+([A-Z]{2,}[A-Z0-9]*)\s+(\d{3})\s*lb\s*\([^)]*\)\s+([A-Z]{2,}[A-Z0-9]*)\s+(\d{3})\s*lb\b""")
     private val BOTH_SIDES_RE = re("""\b(front|rear)\b((?:(?!\b(?:front|rear)\b).)*)""")
     private val STACKED_BELT_RE = re("""-\s*new\s+belt\b""")
-    private val STACKED_TIRE_RE = re("""\b(front|rear)\s+tire\s+type\s*(?:/\s*size)?\s+(\d{2,3}/\d{2}\S{3,5}(?:\s+\d{2}[A-Z])?)""")
+    private val STACKED_TIRE_RE = re("""\b(front|rear)\s+tire\s+(?:type\s*(?:/\s*size)?|size)\s+(\d{2,3}/\d{2}\S{3,7}(?:\s+(?:\d{2}[A-Z]\b|\(\d{2}[A-Z]\)))?)""")
+    private val TREAD_AFTER_RE = re("""\btread\s+depth\s+is\s+less\s+than\s+(\d\.\d)\s*mm\s*\([^)]*\)\s*front,\s*(\d\.\d)\s*mm\s*\([^)]*\)\s*rear\b""")
+    private val CURB_MASS_RE = re("""\bcurb\s+mass\s+(?:\d{3}\s*kg\s*\(\d{3}\s*lbs?\)(?:\s*\.\.\.\s*\S+(?:\s+\([A-Z][a-z]+\))?)?\s*)+""")
+    private val CURB_ONE_RE = re("""\((\d{3})\s*lbs?\)(?:\s*\.\.\.\s*(\S+(?:\s+\([A-Z][a-z]+\))?))?""")
+    private val DOTTED_RE = re("""^(.{3,60}?)\s*\.{4,}\s*(\S.*)$""", false)
+    private val PAGE_ONLY_RE = re("""^[\d\s,.-]*$""", false)
     private val BULBS = listOf(
         "bulb_brake_tail" to re("""^brake\s*light\s*(?:/|and|&)\s*tail\s*light\b"""),
         "bulb_low_beam" to re("""\blow\s+beam\b|\bdipped\s+beam\b"""),
-        "bulb_high_beam" to re("""\b(?:main|high|full)\s+beam\b"""),
-        "bulb_turn" to re("""\bturn\s+(?:signals?|indicators?)\b|\bdirection\s+indicators?\b"""),
+        "bulb_high_beam" to re("""\b(?:main|high|full)\s+beam\b(?!\s+indicator)"""),
+        "bulb_turn" to re("""\bturn\s+(?:signals?|indicators?)(?:\s*/\s*position)?(?:\s+(?:lights?|lamps?))?\b(?!\s+(?:indicator|light))|\bdirection\s+indicators?\b"""),
         "bulb_license" to re("""\b(?:number|licen[cs]e)\s+plate\s+(?:lights?|lamps?)\b"""),
     )
 
@@ -124,14 +129,14 @@ internal object BikeSpecs {
     private val SENTENCES = listOf(
         "chain_slack" to re("""\b(?:tension(?:ing)?(?:\s+of)?\s+(?:the\s+)?(?:drive\s+)?chain|chain\s+(?:slack|tension|deflection|sag|free\s*play|play)|movement\s+of\s+the\s+(?:drive\s+)?chain)\b.{0,450}?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)(?:\s*(?:mm)?\s*(?:÷|–|-|~|to|\.\.\.|…|[\uE000-\uF8FF])\s*|\s+)(\d{1,2}(?:\.\d{1,2})?)\s*mm\b"""),
         "belt_deflection" to re("""\bbelt\s+(?:deflection|slack|tension)\b.{0,200}?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)(?:\s*(?:mm)?\s*(?:÷|–|-|~|to|\.\.\.|…|[\uE000-\uF8FF])\s*|\s+)(\d{1,2}(?:\.\d{1,2})?)\s*mm\b"""),
-        "clutch_lever_play" to re("""\bclutch\s+lever\s+(?:free\s*)?play\b.{0,130}?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)(?:\s*(?:mm)?\s*(?:÷|–|-|~|to|\.\.\.|…|[\uE000-\uF8FF])\s*|\s+)(\d{1,2}(?:\.\d{1,2})?)\s*mm\b"""),
+        "clutch_lever_play" to re("""\bclutch\s+(?:lever|cable)\s+(?:free\s*)?play\b.{0,130}?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)(?:\s*(?:mm)?\s*(?:÷|–|-|~|to|\.\.\.|…|[\uE000-\uF8FF])\s*|\s+)(\d{1,2}(?:\.\d{1,2})?)\s*mm\b"""),
         "clutch_lever_play" to re("""(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)(?:\s*(?:mm)?\s*(?:÷|–|-|~|to|\.\.\.|…|[\uE000-\uF8FF])\s*|\s+)(\d{1,2}(?:\.\d{1,2})?)\s*mm\b\s+of\s+free\s*play\s+at\s+the\s+clutch\s+lever"""),
         "throttle_play" to re("""\bthrottle\s+(?:grip\s+|cable\s+)?(?:free\s*)?play\b[^.]{0,80}?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)(?:\s*(?:mm)?\s*(?:÷|–|-|~|to|\.\.\.|…|[\uE000-\uF8FF])\s*|\s+)(\d{1,2}(?:\.\d{1,2})?)\s*mm\b"""),
         "chain_wear_limit" to re("""\b(?:20[\s-]?links?\s+length|length\s+of\s+20\s+links|chain\s+(?:wear|length)|18\s+chain\s+rollers|21\s+pins)\b.{0,260}?\b(?:service\s+limit|wear\s+limit|limit|maximum|max\.?|exceeds?|more\s+than|rollers)\b\D{0,40}?(\d{3}(?:\.\d)?)\s*mm\b"""),
         "tread_depth_min" to re("""\btread\s+depth\b.{0,220}?\b(?:less\s+than|at\s+least|minimum|limit|below|≥)\s*:?\s*(\d(?:\.\d)?)\s*mm\b"""),
         "tread_depth_min" to re("""\bminimum\s+(?:recommended\s+)?tread\s+depth\s+(?:front\W{0,5})?(\d(?:\.\d)?)\s*mm\b"""),
-        "rear_axle_torque" to re("""\bdrive\s+chain\b.{0,1100}?\baxle\s+nut\b[^.]{0,110}?\btorque\b[^.\d]{0,25}(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3})\s*(?:ft|lbf?)\b)?"""),
-        "rear_axle_torque" to re("""\b(?:tightening\s+torque|rear)\s+(?:wheel\s+)?(?:axle|spindle)\s+nut\s*:?\s+(?:to\s+)?(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3})\s*(?:ft|lbf?)\b)?"""),
+        "rear_axle_torque" to re("""\bdrive\s+chain\b.{0,1100}?(?<!front )\baxle\s+nut\b[^.]{0,110}?\btorque\b[^.\d]{0,25}(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3}(?:\.\d)?)\s*(?:ft|lbf?)\b)?"""),
+        "rear_axle_torque" to re("""\b(?:tightening\s+torques?\s*:?|rear)\s+(?:wheel\s+)?(?:axle|spindle)\s+nut(?:\s+tightening\s+torque)?\s*:?\s+(?:to\s+)?(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3}(?:\.\d)?)\s*(?:ft|lbf?)\b)?"""),
     )
 
     // --- Indian's web manuals: the name on one line, the values on the lines under it.  {1} is the first number found, and so on. ---
@@ -153,6 +158,21 @@ internal object BikeSpecs {
         Triple("belt_deflection", "{1} in ({2} mm)", re("""\bdeflection\s*@.{0,120}?(?<![\d.])(\d\.\d{1,2})\s*(?:in\.?|[\x22”])\s*\((\d{1,2})\s*mm\)(?!\s*-\s*new)""")),
         Triple("tread_depth_min", "{1} mm", re("""\btread\s+depth\s+of\s+less\s+than\s+\d/\d{1,2}\s*in\W{0,3}(\d\.\d)\s*mm\b""")),
         Triple("brake_pad_wear_limit", "{1} mm", re("""\bfriction\s+material\s+(?:\d\s+)?has\s+worn\s+to\s+(\d(?:\.\d)?)\s*mm\b""")),
+        Triple("tire_pressure_front", "{1} psi", re("""\btires?\s+(?:air\s+)?pressure\b.{0,60}?\bfront\s*:?\s*\d{3}\s*kPa\s*\([^)]{0,24}?(\d{2})\s*psi\s*\)""")),
+        Triple("tire_pressure_rear", "{2} psi", re("""\btires?\s+(?:air\s+)?pressure\b.{0,60}?\bfront\s*:?\s*\d{3}\s*kPa\s*\([^)]{0,24}?(\d{2})\s*psi\s*\)\s*rear\s*:?\s*\d{3}\s*kPa\s*\([^)]{0,24}?(\d{2})\s*psi\s*\)""")),
+        Triple("coolant_capacity", "{1} L ({2} US qt)", re("""\bradiator\s*\(including\s+all\s+routes\)\s*:?\s*(\d\.\d{1,2})\s*L\s*\(\s*(\d{1,2}(?:\.\d{1,2})?)\s*US\s*qt\b""")),
+        Triple("coolant_capacity", "{2} US qt ({1} mL)", re("""\bwith\s+filter\s+change\b.{0,60}?\bcoolant\s+(\d{4})\s*ml\s*\(\s*(\d{1,2}(?:\.\d{1,2})?)\s*US\s*qt\b""")),
+        Triple("oil_capacity", "{2} US qt ({1} mL)", re("""\bwith\s+filter\s+change\s+(\d{4})\s*ml\s*\(\s*(\d{1,2}(?:\.\d{1,2})?)\s*US\s*qt\b""")),
+        Triple("fuel_capacity", "{2} US gal ({1} L)", re("""\bfuel\s+tank\s+(\d{1,2}\.\d)\s*L\s*\(\s*(\d\.\d)\s*US\s+gal\b""")),
+        Triple("coolant_type", "{1}", re("""\brecommended\s+coolant\s*:\s*(YAMALUBE.{0,60}?\b(?:antifreeze|coolant))\b""")),
+        Triple("coolant_type", "{1} or {2}", re("""\bcoolant\s+solution\s+use\s+[“\x22]([^”\x22]{4,50}?coolant)[”\x22]\s+or\s+[“\x22]([^”\x22]{4,50}?coolant)[”\x22]""")),
+        Triple("spark_plug_part", "NGK {1} or DENSO {2}", re("""\bspark\s+plug\s+NGK\s+([A-Z0-9-]{4,14})\s+or\s+DENSO\s+([A-Z0-9-]{4,14})\b""")),
+        Triple("spark_plug_part", "NGK {1}", re("""\bspark\s+plug(?:\(s\))?\s*:\s*(?:manufacturer/model\s*:\s*)?NGK\s*/\s*([A-Z0-9-]{4,14})(?![\w-])""")),
+        Triple("idle_speed", "{1}–{2} rpm", re("""\bidl(?:e|ing)\s+speed\s*(?::|should\s+be)\s*(\d{3,4})\s*[–-]\s*(\d{3,4})\s*r/min\b""")),
+        Triple("front_axle_torque", "{2} ft-lb ({1} N·m)", re("""\bfront\s+axle\s+nut\s+tightening\s+torque\s*:\s*(\d{2,3})\s*N·m\s*\([^)]{0,16}?(\d{2,3}(?:\.\d)?)\s*lbf?""")),
+        Triple("drain_bolt_torque", "{2} ft-lb ({1} N·m)", re("""\bdrain\s+plug\s+tightening\s+torque\s*:\s*(\d{2,3})\s*N·m\s*\([^)]{0,16}?(\d{2,3}(?:\.\d)?)\s*lbf?""")),
+        Triple("tread_depth_min", "{1} mm", re("""\bminimum\s+tire\s+tread\s+depth\s*\(front\s+and\s+rear\)\s*:?\s*(\d\.\d)\s*mm\b""")),
+        Triple("chain_lube_type", "{1}", re("""\blubricate\s+(?:the\s+drive\s+chain\s+)?with\s+an?\s+((?:special\s+O-ring|motorcycle\s+sealed)\s+(?:drive\s+)?chain\s+lubricant)\b""")),
         Triple("coolant_type", "{1}", re("""\bcoolant\s+recommendation\s+we\s+recommend\s+the\s+use\s+of\s+(.{5,60}?\bcoolant)\b""")),
     )
 
@@ -161,6 +181,7 @@ internal object BikeSpecs {
     private val CONTENTS_RE = re("""(?:\.\s?){4,}""", false)
     private val FLUID_WORDS_RE = re("""\b(?:fluids?|lubricants?|capacit\w+)\b""")
     private val DIMENSIONS_RE = re("""^dimensions\s*:""")
+    private val HEADLIGHT_ALONE_RE = re("""^headlights?\s*:$""")
     private val SPLIT_WORD_RE = re("""(?<=[a-z])- (?=[a-z])""", false)
     private val RANGES = setOf("chain_slack", "belt_deflection", "clutch_lever_play", "throttle_play")
     private val MAKE = setOf("make", "manufacturer", "brand")
@@ -315,10 +336,16 @@ internal object BikeSpecs {
             val ah = BATTERY_AH_RE.find(near)?.let { "12 V ${it.g(1)} Ah" }
             add("battery_type", listOfNotNull(code, ah).joinToString(", "), near)
         }
-        if (HEADLIGHT_LED_RE.containsMatchIn(line)) { add("bulb_low_beam", "LED", line); add("bulb_high_beam", "LED", line) }
+        if (HEADLIGHT_LED_RE.containsMatchIn(if (HEADLIGHT_ALONE_RE.containsMatchIn(line.trim())) pair else line)) {
+            add("bulb_low_beam", "LED", pair)
+            add("bulb_high_beam", "LED", pair)
+        }
         for ((key, words) in BULBS) {
             val w = words.find(line) ?: continue
             val rest = line.substring(w.end())
+            // "Front turn signal light 12V 21W": only the front's.
+            val own = SIDE_WORD_RE.find(line)?.takeIf { it.start() == 0 }?.g(1)?.lowercase()
+            val into = if (key != "bulb_turn") listOf(key) else if (own != null) listOf("bulb_turn_$own") else listOf("bulb_turn_front", "bulb_turn_rear")
             if (key == "bulb_turn") {
                 val both = pair.substring(w.end())
                 val named = listOf("front", "rear").mapNotNull { side ->
@@ -328,10 +355,10 @@ internal object BikeSpecs {
             }
             val v = BULB_VALUE_RE.find(rest) ?: (if (rest.trim(' ', ':').isEmpty() && i + 1 < lines.size) BULB_VALUE_RE.find(lines[i + 1]) else null)
             if (v == null) {
-                if (key != "bulb_turn") BULB_WATTS_RE.find(rest)?.let { add(key, "12 V ${it.g(1)} W", line) }
+                BULB_WATTS_RE.find(rest)?.let { for (k in into) add(k, "12 V ${it.g(1)} W", line) }
                 continue
             }
-            for (k in if (key == "bulb_turn") listOf("bulb_turn_front", "bulb_turn_rear") else listOf(key)) add(k, v.g(1), pair)
+            for (k in into) add(k, v.g(1), pair)
         }
     }
 
@@ -356,11 +383,17 @@ internal object BikeSpecs {
         }
         HONDA_CHAIN_RE.find(text)?.let { add("chain_size", "${tidy(it.g(1)!!)}, ${it.g(2)} links", it.value) }
         LOAD_RE.find(text)?.let { add("payload_capacity", "${it.g(1)} lb", it.value) }
+        CURB_MASS_RE.find(text)?.let { mass ->   // one book for several versions: each weight once, with the versions it is for
+            val weights = LinkedHashMap<String, MutableList<String>>()
+            for (x in CURB_ONE_RE.findAll(mass.value)) weights.getOrPut(x.g(1)!!) { mutableListOf() }.add(x.g(2) ?: "")
+            for ((lb, names) in weights) add("curb_weight", "$lb lb", "${names.joinToString(", ")} $lb lb")
+        }
         CURB_TWO_RE.find(text)?.let { m ->   // one book for two versions: the owner picks theirs
             add("curb_weight", "${m.g(2)} lb", "${m.g(1)} ${m.g(2)} lb")
             add("curb_weight", "${m.g(4)} lb", "${m.g(3)} ${m.g(4)} lb")
         }
-        TREAD_SIDES_RE.find(text)?.let { m ->
+        val sides = TREAD_SIDES_RE.find(text) ?: TREAD_AFTER_RE.find(text)
+        sides?.let { m ->
             add("tread_depth_min", if (m.g(1) == m.g(2)) "${m.g(1)} mm" else "Front ${m.g(1)} mm, rear ${m.g(2)} mm", m.value)
         }
         for ((key, words, pattern) in STACKED) {
@@ -380,6 +413,7 @@ internal object BikeSpecs {
         for (m in DISC_THICK_RE.findAll(text)) add("brake_disc_limit_${m.g(1)!!.lowercase()}", "${m.g(2)} mm", text.substring(m.start(), minOf(m.end() + 15, text.length)))
         for (m in DISC_SIZE_RE.findAll(text)) add("brake_disc_${m.g(1)!!.lowercase()}", "${m.g(2)} mm", m.value)
         for ((key, pattern) in SENTENCES) {
+            if (key == "tread_depth_min" && sides != null) continue   // both sides were read above
             // The first one that makes sense ("1", a picture's number, then "2 - 3 mm" reads as "12 - 3 mm").
             val m = pattern.findAll(text).firstOrNull { key !in RANGES || it.g(1)!!.toDouble() < it.g(2)!!.toDouble() } ?: continue
             val snippet = text.substring(maxOf(m.start(), m.end() - 200), minOf(m.end() + 15, text.length))
@@ -425,11 +459,16 @@ internal object BikeSpecs {
         }
     }
 
+    /** "Wheelbase ........ 1420 mm": the same line without its dots; a contents line ends in a page number and is left alone. */
+    private fun undotted(line: String): String =
+        DOTTED_RE.find(line)?.takeIf { !PAGE_ONLY_RE.containsMatchIn(it.g(2)!!) }?.let { "${it.g(1)} ${it.g(2)}" } ?: line
+
     /** key -> the values found, best first, from each page's tidied lines (see ManualSpecs.find). */
     fun find(pages: List<List<String>>, specPages: List<Boolean>): Map<String, List<ManualFound>> {
         val found = Found()
         val pads = LinkedHashMap<String, Triple<String, Int, String>>()   // front / rear -> the limit, its page and its line
-        pages.forEachIndexed { n, lines ->
+        pages.forEachIndexed { n, printed ->
+            val lines = printed.map(::undotted)
             val add = { key: String, value: String?, snippet: String -> found.add(key, value, n + 1, snippet, if (specPages[n]) 3 else 1) }
             var section: String? = null
             var side: String? = null
@@ -481,6 +520,13 @@ internal object BikeSpecs {
     fun plausible(key: String, value: String, snippet: String): Boolean = when {
         key.startsWith("bulb_") && re("""^\d{3}$""", false).containsMatchIn(value) -> value in setOf("158", "168", "194")   // "Brake light switches 160" is a page number
         key == "coolant_type" && value.lowercase().startsWith("see ") -> false   // "See Engine Coolant Recommendation"
+        key == "oil_filter_part" && re("""\bwrench\b""").containsMatchIn(snippet) -> false   // "Oil filter wrench (Part No. 09915-40620)" is the tool
+        key == "tire_pressure_front" || key == "tire_pressure_rear" -> {
+            // "Front: 250 kPa (36 psi) Rear:": the number belongs to the word before it.
+            val at = re("""^[\d.]+""", false).find(value)?.let { snippet.indexOf(it.value) } ?: -1
+            val named = SIDE_WORD_RE.findAll(snippet.substring(0, maxOf(at, 0))).lastOrNull()?.value?.lowercase()
+            named == null || named == key.substring(14)
+        }
         key == "idle_speed" -> re("""^\d+""", false).find(value)!!.value.toInt() <= 2000   // "don't hold it above 2500 rpm" isn't the idle speed
         key == "sprocket_front" -> re("""\bsprocket""").containsMatchIn(snippet) && value.toInt() in 10..25
         key == "sprocket_rear" -> re("""\bsprocket""").containsMatchIn(snippet) && value.toInt() in 26..70

@@ -83,34 +83,34 @@ CHAIN_CODE_RE = re.compile(r"\b(4[12]\d|5[23]\d|630)\s?((?:[A-Z]{1,4}[A-Z0-9-]{0
 LINKS_RE = re.compile(r"\b(\d{2,3}(?:\s*\+\s*\d)?)\s*(?:links?|open|pitch|rollers)?\b", I)
 PLUG_CODE_RE = re.compile(r"\b(?=[A-Z0-9-]*\d)([A-Z]{1,5}\d{1,3}[A-Z0-9]{0,7}(?:-[A-Z0-9]{1,5})?)\b")
 BATTERY_CODE_RE = re.compile(r"\b((?:YT|GT|FT|CT|HT|ET|TT|YB)[XZ]?-?\d{1,2}[A-Z]{0,4}(?:-(?:BS|[A-Z]?\d[A-Z]?))?)(?![\w-])")
-BATTERY_AH_RE = re.compile(r"\b(?:12\s*V(?:olts?)?\b\s*[,/–-]?|battery\s+capacity)\s*(\d{1,2}(?:[.,]\d)?)\s*Ah\b", I)
+BATTERY_AH_RE = re.compile(r"\b(?:12\s*V(?:olts?)?\b\s*[,/–-]?(?:\s*[\d.]+\s*kC\s*\()?|battery\s+capacity)\s*(\d{1,2}(?:[.,]\d)?)\s*Ah\b", I)
 BIKE_BULB = r"((?:H\d{1,2}|HB\d|HS1|R?PY?\d{1,2}W|RY?\d{1,2}W|WY?\d{1,2}W|C5W|P21/5W)|LED)\b"
 BULBS = [
     ("bulb_brake_tail", re.compile(r"^brake\s*light\s*(?:/|and|&)\s*tail\s*light\b", I)),
     ("bulb_low_beam", re.compile(r"\blow\s+beam\b|\bdipped\s+beam\b", I)),
-    ("bulb_high_beam", re.compile(r"\b(?:main|high|full)\s+beam\b", I)),
-    ("bulb_turn", re.compile(r"\bturn\s+(?:signals?|indicators?)\b|\bdirection\s+indicators?\b", I)),
+    ("bulb_high_beam", re.compile(r"\b(?:main|high|full)\s+beam\b(?!\s+indicator)", I)),
+    ("bulb_turn", re.compile(r"\bturn\s+(?:signals?|indicators?)(?:\s*/\s*position)?(?:\s+(?:lights?|lamps?))?\b(?!\s+(?:indicator|light))|\bdirection\s+indicators?\b", I)),
     ("bulb_license", re.compile(r"\b(?:number|licen[cs]e)\s+plate\s+(?:lights?|lamps?)\b", I)),
 ]
 BULB_VALUE_RE = re.compile(r"^\W*(?:12\s*V\W{0,3}\d{1,2}\s*W\W{1,3})?(?:(?:lampade\s+tipo|bulb\s+type|bulb|type)\W*)?" + BIKE_BULB)
 
 HEADLIGHT_LED_RE = re.compile(r"^headlights?\s*:?\s+LED\b", I)
 # "License plate light 12 V-5 W": the only thing some Honda manuals say.
-BULB_WATTS_RE = re.compile(r"^\W*12\s*V\s*[-–]\s*(\d{1,2}(?:/\d{1,2})?)\s*W\b", I)
+BULB_WATTS_RE = re.compile(r"^\W*12\s*V\s*[-–]?\s*(\d{1,2}(?:/\d{1,2})?)\s*W\b", I)
 
 # --- Limits and adjustments written as sentences (looked for in a page's joined text) ---
 SLACK_WORDS = r"(?:tension(?:ing)?(?:\s+of)?\s+(?:the\s+)?(?:drive\s+)?chain|chain\s+(?:slack|tension|deflection|sag|free\s*play|play)|movement\s+of\s+the\s+(?:drive\s+)?chain)"
 SENTENCES: list[tuple[str, re.Pattern]] = [
     ("chain_slack", re.compile(r"\b" + SLACK_WORDS + r"\b.{0,450}?" + MM_RANGE, I)),
     ("belt_deflection", re.compile(r"\bbelt\s+(?:deflection|slack|tension)\b.{0,200}?" + MM_RANGE, I)),
-    ("clutch_lever_play", re.compile(r"\bclutch\s+lever\s+(?:free\s*)?play\b.{0,130}?" + MM_RANGE, I)),
+    ("clutch_lever_play", re.compile(r"\bclutch\s+(?:lever|cable)\s+(?:free\s*)?play\b.{0,130}?" + MM_RANGE, I)),
     ("clutch_lever_play", re.compile(MM_RANGE + r"\s+of\s+free\s*play\s+at\s+the\s+clutch\s+lever", I)),
     ("throttle_play", re.compile(r"\bthrottle\s+(?:grip\s+|cable\s+)?(?:free\s*)?play\b[^.]{0,80}?" + MM_RANGE, I)),
     ("chain_wear_limit", re.compile(r"\b(?:20[\s-]?links?\s+length|length\s+of\s+20\s+links|chain\s+(?:wear|length)|18\s+chain\s+rollers|21\s+pins)\b.{0,260}?\b(?:service\s+limit|wear\s+limit|limit|maximum|max\.?|exceeds?|more\s+than|rollers)\b\D{0,40}?(\d{3}(?:\.\d)?)\s*mm\b", I)),
     ("tread_depth_min", re.compile(r"\btread\s+depth\b.{0,220}?\b(?:less\s+than|at\s+least|minimum|limit|below|≥)\s*:?\s*(\d(?:\.\d)?)\s*mm\b", I)),
     ("tread_depth_min", re.compile(r"\bminimum\s+(?:recommended\s+)?tread\s+depth\s+(?:front\W{0,5})?(\d(?:\.\d)?)\s*mm\b", I)),
-    ("rear_axle_torque", re.compile(r"\bdrive\s+chain\b.{0,1100}?\baxle\s+nut\b[^.]{0,110}?\btorque\b[^.\d]{0,25}(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3})\s*(?:ft|lbf?)\b)?", I)),
-    ("rear_axle_torque", re.compile(r"\b(?:tightening\s+torque|rear)\s+(?:wheel\s+)?(?:axle|spindle)\s+nut\s*:?\s+(?:to\s+)?(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3})\s*(?:ft|lbf?)\b)?", I)),
+    ("rear_axle_torque", re.compile(r"\bdrive\s+chain\b.{0,1100}?(?<!front )\baxle\s+nut\b[^.]{0,110}?\btorque\b[^.\d]{0,25}(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3}(?:\.\d)?)\s*(?:ft|lbf?)\b)?", I)),
+    ("rear_axle_torque", re.compile(r"\b(?:tightening\s+torques?\s*:?|rear)\s+(?:wheel\s+)?(?:axle|spindle)\s+nut(?:\s+tightening\s+torque)?\s*:?\s+(?:to\s+)?(\d{2,3})\s*N\s?[·•.]?\s?m\b(?:[^)]{0,20}?(\d{2,3}(?:\.\d)?)\s*(?:ft|lbf?)\b)?", I)),
 ]
 # The words of a brake-pad limit; the thickness, and the side when it is named, follow ("Front 1.0 mm (0.04 in.) Rear 1.5 mm").
 PAD_RE = re.compile(r"\b(?:thickness\s+of\s+the\s+friction\s+material|brake[\s-]?pads?\s+(?:lining\s+)?(?:wear\s+limit|(?:minimum\s+)?thickness)|lining\s+(?:minimum\s+)?thickness(?:\s+service\s+limit)?"
@@ -139,6 +139,8 @@ FILTER_AFTER_RE = re.compile(r"^\s*\W?\s*when\s+(?:the\s+)?(?:oil\s+)?filter\s+i
 WHEELBASE_RE = re.compile(r"\bwheelbase\s*:?\s*(\d{4})\s*mm\b(?:\s*\(\s*(\d{2}(?:\.\d{1,2})?)\s*in)?", I)
 # --- Indian's web manuals: the name on one line, the values on the lines under it.  {1} is the first number found, and so on. ---
 _TWO = r"(\d{1,2}(?:\.\d)?)\s*"
+_QT = r"(\d{1,2}(?:\.\d{1,2})?)\s*US\s*qt\b"
+_KPA_PSI = r"\s*:?\s*\d{3}\s*kPa\s*\([^)]{0,24}?(\d{2})\s*psi\s*\)"
 STACKED: list[tuple[str, str, re.Pattern]] = [
     ("oil_capacity", "{1} qt ({2} L)", re.compile(r"\bengine\s+oil\s+" + _TWO + r"qts?\.?\s*\(\s*" + _TWO + r"l\s*\)", I)),
     ("coolant_capacity", "{1} qt ({2} L)", re.compile(r"\bcoolant\s+" + _TWO + r"qts?\.?\s*\(\s*" + _TWO + r"l\s*\)", I)),
@@ -157,10 +159,26 @@ STACKED: list[tuple[str, str, re.Pattern]] = [
     ("belt_deflection", "{1} in ({2} mm)", re.compile(r"\bdeflection\s*@.{0,120}?(?<![\d.])(\d\.\d{1,2})\s*(?:in\.?|[\x22”])\s*\((\d{1,2})\s*mm\)(?!\s*-\s*new)", I)),
     ("tread_depth_min", "{1} mm", re.compile(r"\btread\s+depth\s+of\s+less\s+than\s+\d/\d{1,2}\s*in\W{0,3}(\d\.\d)\s*mm\b", I)),
     ("brake_pad_wear_limit", "{1} mm", re.compile(r"\bfriction\s+material\s+(?:\d\s+)?has\s+worn\s+to\s+(\d(?:\.\d)?)\s*mm\b", I)),
+    # Yamaha's and Suzuki's specification pages
+    ("tire_pressure_front", "{1} psi", re.compile(r"\btires?\s+(?:air\s+)?pressure\b.{0,60}?\bfront" + _KPA_PSI, I)),
+    ("tire_pressure_rear", "{2} psi", re.compile(r"\btires?\s+(?:air\s+)?pressure\b.{0,60}?\bfront" + _KPA_PSI + r"\s*rear" + _KPA_PSI, I)),
+    ("coolant_capacity", "{1} L ({2} US qt)", re.compile(r"\bradiator\s*\(including\s+all\s+routes\)\s*:?\s*(\d\.\d{1,2})\s*L\s*\(\s*" + _QT, I)),
+    ("coolant_capacity", "{2} US qt ({1} mL)", re.compile(r"\bwith\s+filter\s+change\b.{0,60}?\bcoolant\s+(\d{4})\s*ml\s*\(\s*" + _QT, I)),
+    ("oil_capacity", "{2} US qt ({1} mL)", re.compile(r"\bwith\s+filter\s+change\s+(\d{4})\s*ml\s*\(\s*" + _QT, I)),
+    ("fuel_capacity", "{2} US gal ({1} L)", re.compile(r"\bfuel\s+tank\s+(\d{1,2}\.\d)\s*L\s*\(\s*(\d\.\d)\s*US\s+gal\b", I)),
+    ("coolant_type", "{1}", re.compile(r"\brecommended\s+coolant\s*:\s*(YAMALUBE.{0,60}?\b(?:antifreeze|coolant))\b", I)),
+    ("coolant_type", "{1} or {2}", re.compile(r"\bcoolant\s+solution\s+use\s+[“\x22]([^”\x22]{4,50}?coolant)[”\x22]\s+or\s+[“\x22]([^”\x22]{4,50}?coolant)[”\x22]", I)),
+    ("spark_plug_part", "NGK {1} or DENSO {2}", re.compile(r"\bspark\s+plug\s+NGK\s+([A-Z0-9-]{4,14})\s+or\s+DENSO\s+([A-Z0-9-]{4,14})\b", I)),
+    ("spark_plug_part", "NGK {1}", re.compile(r"\bspark\s+plug(?:\(s\))?\s*:\s*(?:manufacturer/model\s*:\s*)?NGK\s*/\s*([A-Z0-9-]{4,14})(?![\w-])", I)),
+    ("idle_speed", "{1}–{2} rpm", re.compile(r"\bidl(?:e|ing)\s+speed\s*(?::|should\s+be)\s*(\d{3,4})\s*[–-]\s*(\d{3,4})\s*r/min\b", I)),
+    ("front_axle_torque", "{2} ft-lb ({1} N·m)", re.compile(r"\bfront\s+axle\s+nut\s+tightening\s+torque\s*:\s*(\d{2,3})\s*N·m\s*\([^)]{0,16}?(\d{2,3}(?:\.\d)?)\s*lbf?", I)),
+    ("drain_bolt_torque", "{2} ft-lb ({1} N·m)", re.compile(r"\bdrain\s+plug\s+tightening\s+torque\s*:\s*(\d{2,3})\s*N·m\s*\([^)]{0,16}?(\d{2,3}(?:\.\d)?)\s*lbf?", I)),
+    ("tread_depth_min", "{1} mm", re.compile(r"\bminimum\s+tire\s+tread\s+depth\s*\(front\s+and\s+rear\)\s*:?\s*(\d\.\d)\s*mm\b", I)),
+    ("chain_lube_type", "{1}", re.compile(r"\blubricate\s+(?:the\s+drive\s+chain\s+)?with\s+an?\s+((?:special\s+O-ring|motorcycle\s+sealed)\s+(?:drive\s+)?chain\s+lubricant)\b", I)),
     ("coolant_type", "{1}", re.compile(r"\bcoolant\s+recommendation\s+we\s+recommend\s+the\s+use\s+of\s+(.{5,60}?\bcoolant)\b", I)),
 ]
 STACKED_BELT_RE = re.compile(r"-\s*new\s+belt\b", I)
-STACKED_TIRE_RE = re.compile(r"\b(front|rear)\s+tire\s+type\s*(?:/\s*size)?\s+(\d{2,3}/\d{2}\S{3,5}(?:\s+\d{2}[A-Z])?)", I)
+STACKED_TIRE_RE = re.compile(r"\b(front|rear)\s+tire\s+(?:type\s*(?:/\s*size)?|size)\s+(\d{2,3}/\d{2}\S{3,7}(?:\s+(?:\d{2}[A-Z]\b|\(\d{2}[A-Z]\)))?)", I)
 RANGES = ("chain_slack", "belt_deflection", "clutch_lever_play", "throttle_play")
 # --- Honda's "Service Data" table, whose names run over two or three lines ("Recommended / drive chain / lubricant") ---
 HONDA_OIL_RE = re.compile(r"\brecommended\s+engine\s+oil\s+API\b.{0,260}?\bSAE\s*(\d{1,2}W-?\d{2})\b(?:.{0,40}?\bstandard\s+(M[AB]\d?)\b)?", I)
@@ -169,6 +187,13 @@ HONDA_LUBE_RE = re.compile(r"\brecommended\s+drive\s+chain\s+lubricant\s*:?\s+(.
 HONDA_CHAIN_RE = re.compile(r"\bstandard\s+drive\s+chain\s*:?\s+(.{4,50}?)\s+No\.?\s+of\s+links\s*:?\s*(\d{2,3})\b", I)
 TREAD_SIDES_RE = re.compile(r"\bminimum\s+tread\s+depth\s+front\b[^)]{0,20}?(\d\.\d)\s*mm\)?\s+rear\b[^)]{0,20}?(\d\.\d)\s*mm\b", I)
 LOAD_RE = re.compile(r"\bmaximum\s+weight\s+capacity\s*(?:\*\s?\d\s+)?:?\s*(\d{3})\s*lbs?\b", I)
+TREAD_AFTER_RE = re.compile(r"\btread\s+depth\s+is\s+less\s+than\s+(\d\.\d)\s*mm\s*\([^)]*\)\s*front,\s*(\d\.\d)\s*mm\s*\([^)]*\)\s*rear\b", I)
+# Suzuki: "Curb mass 204 kg (450 lbs) ... GSX-R1000 205 kg (452 lbs) ... GSX-R1000R"
+CURB_MASS_RE = re.compile(r"\bcurb\s+mass\s+(?:\d{3}\s*kg\s*\(\d{3}\s*lbs?\)(?:\s*\.\.\.\s*\S+(?:\s+\([A-Z][a-z]+\))?)?\s*)+", I)
+CURB_ONE_RE = re.compile(r"\((\d{3})\s*lbs?\)(?:\s*\.\.\.\s*(\S+(?:\s+\([A-Z][a-z]+\))?))?", I)
+# "Wheelbase ........ 1420 mm (55.9 in)": the same line without its dots.  A contents line ends in a page number and is left alone.
+DOTTED_RE = re.compile(r"^(.{3,60}?)\s*\.{4,}\s*(\S.*)$")
+PAGE_ONLY_RE = re.compile(r"^[\d\s,.-]*$")
 CURB_TWO_RE = re.compile(r"\bcurb\s+weight\s+([A-Z]{2,}[A-Z0-9]*)\s+(\d{3})\s*lb\s*\([^)]*\)\s+([A-Z]{2,}[A-Z0-9]*)\s+(\d{3})\s*lb\b", I)
 DISC_LIMIT_RE = re.compile(r"\bbrake[\s-]dis[ck]s?\b[^.\d]{0,30}\b(?:wear\s+limit|minimum\s+thickness)\b", I)
 CHAIN_LUBE_RE = re.compile(r"\blubricate\b[^.]{0,40}\b(?:link|chain)\b[^.]{0,20}?\bwith\s+([A-Z][^.;]{3,60}?)\s*[.;]")
@@ -366,14 +391,17 @@ def _parts(lines: list[str], i: int, add) -> None:
         code, ah = BATTERY_CODE_RE.search(near), BATTERY_AH_RE.search(near)
         value = ", ".join(x for x in (code.group(1) if code else "", f"12 V {ah.group(1)} Ah" if ah else "") if x)
         add("battery_type", value, near)
-    if HEADLIGHT_LED_RE.match(line):
-        add("bulb_low_beam", "LED", line)
-        add("bulb_high_beam", "LED", line)
+    if HEADLIGHT_LED_RE.match(pair if re.fullmatch(r"headlights?\s*:", line.strip(), flags=I) else line):
+        add("bulb_low_beam", "LED", pair)
+        add("bulb_high_beam", "LED", pair)
     for key, words in BULBS:
         w = words.search(line)
         if not w:
             continue
         rest = line[w.end():]
+        # "Front turn signal light 12V 21W": only the front's.
+        own = SIDE_WORD_RE.match(line)
+        turn = (f"bulb_turn_{own.group(1).lower()}",) if own else ("bulb_turn_front", "bulb_turn_rear")
         if key == "bulb_turn":
             both = pair[w.end():]
             sides = [(k, re.search(r"\b" + k + r"\b(.*)", both, I)) for k in ("front", "rear")]
@@ -384,12 +412,13 @@ def _parts(lines: list[str], i: int, add) -> None:
                 continue
         v = BULB_VALUE_RE.search(rest) or (BULB_VALUE_RE.search(lines[i + 1]) if not rest.strip(" :") and i + 1 < len(lines) else None)
         if v:
-            for k in (("bulb_turn_front", "bulb_turn_rear") if key == "bulb_turn" else (key,)):
+            for k in (turn if key == "bulb_turn" else (key,)):
                 add(k, v.group(1), pair)
         else:
             watts = BULB_WATTS_RE.search(rest)
-            if watts and key != "bulb_turn":
-                add(key, f"12 V {watts.group(1)} W", line)
+            if watts:
+                for k in (turn if key == "bulb_turn" else (key,)):
+                    add(k, f"12 V {watts.group(1)} W", line)
 
 
 def _pad_limits(text: str, add, pads: dict) -> None:
@@ -423,11 +452,18 @@ def _sentences(text: str, add) -> None:
     m = LOAD_RE.search(text)
     if m:
         add("payload_capacity", f"{m.group(1)} lb", m.group(0))
+    m = CURB_MASS_RE.search(text)
+    if m:   # one book for several versions: each weight once, with the versions it is for
+        weights: dict[str, list[str]] = {}
+        for x in CURB_ONE_RE.finditer(m.group(0)):
+            weights.setdefault(x.group(1), []).append(x.group(2) or "")
+        for lb, names in weights.items():
+            add("curb_weight", f"{lb} lb", f"{', '.join(names)} {lb} lb")
     m = CURB_TWO_RE.search(text)
     if m:   # one book for two versions: the owner picks theirs
         add("curb_weight", f"{m.group(2)} lb", f"{m.group(1)} {m.group(2)} lb")
         add("curb_weight", f"{m.group(4)} lb", f"{m.group(3)} {m.group(4)} lb")
-    sides = TREAD_SIDES_RE.search(text)
+    sides = TREAD_SIDES_RE.search(text) or TREAD_AFTER_RE.search(text)
     if sides:
         same = sides.group(1) == sides.group(2)
         add("tread_depth_min", f"{sides.group(1)} mm" if same else f"Front {sides.group(1)} mm, rear {sides.group(2)} mm", sides.group(0))
@@ -453,6 +489,8 @@ def _sentences(text: str, add) -> None:
     for m in DISC_SIZE_RE.finditer(text):
         add(f"brake_disc_{m.group(1).lower()}", f"{m.group(2)} mm", m.group(0))
     for key, pattern in SENTENCES:
+        if key == "tread_depth_min" and sides:
+            continue   # both sides were read above
         # The first one that makes sense ("1", a picture's number, then "2 - 3 mm" reads as "12 - 3 mm").
         m = next((x for x in pattern.finditer(text) if key not in RANGES or float(x.group(1)) < float(x.group(2))), None)
         if not m:
@@ -517,11 +555,17 @@ def _label(section: str, side: str | None, label: str, value: str, chain: dict, 
                 plug["code"], plug["snippet"] = c.group(1), snippet
 
 
+def _undotted(line: str) -> str:
+    m = DOTTED_RE.match(line)
+    return f"{m.group(1)} {m.group(2)}" if m and not PAGE_ONLY_RE.match(m.group(2)) else line
+
+
 def find_bike_specs(pages: list[list[str]], spec_pages: list[bool]) -> dict[str, list[dict]]:
     """key -> [{value, page, snippet}], best first, from each page's tidied lines (see manual_specs.find_specs)."""
     found = _Found()
     pads: dict[str, tuple] = {}
     for n, lines in enumerate(pages):
+        lines = [_undotted(x) for x in lines]
         score = 3 if spec_pages[n] else 1
 
         def add(key: str, value: str | None, snippet: str, page: int = n + 1, score: int = score) -> None:
@@ -578,6 +622,13 @@ def plausible(key: str, value: str, snippet: str) -> bool:
         return value in ("158", "168", "194")   # "Brake light switches 160" is a page number
     if key == "coolant_type" and value.lower().startswith("see "):
         return False   # "See Engine Coolant Recommendation"
+    if key == "oil_filter_part" and re.search(r"\bwrench\b", snippet, I):
+        return False   # "Oil filter wrench (Part No. 09915-40620)" is the tool
+    if key in ("tire_pressure_front", "tire_pressure_rear"):
+        # "Front: 250 kPa (36 psi) Rear:": the number belongs to the word before it.
+        at = snippet.find(re.match(r"[\d.]+", value).group(0)) if re.match(r"[\d.]+", value) else -1
+        named = SIDE_WORD_RE.findall(snippet[:max(at, 0)])
+        return not named or named[-1].lower() == key[14:]
     if key == "idle_speed":
         return int(re.match(r"\d+", value).group(0)) <= 2000   # "don't hold it above 2500 rpm" isn't the idle speed
     if key in ("sprocket_front", "sprocket_rear"):

@@ -3127,7 +3127,7 @@
       {
        "value": "LED",
        "page": 1,
-       "snippet": "Headlight LED"
+       "snippet": "Headlight LED Brake light/Taillight LED"
       }
      ]
     },
@@ -3138,18 +3138,7 @@
       {
        "value": "LED",
        "page": 1,
-       "snippet": "Headlight LED"
-      }
-     ]
-    },
-    {
-     "key": "bulb_turn_front",
-     "label": "Front turn signal bulb",
-     "options": [
-      {
-       "value": "LED",
-       "page": 1,
-       "snippet": "Rear turn signal LED License plate light 12 V-5 W"
+       "snippet": "Headlight LED Brake light/Taillight LED"
       }
      ]
     },
@@ -3478,6 +3467,410 @@
        "value": "1.1 in (28 mm)",
        "page": 1,
        "snippet": "Deflection @ 10 lbs force Chief/ Sport Chief/ Chief Bobber/ Super Chief 1.1” (28 mm)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "YAMAHA_REAL",
+   "kind": "motorcycle",
+   "pages": [
+    "Specifications\nSecondary reduction ratio:\n2.688 (43/16)\nSpark plug(s):\nManufacturer/model:\nNGK/LMAR9E-J\nRadiator (including all routes):\n2.25 L (2.38 US qt, 1.98 Imp.qt)\nRecommended coolant:\nYAMALUBE or other high-quality eth-\nylene glycol antifreeze containing\ncorrosion inhibitors for aluminum en-\ngines\nEngine idling speed:\n1200–1400 r/min\nTire air pressure (measured on cold\ntires):\n1 person:\nFront:\n250 kPa (2.50 kgf/cm2, 36 psi)\nRear:\n290 kPa (2.90 kgf/cm2, 42 psi)\n2 persons:\nFront:\n250 kPa (2.50 kgf/cm2, 36 psi)\nRear:\n290 kPa (2.90 kgf/cm2, 42 psi)\nMinimum tire tread depth (front and\nrear):\n1.6 mm (0.06 in)\n3. Thoroughly lubricate the drive\nchain with a special O-ring chain\nlubricant.\nTightening torques:\nAxle nut:\n190 N·m (19 kgf·m, 140 lb·ft)\nBulb wattage:\nHeadlight:\nLED\nFront turn signal light:\nLED\nHigh beam indicator light:\nLED"
+   ],
+   "titles": null,
+   "expect": [
+    {
+     "key": "coolant_type",
+     "label": "Coolant type",
+     "options": [
+      {
+       "value": "YAMALUBE or other high-quality ethylene glycol antifreeze",
+       "page": 1,
+       "snippet": "Recommended coolant: YAMALUBE or other high-quality ethylene glycol antifreeze"
+      }
+     ]
+    },
+    {
+     "key": "coolant_capacity",
+     "label": "Coolant capacity",
+     "options": [
+      {
+       "value": "2.25 L (2.38 US qt)",
+       "page": 1,
+       "snippet": "Radiator (including all routes): 2.25 L (2.38 US qt"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_part",
+     "label": "Spark plug part number",
+     "options": [
+      {
+       "value": "NGK LMAR9E-J",
+       "page": 1,
+       "snippet": "Spark plug(s): Manufacturer/model: NGK/LMAR9E-J"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_front",
+     "label": "Tire pressure — front",
+     "options": [
+      {
+       "value": "36 psi",
+       "page": 1,
+       "snippet": "Tire air pressure (measured on cold tires): 1 person: Front: 250 kPa (2.50 kgf/cm2, 36 psi)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_rear",
+     "label": "Tire pressure — rear",
+     "options": [
+      {
+       "value": "42 psi",
+       "page": 1,
+       "snippet": "Tire air pressure (measured on cold tires): 1 person: Front: 250 kPa (2.50 kgf/cm2, 36 psi) Rear: 290 kPa (2.90 kgf/cm2, 42 psi)"
+      }
+     ]
+    },
+    {
+     "key": "sprocket_front",
+     "label": "Front sprocket teeth",
+     "options": [
+      {
+       "value": "16",
+       "page": 1,
+       "snippet": "Secondary reduction ratio: 2.688 (43/16)"
+      }
+     ]
+    },
+    {
+     "key": "sprocket_rear",
+     "label": "Rear sprocket teeth",
+     "options": [
+      {
+       "value": "43",
+       "page": 1,
+       "snippet": "Secondary reduction ratio: 2.688 (43/16)"
+      }
+     ]
+    },
+    {
+     "key": "bulb_low_beam",
+     "label": "Low beam bulb",
+     "options": [
+      {
+       "value": "LED",
+       "page": 1,
+       "snippet": "Headlight: LED"
+      }
+     ]
+    },
+    {
+     "key": "bulb_high_beam",
+     "label": "High beam bulb",
+     "options": [
+      {
+       "value": "LED",
+       "page": 1,
+       "snippet": "Headlight: LED"
+      }
+     ]
+    },
+    {
+     "key": "bulb_turn_front",
+     "label": "Front turn signal bulb",
+     "options": [
+      {
+       "value": "LED",
+       "page": 1,
+       "snippet": "Front turn signal light: LED"
+      }
+     ]
+    },
+    {
+     "key": "rear_axle_torque",
+     "label": "Rear axle nut torque",
+     "options": [
+      {
+       "value": "140 ft-lb (190 N·m)",
+       "page": 1,
+       "snippet": "Tightening torques: Axle nut: 190 N·m (19 kgf·m, 140 lb·ft) Bulb watta"
+      }
+     ]
+    },
+    {
+     "key": "idle_speed",
+     "label": "Idle speed",
+     "options": [
+      {
+       "value": "1200–1400 rpm",
+       "page": 1,
+       "snippet": "idling speed: 1200–1400 r/min"
+      }
+     ]
+    },
+    {
+     "key": "tread_depth_min",
+     "label": "Tire tread — minimum depth",
+     "options": [
+      {
+       "value": "1.6 mm",
+       "page": 1,
+       "snippet": "Minimum tire tread depth (front and rear): 1.6 mm"
+      }
+     ]
+    },
+    {
+     "key": "chain_lube_type",
+     "label": "Chain lube",
+     "options": [
+      {
+       "value": "special O-ring chain lubricant",
+       "page": 1,
+       "snippet": "lubricate the drive chain with a special O-ring chain lubricant"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SUZUKI_REAL",
+   "kind": "motorcycle",
+   "pages": [
+    "SPECIFICATIONS\nWheelbase ........................................................................... 1420 mm (55.9 in)\nCurb mass ............................................................................   204 kg (450 lbs) ... GSX-R1000\n  205 kg (452 lbs) ... GSX-R1000 (California)\n  205 kg (452 lbs) ... GSX-R1000R\n  206 kg (454 lbs) ... GSX-R1000R (California)\nFinal reduction ratio.............................................................. 2.647 (45/17)\nDrive chain ........................................................................... DID525HV3, 120 links\nFront tire size........................................................................ 120/70ZR17M/C (58W), tubeless\nRear tire size ........................................................................ 190/55ZR17M/C (75W), tubeless\nSpark plug ............................................................................ NGK CR9EIA-9 or DENSO IU27D\nBattery.................................................................................. 12V 31.0 kC(8.6 Ah)/10 HR\nFront turn signal light............................................................ 12V 21W × 2\nRear turn signal light ............................................................ 12V 21W × 2\nHigh beam indicator light...................................................... LED\nFuel tank...............................................................................  16.0 L (4.2 US gal)\nEngine oil, oil change......................................................... 3100 ml (3.3 US qt)\nWith filter change ............................................. 3300 ml (3.5 US qt)\nCoolant ................................................................................. 2450 ml (2.6 US qt)\nClutch cable play should be 10 – 15 mm\n(0.4 – 0.6 in) measured at the clutch\nlever end.\nat the tire pressure (cold)\nFront: 250 kPa\n(2.50 kgf/cm2, 36 psi)\nRear: 290 kPa\n(2.90 kgf/cm2, 42 psi)\nRear axle nut tightening torque:\n100 N·m (10.0 kgf-m, 72.5 lbf-ft)\ntires show visual evidence of damage,\nsuch as cracks or cuts, or if tread depth\nis less than 1.6 mm (0.06 in) front, 2.0\nmm (0.08 in) rear.\nOil filter wrench (Part No. 09915-40620)\nengine idle speed should be 1150 –\n1350 r/min when the engine is warm.\nBRAKES ...................................................7-47"
+   ],
+   "titles": null,
+   "expect": [
+    {
+     "key": "oil_capacity",
+     "label": "Engine oil capacity (with filter)",
+     "options": [
+      {
+       "value": "3.5 US qt (3300 mL)",
+       "page": 1,
+       "snippet": "With filter change 3300 ml (3.5 US qt"
+      }
+     ]
+    },
+    {
+     "key": "coolant_capacity",
+     "label": "Coolant capacity",
+     "options": [
+      {
+       "value": "2.6 US qt (2450 mL)",
+       "page": 1,
+       "snippet": "With filter change 3300 ml (3.5 US qt) Coolant 2450 ml (2.6 US qt"
+      }
+     ]
+    },
+    {
+     "key": "fuel_capacity",
+     "label": "Fuel tank capacity",
+     "options": [
+      {
+       "value": "4.2 US gal (16.0 L)",
+       "page": 1,
+       "snippet": "Fuel tank 16.0 L (4.2 US gal"
+      }
+     ]
+    },
+    {
+     "key": "spark_plug_part",
+     "label": "Spark plug part number",
+     "options": [
+      {
+       "value": "NGK CR9EIA-9 or DENSO IU27D",
+       "page": 1,
+       "snippet": "Spark plug NGK CR9EIA-9 or DENSO IU27D"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_front",
+     "label": "Tire size — front",
+     "options": [
+      {
+       "value": "120/70ZR17 58W",
+       "page": 1,
+       "snippet": "Front tire size 120/70ZR17M/C (58W)"
+      }
+     ]
+    },
+    {
+     "key": "tire_size_rear",
+     "label": "Tire size — rear",
+     "options": [
+      {
+       "value": "190/55ZR17 75W",
+       "page": 1,
+       "snippet": "Rear tire size 190/55ZR17M/C (75W)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_front",
+     "label": "Tire pressure — front",
+     "options": [
+      {
+       "value": "36 psi",
+       "page": 1,
+       "snippet": "tire pressure (cold) Front: 250 kPa (2.50 kgf/cm2, 36 psi)"
+      }
+     ]
+    },
+    {
+     "key": "tire_pressure_rear",
+     "label": "Tire pressure — rear",
+     "options": [
+      {
+       "value": "42 psi",
+       "page": 1,
+       "snippet": "tire pressure (cold) Front: 250 kPa (2.50 kgf/cm2, 36 psi) Rear: 290 kPa (2.90 kgf/cm2, 42 psi)"
+      }
+     ]
+    },
+    {
+     "key": "curb_weight",
+     "label": "Curb weight",
+     "options": [
+      {
+       "value": "450 lb",
+       "page": 1,
+       "snippet": "GSX-R1000 450 lb"
+      },
+      {
+       "value": "452 lb",
+       "page": 1,
+       "snippet": "GSX-R1000 (California), GSX-R1000R 452 lb"
+      },
+      {
+       "value": "454 lb",
+       "page": 1,
+       "snippet": "GSX-R1000R (California) 454 lb"
+      }
+     ]
+    },
+    {
+     "key": "wheelbase",
+     "label": "Wheelbase",
+     "options": [
+      {
+       "value": "55.9 in",
+       "page": 1,
+       "snippet": "Wheelbase 1420 mm (55.9 in)"
+      }
+     ]
+    },
+    {
+     "key": "chain_size",
+     "label": "Drive chain size",
+     "options": [
+      {
+       "value": "DID525HV3, 120 links",
+       "page": 1,
+       "snippet": "Drive chain DID525HV3, 120 links"
+      }
+     ]
+    },
+    {
+     "key": "sprocket_front",
+     "label": "Front sprocket teeth",
+     "options": [
+      {
+       "value": "17",
+       "page": 1,
+       "snippet": "Final reduction ratio 2.647 (45/17) Drive chain DID525HV3, 120 links"
+      }
+     ]
+    },
+    {
+     "key": "sprocket_rear",
+     "label": "Rear sprocket teeth",
+     "options": [
+      {
+       "value": "45",
+       "page": 1,
+       "snippet": "Final reduction ratio 2.647 (45/17) Drive chain DID525HV3, 120 links"
+      }
+     ]
+    },
+    {
+     "key": "bulb_turn_front",
+     "label": "Front turn signal bulb",
+     "options": [
+      {
+       "value": "12 V 21 W",
+       "page": 1,
+       "snippet": "Front turn signal light 12V 21W × 2"
+      }
+     ]
+    },
+    {
+     "key": "bulb_turn_rear",
+     "label": "Rear turn signal bulb",
+     "options": [
+      {
+       "value": "12 V 21 W",
+       "page": 1,
+       "snippet": "Rear turn signal light 12V 21W × 2"
+      }
+     ]
+    },
+    {
+     "key": "rear_axle_torque",
+     "label": "Rear axle nut torque",
+     "options": [
+      {
+       "value": "72.5 ft-lb (100 N·m)",
+       "page": 1,
+       "snippet": "measured at the clutch lever end. at the tire pressure (cold) Front: 250 kPa (2.50 kgf/cm2, 36 psi) Rear: 290 kPa (2.90 kgf/cm2, 42 psi) Rear axle nut tightening torque: 100 N·m (10.0 kgf-m, 72.5 lbf-ft) tires show"
+      }
+     ]
+    },
+    {
+     "key": "idle_speed",
+     "label": "Idle speed",
+     "options": [
+      {
+       "value": "1150–1350 rpm",
+       "page": 1,
+       "snippet": "idle speed should be 1150 – 1350 r/min"
+      }
+     ]
+    },
+    {
+     "key": "battery_type",
+     "label": "Battery type",
+     "options": [
+      {
+       "value": "12 V 8.6 Ah",
+       "page": 1,
+       "snippet": "Battery 12V 31.0 kC(8.6 Ah)/10 HR Front turn signal light 12V 21W × 2 Rear turn signal light 12V 21W × 2 High beam indicator light LED Fuel tank 16.0 L (4.2 US gal)"
+      }
+     ]
+    },
+    {
+     "key": "tread_depth_min",
+     "label": "Tire tread — minimum depth",
+     "options": [
+      {
+       "value": "Front 1.6 mm, rear 2.0 mm",
+       "page": 1,
+       "snippet": "tread depth is less than 1.6 mm (0.06 in) front, 2.0 mm (0.08 in) rear"
+      }
+     ]
+    },
+    {
+     "key": "clutch_lever_play",
+     "label": "Clutch lever free play",
+     "options": [
+      {
+       "value": "10–15 mm",
+       "page": 1,
+       "snippet": "Clutch cable play should be 10 – 15 mm (0.4 – 0.6 in)"
       }
      ]
     }
