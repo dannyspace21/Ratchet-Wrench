@@ -121,7 +121,7 @@ fun scheduleRuleText(rule: String): Pair<String?, String> {
     return when (r.t) {
         "every" -> (if (r.fd != null || r.fm != null) both(r.fd, r.fm) else null) to "Every ${both(r.d, r.m)}"
         // A few words, never the book's list of mileages (2.5.3): "Every 15,000 mi or 18 months" (ScheduleGrid.pointsText).
-        "points" -> com.ratchetwrench.app.domain.ScheduleGrid.pointsText(r.dl.map { it.toLong() }, r.ml.map { it.toLong() }, u)
+        "points" -> com.ratchetwrench.app.domain.ScheduleGrid.pointsText(r.dl.map { it.toLong() }, r.ml.map { it.toLong() }, u, r.em)
         "with" -> null to "With every oil change"
         "monitor" -> null to "When the car's maintenance reminder comes on" + (if (r.d != null || r.m != null) ", at most every ${both(r.d, r.m)}" else "")
         else -> null to "As stated in the manual"
@@ -252,6 +252,7 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
         "import" -> Scaffold(topBar = { TopBar("Service Schedule", onBack = { if (importing && accepted) importing = false else nav.safeBack() }) }) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 error?.let { e -> SectionCard { Text(e, color = LocalExtra.current.repair) } }
+                if (!reading) AlsoCard(nav, v, "schedule")
                 val pointer = inUse.firstOrNull { it.state == "points_elsewhere" }
                 if (pointer != null && !reading) GuideNeeded(pointer, items, onAdd = null)
                 DocImport(v, "schedule", read, onCancelImport = if (importing && accepted) ({ importing = false }) else null)
@@ -285,6 +286,7 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AlsoCard(nav, v, "schedule")
                     Segmented(listOf("grid" to "Mileage grid", "next" to "Next due"), layout) { layout = it }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val pages = inUse.map { it.state_page }.filter { it.isNotBlank() }

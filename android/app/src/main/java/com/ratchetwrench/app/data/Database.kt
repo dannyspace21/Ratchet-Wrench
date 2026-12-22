@@ -13,6 +13,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -421,11 +422,26 @@ abstract class AppDatabase : RoomDatabase() {
         warranty().markAllDirty()
     }
 
+    /**
+     * Remove what is left of vehicles that are gone (D188).  Deleting a vehicle leaves its history, specs, parts and so on here;
+     * a server without that vehicle refuses them ("Unknown vehicle"), and they were sent again every sync.  A vehicle still
+     * waiting to tell the server it was deleted is left alone until that is settled, in case the server's newer copy brings it back.
+     */
+    suspend fun removeLeftovers() = withTransaction {
+        val sql = openHelper.writableDatabase
+        for (t in VEHICLE_TABLES) sql.execSQL("DELETE FROM `$t` WHERE vehicle_id IS NOT NULL AND vehicle_id NOT IN " +
+            "(SELECT id FROM vehicles WHERE deleted_at IS NULL OR dirty = 1)")
+    }
+
     /** Remove every record (used when you sign out). */
     suspend fun wipe() = clearAllTables()
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
+
+        /** Every table whose records belong to a vehicle (a new one must be added here; SyncCompatTest checks). */
+        val VEHICLE_TABLES = listOf("specs", "entries", "entry_parts", "attachments", "reminders", "odometer", "parts", "shopping_items",
+            "vehicle_recalls", "schedule_docs", "schedule_items", "schedule_settings", "diag_codes", "diag_events", "obd_snapshots", "jobs", "warranty_items")
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "ratchet-wrench.db")

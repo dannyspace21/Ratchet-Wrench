@@ -185,6 +185,7 @@ object Shopping {
     fun searchKind(r: Retailer, query: String, target: ShopTarget? = null): String {
         if (r.part_search_url.isEmpty() && r.catalog_url.isEmpty()) return "search"
         if (r.part_search_url.isNotEmpty() && partNumberFor(query, target) != null) return "part"
+        if ("{q}" in r.search_url) return "search" // e.g. Partzilla: words work too
         val v = target?.vehicle
         if (r.catalog_url.isNotEmpty() && v != null && slug(v.make).isNotEmpty() && (v.year ?: 0) != 0) return "vehicle"
         return "home"
@@ -215,4 +216,15 @@ object Shopping {
     /** Retailers to offer: enabled in the catalog and not turned off on this phone, preferred first. */
     fun activeRetailers(catalog: CatalogData, disabled: Set<String>, preferred: String?): List<Retailer> =
         catalog.retailers.filter { it.enabled && it.key !in disabled }.sortedBy { if (it.key == preferred) 0 else 1 }
+
+    /**
+     * The stores for one vehicle: a store with "kinds" in the catalog is only offered for those (car | motorcycle).
+     * [kind] unknown (an item for no vehicle) = every store.
+     */
+    fun retailersFor(catalog: CatalogData, kind: String?, disabled: Set<String>, preferred: String?): List<Retailer> =
+        activeRetailers(catalog, disabled, preferred).filter { kind.isNullOrEmpty() || it.kinds.isEmpty() || kind in it.kinds }
+
+    /** Stores in their groups ("car", "motorcycle", "general"), the specialists first, no empty groups. */
+    fun storeGroups(stores: List<Retailer>): List<Pair<String, List<Retailer>>> =
+        listOf("car", "motorcycle", "general").map { g -> g to stores.filter { (it.kinds.singleOrNull() ?: "general") == g } }.filter { it.second.isNotEmpty() }
 }

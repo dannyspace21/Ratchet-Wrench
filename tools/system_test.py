@@ -114,7 +114,7 @@ need("add to the shopping list", s, it); check("shopping item keeps its OEM numb
 s, b = call("PATCH", f"/api/shopping/{it['id']}", {"purchased": True}); need("tick an item off", s, b)
 s, cat = call("GET", "/api/catalog")
 keys = [r["key"] for r in cat.get("retailers", [])]
-check("catalog has the four retailers incl. RockAuto", keys == ["amazon", "walmart", "advance_auto", "rockauto"] or set(keys) == {"amazon", "walmart", "advance_auto", "rockauto"}, keys)
+check("catalog has every Smart Shopping store", set(keys) == {"amazon", "walmart", "ebay", "advance_auto", "rockauto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"}, keys)
 ra = next((r for r in cat["retailers"] if r["key"] == "rockauto"), {})
 check("RockAuto has no affiliate", not ra.get("affiliate", {}).get("enabled"), ra.get("affiliate"))
 check("RockAuto links use part-number and vehicle pages", "{q}" in ra.get("part_search_url", "") and ra.get("catalog_url", "").startswith("https://www.rockauto.com/"), ra)

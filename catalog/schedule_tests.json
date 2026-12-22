@@ -588,6 +588,113 @@
      "answer": null
     }
    ]
+  },
+  {
+   "today": "2026-12-04",
+   "vehicle": {
+    "current_mileage": 9000,
+    "mileage_unit": "mi",
+    "purchase_type": "used",
+    "purchase_date": "2024-05-01"
+   },
+   "history": [
+    {
+     "type_key": "oil_change",
+     "date": "2025-10-01",
+     "mileage": 7600
+    },
+    {
+     "type_key": "oil_filter",
+     "date": "2026-06-01",
+     "mileage": 7600
+    }
+   ],
+   "settings": {
+    "conditions": "",
+    "answers": ""
+   },
+   "items": [
+    {
+     "id": "oil",
+     "name": "Change engine oil",
+     "rule": "{\"t\":\"points\",\"d\":[600,7500,15000,22500],\"m\":[6,12,24,36],\"u\":\"mi\",\"em\":12}",
+     "type_key": "oil_change",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 1
+    },
+    {
+     "id": "filter",
+     "name": "Replace engine oil filter",
+     "rule": "{\"t\":\"points\",\"d\":[600,16000,32000],\"m\":[],\"u\":\"mi\",\"em\":12}",
+     "type_key": "oil_filter",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 2
+    },
+    {
+     "id": "brakes",
+     "name": "Check front brake",
+     "rule": "{\"t\":\"points\",\"d\":[600,6000,12000,18000,24000],\"m\":[],\"u\":\"mi\",\"em\":12}",
+     "type_key": null,
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 3
+    },
+    {
+     "id": "fork",
+     "name": "Change the front fork oil",
+     "rule": "{\"t\":\"every\",\"d\":22500,\"m\":36,\"u\":\"mi\"}",
+     "type_key": "fork_oil",
+     "review": "accepted",
+     "duty": "",
+     "applies": "",
+     "sort": 4
+    }
+   ],
+   "name": "Motorcycle (Ducati, Honda, Yamaha): break-in, then the regular mileage; the yearly part counts from when it was last done",
+   "expect": [
+    {
+     "id": "oil",
+     "state": "overdue",
+     "due_d": 15000,
+     "due_date": "2026-10-01",
+     "left_d": 6000,
+     "check": false,
+     "last": "2025-10-01"
+    },
+    {
+     "id": "brakes",
+     "state": "ok",
+     "due_d": 12000,
+     "due_date": null,
+     "left_d": 3000,
+     "check": false,
+     "last": null
+    },
+    {
+     "id": "filter",
+     "state": "ok",
+     "due_d": 16000,
+     "due_date": "2027-06-01",
+     "left_d": 7000,
+     "check": false,
+     "last": "2026-06-01"
+    },
+    {
+     "id": "fork",
+     "state": "ok",
+     "due_d": 22500,
+     "due_date": null,
+     "left_d": 13500,
+     "check": false,
+     "last": null
+    }
+   ],
+   "questions": []
   }
  ]
 }

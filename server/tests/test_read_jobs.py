@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from app import manual_fetch as mf
-from app.warranty import find_warranty
+from app.warranty import find_warranty, named_only
 
 from conftest import make_vehicle
 from test_manual_specs import TOYOTA_STYLE, _manual_pdf
@@ -122,6 +122,11 @@ def test_warranty_reader_matches_the_shared_cases():
     for case in json.loads((CATALOG / "warranty_tests.json").read_text())["read"]:
         got = [{k: v for k, v in x.items() if k != "quote"} for x in find_warranty(case["pages"])]
         assert got == case["expect"], case["name"]
+
+
+def test_warranties_named_without_their_length_match_the_shared_cases():
+    for case in json.loads((CATALOG / "warranty_tests.json").read_text())["named"]:
+        assert named_only(case["pages"]) == case["expect"], case["name"]
 
 
 def test_fetch_reads_in_chunks_with_progress_and_cancel():

@@ -93,6 +93,7 @@ fun ShoppingListScreen(nav: NavHostController) {
     val remById = reminders.associateBy { it.id }
     var filter by rememberSaveable { mutableStateOf(ALL) }
     var searching by remember { mutableStateOf<Pair<String, List<ShopItem>>?>(null) }
+    var searchingKind by remember { mutableStateOf<String?>(null) } // the vehicle\'s kind: which stores fit
     var confirmClear by remember { mutableStateOf(false) }
     // Ticking an item only SELECTS it (issue #60): nothing moves or is crossed out until an action is chosen.
     val selected = remember { androidx.compose.runtime.mutableStateListOf<String>() }
@@ -160,6 +161,7 @@ fun ShoppingListScreen(nav: NavHostController) {
                         onOpen = { nav.navigate("shopping-item/${i.id}") },
                         onSearch = {
                             val v = i.vehicle_id?.let { byId[it] }
+                            searchingKind = v?.kind
                             val (q, exact) = Shopping.listItemQuery(i.description, i.part_number, i.spec,
                                 v?.let { ShopContext(it.year, it.make, it.model, emptyMap(), emptyList()) })
                             searching = "Find Products — ${i.description}" to listOf(ShopItem(i.description, q, exact, null,
@@ -174,7 +176,7 @@ fun ShoppingListScreen(nav: NavHostController) {
             }
         }
     }
-    searching?.let { (title, its) -> ShoppingDialog(title, its) { searching = null } }
+    searching?.let { (title, its) -> ShoppingDialog(title, its, searchingKind) { searching = null } }
     if (confirmRemoveSelected) {
         val n = selected.size
         AlertDialog(onDismissRequest = { confirmRemoveSelected = false },

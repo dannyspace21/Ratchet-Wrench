@@ -17,6 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsNotEnabled
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,10 +46,10 @@ class WalkthroughWordsTest {
         val t = "Import the manual{PRO} and warranty{FREE}.[[ Photos are Pro.{PRO}]]"
         assertEquals("Import the manual and warranty.", com.ratchetwrench.app.domain.ProText.plain(t, showPro = false))
         assertEquals("Import the manual (PRO) and warranty (FREE). Photos are Pro. (PRO)", com.ratchetwrench.app.domain.ProText.plain(t, showPro = true))
-        // Every walkthrough text is clean with Pro: no braces or brackets left.
+        // The walkthrough itself has no marks at all (D188), with or without Pro.
         (Walkthrough.cards + Walkthrough.tour + Walkthrough.welcome + Walkthrough.final).forEach { c ->
-            val shown = com.ratchetwrench.app.domain.ProText.plain(c.title + " " + c.text, showPro = false)
-            assertFalse(shown, shown.contains('{') || shown.contains('[') || shown.contains("Pro"))
+            val shown = com.ratchetwrench.app.domain.ProText.plain(c.title + " " + c.text, showPro = true)
+            assertFalse(shown, shown.contains('{') || shown.contains('[') || shown.contains("Pro") || shown.contains("PRO") || shown.contains("FREE"))
         }
     }
     @Test fun proItemsCountOnlyWithPro() {
@@ -110,9 +112,9 @@ class WalkthroughScreensTest {
             click("Let’s go")
             repeat(4) { click("Next") }
             waitForText("Metrics, Metrics, & Metrics")
-            waitForText("Services by year", substring = true)
+            assertTrue("no Pro sentence (D188)", rule.onAllNodesWithText("Services by year", substring = true).fetchSemanticsNodes().isEmpty())
             click("Next")
-            waitForText(Walkthrough.PRO_TITLE); waitForText(Walkthrough.PRO_BUY); waitForText("Two or more vehicles")
+            waitForText(Walkthrough.PRO_TITLE); waitForText(Walkthrough.PRO_BUY); waitForText("Two or more vehicles"); waitForText(Walkthrough.SYNC_SOON_LINE)
             click(Walkthrough.PRO_LATER)
             waitForText("Time to get your hands dirty!")
             click("Add vehicle")
@@ -126,7 +128,15 @@ class WalkthroughScreensTest {
             click("Import the Owner’s Manual")
             click(Walkthrough.PRO_SEE)
             waitForText(Walkthrough.PRO_BUY)
-        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
+            // D165: the Pro screen has Restore purchase, and a purchase landing turns the page into the thank-you at once.
+            waitForText(com.ratchetwrench.app.domain.ProPurchase.RESTORE)
+            rule.runOnIdle { com.ratchetwrench.app.ui.Pro.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), true) }
+            waitForText("PRO UNLOCKED")
+            assertTrue("buttons gone with Pro", rule.onAllNodesWithText(Walkthrough.PRO_BUY).fetchSemanticsNodes().isEmpty())
+        } finally {
+            com.ratchetwrench.app.ui.Pro.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
+            com.ratchetwrench.app.ui.Pro.storeForTests = null
+        }
     }
 
     /** D161: after the walkthrough the Garage shows the "in active development" note once; closed, it never comes back. */
@@ -141,6 +151,19 @@ class WalkthroughScreensTest {
         click("Garage")
         waitForText("No vehicles yet")
         assertTrue(rule.onAllNodesWithText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** D166: in the Google Play build, Settings shows computer sync greyed out as coming soon, and its button can't be pressed. */
+    @Test fun playBuildShowsComputerSyncComingSoon() {
+        com.ratchetwrench.app.ui.Pro.storeForTests = "play"
+        try {
+            click("Start on this phone")
+            click("Skip")
+            click("Open Settings")
+            waitForText("Syncing with the Ratchet Wrench desktop app on your computer is coming soon.")
+            rule.onNodeWithText("Coming soon").assertIsNotEnabled()
+            assertTrue("no live connect button", rule.onAllNodesWithText("Connect to my computer or server").fetchSemanticsNodes().isEmpty())
+        } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 
     /** Its "Open Settings" closes it for good and opens Settings, where Report a Bug and Suggest a Feature are. */
@@ -179,5 +202,25 @@ class WalkthroughScreensTest {
         assertFalse(store().vehicleTourPending)
         click("More")
         waitForText("of ${Walkthrough.total} done", substring = true)
+        // D188: Hide takes it out of More; Undo brings it back.
+        val shown = { rule.onAllNodesWithText(Walkthrough.LIST_TITLE).fetchSemanticsNodes().isNotEmpty() }
+        click("Hide")
+        rule.waitUntil(5_000) { !shown() }
+        rule.waitUntil(30_000) { rule.onAllNodesWithText(Walkthrough.HIDDEN_NOTE).fetchSemanticsNodes().isNotEmpty() }
+        click("Undo")
+        rule.waitUntil(5_000) { shown() }
+        click("Hide")
+        rule.waitUntil(5_000) { !shown() }
+    }
+
+    /** D188: the phone's Back returns from a screen to the one before it, like the arrow. */
+    @Test fun phoneBackGoesBackOneScreen() {
+        click("Start on this phone")
+        click("Skip")
+        click("Open Settings")
+        click("Suggest a Feature")
+        waitForText("Description", substring = true)
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForText("Enable reminders")
     }
 }

@@ -65,11 +65,11 @@ export async function docHubView(main, { params, query }) {
   const back = h("a", { class: "back", href: `#/v/${id}/specs` }, icon("u-chevron_left"), "Specs");
   const head = h("div", { class: "page-head" }, h("div", {}, h("h1", {}, x.title)));
   const body = h("div", { class: "stack" });
-  mount(main, back, head, docTiles(id, d.has, kind), body);
+  mount(main, back, head, docTiles(id, d.has, kind), h("div", { class: "also-slot" }, alsoCard(d, kind)), body);
   const has = kind === "manual" ? !!d.has.manual : d.has[kind];
   const running = sessionStorage.getItem(jobKey(id, kind));
   if (!has || running || query?.get("import")) {
-    showImport(body, d, kind, { importNew: has });
+    showImport(body, d, kind, { importNew: has, from: query?.get("from") });
     // Lines from an earlier read still waiting to be checked, a guide the manual points to…
     if (kind === "schedule") body.prepend(...scheduleNotices(d));
     return;
@@ -79,10 +79,46 @@ export async function docHubView(main, { params, query }) {
   else warrantySaved(body, d);
 }
 
+// What else was in the document just read (server: also_found): kept until it is checked or put away, so saving the
+// specs doesn't lose the maintenance schedule or the warranty found in the same book (D187).
+const alsoKey = (id) => `rw-also-${id}`;
+const readAlso = (id) => { try { return JSON.parse(sessionStorage.getItem(alsoKey(id)) || "null"); } catch { return null; } };
+
+function keepAlso(id, kind, result) {
+  const attachment = result.attachment?.id || result.doc?.attachment_id || null;
+  const old = readAlso(id);
+  const a = result.also;
+  if (!a) return;
+  // The second part of the same document: only what is still open stays.
+  if (old && attachment && old.attachment === attachment) sessionStorage.setItem(alsoKey(id), JSON.stringify({ ...old, [kind]: 0 }));
+  else sessionStorage.setItem(alsoKey(id), JSON.stringify({ attachment, from: kind, schedule: a.schedule, warranty: a.warranty, named: a.warranty_named }));
+}
+
+export function alsoCard(d, kind = null) {
+  const id = d.v.id;
+  const a = readAlso(id);
+  if (!a) return null;
+  const lines = [];
+  const go = (k, label) => (a.attachment
+    ? h("a", { class: "btn small", href: `#/v/${id}/${k}?import=1&from=${encodeURIComponent(a.attachment)}` }, label)
+    : h("a", { class: "btn small", href: `#/v/${id}/${k}?import=1` }, `Open ${DOCS[k].title}`));
+  if (a.schedule && kind !== "schedule") lines.push(["u-calendar", `${a.schedule} maintenance item${a.schedule === 1 ? "" : "s"}`, go("schedule", "Check Maintenance")]);
+  if (a.warranty && kind !== "warranty") lines.push(["u-shield", `${a.warranty} warranty coverage${a.warranty === 1 ? "" : "s"}`, go("warranty", "Check Warranty")]);
+  if (a.named?.page && !d.has.warranty) {
+    lines.push(["u-shield", `${a.named.names.length ? `It names these warranties: ${a.named.names.join(", ")}.` : "It mentions a warranty booklet."} The years and miles are in the separate booklet (PDF page ${a.named.page}).`,
+      kind === "warranty" ? null : h("a", { class: "btn small", href: `#/v/${id}/warranty?import=1` }, "Add the Booklet")]);
+  }
+  if (!lines.length) return null;
+  const card = h("section", { class: "card stack also" }, h("h2", {}, "Also in this document"),
+    lines.map(([i, text, btn]) => h("div", { class: "row wrap" }, icon(i), h("span", { class: "grow" }, text), btn)),
+    h("div", {}, h("button", { class: "linkish", type: "button", onclick: () => { sessionStorage.removeItem(alsoKey(id)); card.remove(); } }, "Not now")));
+  return card;
+}
+
 const jobKey = (id, kind) => `rw-read-${id}-${kind}`;
 
 /** "1. Find it" and "2. Read it", then the progress, then the review. */
-function showImport(body, d, kind, { importNew = false } = {}) {
+function showImport(body, d, kind, { importNew = false, from = null } = {}) {
   const { v, links } = d;
   const x = DOCS[kind];
   const review = h("div", {});
@@ -116,7 +152,7 @@ function showImport(body, d, kind, { importNew = false } = {}) {
         [a.page_count ? ` · ${a.page_count} pages` : "", a.size_bytes ? ` · ${(a.size_bytes / 1048576).toFixed(1)} MB` : ""].join(""))))))
       : null,
     pdf: h("div", { class: "stack" }, picker.el, h("p", { class: "muted small" }, "Any size: a big manual just takes longer. Saved in Documents.")),
-    links: h("div", { class: "stack" }, urls, h("p", { class: "muted small" }, "Your server downloads the whole file, however large. If the site needs you to sign in, download the PDF and upload it.")),
+    links: h("div", { class: "stack" }, urls, h("p", { class: "muted small" }, "Some websites block apps from reading their manuals, even when the link opens in your browser. For the best results, download the PDF and upload it here.")),
     text: h("div", { class: "stack" }, pasteBox, h("div", {}, h("button", { class: "btn small", type: "button", onclick: addPaste }, icon("u-plus"), "Add Another Section")),
       h("p", { class: "muted small" }, "Works with any manual, including ones that only open in a browser: select the text, copy, paste.")),
   };
@@ -203,15 +239,28 @@ function showImport(body, d, kind, { importNew = false } = {}) {
   }
 
   function showResult(result) {
+    keepAlso(v.id, kind, result);
+    const slot = body.previousElementSibling;
+    if (slot) mount(slot, alsoCard(d, kind));
     if (kind === "manual") {
       const labels = Object.fromEntries(d.catalog.specs.map((s) => [s.key, s.label]));
       showManualReview(review, v, result, labels, { after: refresh });
+      // The page moves down to the specs, past the card: say it here too.
+      const more = [[result.also?.schedule, "maintenance item"], [result.also?.warranty, "warranty coverage"]].filter(([n]) => n)
+        .map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`);
+      if (more.length) review.prepend(h("p", { class: "card review-more" }, `This manual also has ${more.join(" and ")}. You can check them after you save the specs.`));
     } else if (kind === "schedule") scheduleReview(review, d, result);
     else warrantyReview(review, d, result);
   }
 
   const running = sessionStorage.getItem(jobKey(v.id, kind));
   if (running) follow(running);
+  else if (from && pdfs.some((a) => a.id === from)) {
+    // "Check Maintenance" after another part of the same document was read: read it at once.
+    radios.forEach((x) => { x.r.checked = x.a.id === from; });
+    history.replaceState(null, "", `${location.hash.split("?")[0]}?import=1`);
+    start();
+  }
 }
 
 // ---------------------------------------------------------------------------

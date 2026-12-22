@@ -302,7 +302,12 @@ def upsert(db: Session, user: User, kind: str, data: BaseModel, record_id: str |
             if row is None or row.owner_id != user.id:
                 values["part_id"] = None
     if kind == "vehicles" and values.get("photo_attachment_id"):
-        get_owned(db, Attachment, values["photo_attachment_id"], user)
+        # A phone sends the vehicle before its photo (the photo needs the vehicle to exist first), so a photo
+        # the server hasn't received yet is fine: keep the link and the upload fills it in (D178).
+        # Someone else's photo is still refused.
+        photo = db.get(Attachment, values["photo_attachment_id"])
+        if photo is not None and photo.owner_id != user.id:
+            raise not_found()
 
     for key, value in values.items():
         setattr(obj, key, value)

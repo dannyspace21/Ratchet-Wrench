@@ -23,12 +23,14 @@ from __future__ import annotations
 import logging
 import re
 
+from . import bike_specs, car_specs
+
 log = logging.getLogger("ratchetwrench.manual")
 
 QTY = r"\d{1,3}(?:[.,]\d{1,2})?\s*(?:L|liters?|litres?|US\s*qt\.?|qt\.?|quarts?|gal\.?|gallons?|US\s*gal\.?|Imp\.?\s*qt\.?)\b"
 QTY_RE = re.compile(QTY + r"(?:\s*\([^)]{0,40}\))?", re.IGNORECASE)
 ENGINE_AFTER_RE = re.compile(r"\s*(?:/\s*\d|EcoBoost|Duratec|engine|turbo|TFSI|TSI|TDI|GDI|hybrid|FHEV|PHEV|HEV|V\d|I\d|\d-cyl|all-wheel|front-wheel|rear-wheel|four-wheel|AWD|FWD|RWD|4WD|4x4)", re.IGNORECASE)
-VISC_RE = re.compile(r"\b(?:SAE\s*)?(0W|5W|10W|15W|20W)\s*-?\s*(\d{2})\b", re.IGNORECASE)
+VISC_RE = re.compile(r"\b(?:SAE\s*)?(0W|5W|10W|15W|20W)\s*-?\s*(\d{2}|8)\b", re.IGNORECASE)
 OIL_STD_RE = re.compile(r"\b(API\s+S[A-Z](?:\s*(?:/|,|or)\s*S[A-Z])?|ILSAC\s+GF-?\d[A-Z]?|ACEA\s+[A-C]\d(?:/[A-C]\d)?)\b", re.IGNORECASE)
 BRAKE_RE = re.compile(r"\bDOT[\s-]?(3|4|5\.1|5)\b(\s*LV\b)?|\bSAE\s?J1703\b|\bFMVSS\s*(?:No\.?\s*)?116\b", re.IGNORECASE)
 FL_COOLANT_RE = re.compile(r"\bFL-?(\d{2})\b")  # Mazda's "FL-22"
@@ -194,7 +196,10 @@ LABELS = {
     "rear_axle_torque": "Rear axle nut torque", "drain_bolt_torque": "Oil drain bolt torque",
     "valve_clearance_intake": "Valve clearance — intake", "valve_clearance_exhaust": "Valve clearance — exhaust",
     "idle_speed": "Idle speed", "brake_pad_wear_limit": "Brake pad wear limit",
+    **bike_specs.LABELS, **car_specs.LABELS,
 }
+# Every spec the reader can find: the rules above, and the ones only the motorcycle or the car reader finds.
+KEYS = list(dict.fromkeys([*RULES, *bike_specs.LABELS, *car_specs.LABELS]))
 
 _PLUG_NOT = {"FOR", "TYPE", "AND", "THE", "WITH", "NGK", "DENSO", "SAE", "API", "DOT", "LF", "RF", "MPH"}
 
@@ -220,7 +225,12 @@ def _value(kind: str, text: str) -> str | None:
         return re.sub(r"\s+", " ", ms[0].group(0)).upper() if ms else None
     if kind == "atf":
         m = ATF_RE.search(text)
-        return re.sub(r"\s+", " ", m.group(1)).strip(" -") if m else None
+        if not m:
+            return None
+        v = m.group(1)
+        if text[m.end():m.end() + 1].isalpha() and v[-1:].isalpha() and " " in v:
+            v = v.rsplit(" ", 1)[0]   # "DEXRON ULV Automat|ic Transmission Fluid": no half words
+        return re.sub(r"\s+", " ", v).strip(" -")
     if kind == "gear":
         # Gear oil = viscosity + API GL rating when both are given ("75W-90 GL-4").
         visc = re.search(r"\b(\d{2}W(?:-\d{2,3})?)\b", text)
@@ -376,7 +386,7 @@ def _value(kind: str, text: str) -> str | None:
             # "GVWR of 10,000 lb. or less" is a definition, not this vehicle's rating.
             m = re.search(re.escape(w[:1]) + r"[\d,]*\s*lb", text, re.I)
             after = text[m.end():] if m else ""
-            if WEIGHT_DEFINITION_RE.match(after.lstrip(". ")):
+            if WEIGHT_DEFINITION_RE.match(re.sub(r"^s\b", "", after).lstrip(". ")):
                 return None
         return w
     if kind == "torque":
@@ -552,20 +562,34 @@ def _weight_belongs_to_label(words: re.Pattern, line: str, window: str) -> bool:
     return False
 
 
-def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list[dict]:
+def _tidy_lines(text: str) -> list[str]:
+    lines = [re.sub(r"[ \t]+", " ", PAGE_REF_RE.sub(" ", unkern(ln))).strip() for ln in text.splitlines()]
+    return [ln for ln in lines if ln]
+
+
+def find_specs(pages: list[str], titles: list[str | None] | None = None, kind: str = "car", vehicle: str = "") -> list[dict]:
     """[{key, label, options: [{value, page, snippet}]}] — candidates for
     each spec found in the manual, best first.  Specs not found are absent.
 
     `titles` (optional, one per page): for web manuals with one topic per page
     (Ford's "Engine Oil Capacity and Specification - 2.0L"), the topic title —
-    it says what the table below it is about, so the rules also look at it."""
+    it says what the table below it is about, so the rules also look at it.
+
+    `kind`: the vehicle's kind.  For a "motorcycle" the motorcycle reader
+    (bike_specs.py) runs too, and what it finds is offered first; for any
+    other kind the car reader (car_specs.py) does the same.
+
+    `vehicle`: the vehicle in words ("2023 BMW 540i xDrive 3.0L").  A book for
+    several models gives several values; the owner's comes first."""
+    motorcycle = kind == "motorcycle"
+    if not motorcycle:
+        pages = car_specs.repair(pages)
     found: dict[str, dict[str, dict]] = {}
     for page_no, text in enumerate(pages, start=1):
         if not text:
             continue
         title = (titles[page_no - 1] if titles and page_no - 1 < len(titles) else None) or ""
-        lines = [re.sub(r"[ \t]+", " ", PAGE_REF_RE.sub(" ", unkern(ln))).strip() for ln in text.splitlines()]
-        lines = [ln for ln in lines if ln]
+        lines = _tidy_lines(text)
         spec_page = bool(SPEC_WORDS.search(text))
         for i, line in enumerate(lines):
             window = " ".join(lines[i:i + 3])  # tables often put the value on the next line
@@ -585,6 +609,8 @@ def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list
                     continue
                 if kind.startswith("psi") and PRESSURE_NOISE_RE.search(context):
                     continue  # "below 19 psi", "Add 3 psi…", "never exceed the maximum…" aren't the recommended pressure
+                if not motorcycle and car_specs.wrong_place(kind, lines, i):
+                    continue
                 # Matched only thanks to the heading above: take the value from
                 # this line only (the next lines belong to another item).
                 own = bool(words.search(line))
@@ -620,11 +646,13 @@ def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list
                         label = _engine_label(lines, i)
                         if label and label not in o["engines"]:
                             o["engines"].append(label)
+    bike = bike_specs.find_bike_specs([_tidy_lines(t or "") for t in pages], [bool(SPEC_WORDS.search(t or "")) for t in pages]) if motorcycle else {}
+    car = {} if motorcycle else car_specs.find_car_specs([_tidy_lines(t or "") for t in pages])
     out = []
-    for key in RULES:
-        if key not in found:
+    for key in KEYS:
+        if key not in found and key not in bike and key not in car:
             continue
-        opts = found[key]
+        opts = found.get(key, {})
         # "0W-20" and "0W-20 (ILSAC GF-5)" are the same answer: keep the one with the qualifier, and its score.
         for low, o in list(opts.items()):
             longer = [x for lk, x in opts.items() if lk != low and lk.startswith(low + "(")]
@@ -634,10 +662,19 @@ def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list
                 best["engines"] += [e for e in o["engines"] if e not in best["engines"]]
                 del opts[low]
         options = sorted(opts.values(), key=lambda o: (-o["score"], o["page"]))[:4]
-        for o in options:
-            # An oil grade differs by engine: say which engine(s) the manual names it for.
-            if o["engines"]:
-                o["snippet"] = f"{'; '.join(o['engines'])} — {o['snippet']}"
-        out.append({"key": key, "label": LABELS[key],
-                    "options": [{k: o[k] for k in ("value", "page", "snippet")} for o in options]})
+        if motorcycle:
+            options = [{**o, "labels": o["engines"]} for o in options]
+        elif key in car:
+            # What the car reader found, read with its table or sentence, replaces the general rules' guesses.
+            options = car_specs.choose(car[key], vehicle)[:car_specs.MAX_OPTIONS]
+        else:
+            options = car_specs.choose([{**o, "labels": o["engines"]} for o in options if car_specs.plausible(key, o["value"], o["snippet"])], vehicle)
+        # A value differs by engine or model: say which one(s) the manual names it for.
+        options = [{"value": o["value"], "page": o["page"],
+                    "snippet": f"{'; '.join(o['labels'])} — {o['snippet']}" if o["labels"] else o["snippet"]} for o in options]
+        if motorcycle:
+            # What the motorcycle reader found replaces the general rules' guesses; what only they found has to make sense on a motorcycle.
+            options = bike.get(key) or [o for o in options if bike_specs.plausible(key, o["value"], o["snippet"])]
+        if options:
+            out.append({"key": key, "label": LABELS[key], "options": options})
     return out

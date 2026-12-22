@@ -32,7 +32,7 @@ data class SchedRecord(val typeKey: String, val date: String, val mileage: Long?
 data class SchedVehicle(val mileage: Long?, val unit: String, val purchaseType: String?, val purchaseDate: String?)
 
 data class Rule(val t: String, val d: Double? = null, val m: Int? = null, val u: String? = null, val fd: Double? = null,
-                val fm: Int? = null, val dl: List<Double> = emptyList(), val ml: List<Int> = emptyList())
+                val fm: Int? = null, val dl: List<Double> = emptyList(), val ml: List<Int> = emptyList(), val em: Int? = null)
 
 data class Due(val state: String, val dueD: Long? = null, val dueDate: String? = null, val leftD: Long? = null,
                val last: SchedRecord? = null)
@@ -83,7 +83,7 @@ object Schedule {
         fun list(k: String) = (o[k] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull } ?: emptyList()
         val t = (o["t"] as? JsonPrimitive)?.content ?: return Rule("note")
         return Rule(t, num("d"), num("m")?.toInt(), (o["u"] as? JsonPrimitive)?.content, num("fd"), num("fm")?.toInt(),
-            list("d"), list("m").map { it.toInt() })
+            list("d"), list("m").map { it.toInt() }, num("em")?.toInt())
     }
 
     /** Does the line apply?  (show, check): check = shown because a question isn't answered. */
@@ -182,6 +182,8 @@ object Schedule {
             "points" -> {
                 val ds = r.dl.map { conv(it)!! }
                 val ms = r.ml
+                // "em": the book also repeats it by time, counted from when it was last done (D187).
+                if (r.em != null && last != null) dueDate = addMonths(last.date, r.em)
                 val i = when {
                     last?.mileage != null -> ds.indexOfFirst { it > last.mileage + SOON.getValue(unit) }
                     !tracked && cur != null -> ds.indexOfFirst { it >= cur }
@@ -198,7 +200,7 @@ object Schedule {
                     return finish()
                 }
                 dueD = ds[i]
-                if (i < ms.size && startDate != null && (tracked || last != null)) dueDate = addMonths(startDate, ms[i])
+                if (dueDate == null && i < ms.size && startDate != null && (tracked || last != null)) dueDate = addMonths(startDate, ms[i])
                 return finish()
             }
         }

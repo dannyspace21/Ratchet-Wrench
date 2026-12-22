@@ -2,10 +2,111 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.5.24",
+      "date": "2026-12-22",
+      "new": [
+        "Settings is shorter and clearer. Your data is now called Backup and restore, and several long explanations are gone.",
+        "The setup checklist in More can be hidden, and it goes away by itself once everything is done. You can still open it from Settings > Help.",
+        "The phone's Back button now slides back smoothly, the same as the arrow in the app.",
+        "The breaker bar vibrates harder the further you pull, with a strong hit when it breaks loose."
+      ],
+      "fixed": [
+        "Sync no longer reports a problem because of records left over from a deleted vehicle. Those leftovers are now removed.",
+        "The word Synced no longer appears on its own in the middle of Settings."
+      ]
+    },
+    {
+      "version": "2.5.23",
+      "date": "2026-12-22",
+      "new": [
+        "Maintenance tables in motorcycle owner's manuals are now read, with each job's miles and months. It works from the layout of the table, not the brand. Checked on real Ducati, Honda, Yamaha and Suzuki manuals.",
+        "One import looks for everything. After reading a manual, the app also shows the maintenance and warranty it found in the same document, so you can check and save those too.",
+        "Warranty terms printed inside an owner's manual are found. When the terms are in a separate booklet, the app says so."
+      ],
+      "fixed": [
+        "Service intervals are no longer mistaken for warranty coverage."
+      ]
+    },
+    {
+      "version": "2.5.22",
+      "date": "2026-12-22",
+      "new": [
+        "Google Play version: the Pro features are locked until Pro is bought: a second vehicle, reading the owner's manual and service schedule, Generate Report, Sauron, Documents, photos and receipts on service records, and the advanced Metrics. Each shows what it is and how to unlock it. Buying Pro opens them all right away, offline too.",
+        "Google Play version: Pulse is shown as coming soon. It will be part of Pro."
+      ]
+    },
+    {
+      "version": "2.5.21",
+      "date": "2026-12-21",
+      "new": [
+        "Motorcycle owner's manuals are read much better. The app now finds fork oil, brake and clutch fluid, brake pads and discs, chain, sprockets, belt, battery and more. Checked on real Ducati, Honda, Yamaha, Suzuki, Kawasaki, Triumph, BMW and Indian manuals.",
+        "Car owner's manuals are read better too, with the values for your own model and engine listed first. Checked on real BMW, Chevrolet, Toyota and Nissan manuals. Chevrolet and Nissan maintenance schedules and more warranty coverages are read as well.",
+        "New items with icons for motorcycles: drive belt, primary oil, cush drive, swingarm and side stand."
+      ],
+      "fixed": [
+        "When a website blocks the app from reading a manual link, the app now says so and tells you to download the PDF and upload it instead.",
+        "Page numbers and other wrong numbers are no longer offered as bulb sizes or tire pressures."
+      ]
+    },
+    {
+      "version": "2.5.20",
+      "date": "2026-12-21",
+      "new": [
+        "Find Products has more stores: AutoZone, O'Reilly and NAPA for cars, RevZilla, Partzilla and Cycle Gear for motorcycles, and eBay for both. Cars show car parts stores and motorcycles show motorcycle stores.",
+        "Find Products is easier to use: pick what you are shopping for at the top, and the stores are listed once, in groups. Settings > Smart Shopping lists the stores in the same groups, with their logos."
+      ],
+      "fixed": []
+    },
+    {
+      "version": "2.5.19",
+      "date": "2026-12-21",
+      "new": [],
+      "fixed": [
+        "Cars with a photo now reach a new home server. The phone sends everything once more on its first sync after this update, so cars and records the server turned down before show up there (update the server to 2.5.20 too).",
+        "If your computer or server turns a record down, the phone keeps it and tries again next sync, and Settings says why, instead of dropping it quietly."
+      ]
+    },
+    {
+      "version": "2.5.18",
+      "date": "2026-12-21",
+      "new": [],
+      "fixed": [
+        "A phone that was already connected to your computer or home server now sends everything it has once, on its first sync after this update, so vehicles and records that never reached the server show up there."
+      ]
+    },
+    {
+      "version": "2.5.17",
+      "date": "2026-12-21",
+      "new": [
+        "Your computer or home server can now list this phone under Settings > Connected devices, with its make and model, so you can rename it or disconnect it there."
+      ],
+      "fixed": [
+        "Scanning the Connect QR code signs you in by itself again, with no password to type.",
+        "Connecting to a computer or home server now always sends everything on this phone, so your vehicles and photos show up there. A phone that was already connected catches up on its next sync."
+      ]
+    },
+    {
+      "version": "2.5.16",
+      "date": "2026-12-21",
+      "new": [
+        "Home server (Docker): Ratchet Wrench now runs on ARM machines too, such as UGREEN, Synology and QNAP ARM NAS boxes, Raspberry Pi and Apple-silicon Macs. The same install command and the same updates work on every kind of machine."
+      ]
+    },
+    {
+      "version": "2.5.15",
+      "date": "2026-12-17",
+      "new": [
+        "Deleting a vehicle now sends it to the crusher: the walls squeeze it, the top crushes it into a cube, and the cube is shoved off the side before you land back in the Garage. Motorcycles get a bike of their own. With animations turned off on your phone, it goes straight to the Garage.",
+        "Delete vehicle on Edit vehicle is now red, so it stands apart from Save.",
+        "Google Play version: Unlock Pro now opens Google Play to buy Ratchet Wrench Pro ($4.99, one time). Restore purchase on the Pro page brings Pro back after a reinstall or on a new phone, and the app checks with Google Play each time it opens.",
+        "Google Play version: syncing with your computer is shown as coming soon."
+      ]
+    },
+    {
       "version": "2.5.14",
       "date": "2026-12-15",
       "new": [
-        "Settings > About now ends with \u00a9 2026 DSM Labs. All rights reserved., on the phone and on the computer. Ratchet Wrench is proprietary software, so the phone's About no longer says it is open source."
+        "Settings > About now ends with © 2026 DSM Labs. All rights reserved., on the phone and on the computer. Ratchet Wrench is proprietary software, so the phone's About no longer says it is open source."
       ],
       "fixed": []
     },

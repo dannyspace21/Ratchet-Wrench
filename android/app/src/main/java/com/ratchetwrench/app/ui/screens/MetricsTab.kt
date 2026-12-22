@@ -147,6 +147,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
     val firstYear = from?.year ?: all.filter { it.deleted_at == null }.minOfOrNull { it.date.take(4).toInt() } ?: today.year
     val years = Metrics.byYear(yearList, firstYear, today.year)
 
+    val locked = !com.ratchetwrench.app.ui.hasPro()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // ---- Filters
         item {
@@ -229,6 +230,11 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                     }
                 }
             }
+        }
+        // ---- Pro in the Google Play build (D157, D185): the totals and By category stay free; the rest is locked.
+        if (locked) {
+            item { com.ratchetwrench.app.ui.ProLockedCard(com.ratchetwrench.app.domain.ProLocks.METRICS, { nav.navigate("pro") }) }
+            return@LazyColumn
         }
         // ---- Services
         item {

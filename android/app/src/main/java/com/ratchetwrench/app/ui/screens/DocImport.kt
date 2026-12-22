@@ -127,6 +127,38 @@ fun DocTiles(nav: NavHostController, v: Vehicle) {
     }
 }
 
+/** "Also in this document": the maintenance and warranty found in the book that was just read (D187).  [kind]: the screen it is on. */
+@Composable
+fun AlsoCard(nav: NavHostController, v: Vehicle, kind: String? = null) {
+    val repo = LocalRepo.current
+    val ctx = LocalContext.current
+    val o = DocReads.offer(v.id).collectAsState().value ?: return
+    val has = rememberImported(v.id)
+    val schedule = o.schedule > 0 && kind != "schedule"
+    val warranty = o.warranty > 0 && kind != "warranty"
+    val named = o.named.page.isNotEmpty() && !has.warranty
+    if (!schedule && !warranty && !named) return
+    val pro = com.ratchetwrench.app.ui.hasPro()
+    fun check(k: String) { if (k != "schedule" || pro) DocReads.follow(ctx, repo, v.id, k); nav.navigate("$k/${v.id}") }
+    SectionCard {
+        Text("Also in this document", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (schedule) {
+            Text("${o.schedule} maintenance item${if (o.schedule == 1) "" else "s"}")
+            PrimaryButton("Check Maintenance", "calendar", Modifier.fillMaxWidth()) { check("schedule") }
+        }
+        if (warranty) {
+            Text("${o.warranty} warranty coverage${if (o.warranty == 1) "" else "s"}")
+            PrimaryButton("Check Warranty", "shield", Modifier.fillMaxWidth()) { check("warranty") }
+        }
+        if (named) {
+            Text((if (o.named.names.isNotEmpty()) "It names these warranties: ${o.named.names.joinToString(", ")}." else "It mentions a warranty booklet.") +
+                " The years and miles are in the separate booklet (PDF page ${o.named.page}).", color = LocalExtra.current.muted)
+            if (kind != "warranty") SecondaryButton("Add the Booklet", "shield", Modifier.fillMaxWidth()) { nav.navigate("warranty/${v.id}") }
+        }
+        androidx.compose.material3.TextButton({ DocReads.putAway(v.id) }) { Text("Not now") }
+    }
+}
+
 /** A short line on a saved page whose document was deleted: what was saved stays. */
 @Composable
 fun GoneLine(onImport: () -> Unit) {
@@ -224,7 +256,7 @@ fun DocImport(v: Vehicle, kind: String, state: DocReads.State, onCancelImport: (
             }
             "link" -> {
                 Field("Link (one per line)", links, { links = it }, singleLine = false, maxLines = 5)
-                Text("The phone downloads the whole file, however large, and keeps a PDF in Documents. Public https links only; if the site needs you to sign in, download the PDF and upload it instead.",
+                Text("Some websites block apps from reading their manuals, even when the link opens in your browser. For the best results, download the PDF and upload it here.",
                     style = MaterialTheme.typography.bodySmall, color = muted)
                 PrimaryButton(k.read, k.icon, Modifier.fillMaxWidth(), enabled = links.contains("https://")) { go(DocSource.Links(links)) }
             }

@@ -68,7 +68,7 @@ async def schedule_read(vehicle_id: str, attachment_id: str | None = Form(None),
 async def schedule_result(db: Session, user: User, vehicle: Vehicle, pages: list, saved: list, urls: str | None) -> dict:
     """Save what a document says about the schedule: its lines wait ("pending") for the owner's review."""
     require_pages(pages)
-    info = await asyncio.to_thread(read_document, pages)
+    info = await asyncio.to_thread(read_document, pages, None, getattr(pages, "grids", None), vehicle.kind)
     att = saved[0] if saved else None
     sha = att.sha256 if att is not None and att.sha256 else hashlib.sha256("\f".join(pages).encode()).hexdigest()
     now = utcnow()

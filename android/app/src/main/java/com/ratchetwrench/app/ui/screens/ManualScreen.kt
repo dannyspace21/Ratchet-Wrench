@@ -208,6 +208,9 @@ private fun ManualReview(v: com.ratchetwrench.app.data.Vehicle, r: com.ratchetwr
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (!ready) return@Column
+            val more = listOfNotNull(r.also?.schedule?.takeIf { it > 0 }?.let { "$it maintenance item${if (it == 1) "" else "s"}" },
+                r.also?.warranty?.takeIf { it > 0 }?.let { "$it warranty coverage${if (it == 1) "" else "s"}" })
+            if (more.isNotEmpty()) SectionCard { Text("This manual also has ${more.joinToString(" and ")}. You can check them next, in Specs.") }
             val summary = "${r.readable} of ${r.pages} page${if (r.pages == 1) "" else "s"} read"
             if (proposals.isEmpty()) {
                 SectionCard {

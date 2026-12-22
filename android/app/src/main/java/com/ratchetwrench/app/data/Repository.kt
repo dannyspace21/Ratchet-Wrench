@@ -559,7 +559,7 @@ class Repository(private val context: Context) {
         if (source.pages.none { it.isNotBlank() }) throw java.io.IOException("No readable text was found (it may be a scan of paper pages). Try “Paste text” or a link.")
         val vehicle = db.vehicles().get(vehicleId) ?: throw java.io.IOException("That vehicle isn't on this phone.")
         // Reading a whole manual takes seconds on a phone: never on the screen's thread (issue #89: the app froze).
-        val info = withContext(Dispatchers.Default) { com.ratchetwrench.app.domain.ScheduleReader.readDocument(source.pages) }
+        val info = withContext(Dispatchers.Default) { com.ratchetwrench.app.domain.ScheduleReader.readDocument(source.pages, null, source.grids, vehicle.kind) }
         // Same id rule as the server: the file's bytes for a PDF, otherwise the text of the pages.
         val sha = withContext(Dispatchers.IO) {
             source.pdf?.let { com.ratchetwrench.app.domain.ScheduleReader.sha256Hex(it) }

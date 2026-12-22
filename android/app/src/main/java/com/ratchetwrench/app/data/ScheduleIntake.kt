@@ -14,7 +14,9 @@ object ScheduleIntake {
     /** What a read needs: the page text, the PDF it came from (kept with the vehicle), the link, and the PDF's caption. */
     class Source(val pages: List<String>, val pdf: File? = null, val url: String = "", val caption: String = "Service schedule",
                  /** The PDF in Documents it was read from (when it was already there). */
-                 val attachmentId: String? = null)
+                 val attachmentId: String? = null,
+                 /** The layout of the pages that hold a table, by page index (data/PdfGridReader.kt, D187). */
+                 val grids: Map<Int, com.ratchetwrench.app.domain.GridPage> = emptyMap())
 
     /** The manual size limit for links (same as the Specs reader). */
     const val MAX_LINK_BYTES = 40 * 1024 * 1024

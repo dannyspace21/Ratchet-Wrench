@@ -123,10 +123,15 @@ class SyncEngine(private val context: Context) {
     }
 
     private var heldBack = 0
+    // Records the server refused this sync (D176): they stay queued and the reason is shown, instead of being dropped silently.
+    private var refused = 0
+    private var refusedWhy: String? = null
 
-    private companion object {
-        val BREAKDOWN = listOf("parts_cost_cents", "labor_cost_cents", "other_cost_cents")
-        val PURCHASE = listOf("purchase_price_cents", "purchase_date", "purchase_mileage", "purchase_type")
+    companion object {
+        /** Goes up each time a sync ends, well or badly, so an open Settings screen shows the new result. */
+        val finished = kotlinx.coroutines.flow.MutableStateFlow(0)
+        private val BREAKDOWN = listOf("parts_cost_cents", "labor_cost_cents", "other_cost_cents")
+        private val PURCHASE = listOf("purchase_price_cents", "purchase_date", "purchase_mileage", "purchase_type")
     }
 
     /** An older server doesn't know the purchase information, so its copy of a vehicle has none: keep this phone's. */
@@ -158,7 +163,10 @@ class SyncEngine(private val context: Context) {
             api.ping()   // the computer isn't there (away from home): stop now, not after 15 seconds
             api.serverEntryKinds().takeIf { it.isNotEmpty() }?.let { store.serverEntryKinds = it.joinToString(",") }
             api.serverFeatures()?.let { store.serverFeatures = it.joinToString(",").ifEmpty { "none" } }
+            // Once per phone: send everything, so records an older version never sent reach the server (D174).
+            if (!store.fullSendDone) kotlinx.coroutines.runBlocking { db.markEverythingForUpload() }
             push()
+            kotlinx.coroutines.runBlocking { db.removeLeftovers() }   // the deletions are settled now
             pushEntryParts()
             kotlinx.coroutines.runBlocking { pushRecalls() }
             kotlinx.coroutines.runBlocking { pushJobs() }
@@ -172,30 +180,38 @@ class SyncEngine(private val context: Context) {
         } catch (e: Exception) {
             // Remember WHY (in plain English) so the Garage and Settings can show it.
             store.lastSyncError = com.ratchetwrench.app.data.UrlPolicy.explainSync(e, store.serverUrl)
+            finished.value++
             throw e
         }
+        store.fullSendDone = true
         store.lastSyncOk = nowIso()
-        store.lastSyncError = if (heldBack > 0)
+        store.lastSyncError = if (refused > 0)
+            "Your computer or server didn't accept $refused record${if (refused == 1) "" else "s"}" +
+                (refusedWhy?.let { ": $it" } ?: ".") + " They stay on this phone and are sent again next sync."
+        else if (heldBack > 0)
             "$heldBack record${if (heldBack == 1) " is" else "s are"} waiting here: your computer or server is an older Ratchet Wrench that doesn't know " +
                 "Inspections and Ownership expenses yet. Update it (Docker: docker compose pull, then docker compose up -d) and they'll sync."
         else null
+        finished.value++
     }
 
     // ---------------------------------------------------------------- PUSH
     private fun push() = kotlinx.coroutines.runBlocking {
         val v = db.vehicles().dirty()
-        val s = db.specs().dirty()
+        // Nothing of a deleted vehicle is sent: the server deletes it all with the vehicle, or never had it (D188).
+        val live = db.vehicles().all().map { it.id }.toSet()
+        val s = db.specs().dirty().filter { it.vehicle_id in live }
         // A server that doesn't know a record class (Inspection, Ownership expense) would reject the record: keep it on
         // the phone, still queued, and tell the person to update the server (it goes up as soon as the server is updated).
         val usable = store.usableEntryKinds()
-        val allEntries = db.entries().dirty()
+        val allEntries = db.entries().dirty().filter { it.vehicle_id in live }
         val e = allEntries.filter { it.kind in usable || it.kind !in com.ratchetwrench.app.domain.Kinds.ORDER }
         heldBack = allEntries.size - e.size
-        val r = db.reminders().dirty()
-        val o = db.odometer().dirty()
-        val p = db.parts().dirty()
+        val r = db.reminders().dirty().filter { it.vehicle_id in live }
+        val o = db.odometer().dirty().filter { it.vehicle_id in live }
+        val p = db.parts().dirty().filter { it.vehicle_id in live }
         // Attachments are only pushed (caption/delete) once their file is on the server.
-        val a = db.attachments().dirty().filter { it.has_file || it.deleted_at != null }
+        val a = db.attachments().dirty().filter { (it.has_file || it.deleted_at != null) && (it.vehicle_id == null || it.vehicle_id in live) }
         if (listOf(v, s, e, r, o, p, a).all { it.isEmpty() }) return@runBlocking
         val body = JsonObject(mapOf(
             "vehicles" to JsonArray(v.map { toPush("vehicles", Vehicle.serializer(), it) }),
@@ -387,7 +403,13 @@ class SyncEngine(private val context: Context) {
             val id = obj["id"]?.jsonPrimitive?.content ?: continue
             val status = obj["status"]?.jsonPrimitive?.content
             val rec = obj["record"]
-            if (status != "rejected" && rec != null && rec !is kotlinx.serialization.json.JsonNull) {
+            if (status == "rejected") {
+                // Keep it queued (still dirty) and say why; it is sent again next sync.
+                refused++
+                refusedWhy = refusedWhy ?: obj["error"]?.let { e -> (e as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                continue
+            }
+            if (rec != null && rec !is kotlinx.serialization.json.JsonNull) {
                 val server = json.decodeFromJsonElement(ser, rec)
                 if (server.id != id) remove(id)
                 val local = get(server.id)
@@ -430,11 +452,21 @@ class SyncEngine(private val context: Context) {
             val res = try { api.upload("/api/attachments", file, a.content_type, fields) }
                 catch (e: com.ratchetwrench.app.data.ApiException) {
                     if (a.category == "vehicle_photo") store.tracePhoto("upload: server said ${e.status} for photo ${a.id.take(8)}")
+                    // 404: the server doesn't have this photo's vehicle or record (it was never sent up).  Queue them, so the
+                    // next sync sends them first and the photo goes up after them (D169).  If the server deleted them, the
+                    // newest edit wins there and the phone gets the deletion back.
+                    if (e.status == 404) requeueParents(a)
                     if (e.status in 400..499) continue else throw e }
             val server = json.decodeFromString(Attachment.serializer(), res)
             db.attachments().upsert(server.copy(localPath = a.localPath, dirty = false))
             if (a.category == "vehicle_photo") store.tracePhoto("upload: photo ${a.id.take(8)} uploaded, server category ${server.category}")
         }
+    }
+
+    /** Mark a photo's vehicle and record as changed here, so the next push sends them to the server. */
+    private suspend fun requeueParents(a: Attachment) {
+        a.vehicle_id?.let { id -> db.vehicles().get(id)?.takeIf { !it.dirty }?.let { db.vehicles().upsert(it.copy(dirty = true)) } }
+        a.entry_id?.let { id -> db.entries().get(id)?.takeIf { !it.dirty }?.let { db.entries().upsert(it.copy(dirty = true)) } }
     }
 
     // ---------------------------------------------------------------- PULL

@@ -90,11 +90,13 @@ fun WarrantyScreen(nav: NavHostController, vehicleId: String) {
             "saved" -> Scaffold(topBar = { TopBar("Warranty", onBack = { nav.safeBack() }) }) { pad ->
                 Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (has.goneWarranty) GoneLine { importing = true }
+                    AlsoCard(nav, v, "warranty")
                     WarrantySaved(v, items)
                 }
             }
             else -> Scaffold(topBar = { TopBar("Warranty", onBack = { if (importing) importing = false else nav.safeBack() }) }) { pad ->
                 Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (state !is DocReads.State.Running) AlsoCard(nav, v, "warranty")
                     DocImport(v, "warranty", state, onCancelImport = if (importing && items.isNotEmpty()) ({ importing = false; DocReads.clear(key) }) else null)
                 }
             }

@@ -162,6 +162,8 @@ export function due(item, history, ctx) {
     return finish();
   }
   if (r.t === "points") {
+    // "em": the book also repeats it by time, counted from when it was last done (D187).
+    if (r.em && last) out.due_date = addMonths(last.date, r.em);
     const ds = (r.d || []).map(conv), ms = r.m || [];
     let i;
     if (last && last.mileage != null) i = ds.findIndex((p) => p > last.mileage + SOON[unit]);
@@ -177,7 +179,7 @@ export function due(item, history, ctx) {
     }
     out.due_d = ds[i];
     // A line the history can't track is placed by distance only: its printed months have long passed on an older car.
-    if (ms[i] && ctx.start_date && (tracked || last)) out.due_date = addMonths(ctx.start_date, ms[i]);
+    if (!out.due_date && ms[i] && ctx.start_date && (tracked || last)) out.due_date = addMonths(ctx.start_date, ms[i]);
     return finish();
   }
   out.state = "manual";
@@ -392,19 +394,20 @@ export function remindNow(g, unit, mileage) {
 /**
  * A "points" rule in a few words (2.5.3): "Every 15,000 mi or 18 months", "Every 105,000 mi".  The book's list
  * of mileages is not repeated: the line repeats at its usual gap (pointsPeriod), as the grid carries it on.  Evenly spaced
- * points that don't start at the gap say where they start.  {first, then}; the same words on the phone (ScheduleGrid.pointsText).
+ * points that don't start at the gap say where they start.  em: it also repeats every so many months, whatever the
+ * points' own months say (D187).  {first, then}; the same words on the phone (ScheduleGrid.pointsText).
  */
-export function pointsText(ds, ms, u = "mi") {
+export function pointsText(ds, ms, u = "mi", em = null) {
   const n = (x) => Number(x).toLocaleString("en-US");
   const pts = [...new Set(ds || [])].sort((a, b) => a - b);
   const mos = [...new Set((ms || []).filter((x) => x != null))].sort((a, b) => a - b);
   const both = (d, m) => `${n(d)} ${u}` + (m ? ` or ${m} month${m === 1 ? "" : "s"}` : "");
   if (!pts.length) return { first: null, then: "As stated in the manual" };
   // A single point repeats at its own distance, as the grid carries it on (D148).
-  if (pts.length === 1) return { first: null, then: `Every ${both(pts[0], mos[0])}` };
+  if (pts.length === 1) return { first: null, then: `Every ${both(pts[0], em || mos[0])}` };
   const p = pointsPeriod(pts), pm = mos.length > 1 ? pointsPeriod(mos) : null;
   const gaps = pts.slice(1).map((x, i) => x - pts[i]);
   const even = gaps.every((g) => g === gaps[0]);
   const first = even && pts[0] !== p ? both(pts[0], mos[0]) : null;
-  return { first, then: `Every ${both(p, pm)}` };
+  return { first, then: `Every ${both(p, em || pm)}` };
 }

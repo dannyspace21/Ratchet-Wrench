@@ -527,13 +527,16 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                     if (by == "diy") TimeBoxes(tHours, tMins, { tHours = it }, { tMins = it })
                 }
                 val fileCount = services.sumOf { it.photos.size }
+                val photosLocked = !com.ratchetwrench.app.ui.hasPro()
                 FormSection("notes", "Notes, Photos and Receipts", if (fileCount > 0) "$fileCount file${if (fileCount == 1) "" else "s"}" else "", open, { open = it }) {
                     Field("Notes", notes, { notes = it }, singleLine = false)
-                    services.forEachIndexed { i, d ->
+                    // Photos and receipts are Pro in the Google Play build (D157, D185); notes stay free.
+                    if (photosLocked) com.ratchetwrench.app.ui.ProLockedCard(com.ratchetwrench.app.domain.ProLocks.PHOTOS, { nav.navigate("pro") })
+                    if (!photosLocked || services.any { it.photos.isNotEmpty() }) services.forEachIndexed { i, d ->
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (multi) ServiceHead(d)
                             Text("Photos & Receipts", fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!photosLocked) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SecondaryButton("Camera", "camera", Modifier.semantics { contentDescription = if (multi) "Camera for ${nameOf(d)}" else "Camera" }) { photoTarget = i; nav.navigate("capture") }
                                 SecondaryButton("Gallery", "image", Modifier.semantics { contentDescription = if (multi) "Gallery for ${nameOf(d)}" else "Gallery" }) { photoTarget = i; pickGallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                             }

@@ -4,8 +4,7 @@
 package com.ratchetwrench.app.domain
 
 object Walkthrough {
-    /** Words may carry Pro marks (Google Play build, D160): {PRO} and {FREE} draw a small tag; [[...]] is a sentence shown
-     *  only to someone without Pro.  [ProText] reads them; with Pro (and in the direct build) every mark disappears. */
+    /** One card.  No PRO or FREE marks in these words (D188): the Pro page says what Pro adds, and locked buttons carry their own tag. */
     data class Card(val title: String, val text: String)
 
     /** One thing to do for a vehicle.  [key] is what is remembered; [link] is an optional web address shown as a button. */
@@ -22,10 +21,10 @@ object Walkthrough {
     /** Each card's picture is a drawn screen: garage, vehicle, board, basket, metrics (in this order). */
     val cards: List<Card> = listOf(
         Card("Your Garage", "Park your car, truck, and motorcycle all in one spot. Add your vehicles, manage upcoming maintenance the Kanban way, and keep your parts lists organized for the jobs ahead."),
-        Card("Your Vehicle", "Pop that hood open and get ready! Set maintenance reminders, import your vehicle’s service schedule{PRO}, organize your parts, and keep track of its complete maintenance history. Not sure about your vehicle’s specs? We’ve got you covered."),
+        Card("Your Vehicle", "Pop that hood open and get ready! Set maintenance reminders, import your vehicle’s service schedule, organize your parts, and keep track of its complete maintenance history. Not sure about your vehicle’s specs? We’ve got you covered."),
         Card("Time to Wrench", "The Service Board brings your upcoming maintenance and current recalls together in one place. Start a job, track your time from wrench-on to completion, and see how efficiently you get the work done. After all, it’s not just maintenance. It’s a competition against yourself!"),
         Card("Where’s That 10mm?", "Keep your parts, part numbers, and shopping lists organized in one place. Track what you need for the job, save the details, and spend less time hunting."),
-        Card("Metrics, Metrics, & Metrics", "Your vehicle tells a story. See what it’s costing you! Track your maintenance spending and your time, monitor cost per mile, and discover where your money goes. The more you log, the clearer the picture gets.[[ Services by year and the records behind every number come with Pro.{PRO}]]"),
+        Card("Metrics, Metrics, & Metrics", "Your vehicle tells a story. See what it’s costing you! Track your maintenance spending and your time, monitor cost per mile, and discover where your money goes. The more you log, the clearer the picture gets."),
     )
 
     // ---- The Pro page (Google Play build only), between the last area card and the final card
@@ -40,30 +39,34 @@ object Walkthrough {
         "Generate reports",
         "Sync with your computer (Windows or Docker)",
     )
+    /** The sync line as the Google Play build shows it while computer sync is coming soon (D166). */
+    const val SYNC_SOON_LINE = "Sync with your computer (coming soon)"
+    fun proLines(syncSoon: Boolean): List<String> = if (syncSoon) proLines.map { if (it.startsWith("Sync with your computer")) SYNC_SOON_LINE else it } else proLines
     const val PRO_BUY = "Unlock Pro · $4.99"
     const val PRO_LATER = "Maybe later"
     const val PRO_PAYMENT = "Payment is handled by Google Play."
     const val PRO_SEE = "See what Pro adds"
     const val FINAL_ART = "Add your first vehicle"
     const val FINAL_ART_SUB = "Scan the VIN barcode or type it in"
-    val final = Card("Time to get your hands dirty!", "Once your vehicle is in the Garage, we’ll walk you through the steps to build its complete profile. Add your owner’s manual{PRO}, service schedule{PRO}, Carfax history{FREE}, and warranty information{FREE} whenever you’re ready.")
+    val final = Card("Time to get your hands dirty!", "Once your vehicle is in the Garage, we’ll walk you through the steps to build its complete profile. Add your owner’s manual, service schedule, Carfax history, and warranty information whenever you’re ready.")
     const val LOOK_AROUND = "Look around first"
 
     // ---- A new vehicle (D): a tour of its tabs, then the setup list
     /** The tour's eight steps.  Pictures: reminders, reminders, parts, history, metrics, specs, documents, more (in this order). */
     val tour: List<Card> = listOf(
         Card("Your Vehicle’s Home Page", "Everything about your vehicle lives here. Update the mileage, access its records, manage maintenance, and view its metrics and documents."),
-        Card("Reminders", "See what’s coming due by mileage or date. Your imported service schedule{PRO} helps keep factory-recommended maintenance on track. You can also add your own reminders and customize their intervals to fit your maintenance preferences."),
-        Card("Parts", "Keep track of the parts you use, from oil and filters to bulbs and wipers. Import your owner’s manual{PRO} to help populate relevant part specifications, then save part numbers and details so they’re ready when it’s time to shop or tackle your next job."),
-        Card("History", "Every vehicle has a story, and yours shouldn’t start the day you bought it. Import your Carfax report{FREE} to bring in available service records and mileage history. Add your own services, dates, mileage, and costs to build a complete picture of your vehicle’s maintenance history.[[ Photos and receipts on records are Pro.{PRO}]]"),
-        Card("I Love Metrics{PRO}", "Your vehicle generates a lot of data. Dive into advanced analytics, explore connected vehicle information, correlate maintenance and repair history, uncover trends, and turn raw data into meaningful intelligence. It’s not just tracking what happened. It’s understanding and seeing the bigger picture."),
-        Card("Specs – Under the Hood Intelligence", "Import your owner’s manual{PRO}, service schedule{PRO}, and warranty{FREE} to keep important documents at your fingertips. Ratchet Wrench uses that information to help populate vehicle specifications, organize parts, and build maintenance reminders. Less searching, less guesswork, and more time to find that 10mm you just had in your hands."),
-        Card("Documents{PRO}", "Every manual, report, and picture you add is kept here on your phone for you to manage."),
-        Card("The Rest of the Toolbox", "A few more tools to keep your vehicle’s records in order. Import your Carfax history{FREE} and generate a vehicle report{PRO} you can save or share when it’s time to sell. Everything you need to tell your vehicle’s story, all in one place."),
+        Card("Reminders", "See what’s coming due by mileage or date. Your imported service schedule helps keep factory-recommended maintenance on track. You can also add your own reminders and customize their intervals to fit your maintenance preferences."),
+        Card("Parts", "Keep track of the parts you use, from oil and filters to bulbs and wipers. Import your owner’s manual to help populate relevant part specifications, then save part numbers and details so they’re ready when it’s time to shop or tackle your next job."),
+        Card("History", "Every vehicle has a story, and yours shouldn’t start the day you bought it. Import your Carfax report to bring in available service records and mileage history. Add your own services, dates, mileage, and costs to build a complete picture of your vehicle’s maintenance history."),
+        Card("I Love Metrics", "Your vehicle generates a lot of data. Dive into advanced analytics, explore connected vehicle information, correlate maintenance and repair history, uncover trends, and turn raw data into meaningful intelligence. It’s not just tracking what happened. It’s understanding and seeing the bigger picture."),
+        Card("Specs – Under the Hood Intelligence", "Import your owner’s manual, service schedule, and warranty to keep important documents at your fingertips. Ratchet Wrench uses that information to help populate vehicle specifications, organize parts, and build maintenance reminders. Less searching, less guesswork, and more time to find that 10mm you just had in your hands."),
+        Card("Documents", "Every manual, report, and picture you add is kept here on your phone for you to manage."),
+        Card("The Rest of the Toolbox", "A few more tools to keep your vehicle’s records in order. Import your Carfax history and generate a vehicle report you can save or share when it’s time to sell. Everything you need to tell your vehicle’s story, all in one place."),
     )
 
     const val LIST_TITLE = "Time to get your favorite ratchet!"
     const val SETUP_NOTE = "You can find this list any time in More."
+    const val HIDDEN_NOTE = "Hidden. It’s still in Settings › Help."
 
     val groups: List<Group> = listOf(
         Group("Start here", "These five fill in most of the information", listOf(

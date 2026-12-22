@@ -65,6 +65,12 @@ class MainActivity : ComponentActivity() {
         setContent { AppRoot() }
     }
 
+    /** Each time the app comes to the front, the Play build asks Google Play whether Pro was bought (restores it after a reinstall; D165). */
+    override fun onResume() {
+        super.onResume()
+        ProBilling.refresh(this)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         takeOpen(intent)

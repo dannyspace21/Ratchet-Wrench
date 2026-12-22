@@ -70,10 +70,10 @@ fun UpdateBanner() {
     }
 }
 
-/** "App updates" card for the Settings screen. */
+/** "App updates" card for the Settings screen.  Not in the Google Play build: Play does the updates, and About shows the version (D188). */
 @Composable
 fun UpdateSettingsCard() {
-    if (!BuildConfig.SELF_UPDATE) { PlayUpdatesCard(); return }
+    if (!BuildConfig.SELF_UPDATE) return
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by Updater.state.collectAsState()
@@ -95,19 +95,6 @@ fun UpdateSettingsCard() {
             is UpdateState.Available -> Text("Version ${s.version} is available.")
             else -> {}
         }
-        Text("Updates come from this project's GitHub Releases and are installed only if they're signed with the app's own key.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-/** "App updates" card in the Google Play build: Play installs the updates, so there is nothing to switch on here. */
-@Composable
-private fun PlayUpdatesCard() {
-    SectionCard {
-        Text("App updates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Installed version: ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Updates come from Google Play. To get them automatically, turn on auto-update for Ratchet Wrench in the Play Store.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 

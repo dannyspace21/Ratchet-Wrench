@@ -110,8 +110,18 @@ import java.time.LocalDate
 // Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
 // Documents (issue #116) comes right after Specs: every file read there, with Open and Delete.
 // Frodo is a test area: the Google Play build leaves it out (Daniel, D157).
-private val TABS = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
-    .filter { it != "Frodo" || com.ratchetwrench.app.BuildConfig.STORE != "play" }
+/** Tabs kept for Pro in the Google Play build (D157, D185): a PRO tag on the tab, and a locked card inside. */
+private val PRO_TABS = setOf("Sauron", "Documents")
+
+@Composable
+private fun LockedTab(nav: NavHostController, text: String) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        com.ratchetwrench.app.ui.ProLockedCard(text, { nav.navigate("pro") })
+    }
+}
+
+private val TABS get() = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
+    .filter { it != "Frodo" || !com.ratchetwrench.app.ui.Pro.isPlay }
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
@@ -198,7 +208,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         // The full vehicle as the title; editing starts from the Garage pencil (D138).
         // A soft green light at the right while the OBD-II adapter is connected to this vehicle; nothing otherwise (D141).
         topBar = { TopBar(v.fullName().ifBlank { v.displayName() }, onBack = { nav.safeBack() }) {
-            com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
+            if (!com.ratchetwrench.app.ui.Pro.pulseSoon) com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
         } },
         snackbarHost = { SnackbarHost(snack) },
         // Add Service at the bottom, in easy reach (D143: the vehicle has no bottom bar, it gets this button instead).
@@ -230,20 +240,28 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 // (No "Coming up" card: Reminders is the first tab and lists the same things.)
             }
             }
+            val locked = !com.ratchetwrench.app.ui.hasPro()
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
-                TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = { Text(t, fontWeight = FontWeight.SemiBold) }) }
+                TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(t, fontWeight = FontWeight.SemiBold)
+                        if (locked && (t in PRO_TABS || (t == "Pulse" && com.ratchetwrench.app.ui.Pro.pulseSoon))) com.ratchetwrench.app.ui.ProTag("PRO")
+                    }
+                }) }
             }
             when (TABS.getOrNull(tab)) {
                 "Reminders" -> RemindersTab(nav, v)
                 "Parts" -> PartsTab(v)
                 "History" -> HistoryTab(nav, v, savedKind) { savedKind = null }
                 "Metrics" -> MetricsTab(nav, v)
-                "Sauron" -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
-                "Pulse" -> com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
+                "Sauron" -> if (locked) LockedTab(nav, com.ratchetwrench.app.domain.ProLocks.SAURON) else com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
+                "Pulse" -> if (com.ratchetwrench.app.ui.Pro.pulseSoon) Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    com.ratchetwrench.app.ui.ComingSoonCard(com.ratchetwrench.app.domain.ProLocks.PULSE)
+                } else com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
                 "Frodo" -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v, frodo = true)
                 "Specs" -> SpecsTab(nav, v)
-                "Documents" -> DocumentsTab(v)
-                else -> MoreTab(v, ownersUrl, onOpen = { nav.navigate(it) }, onWebsite = { openLink(ctx, ownersUrl) })
+                "Documents" -> if (locked) LockedTab(nav, com.ratchetwrench.app.domain.ProLocks.DOCUMENTS) else DocumentsTab(v)
+                else -> MoreTab(v, ownersUrl, snack, onOpen = { nav.navigate(it) }, onWebsite = { openLink(ctx, ownersUrl) })
             }
         }
     }
@@ -419,12 +437,13 @@ private fun SpecsTab(nav: NavHostController, v: Vehicle) {
     val specs by repo.db.specs().observeFor(v.id).collectAsState(initial = emptyList())
     val byKey = specs.associateBy { it.key }
     var editing by remember { mutableStateOf<Pair<String, Spec?>?>(null) }
-    val carOnly = setOf("power_steering_fluid_type", "differential_fluid_type", "seating_capacity", "wiper_size_driver", "wiper_size_passenger", "tire_size_spare", "tire_pressure_spare", "front_differential_fluid_type", "transfer_case_fluid_type", "washer_fluid_capacity", "ac_refrigerant", "towing_capacity", "payload_capacity", "bulb_fog")
-    val bikeOnly = setOf("fork_oil_type", "chain_size", "sprocket_front", "sprocket_rear", "chain_slack", "front_axle_torque", "rear_axle_torque", "drain_bolt_torque", "valve_clearance_intake", "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit")
+    val carOnly = setOf("power_steering_fluid_type", "differential_fluid_type", "seating_capacity", "wiper_size_driver", "wiper_size_passenger", "tire_size_spare", "tire_pressure_spare", "front_differential_fluid_type", "transfer_case_fluid_type", "washer_fluid_capacity", "ac_refrigerant", "towing_capacity", "payload_capacity", "bulb_fog", "battery_group")
+    val bikeOnly = setOf("fork_oil_type", "chain_size", "sprocket_front", "sprocket_rear", "chain_slack", "front_axle_torque", "rear_axle_torque", "drain_bolt_torque", "valve_clearance_intake", "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit",
+      "clutch_fluid_type", "fork_oil_capacity", "fork_oil_level", "final_drive_oil_type", "final_drive_oil_capacity", "primary_oil_type", "primary_oil_capacity", "battery_type", "tread_depth_min", "brake_pad_front", "brake_pad_rear", "brake_caliper_front", "brake_caliper_rear", "brake_disc_front", "brake_disc_rear", "brake_disc_limit_front", "brake_disc_limit_rear", "chain_wear_limit", "chain_lube_type", "belt_deflection", "clutch_lever_play", "throttle_play")
     val fromManual = Catalog.get(ctx).manual_specs.toSet()
     val defs = Catalog.get(ctx).specs.filter { byKey.containsKey(it.key) || (if (v.kind == "motorcycle") it.key !in carOnly else it.key !in bikeOnly) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { DocTiles(nav, v) }
+        item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { DocTiles(nav, v); AlsoCard(nav, v) } }
         // Paint code known but no colour name: suggest one from the curated table.
         val code = byKey["paint_code"]?.value
         val colour = if (!code.isNullOrBlank() && byKey["paint_color"]?.value.isNullOrBlank())
@@ -524,7 +543,7 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
         }
     }
     if (creating) ReminderEditor(v, null) { creating = false }
-    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items) { shopping = null } }
+    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items, v.kind) { shopping = null } }
 }
 
 /**
@@ -647,17 +666,27 @@ private fun DocumentsTab(v: Vehicle) {
 }
 
 @Composable
-private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onWebsite: () -> Unit) {
+private fun MoreTab(v: Vehicle, ownersUrl: String, snack: androidx.compose.material3.SnackbarHostState, onOpen: (String) -> Unit, onWebsite: () -> Unit) {
+    val repo = LocalRepo.current
+    val scope = rememberCoroutineScope()
+    var hidden by remember(v.id) { mutableStateOf(repo.store.setupHidden(v.id)) }
     val setup = rememberSetupState(v)
     val tiles = buildList {
         add(Triple("Import Carfax", "carfax", "Add service records from a Carfax PDF") to { onOpen("carfax/${v.id}") })
-        add(Triple("Generate Report", "download", "History report as a PDF") to { onOpen("report/${v.id}") })
+        add(Triple("Generate Report{PRO}", "download", "History report as a PDF") to { onOpen("report/${v.id}") })
         if (ownersUrl.isNotBlank()) add(Triple("Manufacturer Website", "factory", "${v.make.ifBlank { "Manufacturer" }} owners site") to onWebsite)
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // First: the setup list and how far along it is (D154).
-        MoreTile(com.ratchetwrench.app.domain.Walkthrough.LIST_TITLE, "checklist", "${setup.count} of ${setup.total} done",
-            wide = true, modifier = Modifier.fillMaxWidth()) { onOpen("setup/${v.id}") }
+        // First: the setup list and how far along it is (D154), until everything is done or the owner hides it (D188).
+        if (!hidden && setup.count < setup.total)
+            MoreTile(com.ratchetwrench.app.domain.Walkthrough.LIST_TITLE, "checklist", "${setup.count} of ${setup.total} done",
+                wide = true, modifier = Modifier.fillMaxWidth(), action = "Hide" to {
+                    repo.store.setSetupHidden(v.id, true); hidden = true
+                    scope.launch {
+                        val r = snack.showSnackbar(com.ratchetwrench.app.domain.Walkthrough.HIDDEN_NOTE, actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Long)
+                        if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) { repo.store.setSetupHidden(v.id, false); hidden = false }
+                    }
+                }) { onOpen("setup/${v.id}") }
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 // An odd last tile spans the row.
@@ -668,7 +697,7 @@ private fun MoreTab(v: Vehicle, ownersUrl: String, onOpen: (String) -> Unit, onW
 }
 
 @Composable
-private fun MoreTile(title: String, icon: String, hint: String, wide: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun MoreTile(title: String, icon: String, hint: String, wide: Boolean, modifier: Modifier, action: Pair<String, () -> Unit>? = null, onClick: () -> Unit) {
     val brand = MaterialTheme.colorScheme.primary
     androidx.compose.material3.OutlinedCard(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(16.dp),
         colors = androidx.compose.material3.CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -677,11 +706,13 @@ private fun MoreTile(title: String, icon: String, hint: String, wide: Boolean, m
                 contentAlignment = Alignment.Center) { UiIcon(icon, Modifier.size(22.dp), brand) }
         }
         val words = @Composable {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            // A {PRO} mark draws a small tag in the Play build without Pro (D185), and nothing otherwise.
+            com.ratchetwrench.app.ui.TaggedText(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
         }
         if (wide) Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            iconBox(); Column { words() }
+            iconBox(); Column(Modifier.weight(1f)) { words() }
+            action?.let { (label, act) -> TextButton(act) { Text(label) } }
         } else Column(Modifier.padding(14.dp).heightIn(min = 118.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { iconBox(); words() }
     }
 }
@@ -753,7 +784,7 @@ private fun PartsTab(v: Vehicle) {
             }
         }
     }
-    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items) { shopping = null } }
+    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items, v.kind) { shopping = null } }
     editing?.let { p ->
         var type by remember(p.id) { mutableStateOf(p.type_key) }
         var name by remember(p.id) { mutableStateOf(p.name) }
@@ -989,12 +1020,13 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     }
                 }
             }
-            if (id != null) SecondaryButton("Delete vehicle", "trash", Modifier.fillMaxWidth()) { confirmDelete = true }
+            if (id != null) RedDeleteButton("Delete vehicle", Modifier.fillMaxWidth()) { confirmDelete = true }
         }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete vehicle?") },
         text = { Text("This deletes the vehicle and all of its records and photos.") },
-        confirmButton = { TextButton({ scope.launch { repo.deleteVehicle(id!!); com.ratchetwrench.app.ui.onMain { nav.popBackStack("garage", false) } } }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+        // The crusher deletes it (CrushScreen.kt, D164).
+        confirmButton = { TextButton({ confirmDelete = false; nav.navigate("crush/${id!!}") }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("Cancel") } })
 }
 

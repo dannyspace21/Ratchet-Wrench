@@ -155,7 +155,10 @@ fun EntryDetailScreen(nav: NavHostController, id: String) {
                 if (e.notes.isNotBlank()) { Text("Notes", fontWeight = FontWeight.Bold); Text(e.notes) }
             }
             Text("Photos & Receipts (${atts.size})", fontWeight = FontWeight.Bold)
-            if (atts.isEmpty()) Text("None yet — tap Edit to add some.", color = LocalExtra.current.muted)
+            if (atts.isEmpty()) {
+                if (com.ratchetwrench.app.ui.hasPro()) Text("None yet — tap Edit to add some.", color = LocalExtra.current.muted)
+                else com.ratchetwrench.app.ui.ProLockedCard(com.ratchetwrench.app.domain.ProLocks.PHOTOS, { nav.navigate("pro") })
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 atts.forEach { PhotoThumb(it, 104.dp) }
             }

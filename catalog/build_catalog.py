@@ -52,10 +52,10 @@ ENTRY_KINDS = [
 # It only decides what Add Entry offers: a record already saved keeps its kind, and an edited record keeps its saved type.
 MAINTENANCE_TYPES = {
     "air_filter", "battery", "brake_fluid", "brake_inspection", "brake_pads", "brake_rotors", "cabin_cleaning", "cabin_filter", "cables",
-    "carpet_mats", "chain_adjustment", "chain_lube", "clutch_fluid", "coolant", "differential_fluid", "engine_mounts",
+    "carpet_mats", "chain_adjustment", "chain_lube", "clutch_fluid", "coolant", "cush_drive", "differential_fluid", "drive_belt", "engine_mounts",
     "final_drive_oil", "fork_oil", "fuel_system_cleaning", "interior_light", "lights_bulbs", "locks_keys",
-    "oil_change", "oil_filter", "pcv_valve", "power_steering_fluid", "scheduled_service", "serpentine_belt",
-    "shock_maintenance", "shocks_struts", "spark_plugs", "steering_head_bearings", "throttle_body", "timing_belt",
+    "oil_change", "oil_filter", "pcv_valve", "power_steering_fluid", "primary_oil", "scheduled_service", "serpentine_belt",
+    "shock_maintenance", "shocks_struts", "side_stand", "spark_plugs", "steering_head_bearings", "swingarm", "throttle_body", "timing_belt",
     "tire_replacement", "tire_rotation", "transfer_case_fluid", "transmission_fluid", "valve_adjustment",
     "washer_fluid", "wheel_alignment", "wheel_balance", "wipers",
 }
@@ -169,6 +169,11 @@ TYPES = [
     ("steering_head_bearings", "Steering head bearings", "Motorcycle", "motorcycle"),
     ("cables", "Clutch / throttle cables", "Motorcycle", "motorcycle"),
     ("brake_lever", "Levers / controls", "Motorcycle", "motorcycle"),
+    ("drive_belt", "Final drive belt", "Motorcycle", "motorcycle"),
+    ("primary_oil", "Primary chaincase oil", "Motorcycle", "motorcycle"),
+    ("cush_drive", "Rear wheel cush drive", "Motorcycle", "motorcycle"),
+    ("swingarm", "Swingarm bearings / pivot", "Motorcycle", "motorcycle"),
+    ("side_stand", "Side stand / center stand", "Motorcycle", "motorcycle"),
     # --- Paperwork / other ------------------------------------------------
     ("scheduled_service", "Scheduled service (e.g. 30,000-mile)", "Paperwork", "both"),
     ("inspection", "Inspection", "Paperwork", "both"),
@@ -226,10 +231,14 @@ MAKE_NAMES = {
 # app (web, desktop, Docker, Android) reads them from catalog.json.
 #   key          stable id (saved as the user's preferred retailer)
 #   name         shown on the button
-#   icon / color UI icon name and accent colour (no third-party logos are
-#                bundled: retailer logos are trademarks)
+#   icon / color UI icon name and accent colour (logos ship with each app,
+#                by key: web/img/retailers, res/drawable-nodpi)
 #   search_url   "{q}" is replaced by the URL-encoded search text
 #   enabled      on by default (each user can turn retailers off in Settings)
+#   kinds        only offered for these vehicles: ["car"] or ["motorcycle"].
+#                Left out = offered for every vehicle
+#   part_search_url  (optional) used instead of search_url when the exact
+#                part number is known
 #   affiliate    for future use: {"param": "...", "value": "..."} appended as
 #                &param=value ONLY when value is set.  Empty = no tracking.
 # Searches simply open the retailer's own website or app; nothing is sent
@@ -240,7 +249,9 @@ RETAILERS = [
      "search_url": "https://www.amazon.com/s?k={q}", "enabled": True},
     {"key": "walmart", "name": "Walmart", "icon": "cart", "color": "#0071ce",
      "search_url": "https://www.walmart.com/search?q={q}", "enabled": True},
-    {"key": "advance_auto", "name": "Advance Auto Parts", "icon": "cart", "color": "#e31837",
+    {"key": "ebay", "name": "eBay", "icon": "cart", "color": "#e53238",
+     "search_url": "https://www.ebay.com/sch/i.html?_nkw={q}", "enabled": True},
+    {"key": "advance_auto", "name": "Advance Auto Parts", "icon": "cart", "color": "#e31837", "kinds": ["car"],
      "search_url": "https://shop.advanceautoparts.com/web/SearchResults?searchTerm={q}", "enabled": True},
     # RockAuto has NO free-text search address (a ?q= link does nothing) and its vehicle catalog needs the engine
     # (a numeric ID) and a category picked on the site, so it can't be searched like the others.  What it does
@@ -250,7 +261,7 @@ RETAILERS = [
     #                     model, e.g. "rc+f"; one it doesn't know lands on that year's list of models)
     #   search_url      — the home page, when there is neither a part number nor a year and make
     # The link priority (part number, then vehicle, then home) is the same on web, desktop and Android.
-    {"key": "rockauto", "name": "RockAuto", "icon": "cart", "color": "#1f5fa8",
+    {"key": "rockauto", "name": "RockAuto", "icon": "cart", "color": "#1f5fa8", "kinds": ["car"],
      "search_url": "https://www.rockauto.com/",
      "part_search_url": "https://www.rockauto.com/en/partsearch/?partnum={q}",
      "catalog_url": "https://www.rockauto.com/en/catalog/",
@@ -258,6 +269,21 @@ RETAILERS = [
                "vehicle": "RockAuto: opens your vehicle's page — choose the engine, then the part category.",
                "home": "RockAuto: opens its home page — add the year, make and model in Edit vehicle to open your vehicle's page."},
      "enabled": True},
+    {"key": "autozone", "name": "AutoZone", "icon": "cart", "color": "#d52b1e", "kinds": ["car"],
+     "search_url": "https://www.autozone.com/searchresult?searchText={q}", "enabled": True},
+    {"key": "oreilly", "name": "O'Reilly", "icon": "cart", "color": "#00843d", "kinds": ["car"],
+     "search_url": "https://www.oreillyauto.com/search?q={q}", "enabled": True},
+    # Without referer=v2 NAPA drops the search and opens its home page (checked by Daniel, Dec 2026).
+    {"key": "napa", "name": "NAPA", "icon": "cart", "color": "#0a3a82", "kinds": ["car"],
+     "search_url": "https://www.napaonline.com/en/search?text={q}&referer=v2", "enabled": True},
+    {"key": "revzilla", "name": "RevZilla", "icon": "cart", "color": "#f26522", "kinds": ["motorcycle"],
+     "search_url": "https://www.revzilla.com/search?query={q}", "enabled": True},
+    # Partzilla sells by the maker's own part number, so a known number is searched on its own.
+    {"key": "partzilla", "name": "Partzilla", "icon": "cart", "color": "#3f9c35", "kinds": ["motorcycle"],
+     "search_url": "https://www.partzilla.com/search?q={q}",
+     "part_search_url": "https://www.partzilla.com/search?q={q}", "enabled": True},
+    {"key": "cyclegear", "name": "Cycle Gear", "icon": "cart", "color": "#003a7d", "kinds": ["motorcycle"],
+     "search_url": "https://www.cyclegear.com/search?query={q}", "enabled": True},
 ]
 
 # ---------------------------------------------------------------------------
@@ -277,6 +303,7 @@ def check_retailers() -> None:
         assert r["key"] not in keys, f"duplicate retailer {r['key']!r}"
         keys.add(r["key"])
         assert r["search_url"].startswith("https://"), f"{r['key']}: search_url must be https"
+        assert set(r.get("kinds", [])) <= set(MAKE_NAMES), f"{r['key']}: kinds are car / motorcycle"
         if "part_search_url" in r:
             assert r["part_search_url"].startswith("https://") and "{q}" in r["part_search_url"], f"{r['key']}: part_search_url needs https and {{q}}"
         if "catalog_url" in r:
@@ -369,7 +396,7 @@ SHOPPING = {
         {"label": "Front tires", "queries": ["{spec:tire_size_front} tires", "{ymm} tires"], "needs": "tire_size_front"},
         {"label": "Rear tires", "queries": ["{spec:tire_size_rear} tires"], "needs": "tire_size_rear"},
     ],
-    "battery": [{"label": "Battery", "queries": ["OEM {part:battery} battery", "group {spec:battery_group} battery", "{ymm} battery"],
+    "battery": [{"label": "Battery", "queries": ["OEM {part:battery} battery", "group {spec:battery_group} battery", "{spec:battery_type} motorcycle battery", "{ymm} battery"],
                  "needs": "battery_group"}],
     "brake_fluid": [_fluid("Brake fluid", "brake_fluid_type", "brake fluid")],
     "coolant": [_fluid("Coolant", "coolant_type", "coolant")],
@@ -377,6 +404,10 @@ SHOPPING = {
     "differential_fluid": [_fluid("Differential fluid", "differential_fluid_type", "gear oil")],
     "power_steering_fluid": [_fluid("Power steering fluid", "power_steering_fluid_type", "power steering fluid")],
     "fork_oil": [_fluid("Fork oil", "fork_oil_type", "fork oil")],
+    "clutch_fluid": [_fluid("Clutch fluid", "clutch_fluid_type", "clutch fluid")],
+    "final_drive_oil": [_fluid("Final drive oil", "final_drive_oil_type", "motorcycle final drive oil")],
+    "primary_oil": [_fluid("Primary chaincase oil", "primary_oil_type", "primary chaincase oil")],
+    "drive_belt": [_filter("Final drive belt", "drive_belt", None, "motorcycle drive belt")],
     "chain_replacement": [{"label": "Drive chain", "queries": ["OEM {part:chain_replacement} chain", "{spec:chain_size} motorcycle chain",
                                                               "{ymm} motorcycle chain"], "needs": "chain_size"}],
     "chain_lube": [{"label": "Chain lube", "queries": ["motorcycle chain lube"]}],
@@ -400,6 +431,7 @@ SPECS = [
     ("turbo", "Turbo / supercharger", "Engine & oil", ""),
     ("electrification", "Electrification", "Engine & oil", "e.g. hybrid, BEV"),
     ("oil_type", "Engine oil type / viscosity", "Engine & oil", "e.g. 0W-20 full synthetic"),
+    ("oil_spec", "Engine oil specification", "Engine & oil", "e.g. dexos1, ILSAC GF-6A, BMW Longlife-17 FE+"),
     ("oil_capacity", "Engine oil capacity (with filter)", "Engine & oil", "qt or L"),
     ("oil_filter_part", "Oil filter part number", "Engine & oil", ""),
     ("air_filter_part", "Engine air filter part number", "Engine & oil", ""),
@@ -415,8 +447,16 @@ SPECS = [
     ("differential_fluid_type", "Differential fluid type (rear, or the only one)", "Fluids & capacities", "e.g. 75W-85 GL-5"),
     ("front_differential_fluid_type", "Front differential fluid type", "Fluids & capacities", "AWD / 4x4"),
     ("transfer_case_fluid_type", "Transfer case fluid type", "Fluids & capacities", "AWD / 4x4"),
+    ("transfer_case_fluid_capacity", "Transfer case fluid capacity", "Fluids & capacities", "AWD / 4x4"),
     ("power_steering_fluid_type", "Power steering fluid type", "Fluids & capacities", ""),
     ("fork_oil_type", "Fork oil type", "Fluids & capacities", ""),
+    ("fork_oil_capacity", "Fork oil amount (each leg)", "Fluids & capacities", "e.g. 538 cm³"),
+    ("fork_oil_level", "Fork oil level", "Fluids & capacities", "mm from the top of the tube"),
+    ("clutch_fluid_type", "Clutch fluid type", "Fluids & capacities", "e.g. DOT 4 (hydraulic clutch)"),
+    ("final_drive_oil_type", "Final drive oil type", "Fluids & capacities", "shaft drive"),
+    ("final_drive_oil_capacity", "Final drive oil capacity", "Fluids & capacities", "shaft drive"),
+    ("primary_oil_type", "Primary chaincase oil type", "Fluids & capacities", "e.g. Harley-Davidson"),
+    ("primary_oil_capacity", "Primary chaincase oil capacity", "Fluids & capacities", "e.g. Harley-Davidson"),
     ("fuel_capacity", "Fuel tank capacity", "Fluids & capacities", "gal or L"),
     ("washer_fluid_capacity", "Washer fluid capacity", "Fluids & capacities", "qt or L"),
     ("ac_refrigerant", "A/C refrigerant (type and amount)", "Fluids & capacities", "e.g. R-1234yf, 450 g"),
@@ -430,6 +470,7 @@ SPECS = [
     ("rim_size_front", "Rim size — front", "Tires & wheels", "in"),
     ("rim_size_rear", "Rim size — rear", "Tires & wheels", "in"),
     ("lug_nut_torque", "Lug nut torque", "Tires & wheels", "ft-lb"),
+    ("tread_depth_min", "Tire tread — minimum depth", "Tires & wheels", "mm"),
     # Body & build
     ("body_style", "Body style", "Body & build", ""),
     ("drive_type", "Drive type", "Body & build", "e.g. RWD"),
@@ -439,6 +480,9 @@ SPECS = [
     ("doors", "Doors", "Body & build", ""),
     ("curb_weight", "Curb weight", "Body & build", "lb"),
     ("wheelbase", "Wheelbase", "Body & build", "in"),
+    ("length", "Overall length", "Body & build", "in"),
+    ("width", "Overall width", "Body & build", "in, without the mirrors"),
+    ("height", "Overall height", "Body & build", "in"),
     ("trim_code", "Trim / option code", "Body & build", ""),
     ("paint_code", "Paint code", "Body & build", ""),
     ("paint_color", "Paint color name", "Body & build", ""),
@@ -449,6 +493,7 @@ SPECS = [
     ("gawr_rear", "GAWR — rear axle", "Body & build", "lb"),
     ("seating_capacity", "Seating capacity", "Body & build", ""),
     ("towing_capacity", "Towing capacity", "Body & build", "lb"),
+    ("tongue_weight", "Trailer tongue weight (maximum)", "Body & build", "lb"),
     ("payload_capacity", "Payload / load capacity", "Body & build", "lb (people + cargo)"),
     ("battery_group", "Battery group size", "Electrical", "e.g. Group 35 or 55D23L"),
     ("battery_cca", "Battery cold-cranking amps (CCA)", "Electrical", "e.g. 650 CCA"),
@@ -457,6 +502,8 @@ SPECS = [
     ("stability_control", "Stability control (ESC)", "Safety & equipment", ""),
     ("wiper_size_driver", "Wiper size — driver", "Electrical", "in, or the blade's part number"),
     ("wiper_size_passenger", "Wiper size — passenger", "Electrical", "in, or the blade's part number"),
+    ("wiper_size_rear", "Wiper size — rear", "Electrical", "in"),
+    ("key_battery", "Key fob battery", "Electrical", "e.g. CR2032"),
     ("spark_plug_part", "Spark plug part number", "Electrical", ""),
     ("spark_plug_gap", "Spark plug gap", "Electrical", "e.g. 1.0–1.1 mm"),
     # Lights & bulbs (bulb trade numbers, e.g. H11, 9005, 7443; "LED" = not a replaceable bulb)
@@ -479,6 +526,20 @@ SPECS = [
     ("valve_clearance_exhaust", "Valve clearance — exhaust", "Motorcycle", "mm (cold)"),
     ("idle_speed", "Idle speed", "Motorcycle", "rpm"),
     ("brake_pad_wear_limit", "Brake pad wear limit", "Motorcycle", "mm"),
+    ("brake_pad_front", "Brake pads — front (type / material)", "Motorcycle", "part number or friction material"),
+    ("brake_pad_rear", "Brake pads — rear (type / material)", "Motorcycle", "part number or friction material"),
+    ("brake_caliper_front", "Brake caliper — front", "Motorcycle", "the caliper decides which pads fit"),
+    ("brake_caliper_rear", "Brake caliper — rear", "Motorcycle", "the caliper decides which pads fit"),
+    ("brake_disc_front", "Brake disc size — front", "Motorcycle", "mm"),
+    ("brake_disc_rear", "Brake disc size — rear", "Motorcycle", "mm"),
+    ("brake_disc_limit_front", "Brake disc wear limit — front", "Motorcycle", "mm thick"),
+    ("brake_disc_limit_rear", "Brake disc wear limit — rear", "Motorcycle", "mm thick"),
+    ("chain_wear_limit", "Chain wear limit (length)", "Motorcycle", "mm, measured the way the manual says"),
+    ("chain_lube_type", "Chain lube", "Motorcycle", ""),
+    ("belt_deflection", "Drive belt deflection", "Motorcycle", "mm"),
+    ("clutch_lever_play", "Clutch lever free play", "Motorcycle", "mm"),
+    ("throttle_play", "Throttle free play", "Motorcycle", "mm"),
+    ("battery_type", "Battery type", "Motorcycle", "e.g. YTZ10S, or 12 V 10 Ah"),
 ]
 
 # Labels shown next to every spec value so you always know where it came from.
@@ -559,6 +620,8 @@ SPEC_PARTS = [
     {"spec": "battery_group", "type_key": "battery", "name": "Battery", "format": "Group {v}", "as_is": "^(?:group\\b|\\d{2,3}[A-H]\\d{2})"},
     {"spec": "wiper_size_driver", "type_key": "wipers", "name": "Wiper blade — driver", "format": "{v}"},
     {"spec": "wiper_size_passenger", "type_key": "wipers", "name": "Wiper blade — passenger", "format": "{v}"},
+    {"spec": "wiper_size_rear", "type_key": "wipers", "name": "Wiper blade — rear", "format": "{v}"},
+    {"spec": "key_battery", "type_key": "locks_keys", "name": "Key fob battery", "format": "{v}"},
     {"spec": "chain_size", "type_key": "chain_replacement", "name": "Drive chain", "format": "{v}"},
     {"spec": "tire_size_spare", "type_key": "tire_replacement", "name": "Spare tire", "format": "{v}"},
     {"spec": "manual_transmission_oil_type", "type_key": "transmission_fluid", "name": "Manual transmission oil", "format": "{v}"},
@@ -573,6 +636,14 @@ SPEC_PARTS = [
     {"spec": "bulb_brake_tail", "type_key": "lights_bulbs", "name": "Brake / tail light bulb", "format": "{v}", "skip": "^led$"},
     {"spec": "bulb_reverse", "type_key": "lights_bulbs", "name": "Reverse light bulb", "format": "{v}", "skip": "^led$"},
     {"spec": "bulb_license", "type_key": "lights_bulbs", "name": "License plate bulb", "format": "{v}", "skip": "^led$"},
+    # Motorcycle (D183).  A battery known only by its volts and Ah has no part number.
+    {"spec": "clutch_fluid_type", "type_key": "clutch_fluid", "name": "Clutch fluid", "format": "{v}"},
+    {"spec": "brake_pad_front", "type_key": "brake_pads", "name": "Front brake pads", "format": "{v}"},
+    {"spec": "brake_pad_rear", "type_key": "brake_pads", "name": "Rear brake pads", "format": "{v}"},
+    {"spec": "chain_lube_type", "type_key": "chain_lube", "name": "Chain lube", "format": "{v}"},
+    {"spec": "final_drive_oil_type", "type_key": "final_drive_oil", "name": "Final drive oil", "format": "{v}"},
+    {"spec": "primary_oil_type", "type_key": "primary_oil", "name": "Primary chaincase oil", "format": "{v}"},
+    {"spec": "battery_type", "type_key": "battery", "name": "Battery", "format": "{v}", "skip": "^12 V"},
 ]
 
 
@@ -626,7 +697,15 @@ MANUAL_SPECS = ["oil_type", "oil_capacity", "coolant_type", "coolant_capacity", 
                 "towing_capacity", "payload_capacity", "battery_cca", "spark_plug_gap", "bulb_low_beam", "bulb_high_beam",
                 "bulb_fog", "bulb_turn_front", "bulb_turn_rear", "bulb_brake_tail", "bulb_reverse", "bulb_license",
                 "front_axle_torque", "rear_axle_torque", "drain_bolt_torque", "valve_clearance_intake",
-                "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit"]
+                "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit",
+                # Found by the motorcycle reader only (bike_specs.py, D183).
+                "clutch_fluid_type", "fork_oil_capacity", "fork_oil_level", "final_drive_oil_type", "final_drive_oil_capacity",
+                "primary_oil_type", "primary_oil_capacity", "battery_type", "tread_depth_min", "brake_pad_front", "brake_pad_rear",
+                "brake_caliper_front", "brake_caliper_rear", "brake_disc_front", "brake_disc_rear", "brake_disc_limit_front",
+                "brake_disc_limit_rear", "chain_wear_limit", "chain_lube_type", "belt_deflection", "clutch_lever_play", "throttle_play",
+                # Found by the car reader (car_specs.py, D184).
+                "oil_spec", "transfer_case_fluid_capacity", "wiper_size_rear", "key_battery", "tongue_weight",
+                "length", "width", "height", "engine_code"]
 
 PAINT_CODES = {
     "lexus": {

@@ -32,12 +32,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -82,15 +84,23 @@ fun WelcomeScreen(onPhoneOnly: () -> Unit, onConnect: () -> Unit, onRestore: () 
                 SectionCard {
                     Text("Use on this phone only", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text("No computer or server needed. Everything is stored privately on this phone and works offline. " +
-                        "You can connect to your computer later — everything you've added will be copied over.",
+                        if (com.ratchetwrench.app.ui.Pro.syncSoon) "Syncing with your computer is coming soon."
+                        else "You can connect to your computer later — everything you've added will be copied over.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     PrimaryButton("Start on this phone", "check", Modifier.fillMaxWidth()) { onPhoneOnly() }
                 }
                 SectionCard {
-                    Text("Connect to my computer or home server", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Sync with the Ratchet Wrench desktop app on your computer, or with your own home server, " +
-                        "so the phone and the computer show the same records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SecondaryButton("Connect", "sync", Modifier.fillMaxWidth()) { onConnect() }
+                    // Google Play build: computer sync is coming soon (D166), so the card is greyed out and can't be pressed.
+                    val soon = com.ratchetwrench.app.ui.Pro.syncSoon
+                    Column(Modifier.alpha(if (soon) 0.55f else 1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Connect to my computer or home server", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (soon) com.ratchetwrench.app.ui.SoonTag()
+                        }
+                        Text("Sync with the Ratchet Wrench desktop app on your computer, or with your own home server, " +
+                            "so the phone and the computer show the same records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SecondaryButton(if (soon) "Coming soon" else "Connect", "sync", Modifier.fillMaxWidth(), enabled = !soon) { onConnect() }
+                    }
                 }
                 SectionCard {
                     Text("Restore from a backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -125,7 +135,6 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
         scope.launch {
             try {
                 val syncProblem = withContext(Dispatchers.IO) {
-                    val previousUrl = repo.store.serverUrl
                     repo.store.serverUrl = url
                     repo.store.allowHttpLocal = allowHttp
                     repo.store.token = null
@@ -147,11 +156,14 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
                     repo.store.serverAiVision = me["server"]?.jsonObject?.get("ai_vision_available")?.jsonPrimitive?.content == "true"
                     me["settings"]?.jsonObject?.get("theme")?.jsonPrimitive?.content?.let { repo.store.theme = it }
                     repo.store.lastSince = null
-                    // Coming from phone-only mode, or signing in to a different
-                    // computer/server: send everything this phone has, so the
-                    // two sides end up with the same data.  (Harmless when it's
-                    // the same server: the server keeps whichever copy is newest.)
-                    if (repo.store.mode == "local" || previousUrl != url) repo.db.markEverythingForUpload()
+                    // Every sign-in sends everything this phone has, so the two
+                    // sides end up with the same data.  (Harmless when it's the
+                    // same server: the server keeps whichever copy is newest.)
+                    // It used to happen only from phone-only mode or for a new
+                    // address, which missed a retry after a failed sign-in (the
+                    // address is saved before signing in): the phone's vehicles
+                    // never went up and its photos were refused (404, D169).
+                    repo.db.markEverythingForUpload()
                     repo.store.mode = "server"
                     // First full upload + download.  Signed in either way: if
                     // this fails, background sync simply tries again later.
@@ -247,19 +259,21 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     val setTheme = LocalSetTheme.current
     var theme by remember { mutableStateOf(repo.store.theme) }
     var notify by remember { mutableStateOf(repo.store.notificationsEnabled) }
-    var message by remember { mutableStateOf<String?>(null) }
+    // Each answer shows in its own card, by the button that was pressed (D188); one shared line used to land between two other cards.
+    var reminderNote by remember { mutableStateOf<String?>(null) }
+    var syncNote by remember { mutableStateOf<String?>(null) }
     // "Check reminders now": notifies every due reminder right away and says exactly what happened.
     suspend fun checkNow() {
         val due = withContext(Dispatchers.IO) { ReminderWorker.dueCount(ctx) }
         val n = withContext(Dispatchers.IO) { ReminderWorker.checkAndNotify(ctx, force = true) }
-        message = when {
+        reminderNote = when {
             due == 0 -> "Nothing is due right now — you'll get a notification when something is."
             n > 0 -> "$n reminder notification${if (n == 1) "" else "s"} shown."
             else -> "$due reminder${if (due == 1) " is" else "s are"} due, but notifications are blocked. Tap “Allow notifications”."
         }
     }
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) scope.launch { checkNow() } else message = "Notifications are blocked. Tap “Allow notifications” to turn them on in Android settings."
+        if (granted) scope.launch { checkNow() } else reminderNote = "Notifications are blocked. Tap “Allow notifications” to turn them on in Android settings."
     }
     var canNotify by remember { mutableStateOf(ReminderWorker.canNotify(ctx)) }
 
@@ -274,15 +288,18 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     Scaffold(topBar = { TopBar("Settings", onBack = if (com.ratchetwrench.app.ui.openedFromInside(nav)) ({ nav.safeBack() }) else null) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // First: the OBD-II adapter (Pulse, D141).  Opens the plug-in-once page.
-            SectionCard(Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
+            // Google Play build: coming soon, greyed out and can't be opened (D186).
+            val pulseSoon = com.ratchetwrench.app.ui.Pro.pulseSoon
+            SectionCard(if (pulseSoon) Modifier.alpha(0.55f) else Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     com.ratchetwrench.app.ui.UiIcon("bluetooth", Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f)) {
                         Text("OBD-II adapter", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(repo.store.obdName.ifBlank { "Not set up · read live data and trouble codes" }, color = LocalExtra.current.muted,
+                        if (pulseSoon) com.ratchetwrench.app.ui.SoonTag()
+                        Text(if (pulseSoon) com.ratchetwrench.app.domain.ProLocks.PULSE_SETTINGS else repo.store.obdName.ifBlank { "Not set up · read live data and trouble codes" }, color = LocalExtra.current.muted,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    com.ratchetwrench.app.ui.UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
+                    if (!pulseSoon) com.ratchetwrench.app.ui.UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
                 }
             }
             // Miles or kilometers is set per vehicle (Edit vehicle), so it isn't here (D141).
@@ -293,7 +310,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
             SectionCard {
                 Text("Reminders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    Text("Notify me when maintenance is due (works offline)", modifier = Modifier.weight(1f))
+                    Text("Enable reminders", modifier = Modifier.weight(1f))
                     Switch(notify, {
                         notify = it; repo.store.notificationsEnabled = it
                         if (it && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -301,7 +318,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                 }
                 SecondaryButton("Check reminders now", "bell") {
                     when {
-                        !notify -> message = "Turn on “Notify me when maintenance is due” first."
+                        !notify -> reminderNote = "Turn on reminders first."
                         !ReminderWorker.canNotify(ctx) && Build.VERSION.SDK_INT >= 33 &&
                             androidx.core.content.ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED ->
                             askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -315,6 +332,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
                     }
                 }
+                reminderNote?.let { Text(it, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall) }
             }
             ShopRateCard()
             YourDataCard(nav)
@@ -322,8 +340,12 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                 Text("Sync", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (repo.store.mode == "server") {
                     var serverUrl by remember { mutableStateOf(repo.store.serverUrl) }
-                    var lastOk by remember { mutableStateOf(repo.store.lastSyncOk) }
-                    var lastError by remember { mutableStateOf(repo.store.lastSyncError) }
+                    // A sync in the background updates these too while Settings is open.
+                    val syncRuns by com.ratchetwrench.app.sync.SyncEngine.finished.collectAsState()
+                    val lastOk = remember(syncRuns) { repo.store.lastSyncOk }
+                    val lastError = remember(syncRuns) { repo.store.lastSyncError }
+                    var justSynced by remember { mutableStateOf(false) }
+                    androidx.compose.runtime.LaunchedEffect(justSynced) { if (justSynced) { kotlinx.coroutines.delay(3000); justSynced = false } }
                     var syncing by remember { mutableStateOf(false) }
                     var changing by remember { mutableStateOf(false) }
                     Text("Connected to: $serverUrl", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -332,12 +354,12 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                     lastError?.let { Text("Last sync problem: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     // One full-width button per line (side by side they got squeezed on phones).
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton(if (syncing) "Syncing…" else "Sync now", "sync", Modifier.fillMaxWidth(), enabled = !syncing) {
-                            syncing = true
+                        SecondaryButton(if (syncing) "Syncing…" else if (justSynced) "Synced" else "Sync now", if (justSynced) "check" else "sync", Modifier.fillMaxWidth(), enabled = !syncing) {
+                            syncing = true; syncNote = null
                             scope.launch {
-                                message = try { withContext(Dispatchers.IO) { SyncEngine(ctx).run() }; "Synced." }
-                                    catch (e: Exception) { "Sync failed: ${repo.store.lastSyncError ?: e.message}" }
-                                lastOk = repo.store.lastSyncOk; lastError = repo.store.lastSyncError; syncing = false
+                                try { withContext(Dispatchers.IO) { SyncEngine(ctx).run() }; justSynced = repo.store.lastSyncError == null }
+                                catch (e: Exception) { if (repo.store.lastSyncError == null) syncNote = "Sync failed: ${e.message}" }   // otherwise "Last sync problem" says why
+                                syncing = false
                             }
                         }
                         SecondaryButton("Change address", "edit", Modifier.fillMaxWidth()) { changing = true }
@@ -347,18 +369,30 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                     Text("Tip: if your computer restarted, its address may have changed — check the desktop app's window and use “Change address”.",
                         color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                     if (changing) ChangeAddressDialog(onClose = { changing = false }) { url, note ->
-                        serverUrl = url; message = note; changing = false
+                        serverUrl = url; syncNote = note; changing = false
                     }
                 } else {
                     Text("This phone only — your data stays on this phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Connect to the desktop app on your computer (or a home server) to sync. Everything you've added is copied over.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    PrimaryButton("Connect to my computer or server", "sync") { nav.navigate("login") }
+                    if (com.ratchetwrench.app.ui.Pro.syncSoon) {
+                        // Google Play build (D166): shown, greyed out, not pressable.
+                        Column(Modifier.alpha(0.55f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Sync with your computer", fontWeight = FontWeight.SemiBold); com.ratchetwrench.app.ui.SoonTag()
+                            }
+                            Text("Syncing with the Ratchet Wrench desktop app on your computer is coming soon.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            PrimaryButton("Coming soon", "sync", Modifier.fillMaxWidth(), enabled = false) {}
+                        }
+                    } else {
+                        Text("Connect to the desktop app on your computer (or a home server) to sync. Everything you've added is copied over.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        PrimaryButton("Connect to my computer or server", "sync") { nav.navigate("login") }
+                    }
                 }
+                syncNote?.let { Text(it, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall) }
             }
             UpdateSettingsCard()
             com.ratchetwrench.app.ui.CrashReportsCard()
-            message?.let { Text(it, color = LocalExtra.current.muted) }
             ShoppingSettingsCard()
             com.ratchetwrench.app.ui.ReleaseNotesCard()
             HelpCard(nav)
@@ -367,7 +401,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                 SupportRow("bug", "Report a Bug", "Something isn't working as expected? Let us know.") { nav.navigate("report-bug") }
                 androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 SupportRow("lightbulb", "Suggest a Feature", "Have an idea for a new feature or improvement?") { nav.navigate("suggest-feature") }
-                Text("Reports and suggestions go straight to the project's GitHub page. You'll see everything before it's sent.",
+                Text("Reports and suggestions go straight to the project's GitHub page.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             DangerZoneCard(nav)
@@ -382,7 +416,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                             Api(repo.store).logout()
                             repo.store.disconnectKeepData()
                         }
-                        message = "Disconnected. You're now using this phone only."
+                        syncNote = "Disconnected. You're now using this phone only."
                     }
                 }
                 SecondaryButton("Sign out and remove data from this phone", "trash") {
@@ -406,8 +440,8 @@ const val PRIVACY_POLICY_URL = "https://dannyspace21.github.io/Ratchet-Wrench/pr
 /** The short privacy note in About.  The Google Play build has crash reports (if agreed) and no GitHub update check. */
 fun aboutPrivacyText(play: Boolean): String =
     "Privacy: no ads and no tracking of how you use the app. Your vehicles, records, photos and documents stay on this phone. " +
-        "The app only connects to: your own computer or server (if you connect one), the U.S. government NHTSA " +
-        "service (to decode a VIN and list recalls), " +
+        "The app only connects to: " + (if (play) "" else "your own computer or server (if you connect one), ") +
+        "the U.S. government NHTSA service (to decode a VIN and list recalls), " +
         (if (play) "Google Firebase Crashlytics for crash reports (only if you turn them on), and Google ML Kit, which sends " +
             "anonymous scanner performance counts to Google."
         else "and GitHub (to check for app updates). Crash details are kept on this phone only.")
@@ -569,21 +603,24 @@ fun ShoppingSettingsCard() {
     var preferred by remember { mutableStateOf(repo.store.shoppingPreferred) }
     SectionCard {
         Text("Smart Shopping", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("“Find Products” buttons on reminders and parts. They open a search in the retailer's app or website using your vehicle's specs and part numbers. You never have to buy anything, and nothing is sent from Ratchet Wrench.",
+        Text("Search stores using your specified part number from your Basket, Parts, and Reminders tab.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Show shopping buttons", modifier = Modifier.weight(1f))
             Switch(on, { on = it; repo.store.shoppingEnabled = it })
         }
         if (on) {
-            retailers.forEach { r ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(r.name, modifier = Modifier.weight(1f))
+            val heads = mapOf("car" to "Cars", "motorcycle" to "Motorcycles", "general" to "Cars and motorcycles")
+            com.ratchetwrench.app.domain.Shopping.storeGroups(retailers).forEach { (group, stores) ->
+                Text(heads.getValue(group), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                stores.forEach { r -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    com.ratchetwrench.app.ui.RetailerLogo(r.key, r.icon)
+                    Text(r.name, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     Switch(r.key !in disabled, { enabled ->
                         disabled = if (enabled) disabled - r.key else disabled + r.key
                         repo.store.shoppingDisabled = disabled
                     })
-                }
+                } }
             }
             Text("Preferred retailer (listed first)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

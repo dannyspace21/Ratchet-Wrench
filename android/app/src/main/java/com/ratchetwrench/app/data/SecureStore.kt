@@ -121,6 +121,10 @@ class SecureStore(context: Context) {
     fun setupTicks(vehicleId: String): Set<String> = prefs.getStringSet("setup_$vehicleId", emptySet()) ?: emptySet()
     fun setSetupTicks(vehicleId: String, v: Set<String>) = prefs.edit().putStringSet("setup_$vehicleId", v.toSet()).apply()
 
+    /** "Hide" on the setup list in More, per vehicle (this phone only). */
+    fun setupHidden(vehicleId: String): Boolean = prefs.getBoolean("setup_hidden_$vehicleId", false)
+    fun setSetupHidden(vehicleId: String, v: Boolean) = prefs.edit().putBoolean("setup_hidden_$vehicleId", v).apply()
+
     /** Server address, e.g. https://garage.tailnet-name.ts.net */
     var serverUrl: String
         get() = prefs.getString("server_url", "") ?: ""
@@ -161,6 +165,13 @@ class SecureStore(context: Context) {
     var serverAiVision: Boolean
         get() = prefs.getBoolean("server_ai", false)
         set(v) = prefs.edit().putBoolean("server_ai", v).apply()
+
+    /** One full send of everything on this phone has reached the server (D174).  Phones connected before 2.5.17 could
+     *  have records the server never got (D169); the first sync after updating sends them all once.  v2 (D178): a server before
+     *  2.5.20 refused cars with photos and the phone dropped them, so 2.5.19 sends everything once more. */
+    var fullSendDone: Boolean
+        get() = prefs.getBoolean("full_send_v2", false)
+        set(v) = prefs.edit().putBoolean("full_send_v2", v).apply()
 
     /** Sync bookmark: the server's next_since from the last pull. */
     var lastSince: String?

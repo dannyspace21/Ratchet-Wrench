@@ -201,6 +201,8 @@ dependencies {
     // Crash reports, Google Play build only (D156).  The BoM pins every Firebase library's version.
     "playImplementation"(platform("com.google.firebase:firebase-bom:35.3.0"))
     "playImplementation"("com.google.firebase:firebase-crashlytics")
+    // Buying Pro, Google Play build only (D165).  The direct build has Pro already and no billing code.
+    "playImplementation"("com.android.billingclient:billing-ktx:9.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 

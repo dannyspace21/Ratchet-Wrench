@@ -39,6 +39,15 @@ class WarrantyTest {
         }
     }
 
+    @Test fun warrantiesNamedWithoutTheirLength() {
+        for (c in all["named"]!!.jsonArray.map { it.jsonObject }) {
+            val got = WarrantyReader.namedOnly(c["pages"]!!.jsonArray.map { it.jsonPrimitive.content })
+            val want = c["expect"]!!.jsonObject
+            assertEquals(s(c["name"]), want["names"]!!.jsonArray.map { it.jsonPrimitive.content }, got.names)
+            assertEquals(s(c["name"]), s(want["page"]), got.page)
+        }
+    }
+
     @Test fun statusMatchesTheWebApp() {
         for (c in all["status"]!!.jsonArray.map { it.jsonObject }) {
             val i = c["item"]!!.jsonObject; val x = c["ctx"]!!.jsonObject; val e = c["expect"]!!.jsonObject

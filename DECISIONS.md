@@ -1195,3 +1195,176 @@ Daniel: after the welcome and the walkthrough, the Garage should say once that t
 - Settings > About ends with "© 2026 DSM Labs. All rights reserved." on the phone and on the web page (the server, Docker and the desktop app all show the web page). Same words everywhere (`COPYRIGHT_LINE` in `AccountScreens.kt`, `web/js/views/settings.js`).
 - The phone's About no longer says "Free and open source." (Daniel, with D162).
 - Released together with D162's license change.
+
+## D164 — Deleting a vehicle sends it to the crusher (release 2.5.15)
+
+- Edit vehicle > Delete vehicle > Delete opens a crusher screen (`ui/screens/CrushScreen.kt`, route `crush/{id}`). The side walls squeeze the vehicle first; then the top platen drops between them and crushes it into a cube. The platen is one fixed size, the gap the walls close to, and never shrinks (Daniel). The left wall then shoves the cube off the side and the Garage comes back, with a short note of what was deleted (records and photos counted). About 4.3 seconds.
+- Car and motorcycle each have their own drawing and cube. The crunch uses the breaker bar's shake and strong buzz; the squeeze ticks.
+- The delete (`Repository.deleteVehicle`) starts when the screen opens and runs in the background; the animation only waits for it. If it fails, the show stops and the error is shown with a Back to the Garage button. Animations off on the phone: no show, straight to the Garage.
+- Timing and positions are pure maths in `domain/CrushTimeline.kt`, tested by `CrushTimelineTest`.
+- Delete vehicle is a red outline with a red trash can (Daniel picked option 1 of three), like Erase everything. Phone only; the web's delete is unchanged.
+## D165 — Buying Pro through Google Play Billing (Google Play build; release 2.5.15)
+Daniel approved the plan ("Approve, billing only"): buying and restoring Pro now, with no Pro feature locked yet (that is a separate step).
+- **Library:** Play Billing `billing-ktx` 9.2.1, in the Play build only. The direct build has no billing code and always has Pro. `check_play_build.py` checks the Play build has `com.android.vending.BILLING` and no location permission (the library brings `play-services-location`), and that the direct build has no billing.
+- **One product:** `pro_unlock` (`ProPurchase.PRODUCT_ID`), a one-time product at $4.99, never used up. A finished purchase is confirmed to Play at once (Play refunds an unconfirmed one after 3 days); a failed confirmation is retried the next time the app opens. A pending payment shows "Waiting for your payment to clear…" and turns Pro on by itself when Play confirms it.
+- **Restore:** each time the app comes to the front the Play build asks Play what the Google account owns (`ProBilling.refresh`), so a reinstall or a new phone gets Pro back. The Pro screen also has **Restore purchase**. Only a full answer from Play can turn Pro off (a refund); offline or Play not answering never does (`ProPurchase.decide`, `ProPurchaseTest`).
+- **Kept on the phone:** `SecureStore.proUnlocked`, set only from Play's answer (`Pro.set`). No server of ours sees the purchase (privacy policy, PR 132). It is left out of Back up and Restore (`Backup.NOT_BACKED_UP`), so a backup can't carry Pro to another phone.
+- **Screens:** Unlock Pro opens Google Play's payment sheet from the walkthrough's Pro page and the Pro screen; the wrench loader shows while Play works; problems are a line of text under the buttons, never a crash. The Pro page turns into the thank-you the moment Pro lands (`hasPro()`).
+- **Play Console (Daniel):** payments profile; upload a build with billing to Internal testing; create the one-time product `pro_unlock` at $4.99 and activate it; add license testers.
+
+## D166 — Computer sync is "coming soon" in the Google Play build (release 2.5.15)
+Daniel: launch the Play build phone only, with computer sync shown as coming soon ("Phone only, sync coming soon"); greyed out rather than hidden; leave the privacy policy as it is (it covers sync for later).
+- **Play build (`Pro.syncSoon`):** the first-launch "Connect to my computer or home server" card and Settings → Sync are shown greyed out with a COMING SOON tag and a "Coming soon" button that can't be pressed. "Use on this phone only" says "Syncing with your computer is coming soon." The Pro page's sync line reads "Sync with your computer (coming soon)" (`Walkthrough.proLines(syncSoon)`).
+- **Unchanged:** the direct build, the desktop app and Docker sync as before. Sync becomes a Pro feature when Daniel turns it on; people who bought Pro get it then.
+- **Store listing text** (`store-listing/listing-text.md`): "Coming soon: sync with Ratchet Wrench on your own computer"; no other sync promise. Privacy policy untouched.
+- Test: `WalkthroughScreensTest.playBuildShowsProInTheWalkthroughAndList` checks the greyed-out card and the Pro line.
+
+## D167 — The Docker image runs on ARM as well as x86-64 (release 2.5.16)
+Daniel's UGREEN NAS (ARM, arm64) couldn't pull `ghcr.io/dannyspace21/ratchet-wrench:latest` ("no matching manifest for linux/arm64/v8"): only an amd64 image was published.
+- **Release workflow (`android.yml`):** the `docker` job builds the image twice, natively on GitHub's x86-64 runner and on its ARM runner (`ubuntu-24.04-arm`, no emulation), checks each was built for the right processor and smoke-tests each (`/api/health`). On main it pushes `X.Y.N-amd64` and `X.Y.N-arm64`; the new `docker-manifest` job joins them under `X.Y.N` and `latest` (`docker buildx imagetools create`) and fails if either processor is missing. The release waits for it.
+- **Nothing changes for amd64 users:** same names, Docker picks the matching image. The Docker updater (Settings → Updates) and `install.sh` pull by name, so they get the right one too.
+- The base image (`python:3.15.2-slim-trixie`, pinned digest) is multi-processor, and every Python package in `server/requirements.txt` has a hashed arm64 wheel, so the ARM build uses the same locked, hash-checked inputs.
+- 32-bit ARM is not supported. `docs/DOCKER.md` says so.
+
+## D168 — Phone and Docker release separately; Windows releases paused
+Daniel: "the android and docker release be their own separate pipeline cause not every fix requires both items be updated. For windows I want to pause future release for now and just focus on docker and android."
+- **Phone (`android.yml`, unchanged name so run numbers and version codes keep going up):** runs on pushes to `main` that touch `android/`, `catalog/`, `icons/`, `brand/`, the emulator scripts or the workflow. Builds, tests and publishes the APK as a GitHub Release (with the Play bundle as a build download, as before). Release notes are still required. Version from `.github/version-base`, as before.
+- **Docker (`docker.yml`, new):** runs on pushes to `main` that touch `server/app`, `server/requirements.txt`, `server/Dockerfile`, `web/`, `catalog/`, `icons/`, `brand/`, `LICENSE` or the workflow. Web unit tests, then the amd64 + arm64 build and smoke test (D167), then `X.Y.N` and `latest`. **No GitHub Release**: the phone's self-updater reads the newest GitHub Release, so that stays the phone's. Version from `.github/docker-version-base` (series and base, N = run number - base; the first Docker-only release is 2.5.17).
+- The two counters are independent, so a phone 2.5.N and a Docker 2.5.N can be different builds.
+- **Windows desktop:** the `desktop` job is switched off (`if: false`) and no release includes the Windows zip. The code and `desktop/` stay; bringing it back is a two-line change.
+- A shared file (`catalog/`, `icons/`, `brand/`) releases both.
+
+## D169 — Signing in to a server always sends the phone's data up; a refused photo re-sends its vehicle
+Daniel paired his phone with the new Docker server on his NAS: the phone said the sync went through, but nothing reached the server, and every photo upload got "404 Not Found".
+- **Cause:** at sign-in the phone queued everything for upload only when it came from phone-only mode or the address was new. The address is saved before signing in, so a second try at the same address (after a failed one) queued nothing. The phone's vehicles never went up, and their photos were refused because the server had no such vehicle.
+- **Fix 1 (`AccountScreens.kt`):** every sign-in queues everything for upload. Harmless for the same server: the newest copy of each record wins.
+- **Fix 2 (`SyncEngine.uploadPhotos`):** when the server answers 404 to a photo, its vehicle and record are queued again, so the next sync sends them first and the photo after them. A phone already in this state heals itself after updating, with no new sign-in.
+
+## D170 — Scanning the connect QR code signs in by itself again
+Daniel scanned the web app's "Connect a phone" QR code with the app's Scan QR code button, and still had to type his password. The server never heard from the phone.
+- **Cause:** the scanned code reached the Connect screen for one frame only. The next frame of the slide-back animation passed nothing, which cancelled the sign-in before it started.
+- **Fix (`Navigation.kt`):** the Connect screen keeps the scanned code until it has been used. No password is needed, which is the design: the code works once, for 10 minutes, for the account that made it.
+
+## D171 — Settings > Connected devices (web app)
+Daniel approved the mock-up (without its intro paragraph): "connected device mock up looks good lets release it".
+- **Web:** Settings > Connected devices lists every phone and browser signed in to the account, newest first with this browser on top: name, make and model, Android and app version, when it last synced, its address and when it connected. "This browser" and "Synced" (synced in the last 15 minutes) tags. **Rename** (up to 40 characters; empty goes back to the make and model) and **Disconnect** (signs it out; not for this browser) with a confirm. "Connect a phone" goes to the QR card.
+- **Server:** `GET /api/auth/devices`, `PATCH /api/auth/devices/{id}`, `DELETE /api/auth/devices/{id}`; another account's device is a 404. Each login (`auth_tokens`) keeps `device_name`, `device_model`, `device_os`, `app_version`, `last_ip` (migration 10), noted at most once a minute with its last-used time. A browser is named from its User-Agent ("Edge on Windows").
+- **Phone:** every request carries `X-RW-Device` (maker once, then model), `X-RW-OS` and `X-RW-App`, plain ASCII only (`Api.deviceName`, `DeviceHeaderTest`). A phone on an older version shows as "Android phone" until it updates.
+- Dropped from the mock-up: the "Update available" tag (the server doesn't know the newest phone version).
+
+## D172 — The Docker server uses less memory when idle
+Daniel: 118 MB idle on a 3.8 GB NAS.
+- The PDF report library (fpdf2 and fontTools) loads on the first report, and HEIC photo support on the first HEIC photo, not at start-up. Measured at start-up: 99 MB before, 77 MB after.
+- The image sets `MALLOC_ARENA_MAX=2`, so the many request threads share two memory pools instead of one each, which keeps memory from creeping up over time.
+
+## D173 — Phone releases run the tests, the code checks and the build at the same time
+Daniel: "as long as it does not degrade performance and cause false builds to occur, yes."
+- `android.yml` splits the old single phone job into three that start together after `check`: `android-tests` (unit and screen tests), `android-lint` (lint of both builds) and `android` (signed APK and Play bundle, then the APK checks). The emulator still waits for the APK, and **publish waits for all of them**: a failing test or lint still stops the release. Same checks as before, nothing skipped.
+- Test builds of a branch run in their own queue (`concurrency: release-<branch>`), so they never hold up a release from `main`.
+
+## D174 — A connected phone sends everything once after updating; Disconnect is a filled button
+Daniel, after 2.5.17: the phone shows under Connected devices and says it synced, but nothing reaches the Garage on the server. The D169 fix only re-sent records at a new sign-in, or for a photo the server refused; a phone already connected, with no refused photo, still never sent its older records.
+- **Phone (`SyncEngine.run`, `SecureStore.fullSendDone`):** the first sync after updating queues everything on the phone once, then remembers it did (`full_send_v1`, kept out of backups). Harmless for records the server already has: the newest copy wins.
+- **Web:** Disconnect on Settings > Connected devices is a filled red button with white words in light mode and dark words in dark mode, like the other filled buttons (Daniel).
+
+## D175 — A phone build retries once when Maven Central refuses a download
+A phone test build failed with "429 Too Many Requests" from Maven Central (a download refusal, not the code). `scripts/gradle-retry.sh` runs each Gradle step and, only when the log shows a refused or timed-out download and no failing test, lint error or compile error, waits 90 seconds and tries once more. Every real failure still stops the release at once.
+
+## D176 — Sync problems show up: the server logs what it got and refused; the phone says what was refused
+Daniel, after 2.5.18: still nothing from the phone in the NAS Garage. The phone marked a record the server refused as sent, without a word, and the server log only showed "POST /api/sync 200".
+- **Server (`routers/sync.py`):** each sync from a phone writes one line to the log ("Sync from admin: received 4 vehicles, 12 entries") and one line per kind of refusal with the server's reason.
+- **Phone (`SyncEngine.applyResults`):** a refused record stays queued and is sent again next sync, and Settings shows "Your computer or server didn't accept N records: <reason>".
+
+## D177 — Back up and Restore on the computer / Docker app
+Daniel: "there should be a Back and restore like on Android for the docker".
+- **Settings > Your data** (web, administrators only, because a backup holds every account): **Back up** and **Restore**, the same steps as the phone (D158). The phone's `.rwbackup` name is kept; the file is a zip with `manifest.json` (`"source": "server"`), the whole database copied with SQLite's own backup call (the app keeps running) and every file in the uploads folder.
+- Back up runs in the background with the wrench loader, progress and Cancel, then the browser downloads the file. The finished file can be downloaded again for 6 hours.
+- Restore is two steps: the file is uploaded and checked first (a server backup, a sound database, a layout this version can open; nothing changes yet), then the page shows what is in it. When the server already holds data there is a red warning and a box to tick before **Replace everything with this backup** works. An older backup is brought up to date by the usual upgrade on opening.
+- The data from before a restore is moved (not copied) into `before-restore/` in the data folder, one copy, replaced by the next restore. If the swap fails, everything is put back.
+- Accounts, passwords and connected phones come back as they were in the backup. A phone backup is refused with a message that says to restore it on the phone (its database is laid out differently); a phone's data reaches the server by connecting it.
+- Code: `server/app/backup.py`, `server/app/routers/backup.py`, `web/js/views/your-data.js`, `web/js/backup.js`; tests `server/tests/test_backup.py`, `web/tests/backup.test.mjs`.
+
+## D178 — A car with a photo reaches a new server
+Daniel, NAS (brand new Docker server): the phone said it synced, a car added afterwards showed up, but none of the older cars did, and every photo upload got "not found". The server refused a vehicle whose photo it hadn't received yet, and the photo can only be uploaded once its vehicle is on the server, so a car with a photo (and with it every record of that car) never got in.
+- **Server (`records.upsert`):** a vehicle's photo link is kept when the server doesn't have that photo yet; the phone's upload fills it in right after. A photo that belongs to another account is still refused.
+- **Phone 2.5.19 (`SecureStore.fullSendDone`, now `full_send_v2`):** the phone had marked those refused cars as sent, so its first sync after updating sends everything once more.
+
+## D179 — Delete and Disconnect in a confirm box are easy to read
+Daniel: the Disconnect button was still hard to read. The confirm box's red button (Disconnect, Delete) had red words on the orange button. Every filled red button now has a red background with white words in light mode and dark words in dark mode, like the other filled buttons (`.btn.primary.danger`, `--on-brand`).
+
+## D180 — An open web page moves to the new version by itself after an update
+Daniel, after updating the NAS: he had to hard-refresh the browser to see the new version. Every API answer now says which web app the server runs (`X-RW-Web`, the `/w/<tag>/` fingerprint). When it differs from the page's own, the page reloads at the next safe moment: when you move to another screen, or come back to the tab, and no box is open. It reopens on the same screen.
+
+## D181 — A forgotten password can be reset
+Daniel: there has to be a way to reset a password when someone forgets it. The server has no email, so:
+- **An administrator** resets anyone else's password in Settings > Account > Users ("Reset password"). The account is unlocked and signed out on every device (`POST /api/auth/users/{id}/password`).
+- **The administrator's own password**: run `sudo docker exec -it ratchet-wrench python -m app.reset_password <username>` on the server (`server/app/reset_password.py`). It prints a new random password (three groups of four easy-to-read characters), unlocks the account and signs it out everywhere. Only someone who can run commands on the server can do it.
+- **The web sign-in** has "Forgot password?", which explains both. Docker only: no phone release (Daniel).
+
+## D182 — More Smart Shopping stores, matched to the vehicle
+Daniel, from a mockup he approved:
+- **Cars:** Advance Auto Parts, RockAuto, AutoZone, O'Reilly, NAPA. **Motorcycles:** RevZilla, Partzilla, Cycle Gear. **Both:** Amazon, Walmart, eBay. Cars never show motorcycle stores, nor the other way round. No Rocky Mountain ATV/MC (Daniel doesn't want it).
+- A store's `kinds` in the catalog says which vehicles it is for (left out = both). An item for no vehicle shows every store.
+- **Find Products** shows one thing to buy at a time, picked at the top, and its stores in groups, the specialists first. Settings lists the stores in the same groups.
+- Partzilla sells by the maker's part number, so a known number is searched on its own there.
+- Logos: AutoZone and eBay from Simple Icons; RevZilla, Partzilla and Cycle Gear from their own sites; O'Reilly (name part only) and NAPA from Wikimedia Commons. Same terms as D115: they identify the store, and the box says they belong to their owners. No affiliate links.
+- AutoZone, O'Reilly, NAPA and RevZilla block automated visits, so Daniel checked their search addresses in a browser. NAPA needs `&referer=v2`; without it the search is dropped and its home page opens.
+- The list is in the shared catalog, so the phone and the Docker app both change, each with its own release.
+
+## D183 — Motorcycle owner's manuals are read in full, and a note about sites that block links
+Daniel: the Ducati Monster 696 manual missed the fork, brake and clutch fluids, the brake pads and the chain. Motorcycle manuals had never been the focus; all of them have to read right.
+- **Motorcycle reader:** `server/app/bike_specs.py`, copied on the phone in `BikeSpecs.kt`, used only when the vehicle is a motorcycle. What it finds replaces the general rules' guesses for the same item. Cars read as before. Change both together and rebuild `catalog/manual_tests.json` (`tools/make_manual_tests.py`).
+- **Checked against real manuals:** Ducati Monster 696, Honda CBR500R 2019, Triumph Street Triple, Kawasaki Ninja 400, BMW S 1000 XR and R 1200 GS Adventure, Indian Challenger and Chief, Yamaha MT-10 (MTN1000), Suzuki GSX-R1000. KTM and Harley-Davidson only against sample text written in their style, because no manual could be downloaded.
+- **22 new specs:** clutch fluid, fork oil amount and level, final drive and primary oil, battery, brake pads, calipers, discs and their limits, chain wear limit and lube, belt deflection, clutch and throttle play, minimum tread. Shown for motorcycles only.
+- **5 new item types with icons:** drive belt, primary oil, cush drive, swingarm, side stand.
+- **Links that a website refuses** (Daniel approved the words; every vehicle type, web and phone): a note under the link box, and an error that says to download the PDF and upload it.
+- **Not read yet:** a motorcycle's maintenance schedule. Those are grids of drawn symbols, which aren't in the PDF's text. (Read since D187.)
+
+## D184 — Car owner's manuals are read in full, and the owner's own model comes first
+Daniel: improve the car side of manual reading, and check it against the manuals he gave.
+- **Car reader:** `server/app/car_specs.py`, copied on the phone in `CarSpecs.kt`, used for every vehicle that isn't a motorcycle. What it finds replaces the general rules' guesses for the same item. Change both together and rebuild `catalog/manual_tests.json` (`tools/make_manual_tests.py`).
+- **Checked against real manuals:** BMW 5 Series, 2024 Chevrolet Tahoe/Suburban, 2025 Toyota Corolla, 2026 Nissan Rogue Plug-in Hybrid, and the 2024 Chevrolet warranty booklet.
+- **One book, several models:** the values for the owner's model and engine are listed first. A value the book gives only for another engine size is left out.
+- **New specs:** engine oil specification, transfer case fluid capacity, rear wiper size, key fob battery, trailer tongue weight, overall length, width and height. The engine model and minimum tread depth are now read for cars too.
+- **Not offered as values any more:** page numbers as bulb numbers, the sealant kit's pressure, high-speed tire pressures, the worked payload example, and the brake fluid standard's name.
+- **Maintenance schedule:** GM's layout ("Every 36 000 km (22,500 mi)" with bullets under it) and Nissan's (one list of jobs per mileage) are read. Nissan's severe-use list only adds to the standard one, so a job on both is due at the points of both. BMW and Toyota manuals only point to another booklet, and the app says which one.
+- **Warranty:** surface rust, major emissions parts and the two California emissions terms are read as coverages of their own, and a term may run on to the next line.
+- **Not printed in the books, so not offered:** the Tahoe's tire pressures and towing capacity (they are on the door and trailering labels) and the 6.2L Tahoe's oil grade (it is on the oil fill cap).
+
+## D185 — Pro features are locked in the Google Play build until Pro is bought (release 2.5.22)
+Daniel: "Pro should unlock everything... if I download it and I don't have Pro, I should not be able to use the stuff that is marked Pro. But if I do buy it... I should be able to just use it as I currently do offline."
+- **Locked without Pro (Play build only):** a second vehicle (the first is free); reading the owner's manual and the service schedule (`manual/`, `schedule/`, `share-manual`); Generate Report; the Sauron and Documents tabs; photos and receipts on service records (notes stay free); in Metrics, most frequent services, the by-year chart and the records behind the numbers (the totals and By category stay free).
+- **How it looks:** a locked tab or section shows a small card with a key, PRO and one sentence on what is locked, and "See what Pro adds". A locked screen (second vehicle, report, manual, schedule) opens the Pro page with that sentence at the top, above Unlock Pro · $4.99, Maybe later and Restore purchase. Tabs and the Generate Report tile carry a PRO tag. Words are in `domain/ProLocks.kt`.
+- **Buying Pro** opens everything at once, on the screen that is showing, with no restart; it works offline after that (Google Play's answer is kept on the phone).
+- **Unchanged:** the direct build (always Pro), Carfax import, warranty, Basket, backup and restore, the vehicle photo, record notes.
+- Tests: `ProLocksTest` (locked without Pro, open with Pro, opens in place on purchase, first vehicle free).
+
+## D186 — Pulse is coming soon in the Google Play build (release 2.5.22)
+Daniel: "pulse should also be behind the paywall for now or shown as coming soon for google play... but it is a pro feature"; "just for google play" (he still tests Pulse on the GitHub build).
+- **Play build (`Pro.pulseSoon`), Pro or not:** the Pulse tab shows a grey card, COMING SOON (and PRO without Pro): "Pulse, live readings and trouble codes from an OBD-II adapter, is coming soon. It will be part of Pro." Settings → OBD-II adapter is greyed out and can't be opened; the adapter and trouble-code screens show the same card; no connection light on the vehicle.
+- **Direct build:** Pulse unchanged.
+- Test: `ProLocksTest.pulseIsComingSoonInThePlayBuild`.
+
+## D187 — Motorcycle maintenance tables are read, and one import looks for everything (release 2.5.23 phone / Docker 2.5.27)
+Daniel: the Ducati import "completely ignored the whole maintenance portion", as did his other motorcycle manuals; don't limit it to these brands or strict layouts; "don't ignore warranty information if it is found as well".
+- **How a table is read:** from where the words, symbols and lines are on the page, not from the order of the text (`server/app/bike_schedule.py` = `BikeSchedule.kt`; the page itself comes from `pdf_worker.page_grid` / `PdfGridReader.kt`). Nothing in it names a maker: it looks for a row of mileages or months, a column of jobs, and marks explained by the page's own key. Other vehicles use it only when the text gives fewer than 3 lines.
+- **Checked against real manuals:** Ducati Monster 696 (40 lines), Honda CBR500R (27), Yamaha MT-10 (45), Suzuki GSX-R1000 (30). All 142 lines were compared with the printed pages, and the phone's reader gives the same 142. Six made-up layouts cover other styles. No Triumph, Kawasaki, BMW, Indian, KTM or Harley-Davidson table has been read yet.
+- **Points that also repeat by time:** a rule of `points` may carry `em` (also every N months, counted from when it was last done), as in "600, 7,500, 15,000 mi, or every 12 months".
+- **Also in this document:** reading any one document (manual, schedule or warranty) also looks for the other two. A card says what was found, with Check Maintenance and Check Warranty, on Specs and the three document screens, web and phone. It stays until each part is checked or "Not now" is pressed.
+- **Warranty in owner's manuals:** terms count only on pages about warranty, so a coolant interval isn't taken for a coverage. New coverage: noise control. When a manual only names its warranties and sends you to a booklet, the card says so and gives the page.
+- **Protected PDFs** (Honda, Yamaha) open on the server: `cryptography` was missing.
+- **Limits:** a table on a web page or in pasted text loses its columns, and a scan has no text.
+- Tests: `test_bike_schedule.py`, `BikeScheduleTest`, `PdfGridReaderTest`, `AlsoFoundTest`, `catalog/bike_schedule_reads.json` (rebuild with `tools/make_bike_schedule_tests.py`), `catalog/warranty_tests.json`.
+
+## D188 — Shorter wording, a sync message that clears, and Back that matches the arrow (release 2.5.24 phone / Docker 2.5.28)
+Daniel, from a before/after preview he approved.
+- **Settings (phone):** Reminders has one switch, "Enable reminders". "Your data" is "Backup and restore" with no first paragraph. The GitHub sentence under App updates, "You'll see everything before it's sent" and the privacy paragraph in About are gone. Smart Shopping says "Search stores using your specified part number from your Basket, Parts, and Reminders tab." The "Security and privacy details" button stays, because Google Play asks for a privacy link in the app.
+- **Google Play build:** no App updates section; the version is in About.
+- **Each answer shows in its own card.** "Synced." used to be printed between App updates and Smart Shopping; now the Sync now button itself says Synced for 3 seconds.
+- **"Didn't accept N records: Unknown vehicle" after every sync:** deleting a vehicle left its history, specs, parts and more on the phone, and a server without that vehicle refused them each time. Nothing of a deleted vehicle is sent any more, and what is left of it is removed once its deletion is settled (`AppDatabase.removeLeftovers`; a new table with a `vehicle_id` must join `VEHICLE_TABLES`). Real problems still show.
+- **Android's Back** does what the arrow does, with the same slide (`page()` in `Navigation.kt`). Swiping back slides when the swipe ends, instead of following the finger.
+- **Setup checklist in More:** "Hide" (per vehicle, with Undo), and it goes away when everything is done. Settings > Help > Getting started still opens it.
+- **Breaker bar:** ticks grow with the pull, a rumble, then a full-strength hit (`BarBuzz`, needs the VIBRATE permission, which Android never asks about). The last screen says "Torque spec: 0 ft-lb".
+- **Walkthrough:** no PRO or FREE labels, nor sentences about Pro, on its cards and the vehicle tour (replaces that part of D160). The Pro page, the setup list's PRO tags and the tags on locked buttons stay.
+- **Release notes from now on:** high level, one or two plain sentences for each change, under New and Fixed. Name the manufacturers when a change covers specific ones. No testing details.
+- **Web and Docker:** Backup and restore, Smart Shopping and Feedback & Support changed the same way. The rest isn't on the web.
