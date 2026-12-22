@@ -1,5 +1,5 @@
 {
- "_comment": "Warranty (issue #117). \"read\": the coverages found in a warranty booklet's text (server/app/warranty.py and Android domain/WarrantyReader.kt must both give these). \"status\": how much of a coverage is left, by date or distance, whichever ends first (web/js/warranty.js and Android domain/Warranty.kt). Booklet texts are written in the style of real Honda, Toyota and Hyundai booklets.",
+ "_comment": "Warranty (issue #117). \"read\": the coverages found in a warranty booklet's text (server/app/warranty.py and Android domain/WarrantyReader.kt must both give these). \"status\": how much of a coverage is left, by date or distance, whichever ends first (web/js/warranty.js and Android domain/Warranty.kt). Booklet texts are written in the style of real Honda, Toyota and Hyundai booklets. \"named\": warranties a manual lists by name while their length is in a separate booklet (D187).",
  "read": [
   {
    "name": "Honda booklet",
@@ -258,6 +258,200 @@
      "page": "9"
     }
    ]
+  },
+  {
+   "name": "Motorcycle owner's manual: emission warranty under its heading, \"5 (five) years\" (Ducati)",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "Ducati limited warranty on emission \ncontrol system\nDucati North America, Inc., 10443 Bandley Drive Cupertino, \nCalifornia, 95014 warrants that each new 1998 and later \nDucati motorcycle, that includes as standard equipment a \nheadlight, tail-light and stoplight, and is street legal:\nA) is designed, built and equipped so as to conform at the \ntime of initial retail purchase with all applicable regulations \nof the United States Environmental Protection Agency, \nand the California Air Resources Board; and\nB) is free from defects in material and workmanship which \ncause such motorcycle to fail to conform with applicable \nregulations of the United States Environmental Protection \nAgency or the California Air Resources Board for a period \nof use of 30,000 kilometers (18,641 miles), or 5 (five) years \nfrom the date of initial retail delivery, whichever first occurs."
+   ],
+   "expect": [
+    {
+     "key": "emissions",
+     "name": "Emissions: defects",
+     "months": 60,
+     "distance": 30000,
+     "unit": "km",
+     "page": "5"
+    }
+   ]
+  },
+  {
+   "name": "Motorcycle owner's manual: noise standards, and the other warranties only by name (Honda)",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "Noise Emission Requirements\nThe EPA requires that motorcycles built after\nJanuary 1, 1983 comply with applicable noise\nemission standards for one year or 3,730 miles\n(6,000 km) after the time of purchase when\noperated and maintained according to the\ninstructions provided.",
+    "Coverage\nYour new Honda is covered by the following\nwarranties:\n● Motorcycle Limited Warranty\n● Emission Control System Warranty\n● USA  Noise Control Warranty\nThe responsibilities, restrictions, and exclusions\nthat apply to these warranties are explained in\nthe Warranties Booklet given to you by your\nHonda dealer at the time of purchase. Always\nkeep your Honda owner's card with your\nWarranties Booklet."
+   ],
+   "expect": [
+    {
+     "key": "noise",
+     "name": "Noise control",
+     "months": 12,
+     "distance": 3730,
+     "unit": "mi",
+     "page": "5"
+    }
+   ]
+  },
+  {
+   "name": "Owner's manual: a coolant term and a schedule's miles and months are not warranties (Nissan)",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "• Engine coolant: 120,000 miles\n(192,000 km) or 8 years.\n• Plug-in Hybrid system coolant\n(rear motor coolant):\n248,000 miles (400,000 km) or\n20 years.",
+    "Maintenance schedules\nMaintenance and schedules 589\n63,750 miles/(102,000 km)\n/51 months\nPerform at number of miles, kilo-\nmeters or months, whichever \ncomes first.\nStandard maintenance\nNot Applicable Proceed to next \ninterval\nSevere use maintenance\nInspections:\nz Brake pads and rotors\nz Steering gear and linkage\nz Axle and suspension parts\nz In-cabin microfilter\nEssential:\nz Replace engine oil and oil fil-\nter\nz Tire rotation\n67,500 miles/\n(108,000 km)/54 months\nPerform at number of miles, kilo-\nmeters or months, whichever \ncomes first.\nStandard maintenance\nInspections:\nz Brake pads and rotors\nz Brake hoses\nz Emergency tire puncture \nrepair kit (1)\nEssential:\nz Replace engine oil and oil fil-\nter\nz Tire rotation\nSevere\nmay be covered by warranty or manufacturer recall"
+   ],
+   "expect": []
+  },
+  {
+   "name": "Motorcycle: unlimited mileage, no heading",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "Your motorcycle is covered by an unlimited mileage warranty for a period of 24 months from the date of first registration."
+   ],
+   "expect": [
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 24,
+     "distance": null,
+     "unit": "",
+     "page": "5"
+    }
+   ]
+  },
+  {
+   "name": "Motorcycle: \"twenty-four (24) months\"",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "LIMITED WARRANTY\nThe warranty period for your new motorcycle is twenty-four (24) months, unlimited mileage."
+   ],
+   "expect": [
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 24,
+     "distance": null,
+     "unit": "",
+     "page": "5"
+    }
+   ]
+  },
+  {
+   "name": "The whole vehicle, when nothing says which coverage",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "Limited Warranty\nThe warranty period is 36 months or 36,000 miles, whichever occurs first.\nBattery warranty: 6 months"
+   ],
+   "expect": [
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 36,
+     "distance": 36000,
+     "unit": "mi",
+     "page": "5"
+    }
+   ]
+  },
+  {
+   "name": "No mileage limit",
+   "pages": [
+    "Warranty\nAll parts are covered for two (2) years with no mileage limit."
+   ],
+   "expect": [
+    {
+     "key": "basic",
+     "name": "Basic (bumper to bumper)",
+     "months": 24,
+     "distance": null,
+     "unit": "",
+     "page": "1"
+    }
+   ]
+  }
+ ],
+ "named": [
+  {
+   "name": "Honda",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "Coverage\nYour new Honda is covered by the following\nwarranties:\n● Motorcycle Limited Warranty\n● Emission Control System Warranty\n● USA  Noise Control Warranty\nThe responsibilities, restrictions, and exclusions\nthat apply to these warranties are explained in\nthe Warranties Booklet given to you by your\nHonda dealer at the time of purchase. Always\nkeep your Honda owner's card with your\nWarranties Booklet."
+   ],
+   "expect": {
+    "names": [
+     "Motorcycle Limited Warranty",
+     "Emission Control System Warranty",
+     "USA Noise Control Warranty"
+    ],
+    "page": "5"
+   }
+  },
+  {
+   "name": "Suzuki (words split across lines)",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "WARRANTIES\nThe warranties for your motorcycle are\nexplained in a separate warranty policy\nbooklet given to you at the time of sale.\nPlease read this booklet carefully so\nyou can understand your rights and\nresponsibilities. The following warran-\nties are provided with your motorcycle:\n• On-Road Motorcycle Limited War-\nranty\n• Motorcycle Federal Emission Con-\ntrol System Limited Warranty\n• California Emission Control System\nLimited Warranty (Applies ONLY to\nSuzuki street-legal emission-con-\ntrolled motorcycles certified for sale\nand registered in California.)"
+   ],
+   "expect": {
+    "names": [
+     "On-Road Motorcycle Limited Warranty",
+     "Motorcycle Federal Emission Control System Limited Warranty",
+     "California Emission Control System Limited Warranty"
+    ],
+    "page": "5"
+   }
+  },
+  {
+   "name": "Ducati (a booklet, no list)",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display.",
+    "All Ducati motorcycles come with a Warranty Booklet."
+   ],
+   "expect": {
+    "names": [],
+    "page": "5"
+   }
+  },
+  {
+   "name": "No booklet",
+   "pages": [
+    "Riding your motorcycle\nCheck the tires before you ride.",
+    "Controls\nThe ignition switch is on the steering head.",
+    "Fuel\nUse unleaded fuel.",
+    "Instruments\nThe clock is on the display."
+   ],
+   "expect": {
+    "names": [],
+    "page": ""
+   }
   }
  ],
  "status": [

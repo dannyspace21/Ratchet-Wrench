@@ -47,7 +47,7 @@ async def start_read(vehicle_id: str, kind: str, attachment_id: str | None = For
 
     async def work(job: read_jobs.ReadJob) -> dict:
         from .schedule import schedule_result
-        from .vehicles import manual_result, read_manual_pages
+        from .vehicles import also_found, manual_result, read_manual_pages
 
         db2 = session_scope()
         try:
@@ -57,10 +57,12 @@ async def start_read(vehicle_id: str, kind: str, attachment_id: str | None = For
                                                                   label=LABELS[kind], data=data, job=job)
             job.finding()
             if kind == "manual":
-                return manual_result(db2, owner, vehicle, pages, where, titles, saved)
-            if kind == "schedule":
-                return await schedule_result(db2, owner, vehicle, pages, saved, urls)
-            return await warranty_result(pages, where, saved)
+                result = manual_result(db2, owner, vehicle, pages, where, titles, saved)
+            elif kind == "schedule":
+                result = await schedule_result(db2, owner, vehicle, pages, saved, urls)
+            else:
+                result = await warranty_result(pages, where, saved)
+            return {**result, "also": await also_found(vehicle, pages, kind)}
         finally:
             db2.close()
 

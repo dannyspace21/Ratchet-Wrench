@@ -24,7 +24,8 @@ Rules are data, the same on the server, the web app and the phone
         every d distance / m months, whichever comes first; fd/fm = a first
         occurrence that differs ("initial replacement at ..., then every ...")
     {"t": "points", "d": [100000, 150000], "m": [120, 180], "u": "mi"}
-        listed points only (a chart that doesn't repeat evenly)
+        listed points only (a chart that doesn't repeat evenly); "em": 12 = it also
+        repeats every 12 months, counted from when it was last done (D187)
     {"t": "with", "a": "oil"}          done at every oil change
     {"t": "monitor", "d": 10000, "m": 12, "u": "mi"}
         the car decides; d/m = the printed cap ("never exceed ...")
@@ -41,6 +42,7 @@ from collections import Counter
 
 from fastapi import HTTPException, status
 
+from . import bike_schedule
 from .car_specs import repair
 
 # ---------------------------------------------------------------------------
@@ -75,6 +77,8 @@ def check_rule(raw: str) -> None:
                 raise ValueError("Rule points are out of range")
         if not r.get("d") and not r.get("m"):
             raise ValueError("Give at least one point")
+        if not num(r.get("em"), 600):
+            raise ValueError("Rule numbers are out of range")
 
 
 # ---------------------------------------------------------------------------
@@ -1057,14 +1061,37 @@ def _message(pages: list[str], labels: list[str]) -> list[dict]:
     return []
 
 
-def read_document(pages: list[str], numbers: list[int] | None = None) -> dict:
+# The least lines a table read from its layout must have to be a schedule.
+LAYOUT_LINES = 5
+
+
+def read_layout(grids: dict[int, dict], labels: list[str], kind: str) -> tuple[list[dict], list[int]]:
+    """The lines of the maintenance tables drawn as grids of dots, letters or symbols (bike_schedule.py, D187)."""
+    jobs, region = bike_schedule.read_grids(grids)
+    if sum(1 for j in jobs if j["rule"]["t"] != "note") < LAYOUT_LINES:
+        return [], []
+    out = []
+    for j in jobs:
+        it = _item(j["name"], j["rule"], labels[j["page"]], j["quote"], confidence="stated" if j["sure"] else "review", notes=j["notes"])
+        verb = j["verb"].lower()
+        it["action"] = {"renew": "replace", "service": "other"}.get(verb, verb)
+        if kind == "motorcycle":
+            it["type_key"] = bike_schedule.type_key(it["name"], verb)
+        out.append(it)
+    return out, region
+
+
+def read_document(pages: list[str], numbers: list[int] | None = None, grids: dict[int, dict] | None = None, kind: str = "car") -> dict:
     """Everything the reader found, for the server to store and the owner to review.
-    ``numbers``: the PDF page number of each page when only some pages are given (tests)."""
+    ``numbers``: the PDF page number of each page when only some pages are given (tests).
+    ``grids``: the layout of the pages that hold a table, by index in ``pages`` (pdf_worker.page_grid).  A motorcycle's
+    schedule is read from it first; any other vehicle's only when the text gives none."""
     pages = repair([p or "" for p in pages])
     labels = page_labels(pages, numbers)
     info = identify(pages, numbers)
-    items = read_charts(pages, labels)
-    region: list[int] = []
+    drawn, drawn_region = read_layout(grids, labels, kind) if grids and kind == "motorcycle" else ([], [])
+    items = drawn or read_charts(pages, labels)
+    region: list[int] = drawn_region
     headed, headed_region = ([], []) if items else read_headed(pages, labels)
     if not items and not headed:
         headed, headed_region = read_points(pages, labels)
@@ -1076,13 +1103,20 @@ def read_document(pages: list[str], numbers: list[int] | None = None) -> dict:
         _first_then(pages, labels, items)
         _footnotes(pages, region, items)
         _monitor_caps(pages, region, items)
-    else:
+    elif not drawn:
         _first_then(pages, labels, items)
     nums = numbers or list(range(1, len(pages) + 1))
     near_nums = {nums[p] + d for p in region for d in (-1, 0, 1)}
     ref = find_reference(pages, labels, {k for k in range(len(pages)) if nums[k] in near_nums})
     stated = [it for it in items if it["rule"]["t"] in ("every", "points", "monitor", "with")]
-    if len(stated) >= 3:
+    if len(stated) < 3 and grids and not drawn:
+        drawn, drawn_region = read_layout(grids, labels, kind)
+        if drawn:
+            items = stated = drawn
+            region = drawn_region
+    if drawn:
+        state, ref = "included", None
+    elif len(stated) >= 3:
         state = "partial" if ref else "included"
     else:
         state = "points_elsewhere" if ref else "none_found"

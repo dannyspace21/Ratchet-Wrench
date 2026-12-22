@@ -27,7 +27,7 @@ export function ruleText(rule) {
   if (r.t === "every") return { first: r.fd || r.fm ? both(r.fd, r.fm) : null, then: `Every ${both(r.d, r.m)}` };
   if (r.t === "points") {
     // A few words, never the book's list of mileages (2.5.3): "Every 15,000 mi or 18 months" (schedule.js pointsText).
-    return S.pointsText(r.d, r.m, u);
+    return S.pointsText(r.d, r.m, u, r.em);
   }
   if (r.t === "with") return { first: null, then: "With every oil change" };
   if (r.t === "monitor") return { first: null, then: "When the car's maintenance reminder comes on" + (r.d || r.m ? `, at most every ${both(r.d, r.m)}` : "") };

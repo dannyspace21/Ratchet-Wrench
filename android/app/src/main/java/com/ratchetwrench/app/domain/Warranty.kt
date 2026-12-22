@@ -14,6 +14,7 @@ data class FoundCoverage(val key: String, val name: String, val months: Int, val
 
 object WarrantyReader {
     private val KINDS = listOf(
+        Triple("noise", "Noise control", "noise\\s+(?:emissions?|control)"),
         Triple("emissions_performance", "Emissions: performance", "emissions?\\s+(?:control\\s+)?(?:system\\s+)?performance"),
         Triple("emissions_california", "Emissions: California", "california\\s+emissions?"),
         Triple("emissions_major", "Emissions: major components", "emissions?\\s+(?:select|specified\\s+major|major)\\s+components?|specified\\s+major\\s+components?"),
@@ -28,7 +29,8 @@ object WarrantyReader {
         Triple("audio", "Audio and navigation", "audio|navigation"),
         Triple("tires", "Tires", "\\btires?\\b"),
         Triple("roadside", "Roadside assistance", "roadside"),
-        Triple("basic", "Basic (bumper to bumper)", "bumper[\\s-]to[\\s-]bumper|basic|new\\s+vehicle\\s+limited|comprehensive|limited\\s+warranty\\s+coverage|(?:complete|entire)\\s+vehicle\\s+is\\s+covered"),
+        Triple("basic", "Basic (bumper to bumper)", "bumper[\\s-]to[\\s-]bumper|basic|new\\s+vehicle\\s+limited|comprehensive|limited\\s+warranty\\s+coverage|(?:complete|entire)\\s+vehicle\\s+is\\s+covered" +
+            "|\\b(?:motorcycles?|scooter|motorcycle\\s+limited)\\b[^.]{0,60}\\bwarrant|\\bwarrant\\w*\\b[^.]{0,60}\\b(?:motorcycles?|scooter)\\b|unlimited[\\s-]mileage\\s+warranty"),
     ).map { (k, n, p) -> Triple(k, n, uRegex(p, true)) }
 
     private val WORDS = mapOf("one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8,
@@ -36,11 +38,32 @@ object WarrantyReader {
     private const val N = "(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
     private const val TIME = "$N[\\s-]*(years?|yrs?\\.?|months?|mos?\\.?)"
     private const val DIST = "(\\d{1,3}(?:,\\d{3})+|\\d{4,7})[\\s-]*(miles?|mi\\b|kilometers?|kilometres?|km\\b)"
-    private const val UNLIMITED = "(?:unlimited|any|regardless[\\s-]+of)[\\s-]+(?:miles?|mileage|kilometers?|kilometres?|km|distance)"
+    private const val UNLIMITED = "(?:unlimited|any|regardless[\\s-]+of)[\\s-]+(?:miles?|mileage|kilometers?|kilometres?|km|distance)|no\\s+(?:mileage|distance)\\s+limit"
     private val TIME_FIRST = uRegex("$TIME(?:[^.\\n]{0,40}?(?:$DIST|($UNLIMITED)))?", true)
     private val DIST_FIRST = uRegex("$DIST[^.\\n]{0,25}?$TIME", true)
     private val WORTH = uRegex("warrant|coverage|covered|years?|months?|\\d$", true)
     private val WARRANTY_WORD = uRegex("warrant|coverage|covered", true)
+
+    private const val NUMBER_WORD = "(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\\s-][a-z]+)?|eighteen|" +
+        "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
+    private val TWICE = uRegex("\\b(\\d{1,3})\\s*\\(\\s*$NUMBER_WORD\\s*\\)|\\b$NUMBER_WORD\\s*\\(\\s*(\\d{1,3})\\s*\\)", true)
+
+    /** "5 (five) years" and "five (5) years" -> "5 years". */
+    private fun once(line: String) = TWICE.replace(line) { m -> m.groupValues[1].ifEmpty { m.groupValues[2] } }
+
+    // A maintenance schedule says "warranty" in passing, next to "67,500 miles / 54 months".
+    private val SCHEDULE_PAGE = uRegex("maintenance\\s+(?:and\\s+)?(?:schedules?|intervals?|chart)", true)
+    private val ABOUT = uRegex("warrant(?:y|ies|s|ed)\\b|\\bcoverages?\\b", true)
+    private val NOISE_END = uRegex("\\bnoise$", true)
+    private val GENERAL = uRegex("warrant|\\bcovered\\b", true)
+    private val PART_ONLY = uRegex("batter(?:y|ies)|paint|chrome|repairs?\\b|rental", true)
+
+    /** Whether the document is about its warranty: a good part of its pages mention it.  In an owner's manual only the
+     *  pages that mention a warranty are read, so "120,000 miles or 8 years" for coolant is never taken for one. */
+    private fun booklet(pages: List<String>): Boolean {
+        val read = pages.filter { it.isNotBlank() }
+        return 4 * read.count { ABOUT.containsMatchIn(it) } >= read.size
+    }
 
     private fun num(s: String): Int = WORDS[s.lowercase()] ?: s.toInt()
     private fun months(n: String, unit: String) = num(n) * (if (unit.lowercase().startsWith("mo")) 1 else 12)
@@ -76,7 +99,8 @@ object WarrantyReader {
     private fun kind(text: String): Pair<String, String>? = KINDS.firstOrNull { it.third.containsMatchIn(text) }?.let { it.first to it.second }
 
     /** The heading a coverage is under: "Powertrain Component Coverage", "Restraint System Warranty". */
-    private val HEADING = uRegex("^[A-Z][^.:;,•]{3,60}\\b(?:Coverages?|Warranty|Warranties)$")
+    private val HEADING = uRegex("^[A-Z][^.:;,•]{3,60}\\b(?:Coverages?|Warranty|Warranties)$" +
+        "|^[A-Z][^.:;,•]{0,40}\\b[Ww]arranty\\s+(?:on|for)\\s+[^.:;,•]{3,60}$")
     private val CALIFORNIA = uRegex("^California\\s+Emissions?\\b", true)
     private val FEDERAL = uRegex("^Federal\\s+Emissions?\\b", true)
     private val ROADSIDE = uRegex("\\broadside\\s+assistance\\s+is\\s+provided\\s+for\\s+the\\s+duration\\s+of\\s+the\\s+([^.]{3,60}?)\\s+warranty\\b", true)
@@ -89,8 +113,12 @@ object WarrantyReader {
     fun find(pages: List<String>): List<FoundCoverage> {
         val found = LinkedHashMap<String, FoundCoverage>()
         var california = false
-        CarSpecs.repair(pages).forEachIndexed { pi, page ->
-            val lines = page.lines().filter { it.isNotBlank() }.map { it.trim().split(SPACES).joinToString(" ") }
+        var general: FoundCoverage? = null      // "The warranty period is 36 months": the whole vehicle, when nothing else says so
+        val repaired = CarSpecs.repair(pages)
+        val booklet = booklet(repaired)
+        repaired.forEachIndexed { pi, page ->
+            val about = booklet || (ABOUT.containsMatchIn(page) && !SCHEDULE_PAGE.containsMatchIn(page))
+            val lines = page.lines().filter { it.isNotBlank() }.map { once(it.trim().split(SPACES).joinToString(" ")) }
             lines.forEachIndexed { i, line ->
                 if (CALIFORNIA.containsMatchIn(line)) california = true else if (FEDERAL.containsMatchIn(line)) california = false
                 if (!WORTH.containsMatchIn(line)) return@forEachIndexed
@@ -109,7 +137,12 @@ object WarrantyReader {
                     val old = found["emissions_california"]
                     if (old != null && t.months > (old.months ?: 0)) k = "emissions_california_long" to "Emissions: California, high-cost parts"
                 }
-                if (k == null || k.first in found) return@forEachIndexed
+                // "applicable noise / emission standards for one year or 3,730 miles"
+                if (k?.first == "emissions" && i > 0 && NOISE_END.containsMatchIn(lines[i - 1])) k = "noise" to "Noise control"
+                if (k == null && general == null && about && GENERAL.containsMatchIn(text) && !PART_ONLY.containsMatchIn(text)) {
+                    general = FoundCoverage("basic", "Basic (bumper to bumper)", t.months, t.distance, t.unit, (pi + 1).toString(), quote.take(300))
+                }
+                if (k == null || k.first in found || !(about || k.first == "noise")) return@forEachIndexed
                 found[k.first] = FoundCoverage(k.first, k.second, t.months, t.distance, t.unit, (pi + 1).toString(), quote.take(300))
             }
             val m = ROADSIDE.find(lines.joinToString(" "))
@@ -118,7 +151,29 @@ object WarrantyReader {
                 found["roadside"] = FoundCoverage("roadside", "Roadside assistance", same.months, same.distance, same.unit, (pi + 1).toString(), m.value.take(300))
             }
         }
+        general?.let { if ("basic" !in found) found["basic"] = it }
         return found.values.toList()
+    }
+
+    /** Warranties a book lists by name while their length is in a separate booklet (D187); page "" when it names no booklet. */
+    data class Named(val names: List<String>, val page: String)
+
+    // "• Motorcycle Limited Warranty" in a list, and the page that sends the owner to a separate booklet.
+    private val NAMED = uRegex("[•●▪■◆]\\s*((?:[A-Z][\\w-]*\\s+){1,9}Warranty)\\b")
+    private val BOOKLET = uRegex("warrant(?:y|ies)\\s+(?:policy\\s+|information\\s+)?booklet", true)
+    private val SPLIT_WORD = uRegex("(\\w)-\\s*\\n\\s*([a-z])")
+
+    fun namedOnly(pages: List<String>): Named {
+        val names = mutableListOf<String>()
+        var first = 0
+        CarSpecs.repair(pages).forEachIndexed { pi, page ->
+            val text = SPLIT_WORD.replace(page) { it.groupValues[1] + it.groupValues[2] }.trim().split(SPACES).joinToString(" ")
+            if (!BOOKLET.containsMatchIn(text)) return@forEachIndexed
+            val here = NAMED.findAll(text).map { it.groupValues[1] }.filter { it !in names }.toList()
+            if (first == 0 || (here.isNotEmpty() && names.isEmpty())) first = pi + 1
+            names += here
+        }
+        return Named(names.take(12), if (first > 0) first.toString() else "")
     }
 }
 

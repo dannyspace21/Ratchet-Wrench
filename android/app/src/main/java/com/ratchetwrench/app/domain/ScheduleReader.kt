@@ -28,8 +28,9 @@ object ScheduleReader {
         var a: String? = null
         var dl: List<Long> = emptyList()
         var ml: List<Int> = emptyList()
+        var em: Int? = null
 
-        fun copy(): Rule = Rule(t).also { it.d = d; it.m = m; it.u = u; it.fd = fd; it.fm = fm; it.a = a; it.dl = dl; it.ml = ml }
+        fun copy(): Rule = Rule(t).also { it.d = d; it.m = m; it.u = u; it.fd = fd; it.fm = fm; it.a = a; it.dl = dl; it.ml = ml; it.em = em }
 
         fun json(): String = buildJsonObject {
             put("t", t)
@@ -38,7 +39,7 @@ object ScheduleReader {
                     d?.let { put("d", it) }; m?.let { put("m", it) }; u?.let { put("u", it) }
                     fd?.let { put("fd", it) }; fm?.let { put("fm", it) }
                 }
-                "points" -> { put("d", JsonArray(dl.map { JsonPrimitive(it) })); put("m", JsonArray(ml.map { JsonPrimitive(it) })); u?.let { put("u", it) } }
+                "points" -> { put("d", JsonArray(dl.map { JsonPrimitive(it) })); put("m", JsonArray(ml.map { JsonPrimitive(it) })); u?.let { put("u", it) }; em?.let { put("em", it) } }
                 "with" -> a?.let { put("a", it) }
             }
         }.toString()

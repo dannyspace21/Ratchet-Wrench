@@ -5,6 +5,8 @@
   {"name": "A single point repeats at its own distance, like the grid (D148)", "d": [105000], "m": [], "first": null, "then": "Every 105,000 mi"},
   {"name": "Dusty roads: every 5,000 mi except where the normal 15,000 mi line does it", "d": [5000, 10000, 20000, 25000, 35000, 40000, 50000, 55000], "m": [6, 12, 24, 30, 42, 48, 60, 66], "first": null, "then": "Every 5,000 mi or 6 months"},
   {"name": "Evenly spaced from the gap", "d": [7500, 15000, 22500], "m": [], "first": null, "then": "Every 7,500 mi"},
-  {"name": "Evenly spaced, starting later", "d": [60000, 90000, 120000], "m": [72, 108, 144], "first": "60,000 mi or 72 months", "then": "Every 30,000 mi or 36 months"}
+  {"name": "Evenly spaced, starting later", "d": [60000, 90000, 120000], "m": [72, 108, 144], "first": "60,000 mi or 72 months", "then": "Every 30,000 mi or 36 months"},
+  {"name": "Motorcycle: 600 mi break-in, then every 7,500 mi or 12 months (Ducati Monster 696)", "d": [600, 7500, 15000, 22500, 30000, 37500], "m": [6, 12, 24, 36, 48, 60], "em": 12, "first": null, "then": "Every 7,500 mi or 12 months"},
+  {"name": "Motorcycle: the book prints no months at the mileages, only a yearly check (Yamaha MT-10)", "d": [600, 6000, 12000, 18000, 24000], "m": [], "em": 12, "first": null, "then": "Every 6,000 mi or 12 months"}
  ]
 }

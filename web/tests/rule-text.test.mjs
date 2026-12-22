@@ -5,4 +5,4 @@ import { readFileSync } from "node:fs";
 import { pointsText } from "../js/schedule.js";
 
 const { cases } = JSON.parse(readFileSync(new URL("../../catalog/rule_text_tests.json", import.meta.url), "utf8"));
-for (const c of cases) test(c.name, () => assert.deepEqual(pointsText(c.d, c.m, "mi"), { first: c.first, then: c.then }));
+for (const c of cases) test(c.name, () => assert.deepEqual(pointsText(c.d, c.m, "mi", c.em), { first: c.first, then: c.then }));

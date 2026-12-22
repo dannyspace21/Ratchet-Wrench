@@ -215,6 +215,14 @@ def sticker_apply(vehicle_id: str, body: schemas.StickerApplyIn, user: User = De
 WEB_PAGE_MAX_BYTES = 50 * 1024 * 1024   # a web page (not a PDF) read from a link
 
 
+class ManualPages(list):
+    """A document's pages of text, and the layout of the pages that hold a table: {index: pdf_worker.page_grid} (D187)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.grids: dict[int, dict] = {}
+
+
 async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachment_id: str | None, file: UploadFile | None,
                             urls: str | None, text: list[str] | None, label: str = "Owner's manual",
                             data: bytes | None = None, job=None):
@@ -230,7 +238,7 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
     from .attachments import manual_caption
 
     settings = get_settings()
-    pages: list[str] = []
+    pages = ManualPages()
     where: list[str] = []      # where each page came from, for the review screen
     titles: list[str | None] = []   # a topic page's title (web manuals with one page per topic), else None
     # The engine size (when known) picks which engine's pages to read first in a big web manual.
@@ -246,6 +254,7 @@ async def read_manual_pages(db: Session, user: User, vehicle: Vehicle, attachmen
             job.reading(0, None)
         result = await asyncio.to_thread(read_pdf_text, data, MANUAL_MAX_PAGES, None,
                                          job.reading if job is not None else None, job.cancelled if job is not None else None)
+        pages.grids.update({len(pages) + int(k): g for k, g in (result.get("grids") or {}).items()})
         for n, t in enumerate(result.get("text", []), start=1):
             pages.append(t)
             titles.append(None)
@@ -329,7 +338,25 @@ async def manual_scan(vehicle_id: str, attachment_id: str | None = Form(None), f
     by the owner.  Nothing is saved to Specs until /manual/apply."""
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     pages, where, titles, saved = await read_manual_pages(db, user, vehicle, attachment_id, file, urls, text)
-    return manual_result(db, user, vehicle, pages, where, titles, saved)
+    return {**manual_result(db, user, vehicle, pages, where, titles, saved), "also": await also_found(vehicle, pages, "manual")}
+
+
+async def also_found(vehicle: Vehicle, pages: list, kind: str) -> dict:
+    """What else the same document holds, so one import never leaves a part of it unread (D187): how many maintenance
+    lines, how many warranty coverages, and the warranties it only names ("see the Warranty Booklet").  Nothing is saved;
+    the screen offers to check them."""
+    from ..schedules import read_document
+    from ..warranty import find_warranty, named_only
+
+    out: dict = {"schedule": 0, "warranty": 0, "warranty_named": {"names": [], "page": ""}}
+    if kind != "schedule":
+        info = await asyncio.to_thread(read_document, pages, None, getattr(pages, "grids", None), vehicle.kind)
+        if info["state"] in ("included", "partial"):
+            out["schedule"] = sum(1 for i in info["items"] if i["rule"]["t"] != "note")
+    if kind != "warranty":
+        out["warranty"] = len(await asyncio.to_thread(find_warranty, pages))
+        out["warranty_named"] = await asyncio.to_thread(named_only, pages)
+    return out
 
 
 def manual_result(db: Session, user: User, vehicle: Vehicle, pages: list, where: list, titles: list, saved: list) -> dict:
