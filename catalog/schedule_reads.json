@@ -3525,6 +3525,296 @@
      "sort": 36
     }
    ]
+  },
+  "chevrolet_tahoe_2024": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "Tahoe, Suburban",
+   "years": "2024",
+   "market": "U.S./Canada/Mexico",
+   "edition": "",
+   "identity": "2024 Tahoe/Suburban Tahoe/Suburban Owner's Manual 2024 United States Scan to Access United States and Canada Customer Assistance 1-800-263-3777Connected Services 1-888-4-ONSTAR Customer Assistance 1-800-222-1020 Roadside Assistance 1-800-243-8872 • Owner's Manuals • Warranty Information • Connected Services • My Chevrolet Rewards • myChevrolet Mobile App • How-To Videos • Vehicle Diagnostics • Scheduled Maintenance • Vehicle Features • Many Additional Resources Canada United States 85657847 D Roadside Assistance 1-800-268-6800 Canada C M Y CM MY CY CMY K 24_CHEV_Tahoe_Suburban_COV_en_US_85657847 D_2025MAY22.pdf 1 5/12/2025 3:07:05 PM Chevrolet Tahoe/Suburban Owner Manual (GMNA-Localizing-U.S./Canada/Mexico-17744848) - 2024",
+   "pages": 13,
+   "state": "included",
+   "state_page": "p. 414",
+   "state_quote": "Maintenance intervals listed from p. 414 (Maintenance Schedule)",
+   "points_to": "",
+   "conditions": "towing,offroad,severe",
+   "markets": "",
+   "items": [
+    {
+     "name": "Rotate tires",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 414",
+     "quote": "Tire Rotation and Required Services Every 12 000 km (7,500 mi): Rotate tires. Tires are rotated to achieve a more uniform wear for all tires. The first rotation is the most important. Anytime unusual wear is noticed, rotate the tires as soon as possible, check for proper tire inflation pressure, and",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 0
+    },
+    {
+     "name": "Perform Multi-Point Vehicle Inspection",
+     "action": "perform",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 414",
+     "quote": "Tire Rotation and Required Services Every 12 000 km (7,500 mi): Perform Multi-Point Vehicle Inspection. See Multi-Point Vehicle Inspection (MPVI) 3 416.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 1
+    },
+    {
+     "name": "Lubricate body components",
+     "action": "lubricate",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 414",
+     "quote": "Tire Rotation and Required Services Every 12 000 km (7,500 mi): Lubricate body components. See Exterior Care 3 404.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 2
+    },
+    {
+     "name": "Change engine oil and filter",
+     "action": "change",
+     "rule": {
+      "t": "monitor",
+      "d": 7500,
+      "u": "mi",
+      "m": 12
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 415",
+     "quote": "Every 12 000 km (7,500 mi): Check engine oil level and oil life percentage. If needed, change engine oil and filter, and reset oil life system. Or when the CHANGE ENGINE OIL SOON message displays, have the engine oil and filter changed within the next 1 000 km/600 mi. If driven under the best condit",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "Check engine oil level and oil life percentage.",
+     "sort": 3
+    },
+    {
+     "name": "Replace engine air filter",
+     "action": "replace",
+     "rule": {
+      "t": "monitor"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 415",
+     "quote": "Every 12 000 km (7,500 mi): When the REPLACE AT NEXT OIL CHANGE message displays, the engine air filter should be replaced at the next engine oil change. When the REPLACE ENGINE AIR FILTER SOON message displays, the engine air filter should be replaced at the earliest convenience. Reset the engine a",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 4
+    },
+    {
+     "name": "Replace passenger compartment air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 22500,
+      "u": "mi",
+      "m": 24
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 415",
+     "quote": "Every 36 000 km (22,500 mi): Replace passenger compartment air filter. Or every 24 months, whichever comes first. More frequent passenger compartment air filter replacement may be needed if driving in areas with heavy traffic, poor air quality, high dust levels, or environmental allergens. Passenger",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 5
+    },
+    {
+     "name": "Replace hood and/or body lift support gas struts",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 100000,
+      "u": "mi",
+      "m": 120
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 415",
+     "quote": "Every 161 000 km (100,000 mi): Replace hood and/or body lift support gas struts. Or every 10 years, whichever comes first. See Gas Strut(s) 3 352.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 6
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 97500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 415",
+     "quote": "Every 156 000 km (97,500 mi): Replace spark plugs. Inspect spark plug wires and/or boots.",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 7
+    },
+    {
+     "name": "Change transfer case fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 97500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "drivetrain=4wd",
+     "page": "p. 415",
+     "quote": "Every 156 000 km (97,500 mi): Change transfer case fluid, if equipped with 4WD. Do not directly power wash the transfer case and/or front/rear axle output seals. High pressure water can overcome the seals and contaminate the transfer case fluid. Contaminated fluid will decrease the life of the trans",
+     "confidence": "stated",
+     "type_key": "transfer_case_fluid",
+     "notes": "",
+     "sort": 8
+    },
+    {
+     "name": "Drain and fill engine cooling system",
+     "action": "drain",
+     "rule": {
+      "t": "every",
+      "d": 150000,
+      "u": "mi",
+      "m": 72
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 415",
+     "quote": "Every 240 000 km (150,000 mi): Drain and fill engine cooling system. Or every six years, whichever comes first. See Cooling System 3 340.",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "",
+     "sort": 9
+    },
+    {
+     "name": "Change automatic transmission fluid and filter",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 45000,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 416",
+     "quote": "Every 72 000 km (45,000 mi): Change automatic transmission fluid and filter.",
+     "confidence": "stated",
+     "type_key": "transmission_fluid",
+     "notes": "",
+     "sort": 10
+    },
+    {
+     "name": "Change transfer case fluid",
+     "action": "change",
+     "rule": {
+      "t": "every",
+      "d": 45000,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "drivetrain=4wd",
+     "page": "p. 416",
+     "quote": "Every 72 000 km (45,000 mi): Change transfer case fluid, if equipped with 4WD. Do not directly power wash the transfer case and/or front/rear axle output seals. High pressure water can overcome the seals and contaminate the transfer case fluid. Contaminated fluid will decrease the life of the transf",
+     "confidence": "stated",
+     "type_key": "transfer_case_fluid",
+     "notes": "",
+     "sort": 11
+    },
+    {
+     "name": "Replace brake fluid",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "m": 60
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 416",
+     "quote": "Every Five Years: Replace brake fluid.",
+     "confidence": "stated",
+     "type_key": "brake_fluid",
+     "notes": "",
+     "sort": 12
+    },
+    {
+     "name": "Replace Air Conditioning Desiccant",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "m": 84
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 416",
+     "quote": "Every Seven Years: Replace Air Conditioning Desiccant every seven years. The air conditioning system requires maintenance every seven years. This service requires replacement of the desiccant to help the longevity and efficient operation of the air conditioning system. This service can be complex. S",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 13
+    }
+   ]
+  },
+  "bmw_5_series": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "5 Series Sedan",
+   "years": "",
+   "market": "",
+   "edition": "",
+   "identity": "OWNER'S MANUAL. BMW 5 SERIES SEDAN. Content A-Z Online Edition for Part no. 01405A6ADD6 - X/22 Online Edition for Part no. 01405A6ADD6 - X/22",
+   "pages": 12,
+   "state": "points_elsewhere",
+   "state_page": "p. 367",
+   "state_quote": "Maintenance Booklet for US Models Please consult your Maintenance Booklet for additional information on the performance of service and maintenance work.",
+   "points_to": "Maintenance Booklet",
+   "conditions": "",
+   "markets": "",
+   "items": []
+  },
+  "toyota_corolla_2025": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "Corolla",
+   "years": "",
+   "market": "U.S.",
+   "edition": "",
+   "identity": "1 2 3 4 5 6 7 8 99 COROLLA_U Pictorial index Search by illustration For safety and security Make sure to read through them (Main topics: Child seat, theft deterrent system) Vehicle status information and indicators Reading driving-related information (Main topics: Meters, multi-information display) Before driving Opening and closing the doors and windows, adjustment before driving (Main topics: Keys, doors, seats) Driving Operations and advice which are necessary for driving (Main topics: Starting engine, refueling) Interior features Usage of the interior features (Main topics: Air conditioner, storage features) Maintenance and care Caring for your vehicle and maintenance procedures (Main topics: Interior and exterior, light bulbs) When trouble arises What to do in case of malfunction and emergency (Main topics: Battery discharge, flat tire) Vehicle specifications Vehicle specifications, customizable features (Main topics: Fuel, oil, tire inflation pressure) For owners Reporting safety defects for U.S. owners, and seat belt and SRS airbag instructions for Canadian owners Index Search by symptom Search alphabetically ",
+   "pages": 12,
+   "state": "points_elsewhere",
+   "state_page": "p. 288",
+   "state_quote": "For details about maintenance items and schedules, refer to the \"Scheduled Maintenance Guide\" or \"Owner's Manual Supplement\".",
+   "points_to": "Scheduled Maintenance Guide or Owner's Manual Supplement",
+   "conditions": "",
+   "markets": "",
+   "items": []
   }
  }
 }

@@ -21,7 +21,7 @@ object ManualSpecs {
     private const val QTY = """\d{1,3}(?:[.,]\d{1,2})?\s*(?:L|liters?|litres?|US\s*qt\.?|qt\.?|quarts?|gal\.?|gallons?|US\s*gal\.?|Imp\.?\s*qt\.?)\b"""
     private val QTY_RE = re(QTY + """(?:\s*\([^)]{0,40}\))?""")
     private val ENGINE_AFTER_RE = re("""\s*(?:/\s*\d|EcoBoost|Duratec|engine|turbo|TFSI|TSI|TDI|GDI|hybrid|FHEV|PHEV|HEV|V\d|I\d|\d-cyl|all-wheel|front-wheel|rear-wheel|four-wheel|AWD|FWD|RWD|4WD|4x4)""")
-    private val VISC_RE = re("""\b(?:SAE\s*)?(0W|5W|10W|15W|20W)\s*-?\s*(\d{2})\b""")
+    private val VISC_RE = re("""\b(?:SAE\s*)?(0W|5W|10W|15W|20W)\s*-?\s*(\d{2}|8)\b""")
     private val OIL_STD_RE = re("""\b(API\s+S[A-Z](?:\s*(?:/|,|or)\s*S[A-Z])?|ILSAC\s+GF-?\d[A-Z]?|ACEA\s+[A-C]\d(?:/[A-C]\d)?)\b""")
     private val BRAKE_RE = re("""\bDOT[\s-]?(3|4|5\.1|5)\b(\s*LV\b)?|\bSAE\s?J1703\b|\bFMVSS\s*(?:No\.?\s*)?116\b""")
     private val FL_COOLANT_RE = re("""\bFL-?(\d{2})\b""", false)  // Mazda's "FL-22"
@@ -213,7 +213,12 @@ object ManualSpecs {
             val ms = BRAKE_RE.findAll(text).toList()
             ms.firstOrNull { it.g(1) != null }?.let { "DOT ${it.g(1)}" + (if (it.g(2) != null) " LV" else "") } ?: ms.firstOrNull()?.let { squash(it.value).uppercase() }
         }
-        "atf" -> ATF_RE.find(text)?.let { squash(it.g(1)!!).trim(' ', '-') }
+        "atf" -> ATF_RE.find(text)?.let { m ->
+            var v = m.g(1)!!
+            // "DEXRON ULV Automat|ic Transmission Fluid": no half words
+            if (text.getOrNull(m.range.last + 1)?.isLetter() == true && v.last().isLetter() && ' ' in v) v = v.substringBeforeLast(' ')
+            squash(v).trim(' ', '-')
+        }
         "gear" -> {
             // Gear oil = viscosity + API GL rating when both are given ("75W-90 GL-4").
             val visc = re("""\b(\d{2}W(?:-\d{2,3})?)\b""", false).find(text)
@@ -282,7 +287,7 @@ object ManualSpecs {
             // "GVWR of 10,000 lb. or less" is a definition, not this vehicle's rating.
             val m = re(Regex.escape(w.take(1)) + """[\d,]*\s*lb""").find(text)
             val after = if (m != null) text.substring(m.range.last + 1) else ""
-            if (WEIGHT_DEFINITION_RE.containsMatchIn(after.trimStart('.', ' '))) null else w
+            if (WEIGHT_DEFINITION_RE.containsMatchIn(re("""^s\b""", false).replace(after, "").trimStart('.', ' '))) null else w
         }
         "torque" -> {
             val ms = TORQUE_RE.findAll(text).toList()
@@ -439,7 +444,9 @@ object ManualSpecs {
 
     /** Candidates for each spec found in the manual's pages, best first.  Specs not found are absent.
      *  For a [vehicleKind] of "motorcycle" the motorcycle reader (BikeSpecs) runs too, and what it finds is offered first. */
-    fun find(pages: List<String>, titles: List<String?>? = null, vehicleKind: String = "car"): List<ManualSpecResult> {
+    fun find(pages0: List<String>, titles: List<String?>? = null, vehicleKind: String = "car", vehicle: String = ""): List<ManualSpecResult> {
+        val motorcycle = vehicleKind == "motorcycle"
+        val pages = if (motorcycle) pages0 else CarSpecs.repair(pages0)
         val found = LinkedHashMap<String, LinkedHashMap<String, Opt>>()
         pages.forEachIndexed { idx, text ->
             val pageNo = idx + 1
@@ -461,6 +468,7 @@ object ManualSpecs {
                     if (!words.containsMatchIn(ctx)) continue
                     if (key == "spark_plug_gap" && !PLUG_SECTION_RE.containsMatchIn(ctx)) continue
                     if (kind.startsWith("psi") && PRESSURE_NOISE_RE.containsMatchIn(context)) continue  // "below 19 psi", "Add 3 psi…" aren't the recommended pressure
+                    if (!motorcycle && CarSpecs.wrongPlace(kind, lines, i)) continue
                     // Matched only thanks to the heading above: take the value from this line only.
                     val own = words.containsMatchIn(line)
                     // A heading only carries over if it had no value of its own.
@@ -493,9 +501,10 @@ object ManualSpecs {
                 }
             }
         }
-        val bike = if (vehicleKind == "motorcycle") BikeSpecs.find(pages.map { tidyLines(it) }, pages.map { SPEC_WORDS.containsMatchIn(it) }) else emptyMap()
-        return (RULES.keys + BikeSpecs.LABELS.keys).mapNotNull { key ->
-            if (key !in found && key !in bike) return@mapNotNull null
+        val bike = if (motorcycle) BikeSpecs.find(pages.map { tidyLines(it) }, pages.map { SPEC_WORDS.containsMatchIn(it) }) else emptyMap()
+        val car = if (motorcycle) emptyMap() else CarSpecs.find(pages.map { tidyLines(it) })
+        return (RULES.keys + BikeSpecs.LABELS.keys + CarSpecs.LABELS.keys).mapNotNull { key ->
+            if (key !in found && key !in bike && key !in car) return@mapNotNull null
             val opts = found[key] ?: LinkedHashMap()
             // "0W-20" and "0W-20 (ILSAC GF-5)" are the same answer: keep the one with the qualifier, and its score.
             for ((low, o) in opts.entries.toList()) {
@@ -508,12 +517,18 @@ object ManualSpecs {
                 }
             }
             val best = opts.values.sortedWith(compareBy<Opt>({ -it.score }, { it.page })).take(4)
-            // An oil grade differs by engine: say which engine(s) the manual names it for.
-            best.forEach { if (it.engines.isNotEmpty()) it.snippet = "${it.engines.joinToString("; ")} — ${it.snippet}" }
-            val options = best.map { ManualFound(it.value, it.page, it.snippet) }
+            val general = best.map { CarSpecs.Option(it.value, it.page, it.snippet, it.engines.toMutableList()) }
+            val chosen = when {
+                motorcycle -> general
+                // What the car reader found, read with its table or sentence, replaces the general rules' guesses.
+                key in car -> CarSpecs.choose(car.getValue(key), vehicle).take(CarSpecs.MAX_OPTIONS)
+                else -> CarSpecs.choose(general.filter { CarSpecs.plausible(key, it.value, it.snippet) }, vehicle)
+            }
+            // A value differs by engine or model: say which one(s) the manual names it for.
+            val options = chosen.map { ManualFound(it.value, it.page, if (it.labels.isNotEmpty()) "${it.labels.joinToString("; ")} — ${it.snippet}" else it.snippet) }
             // What the motorcycle reader found replaces the general rules' guesses; what only they found has to make sense on a motorcycle.
-            val kept = if (vehicleKind == "motorcycle") bike[key] ?: options.filter { BikeSpecs.plausible(key, it.value, it.snippet) } else options
-            if (kept.isEmpty()) null else ManualSpecResult(key, LABELS[key] ?: BikeSpecs.LABELS.getValue(key), kept)
+            val kept = if (motorcycle) bike[key] ?: options.filter { BikeSpecs.plausible(key, it.value, it.snippet) } else options
+            if (kept.isEmpty()) null else ManualSpecResult(key, CarSpecs.LABELS[key] ?: BikeSpecs.LABELS[key] ?: LABELS.getValue(key), kept)
         }
     }
 }

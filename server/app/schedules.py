@@ -41,6 +41,8 @@ from collections import Counter
 
 from fastapi import HTTPException, status
 
+from .car_specs import repair
+
 # ---------------------------------------------------------------------------
 # Rules
 # ---------------------------------------------------------------------------
@@ -119,9 +121,9 @@ CONDITION_HEAD = [
 # The app service a line counts as, so history can be matched (checked in order).
 TYPE_KEYS = [
     (r"engine oil filter|^replace oil filter$", "oil_filter"), (r"engine oil|oil and filter", "oil_change"), (r"oil filter", "oil_filter"),
-    (r"cabin air filter|dust and pollen filter|pollen filter", "cabin_filter"),
+    (r"cabin air filter|passenger compartment air filter|dust and pollen filter|pollen filter", "cabin_filter"),
     (r"engine air filter|air cleaner|air filter", "air_filter"), (r"fuel filter", "fuel_filter"),
-    (r"spark plug", "spark_plugs"), (r"coolant", "coolant"), (r"brake fluid", "brake_fluid"),
+    (r"spark plug", "spark_plugs"), (r"coolant|engine cooling system", "coolant"), (r"brake fluid", "brake_fluid"),
     (r"transfer case", "transfer_case_fluid"), (r"transmission fluid|cvt fluid", "transmission_fluid"),
     (r"axle fluid|differential (?:oil|fluid)", "differential_fluid"), (r"rotate tir|rotate tyr", "tire_rotation"),
     (r"drive belt", "serpentine_belt"), (r"valve clearance", "valve_adjustment"), (r"wiper", "wipers"),
@@ -198,10 +200,11 @@ def page_labels(pages: list[str], numbers: list[int] | None = None) -> list[str]
 # ---------------------------------------------------------------------------
 TITLES = [
     (r"warranty\s+and\s+services?\s+guide", "maintenance_guide"),
+    (r"limited\s+warranty\s+and\s+owner\s+assistance\s+information", "other"),
     (r"scheduled\s+maintenance\s+guide|maintenance\s+guide", "maintenance_guide"),
     (r"owner'?s\s+manual\s+supplement", "supplement"),
     (r"service\s+book(?:let)?", "service_book"),
-    (r"owner'?s\s+manual|owners\s+manual", "owners_manual"),
+    (r"owner'?s\s+manual|owners?\s+manual", "owners_manual"),
 ]
 SMALL = {"and", "or", "of", "the", "for", "to"}
 
@@ -249,7 +252,7 @@ def identify(pages: list[str], numbers: list[int] | None = None) -> dict:
         for i, line in enumerate(cover_lines[:-1]):
             if re.fullmatch(r"(?:19|20)\d\d", line):
                 nxt = cover_lines[i + 1]
-                if re.search(r"[A-Z]", nxt) and re.search(r"\d", nxt) and len(nxt) <= 40:
+                if re.search(r"[A-Z]", nxt) and re.search(r"\d", nxt) and len(nxt) <= 40 and not re.match(r"\d{6,}", nxt):
                     years = line
                     models = ", ".join(x.strip() for x in re.split(r"\s{2,}", _raw_line(pages[0], nxt)) if x.strip())
                     break
@@ -259,7 +262,23 @@ def identify(pages: list[str], numbers: list[int] | None = None) -> dict:
             models = ", ".join(m.group(1).split("_"))
             if re.search(r"_\(U\)", pages[0][:120]):
                 market = "U.S."
+    if not models:
+        # "BMW 5 SERIES SEDAN." on the cover; a file name such as "COROLLA_U".
+        for line in cover_lines:
+            m = re.match(r"^BMW\s+(.{2,40}?)\.?$", line)
+            t = re.match(r"^([A-Z][A-Z0-9 -]{2,30})_U$", line)
+            if m and re.search(r"\d", m.group(1)):
+                models = _printed_title(m.group(1))
+                break
+            if t:
+                models, market = _printed_title(t.group(1)), "U.S."
+                break
     if running:
+        # GM: "Chevrolet Tahoe/Suburban Owner Manual (GMNA-Localizing-U.S./Canada/Mexico-17744848) - 2024".
+        gm = re.match(r"^(\w+)\s+(.*?)\s*(?:Owner'?s?\s+Manual|Limited\s+Warranty\b.*?)\s+\((?:GMNA-Localizing-)?([^()]*?)(?:-\d+)?\)\s*-\s*((?:19|20)\d\d)$", running)
+        if gm:
+            models = models or ", ".join(x.strip() for x in gm.group(2).split("/") if x.strip())
+            market, years = market or gm.group(3), years or gm.group(4)
         rm = re.match(r"^([A-Z0-9][\w\-]{1,20})\s*\(([^)]*)\)\s*([^,]+),", running)
         if rm:
             models = models or rm.group(1)
@@ -298,6 +317,11 @@ def fit_check(info: dict, year: int | None, model: str | None) -> tuple[str, lis
         tries = [_norm(model), _norm(" ".join(words[:2]))] + ([_norm(words[0])] if words and (re.search(r"\d", words[0]) or len(words[0]) >= 4) else [])
         hit = any(t and t in ident for t in tries)
         named = bool(info.get("models"))
+        # A book for a whole BMW series ("5 Series Sedan") is for the 530i, the 540i and the M550i.
+        series = re.match(r"^(\d) Series\b", info.get("models", ""))
+        sm = re.match(r"^M?(\d)\d\d", model)
+        if series and sm:
+            hit = series.group(1) == sm.group(1)
         rows.append({"field": "Model", "doc": info.get("models") or "Not printed", "car": model,
                      "ok": hit if named else None})
         if named and not hit:
@@ -325,6 +349,11 @@ def find_reference(pages: list[str], labels: list[str], near: set[int] | None = 
     for i, t in enumerate(pages):
         text = _join_lines(t).replace("“", '"').replace("”", '"')
         for s in re.split(r"(?<=[.!?])\s+", text):
+            book = re.search(r"\bconsult\s+(?:the|your)\s+(Maintenance\s+Booklet)\b", s, re.I)   # BMW names it without the word "schedule"
+            if book and len(s) <= 400:
+                if best is None:
+                    best = (0, {"page": labels[i], "quote": s.strip()[:400], "points_to": _printed_title(book.group(1))})
+                continue
             if len(s) > 400 or not re.search(r"maintenance", s, re.I) or not re.search(r"schedule", s, re.I):
                 continue
             if not re.search(r"refer to|available in|see (?:the|your)", s, re.I):
@@ -356,7 +385,7 @@ def _applies(name: str) -> dict:
     a = {}
     if re.search(r"\(AWD\)", name):
         a["drivetrain"] = "awd"
-    if re.search(r"four.wheel drive|\(4WD\)|4X4", name, re.I):
+    if re.search(r"four.wheel drive|\(4WD\)|equipped with 4WD|4X4", name, re.I):
         a["drivetrain"] = "4wd"
     if re.search(r"two.wheel drive|\(2WD\)", name, re.I):
         a["drivetrain"] = "2wd"
@@ -404,7 +433,7 @@ def _item(name: str, rule: dict, page: str, quote: str, duty: str = "", confiden
         # What the line applies to is kept as its condition; the bracket that said so leaves the name.
         short = re.sub(r"\s*\((?:[^()]*?)(?:applies to|AWD|4WD|2WD|Four-wheel drive vehicles|Two-wheel drive vehicles|Gasoline Engine|Diesel Engine|Hawaii and Puerto Rico only|if equipped with dipstick)[^()]*\)",
                        "", name, flags=re.I).strip(" .;:")
-        name = short or name
+        name = re.sub(r",?\s*if equipped with 4WD", "", short, flags=re.I) or name
     return {"name": name[:255], "action": action, "rule": rule, "duty": duty,
             "applies": ";".join(f"{k}={v}" for k, v in sorted(a.items())), "page": page,
             "quote": _clean(quote)[:300], "confidence": confidence, "type_key": _type_key(name, action), "notes": notes}
@@ -707,6 +736,91 @@ def read_lines(pages: list[str], labels: list[str], region: list[int]) -> list[d
     return out
 
 
+# GM: "Every 36 000 km (22,500 mi)" / "Every Five Years" on a line of its own, then the jobs due as bullets.
+HEADED_RE = re.compile(r"^(.*?)\s*\bEvery\s+(?:([\d ]{4,9})\s*km\s*\(([\d,]{4,8})\s*mi\)|(\w+)\s+(years?|months?))$", re.I)
+
+
+def read_headed(pages: list[str], labels: list[str]) -> tuple[list[dict], list[int]]:
+    """Maintenance printed as an interval heading with bulleted jobs under it.  Only when at least three such headings are found."""
+    heads = 0
+    out: list[dict] = []
+    region: list[int] = []
+    duty, rule, page, quote = "", None, "", ""
+    jobs: list[list] = []        # [text, rule, duty, page, heading]
+    open_ = False
+    common = Counter(line for t in pages for line in {_clean(x) for x in (t or "").splitlines()} if len(line) > 15)
+    for i, t in enumerate(pages):
+        lines = [_clean(x) for x in (t or "").splitlines()]
+        lines = [x for x in lines if x and common[x] < max(3, len(pages) // 4)]
+        k = 0
+        while k < len(lines):
+            line = lines[k]
+            if re.search(r"\bevery$", line, re.I) and k + 1 < len(lines) and re.match(r"^\d", lines[k + 1]):
+                line, k = f"{line} {lines[k + 1]}", k + 1
+            k += 1
+            if re.match(r"^(?:.*[-–—]\s*)?normal service$", line, re.I):
+                duty, open_ = "", False
+                continue
+            if re.match(r"^(?:.*[-–—]\s*)?severe service$", line, re.I):
+                duty, open_ = "severe", False
+                continue
+            if re.match(r"^owner checks and services$", line, re.I):
+                duty, open_ = "", False
+                continue
+            m = None if line.startswith("•") else HEADED_RE.match(line)
+            if m:
+                if m.group(3):
+                    rule = {"t": "every", "d": _n(m.group(3)), "u": "mi"}
+                elif _months(m.group(4), m.group(5)):
+                    rule = {"t": "every", "m": _months(m.group(4), m.group(5))}
+                else:
+                    continue
+                heads += 1
+                open_, page, quote = True, labels[i], line
+                if i not in region:
+                    region.append(i)
+                if re.match(r"^tire rotation\b", m.group(1), re.I):
+                    jobs.append(["Rotate tires.", rule, duty, page, quote])
+                continue
+            if not open_:
+                continue
+            words = re.findall(r"[A-Za-z-]{4,}", line)
+            if (not line.startswith("•") and words and not re.search(r"[.,;:]", line) and len(line) < 60 and len(line.split()) > 1
+                    and all(w[:1].isupper() for w in words) and jobs and jobs[-1][0].endswith(".")):
+                open_ = False      # the next heading: its bullets aren't due at this interval
+                continue
+            if line.startswith("•"):
+                jobs.append([line.lstrip("• "), rule, duty, labels[i], quote])
+            elif jobs and jobs[-1][4] == quote and not (len(line) < 60 and re.match(r"^.{0,40}\b\d{1,3}$", line) and line.istitle()):
+                jobs[-1][0] += " " + line
+    if heads < 3:
+        return [], []
+    for text, rule, duty, page, quote in jobs:
+        rule = dict(rule)
+        shown = re.match(r"^When the .{3,60}? message displays, the (.+?) should be (replaced|changed)\b", text, re.I)
+        oil = re.search(r"\bchange engine oil and filter\b", text, re.I)
+        first = re.split(r"\.(?:\s|$)", text)[0]
+        notes = ""
+        if shown:
+            name = ("Replace " if shown.group(2).lower() == "replaced" else "Change ") + shown.group(1)
+            rule = {"t": "monitor"}
+        elif oil:
+            name = "Change engine oil and filter"
+            once = re.search(r"at least once a year", text, re.I)
+            rule = {"t": "monitor", "d": rule.get("d"), "u": "mi", **({"m": 12} if once else {})}
+            notes = first + "."
+        elif ACTION_RE.match(first):
+            name = first
+            also = re.search(r"\bOr every (\w+) (months?|years?), whichever\b", text, re.I)
+            if also and _months(also.group(1), also.group(2)):
+                rule["m"] = _months(also.group(1), also.group(2))
+        else:
+            continue
+        rule = {k: v for k, v in rule.items() if v is not None}
+        out.append(_item(re.sub(r"\s+every \w+ years?$", "", name, flags=re.I), rule, page, f"{quote}: {text}", duty=duty, notes=notes))
+    return out, region
+
+
 def _cont(lines: list[str]):
     for y in lines:
         if re.match(r"^[a-z(]", y) and not re.match(r"^(?:or|as required)\b", y):
@@ -849,12 +963,15 @@ def _message(pages: list[str], labels: list[str]) -> list[dict]:
 def read_document(pages: list[str], numbers: list[int] | None = None) -> dict:
     """Everything the reader found, for the server to store and the owner to review.
     ``numbers``: the PDF page number of each page when only some pages are given (tests)."""
-    pages = [p or "" for p in pages]
+    pages = repair([p or "" for p in pages])
     labels = page_labels(pages, numbers)
     info = identify(pages, numbers)
     items = read_charts(pages, labels)
     region: list[int] = []
-    if not items:
+    headed, headed_region = ([], []) if items else read_headed(pages, labels)
+    if headed:
+        items, region = headed, headed_region
+    elif not items:
         region = schedule_region(pages, numbers)
         items = read_lines(pages, labels, region)
         _first_then(pages, labels, items)

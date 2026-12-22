@@ -118,7 +118,13 @@ object DocReads {
             val readable = got.pages.count { it.isNotBlank() }
             return when (kind) {
                 "manual" -> {
-                    val specs = com.ratchetwrench.app.domain.ManualSpecs.find(got.pages, got.titles, repo.db.vehicles().get(vehicleId)?.kind ?: "car")
+                    val v = repo.db.vehicles().get(vehicleId)
+                    // The vehicle in words, so a book for several models offers this one's values first (same as the server's manual_result).
+                    val litres = repo.db.specs().find(vehicleId, "displacement_l")?.value?.trim()?.takeIf { Regex("""\d{1,2}(\.\d+)?""").matches(it) }
+                        ?.let { "%.1fL".format(java.util.Locale.US, it.toDouble()) }
+                    val words = listOfNotNull(v?.year?.toString(), v?.make, v?.model, v?.trim, repo.db.specs().find(vehicleId, "engine")?.value, litres)
+                        .filter { it.isNotBlank() }.joinToString(" ")
+                    val specs = com.ratchetwrench.app.domain.ManualSpecs.find(got.pages, got.titles, v?.kind ?: "car", words)
                     if (readable == 0) throw java.io.IOException("No readable text was found (it may be a scan of paper pages). Copy the specifications and use “Paste text”.")
                     val id = keep(ctx, repo, vehicleId, got) ?: got.savedId
                     DocResult.Manual(specs, got.where, got.pages.size, readable, id)

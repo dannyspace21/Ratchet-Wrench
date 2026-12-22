@@ -1,0 +1,423 @@
+// CarSpecs.kt — the car, truck and SUV part of the owner's-manual reader, ON THE PHONE.
+//
+// A line-for-line port of server/app/car_specs.py (see there for how car manuals are laid out).  Both must give
+// exactly the same result for every car case in catalog/manual_tests.json.  Change both together.
+package com.ratchetwrench.app.domain
+
+internal object CarSpecs {
+    private fun re(p: String, ignoreCase: Boolean) = uRegex(p, ignoreCase)
+
+    val LABELS: LinkedHashMap<String, String> = linkedMapOf(
+        "oil_spec" to "Engine oil specification",
+        "transfer_case_fluid_capacity" to "Transfer case fluid capacity",
+        "wiper_size_rear" to "Wiper size — rear",
+        "key_battery" to "Key fob battery",
+        "tongue_weight" to "Trailer tongue weight (maximum)",
+        "tread_depth_min" to "Tire tread — minimum depth",
+        "length" to "Overall length",
+        "width" to "Overall width",
+        "height" to "Overall height",
+        "engine_code" to "Engine model",
+    )
+    const val MAX_OPTIONS = 8   // one book can cover this many models or tire sizes
+
+    private val SPLIT_START_RE = re("""(?m)^((?:[•▷–-]\s*)?[A-Za-z]{1,2})\n(?=[a-z])""", false)
+    private val SPLIT_SURE_RE = re("""(?m)^[A-Z][a-z]\n(?=[a-z])""", false)
+    private val ARROW_REF_RE = re("""(?m)(?<=[A-Za-z)”\"])[ ]{1,2}3[ ]{1,2}\d{1,3}(?=[\s.,;)]|$)|^3[ ]{1,2}\d{2,3}(?=[\s.,;)]|$)""", false)
+    private val METRIC_US_RE = re("""^(.*?)\s*\b(\d{1,3}\.\d{1,2})\s*L\s+(\d{1,3}\.\d{1,2})\s*(qt|gal)\b""", true)
+    private val CAPACITY_OF = listOf(
+        "transfer_case_fluid_capacity" to re("""transfer\s+case""", true),
+        "coolant_capacity" to re("""cooling\s+system|coolant""", true),
+        "oil_capacity" to re("""engine\s+oil""", true),
+        "transmission_fluid_capacity" to re("""transmission|transaxle""", true),
+        "fuel_capacity" to re("""fuel\s+tank""", true),
+    )
+    private val SLASH_RE = re("""^(.+?),?\s+(?:approx\.\s+)?(lbs?/kg|in/mm|US\s+gal/lit(?:er|re)s?)\s+([\d,]+(?:\.\d+)?)/([\d,]+(?:\.\d+)?)$""", true)
+    private val SLASH_OF = listOf(
+        "gvwr" to re("""gross\s+vehicle\s+weight""", true),
+        "gawr_front" to re("""front\s+axle\s+(?:weight|load)""", true),
+        "gawr_rear" to re("""rear\s+axle\s+(?:weight|load)""", true),
+        "payload_capacity" to re("""^payload""", true),
+        "curb_weight" to re("""(?:curb|unladen)\s+weight""", true),
+        "fuel_capacity" to re("""^fuel\s+tank""", true),
+        "wheelbase" to re("""^wheelbase""", true),
+        "length" to re("""^(?:overall\s+)?length$""", true),
+        "height" to re("""^(?:overall\s+)?height$""", true),
+        "width" to re("""^(?:overall\s+)?width(?:\s+without\s+mirrors)?$""", true),
+    )
+    private val MODEL_LINE_RE = re("""^(?=.{2,45}$)(?=.*[A-Za-z])(?=.*\d)[A-Z0-9][\w ,.+-]*$""", false)
+    private val PART_ROW_RE = re("""^(.+?)\s+(\d{8})\s+([A-Z0-9][A-Z0-9-]{2,11})$""", false)
+    private val PART_OF = listOf(
+        "cabin_filter_part" to re("""(?:passenger\s+compartment|cabin)\s+air\s+filter""", true),
+        "oil_filter_part" to re("""oil\s+filter""", true),
+        "air_filter_part" to re("""air\s+(?:cleaner|filter)""", true),
+        "spark_plug_part" to re("""spark\s+plug""", true),
+    )
+    private val REAR_WIPER_RE = re("""^Rear\s*[–-]\s*\d{2}\s*cm\s*\((\d{1,2})\s*in\)""", true)
+    private val SIZE_ROW_RE = re("""^((?:P|LT)?\d{3}/\d{2}\s?Z?R\s?\d{2}\s\d{2,3}[A-Z])(?:\s+\((?:2WD|4WD|AWD)\))?\s+\d{3}\s*kPa\s*\(\d{2}\s*psi\)$""", true)
+    private val OIL_GRADE_LINE_RE = re("""^SAE\s+(\d{1,2}W)-?(\d{2})\.?$""", true)
+    private val FOOTNOTE_RE = re("""^\*(\d)\s?:\s?(.+)$""", false)
+    private val OVERALL_RE = re("""^Overall\s+(length|width|height)(?:\*\d)?\s*(.*)$""", true)
+    private val INCH_ROW_RE = re("""^(\d{2,3}\.\d)\s*in\.?\s*\([\d,]+\s*mm\)(?:\*(\d))?$""", true)
+    private val GAL_ROW_RE = re("""^(\d{1,2}\.\d)\s*gal\.?\s*\((\d{2,3}\.\d)\s*L\b""", true)
+    private val TIRE_BLOCK_RE = re("""^Tire\s+size\s+((?:P|LT)?\d{3}/\d{2}Z?R\d{2})\b""", true)
+    private val SIDE_ROW_RE = re("""^[^A-Za-z0-9]*\b(front|rear|spare)\b\s*:?\s*(.*)$""", true)
+    private val PSI_ROW_RE = re("""^(\d{2})\s*psi\b""", true)
+    private val WHEEL_ROW_RE = re("""^Wheel\s+size\s+(\d{2})[^\dA-Za-z]+(\d{1,2}(?:\s?1/2|\.\d)?)\s?(J{1,2})\b""", true)
+    private val BULB_ROW_RE = re("""^(.*?)\s*([—–\uE000-\uF8FF]|H\d{1,2}[A-Z]?|HB\d|HIR\d|D\d[SR]|\d{3,4}[A-Z]{0,2}|WY?\d{1,2}W)\s+\d[\d/.]*(?:\s+[A-Z])?$""", false)
+    private val BULB_OF = listOf(
+        "bulb_low_beam" to re("""low\s+beam""", true),
+        "bulb_high_beam" to re("""high\s+beam""", true),
+        "bulb_fog" to re("""\bfog\b""", true),
+        "bulb_turn_front" to re("""front\s+turn\s+signal""", true),
+        "bulb_turn_rear" to re("""rear\s+turn\s+signal""", true),
+        "bulb_brake_tail" to re("""\b(?:stop|brake|tail)\b""", true),
+        "bulb_reverse" to re("""back-?up|revers""", true),
+        "bulb_license" to re("""licen[cs]e""", true),
+    )
+    private val PAD_LIMIT_RE = re("""\bBrake\s+pad\s+wear\s+limit\W*Front\W*[\d.]+\s*in\.\s*\((\d\.\d)\s*mm\)\W*Rear\W*[\d.]+\s*in\.\s*\((\d\.\d)\s*mm\)""", true)
+    private val ENGINE_CODE_RES = listOf(
+        re("""^Model\s+(\d\.\d)\s?L\s+[^(]{0,25}\(([A-Z0-9][A-Z0-9-]{3,11})\)$""", false),
+        re("""^(\d\.\d)\s?L\s+[^(]{0,20}\bEngine\s+\(([A-Z0-9]{3})\)""", false),
+    )
+    private val OIL_BEST_RE = re("""\bRecommended\s+viscosity\s*:?\s*SAE\s+(\d{1,2}W)-?(\d{1,2})\b""", true)
+    private val OIL_ELSE_RE = re("""\bIf\s+SAE\s+(\d{1,2}W-?\d{1,2})\s+is\s+not\s+available,\s+SAE\s+(\d{1,2}W)-?(\d{1,2})\b""", true)
+    private val DOT_RE = re("""\bDOT\s?(3|4|5\.1)\b""", true)
+    private val BAR_PSI_RE = re("""^(-|\d\.\d\s*/\s*\d{2})\s+(-|\d\.\d\s*/\s*\d{2})$""", false)
+    private val SPARE_BAR_RE = re("""^\d\.\d\s*/\s*(\d{2})$""", false)
+    private val SPACED_SIZE_RE = re("""(?:(Front|Rear)\s*:\s*)?(?<!T )\b(\d{3}/\d{2})\s?Z?R\s?(\d{2})\s+(\d{2,3})\s([A-Z])\b""", false)
+    private val SPARE_SIZE_RE = re("""\bT\s?(\d{3}/\d{2})\s?R\s?(\d{2})\s+(\d{2,3})\s([A-Z])\b""", false)
+    private val OIL_FOR_ENGINE_RE = re("""\bFor\s+the\s+([^.,;]{0,20}?\d\.\d\s?L[^.,;]{0,25}?)\s+engines?,?\s+use\s+(?:only\s+)?SAE\s+(\d{1,2}W)-?(\d{2})\b""", true)
+    private val OIL_NOT_FOR_RE = re("""\bSAE\s+(\d{1,2}W)-?(\d{2})\s+is\s+not\s+suitable\s+for\s+the\s+([^.]{2,40}?)\s+(?:gasoline\s+|diesel\s+)?engines?\b""", true)
+    private val OIL_SPEC_RE = re("""\bdexos\s?(?:\d|[DR]\b)|\bBMW\s+Longlife-\d{2}(?:\s+FE\+?)?|\bMB[\s-]*(?:Approval|Freigabe)?\s*229\.\d{1,2}\b|\bVW\s*50\d\s?\d{2}\b|\bJASO\s+GLV-\d\b|\bAPI\s+S[J-Z](?:-RC|\s+PLUS)?\b|\bILSAC\s+GF-\d[AB]?\b|\bWSS-M2C\d{3}-[A-Z]\d\b""", true)
+    private val OCTANE_US_RE = re("""\bAKI\s+(\d{2})\b|\boctane\s+rating\s+\(R\s?\+\s?M\)\s?/\s?2\s+of\s+(\d{2})\s+or\s+(?:greater|higher)\s+is\s+recommended|\boctane\s+rating\s+(?:of\s+)?(\d{2})\s+\(Research""", true)
+    private val FUEL_ENGINE_RE = re("""^Recommended\s+Fuel\s+\(([^)]{2,40})\)$""", true)
+    private val COOLANT_NAME_RE = re("""\b(DEX-?COOL|BMW\s+LC-\d{2}|G12\s?evo|G13|G48|G05)\b""", true)
+    private val BOLT_TORQUE_RE = re("""\b(?:lug|wheel)\s+(?:nuts?|bolts?)\b[^•]{0,90}?\btorque\s+(?:is|of|to|:)\s*(\d{2,3})\s*(?:lbs?f?[\s·.-]?ft|ft[\s·.-]?lbs?f?)\b""", true)
+    private val TONGUE_RE = re("""\bmaximum\s+(?:trailer\s+)?tongue\s+(?:weight|load)\s+of\s+[\d,.]+\s*kg\s*\(([\d,]{3,6})\s*lbs?\)""", true)
+    private val KEY_CELL_RE = re("""\bCR\s?(\d{4})\b""", false)
+    private val TREAD_RE = re("""\bwear\s+(?:indicator|bar)s?\b[^.]{0,60}(?:\.\d[^.]{0,20}){0,2}?\b(0\.0\d{1,2})\s*in(?:ch(?:es)?|\.)?\s*/\s*(1\.\d)\s*mm\b""", true)
+    private val ALL_LED_RE = re("""\bAll\s+(?:headlights\s+and\s+lights|exterior\s+lights|lights)\s+are\s+(?:made\s+)?(?:using\s+)?LEDs?\b([^.]*)""", true)
+    private val FURNITURE_RE = re("""^(?:\d{1,4}|Seite\s+\d+|Online\s+Edition\b.*)$""", true)
+    private val LEADER_RE = re("""(?:\.\s?){4,}""", false)
+    private val PRESSURE_PLACE_RE = re("""\bsealant\b|\bhigh[\s-]+speed\s+operation\b|\bcompressor\b|\btire\s+inflator\b|\bplacard\s+pressure\s+values\b""", true)
+    private val PAYLOAD_EXAMPLE_RE = re("""\bexample\b|\bavailable\s+cargo\s+and\s+luggage\b|\bamount\s+equals\b|\bXXX\b|\bx\s*150\b|=\s*[\d,]+\s*lb""", true)
+    private val NOT_TOWING_RE = re("""\btongue\b|\bweight[\s-]distributing\b|\bguidelines?\b""", true)
+    private val DIGIT_RE = re("""\d""", false)
+    private val SIZE_GAP_RE = re("""\s+(?=Z?R|\d{2}\s)""", true)
+    private val OIL_STD_BEFORE_RE = re("""\b(API\s+S[A-Z]|ILSAC\s+GF-?\d[A-Z]?)\b[^.]{0,40}$""", true)
+    private val LED_KEYS = listOf("bulb_low_beam", "bulb_fog", "bulb_turn_front", "bulb_turn_rear", "bulb_brake_tail", "bulb_reverse", "bulb_license")
+    private val BULB_NUMBERS = setOf("158", "161", "168", "175", "192", "194", "579", "882", "885", "889", "893", "899", "904", "906", "912", "916", "921", "922")
+
+    private val WIPER_RE = re("""\bwiper""", true)
+    private val VISC_GRADE_RE = re("""viscosity\s+grade""", true)
+    private val HYPHEN_RE = re("""(?<=[a-z])- (?=[a-z])""", false)
+    private val SPACE_RE = re("""\s+""", false)
+
+    class Option(val value: String, val page: Int, val snippet: String, val labels: MutableList<String> = mutableListOf(), val rank: Int = 0)
+
+    private class State(var on: Boolean = false, var model: String = "", var sizes: String = "", var size: String = "")
+
+    private class Found {
+        val keys = LinkedHashMap<String, LinkedHashMap<String, Option>>()
+
+        fun add(key: String, value: String?, page: Int, snippet: String, label: String = "", rank: Int = 0) {
+            if (value.isNullOrEmpty()) return
+            val o = keys.getOrPut(key) { LinkedHashMap() }.getOrPut(SPACE_RE.replace(value.lowercase(), "")) { Option(value, page, snippet.take(220), rank = rank) }
+            if (label.isEmpty() || label in o.labels) return
+            val at = label.indexOf(": ")
+            val head = if (at >= 0) label.substring(0, at) else label
+            val same = if (at < 0) -1 else o.labels.indexOfFirst { it.startsWith("$head: ") }
+            if (same < 0) o.labels += label
+            else {   // "540i: 245/45R18" and "540i: 245/40R19" are one label
+                val have = o.labels[same].substring(head.length + 2).split(", ")
+                o.labels[same] = "$head: " + (have + label.substring(at + 2).split(", ")).distinct().joinToString(", ")
+            }
+        }
+    }
+
+    private fun MatchResult.g(i: Int): String = groups[i]?.value ?: ""
+    /** Python's re.match: at the start of the text only. */
+    private fun at(r: Regex, s: String): MatchResult? = r.find(s)?.takeIf { it.range.first == 0 }
+    private fun has(p: String, s: String) = re(p, true).containsMatchIn(s)
+    private fun span(lines: List<String>, from: Int, to: Int) = lines.subList(maxOf(0, from), minOf(to, lines.size)).joinToString(" ")
+    private fun join(lines: List<String>) = HYPHEN_RE.replace(lines.joinToString(" "), "")
+    private fun around(text: String, m: MatchResult) = text.substring(maxOf(0, m.range.first - 40), minOf(text.length, m.range.last + 101)).trim()
+    private fun keyOf(of: List<Pair<String, Regex>>, s: String): String? = of.firstOrNull { it.second.containsMatchIn(s) }?.first
+
+    /** Undo two faults some PDFs have on every page; a document without them is left exactly as it is. */
+    fun repair(pages0: List<String>): List<String> {
+        var pages = pages0
+        if (pages.count { SPLIT_SURE_RE.containsMatchIn(it) } >= maxOf(2, pages.size / 20)) pages = pages.map { SPLIT_START_RE.replace(it) { m -> m.g(1) } }
+        if (pages.count { ARROW_REF_RE.containsMatchIn(it) } >= maxOf(3, pages.size / 10)) pages = pages.map { ARROW_REF_RE.replace(it, "") }
+        return pages
+    }
+
+    /** Tables with one row per line. */
+    private fun rows(lines: List<String>, page: Int, found: Found) {
+        var item: String? = null      // the heading the capacity rows are under
+        var model = ""
+        var part: String? = null
+        val acdelco = lines.any { "ACDelco" in it }
+        val wipers = lines.any { WIPER_RE.containsMatchIn(it) }
+        for ((i, line) in lines.withIndex()) {
+            if (LEADER_RE.containsMatchIn(line)) continue
+            val snippet = span(lines, i - 1, i + 2)
+            val m = at(METRIC_US_RE, line)
+            if (m != null) {
+                val name = m.g(1).trim(' ', '*', ':')
+                val own = keyOf(CAPACITY_OF, name)
+                val key = own ?: item
+                if (key != null) found.add(key, "${m.g(3)} ${m.g(4).lowercase()} (${m.g(2)} L)", page, snippet, if (own != null) "" else name)
+                continue
+            }
+            if (!DIGIT_RE.containsMatchIn(line) && line.length <= 45) item = keyOf(CAPACITY_OF, line)
+            val s = at(SLASH_RE, line)
+            if (s != null) {
+                val key = keyOf(SLASH_OF, s.g(1))
+                val unit = s.g(2).lowercase(); val us = s.g(3); val metric = s.g(4)
+                if (key != null) {
+                    val n = us.replace(",", "")
+                    val value = when {
+                        unit.startsWith("lb") -> if (key.startsWith("g")) n else "$n lb"
+                        unit.startsWith("in") -> "$n in"
+                        else -> "$us gal ($metric L)"
+                    }
+                    found.add(key, value, page, snippet, model)
+                }
+                continue
+            }
+            if (at(MODEL_LINE_RE, line) != null && at(FURNITURE_RE, line) == null) model = if (has("""\bseries\b""", line)) "" else line.trimEnd('.')
+            if (acdelco) {
+                val r = at(PART_ROW_RE, line)
+                val own = keyOf(PART_OF, r?.g(1) ?: line)
+                if (r != null) {
+                    val key = own ?: part
+                    if (key != null) {
+                        val label = if (key == "air_filter_part") r.g(1) else ""
+                        found.add(key, "ACDelco ${r.g(3)}", page, line, label)
+                        found.add(key, "GM ${r.g(2)}", page, line, label, rank = 1)
+                    }
+                } else if (line.length <= 45) part = own
+            }
+            if (wipers) at(REAR_WIPER_RE, line)?.let { found.add("wiper_size_rear", "${it.g(1)} in", page, snippet) }
+            at(SIZE_ROW_RE, line)?.let { t ->
+                val size = SIZE_GAP_RE.replace(t.g(1), "").uppercase()
+                for (side in listOf("front", "rear")) found.add("tire_size_$side", size, page, snippet)
+            }
+            val g = at(OIL_GRADE_LINE_RE, line)
+            if (g != null && lines.subList(maxOf(0, i - 4), i).any { VISC_GRADE_RE.containsMatchIn(it) }) {
+                val grade = "${g.g(1).uppercase()}-${g.g(2)}"
+                val no = OIL_NOT_FOR_RE.findAll(join(lines)).firstOrNull { "${it.g(1).uppercase()}-${it.g(2)}" == grade }
+                found.add("oil_type", grade, page, span(lines, i - 1, i + 4), if (no != null) "not for the ${no.g(3)} engine" else "")
+            }
+        }
+    }
+
+    /** Tire pressures per model and size, in bar/PSI (BMW).  Only the everyday table is read, not the one for over 100 mph.
+     *  The table goes on over several pages, so the model and the tires waiting for their pressure are kept in [state]. */
+    private fun tireTable(lines: List<String>, page: Int, state: State, found: Found) {
+        for ((i, line) in lines.withIndex()) {
+            if (has("""^tire\s+pressure\s+values\s+up\s+to\b""", line)) { state.on = true; state.model = ""; state.sizes = ""; continue }
+            if (has("""^tire\s+(?:inflation\s+)?pressure(?:s|\s+values)\s+(?:at\s+maximum|over)\b""", line)) state.on = false
+            if (!state.on || at(FURNITURE_RE, line) != null) continue
+            if (has("""^tire\s+size\s+pressure\b""", line)) {
+                val before = if (i > 0) lines[i - 1] else ""
+                if (at(MODEL_LINE_RE, before) != null && !has("""\d\s*/\s*\d""", before)) { state.model = before; state.sizes = "" }
+                continue
+            }
+            val sides = at(BAR_PSI_RE, line)
+            val spare = at(SPARE_BAR_RE, line)
+            if (sides == null && spare == null) { state.sizes = "${state.sizes} $line".trim().takeLast(400); continue }
+            val text = state.sizes
+            state.sizes = ""
+            if (spare != null) {
+                val t = SPARE_SIZE_RE.find(text)
+                if (t != null) {
+                    found.add("tire_size_spare", "T${t.g(1)}R${t.g(2)} ${t.g(3)}${t.g(4)}", page, text.takeLast(200))
+                    found.add("tire_pressure_spare", "${spare.g(1)} psi", page, "$text $line".takeLast(200))
+                }
+                continue
+            }
+            val sizes = SPACED_SIZE_RE.findAll(text).map { "${it.g(2)}R${it.g(3)} ${it.g(4)}${it.g(5)}" }.toList()
+            val firsts = sizes.map { it.substringBefore(" ") }.distinct()
+            val short = firsts.joinToString(", ")
+            for ((side, cell) in listOf("front" to sides!!.g(1), "rear" to sides.g(2))) {
+                if (cell == "-" || sizes.isEmpty()) continue
+                // One entry per size: the all-season, winter and summer tires differ only in their speed letter.
+                for (size in firsts) {
+                    val have = found.keys["tire_size_$side"]?.values?.firstOrNull { it.value.substringBefore(" ") == size }?.value
+                    found.add("tire_size_$side", have ?: sizes.first { it.substringBefore(" ") == size }, page, "$text $line".takeLast(200), state.model)
+                }
+                found.add("tire_pressure_$side", "${cell.split("/")[1].trim()} psi", page, "$text $line".takeLast(200),
+                    if (state.model.isNotEmpty()) "${state.model}: $short" else short)
+            }
+        }
+    }
+
+    /** Toyota's maintenance data: a heading, then its value or values on the lines below, each marked for a version. */
+    private fun dataPage(lines: List<String>, page: Int, state: State, found: Found) {
+        val notes = lines.mapNotNull { at(FOOTNOTE_RE, it) }.associate { it.g(1) to it.g(2) }
+        var overall = ""; var tank = 0; var side = ""
+        var bulbs = false; var name = ""; var brakes = 0
+        for ((i, line) in lines.withIndex()) {
+            val snippet = span(lines, i - 2, i + 2)
+            val o = at(OVERALL_RE, line)
+            if (o != null) overall = o.g(1).lowercase()
+            val v = at(INCH_ROW_RE, if (o != null) o.g(2) else line)
+            if (v != null && overall.isNotEmpty()) found.add(overall, "${v.g(1)} in", page, snippet, notes[v.g(2)] ?: "")
+            else if (o == null) overall = ""
+            if (has("""^fuel\s+tank\s+capacity\b""", line)) tank = i + 1
+            val g = at(GAL_ROW_RE, line)
+            if (g != null && tank > 0 && i < tank + 7) {
+                val before = lines[i - 1]
+                val label = if (has("""\b(?:vehicles?|models?|wheel\s*base)\b|\b\d\.\d\s?L\b|\bdrive\b""", before)) re("""^\W+""", false).replace(before, "").trimEnd('.') else ""
+                tank = i + 1
+                found.add("fuel_capacity", "${g.g(1)} gal (${g.g(2)} L)", page, snippet, label)
+            }
+            val t = at(TIRE_BLOCK_RE, line)
+            if (t != null) { state.size = t.g(1).uppercase(); side = "" }   // the last tire's wheel can be on the next page
+            else if (state.size.isNotEmpty() && has("""^light\s+bulbs""", line)) state.size = ""
+            else if (state.size.isNotEmpty()) {
+                val r = at(SIDE_ROW_RE, line)
+                if (r != null) side = r.g(1).lowercase()
+                val p = at(PSI_ROW_RE, if (r != null) r.g(2) else line)
+                if (p != null && side.isNotEmpty()) {
+                    found.add("tire_pressure_$side", "${p.g(1)} psi", page, snippet, if (side == "spare") "" else state.size)
+                    side = ""
+                }
+                at(WHEEL_ROW_RE, line)?.let { w ->
+                    for (end in listOf("front", "rear")) found.add("rim_size_$end", "${w.g(1)} x ${w.g(2)}${w.g(3).uppercase()}", page, snippet, state.size)
+                }
+            }
+            if (has("""^light\s+bulbs\s+bulb\s+no""", line)) { bulbs = true; name = "" }
+            else if (bulbs) {
+                val b = at(BULB_ROW_RE, line)
+                if (b != null) {
+                    val whole = "$name ${b.g(1)}".trim()
+                    val key = keyOf(BULB_OF, whole)
+                    if (key != null && b.g(2)[0].isLetterOrDigit()) found.add(key, b.g(2), page, "$whole ${line.substring(b.g(1).length).trim()}")
+                    name = ""
+                } else name = "$name $line".trim().takeLast(200)
+            }
+            for (rx in ENGINE_CODE_RES) {
+                val c = at(rx, line) ?: continue
+                if (c.g(2).any { it in 'A'..'Z' } && DIGIT_RE.containsMatchIn(c.g(2))) found.add("engine_code", c.g(2), page, snippet, "${c.g(1)}L")
+            }
+            if (has("""^brakes?$""", line)) brakes = i + 1
+            if (brakes > 0 && i < brakes + 25 && has("""FMVSS|fluid""", line)) {
+                for (d in DOT_RE.findAll(line)) found.add("brake_fluid_type", "DOT ${d.g(1)}", page, snippet)
+            }
+        }
+    }
+
+    private fun sentences(lines: List<String>, page: Int, found: Found) {
+        val text = join(lines)
+        for (m in OIL_FOR_ENGINE_RE.findAll(text)) found.add("oil_type", "${m.g(2).uppercase()}-${m.g(3)}", page, around(text, m), "${m.g(1)} engine")
+        OIL_BEST_RE.find(text)?.let { m ->
+            val std = OIL_STD_BEFORE_RE.find(text.substring(0, m.range.first))
+            found.add("oil_type", "${m.g(1).uppercase()}-${m.g(2)}" + (if (std != null) " (${std.g(1)})" else ""), page, around(text, m))
+        }
+        OIL_ELSE_RE.find(text)?.let { m -> found.add("oil_type", "${m.g(2).uppercase()}-${m.g(3)}", page, around(text, m), "only if ${m.g(1)} isn't available", rank = 1) }
+        PAD_LIMIT_RE.find(text)?.let { m -> found.add("brake_pad_wear_limit", "Front ${m.g(1)} mm, rear ${m.g(2)} mm", page, around(text, m)) }
+        if (has("""\bengine\s+oils?\b""", text)) {
+            val other = re("""\balternative\s+engine\s+oil""", true).find(text)
+            for (m in OIL_SPEC_RE.findAll(text)) {
+                val alternative = other != null && m.range.first > other.range.first
+                found.add("oil_spec", SPACE_RE.replace(m.value, " "), page, around(text, m), if (alternative) "alternative" else "", rank = if (alternative) 1 else 0)
+            }
+        }
+        for (m in COOLANT_NAME_RE.findAll(text)) {
+            if (has("""\bcoolant\b""", text.substring(maxOf(0, m.range.first - 120), minOf(text.length, m.range.last + 61))))
+                found.add("coolant_type", SPACE_RE.replace(m.g(1), " "), page, around(text, m))
+        }
+        BOLT_TORQUE_RE.find(text)?.let { m -> found.add("lug_nut_torque", "${m.g(1)} ft-lb", page, around(text, m)) }
+        TONGUE_RE.find(text)?.let { m -> found.add("tongue_weight", "${m.g(1).replace(",", "")} lb", page, around(text, m)) }
+        if (has("""\b(?:key|remote|fob|transmitter)\b""", text)) for (m in KEY_CELL_RE.findAll(text)) {
+            val who = at(re("""\s*\(vehicles?\s+([^)]{4,40})\)""", true), text.substring(m.range.last + 1))
+            found.add("key_battery", "CR${m.g(1)}", page, around(text, m), who?.g(1) ?: "")
+        }
+        TREAD_RE.find(text)?.let { m -> found.add("tread_depth_min", "${m.g(2)} mm (${m.g(1)} in)", page, around(text, m)) }
+        ALL_LED_RE.find(text)?.let { m ->
+            for (key in LED_KEYS + (if (has("""\blaser\b""", m.g(1))) emptyList() else listOf("bulb_high_beam"))) found.add(key, "LED", page, around(text, m))
+        }
+        // Octane: the engine is in the heading above, or the model on the line before.
+        var label = ""
+        for ((i, line) in lines.withIndex()) {
+            val h = at(FUEL_ENGINE_RE, line)
+            if (h != null) label = h.g(1)
+            else if (has("""^minimum\s+fuel\s+grade$""", line)) label = "minimum"
+            else if (has("""^(?:recommended\s+(?:gas|fuel)|prohibited\s+fuels?)\b""", line)) label = ""
+            else if (line.endsWith(":") && line.length <= 40 && has("""\b(?:model|engine)""", line)) label = line.trimEnd(':')
+            val pair = span(lines, i, i + 3)
+            val m = OCTANE_US_RE.find(pair) ?: continue
+            val n = (1 until m.groups.size).firstNotNullOf { m.groups[it]?.value }
+            if (m.range.first < line.length && n.toInt() in 80..100) found.add("fuel_type", "$n octane", page, pair, label, rank = if (label == "minimum") 1 else 0)
+        }
+    }
+
+    /** key -> the values found, in the order the book prints them, from each page's tidied lines. */
+    fun find(pages: List<List<String>>): Map<String, List<Option>> {
+        val found = Found()
+        val state = State()
+        pages.forEachIndexed { n, lines ->
+            rows(lines, n + 1, found)
+            dataPage(lines, n + 1, state, found)
+            tireTable(lines, n + 1, state, found)
+            sentences(lines, n + 1, found)
+        }
+        return found.keys.mapValues { (_, opts) -> opts.values.sortedBy { it.rank } }
+    }
+
+    /** A pressure that isn't the everyday one: a sealant kit's, a tire inflator's, or the table for driving at high speed. */
+    fun wrongPlace(kind: String, lines: List<String>, i: Int): Boolean = kind.startsWith("psi") && PRESSURE_PLACE_RE.containsMatchIn(span(lines, i - 9, i + 2))
+
+    /** Whether a value found by the general rules makes sense for a car. */
+    fun plausible(key: String, value: String, snippet: String): Boolean = when {
+        // "Low beams 176" is a page number
+        key.startsWith("bulb_") && value.length == 3 && value.all { it.isDigit() } -> value in BULB_NUMBERS
+        // the standard every brake fluid meets, not a kind of fluid
+        key == "brake_fluid_type" -> !value.uppercase().startsWith("FMVSS")
+        // every US manual works an example with five 150 lb people
+        key == "payload_capacity" -> !PAYLOAD_EXAMPLE_RE.containsMatchIn(snippet)
+        key == "fuel_type" || key == "gvwr" -> !has("""\b(?:less|greater|more)\s+than\s+(?:a\s+)?""" + value.takeWhile { it.isDigit() }.take(1), snippet)
+        key == "towing_capacity" -> !NOT_TOWING_RE.containsMatchIn(snippet)
+        key == "tire_size_spare" -> !has("""\bif\s+the\s+vehicle\s+has\b""", snippet)
+        else -> true
+    }
+
+    // --- Which of a book's models is the owner's ---
+    private fun tokens(s: String): List<String> = re("""[a-z0-9.]*[a-z0-9]""", false).findAll(s.lowercase().replace("-", "")).map { it.value }.toList()
+
+    /** How well a label names the owner's vehicle; null when it names another one. */
+    private fun fit(label: String, car: List<String>): Double? {
+        var best: Double? = null
+        for (alt in label.substringBefore(":").split(',', ';', '/')) {
+            val toks = tokens(alt)
+            val ids = toks.filter { DIGIT_RE.containsMatchIn(it) }
+            if (ids.isEmpty()) continue
+            if (!ids.all { t -> car.any { c -> c == t || (t.length == 3 && c.endsWith(t) && c.length <= 5) } }) continue
+            val rest = toks.filter { it !in ids && it !in setOf("engine", "engines", "the", "not", "for") }
+            val score = 1 + rest.sumOf { if (it in car) 1.0 else -0.25 }
+            best = maxOf(best ?: score, score)
+        }
+        if (label.startsWith("not for ")) return if (best != null) null else 0.5
+        return best
+    }
+
+    /** The options for the owner's vehicle first ("2023 BMW 540i xDrive 3.0L").  The rest stay, in the book's order,
+     *  except a value the book gives only for another engine size, or says is not for this one. */
+    fun choose(options: List<Option>, vehicle: String): List<Option> {
+        val car = tokens(vehicle)
+        if (car.isEmpty()) return options
+        val size = re("""\d\.\dl""", false)
+        val litres = car.filter { size.matches(it) }.toSet()
+        fun other(o: Option): Boolean {
+            if (o.labels.size == 1 && o.labels[0].startsWith("not for ")) return fit(o.labels[0], car) == null
+            val named = o.labels.map { re("""\b\d\.\dl""", false).findAll(it.lowercase().replace(" l", "l")).map { m -> m.value }.toSet() }
+            return litres.isNotEmpty() && named.isNotEmpty() && named.all { it.isNotEmpty() && it.none { n -> n in litres } }
+        }
+        fun score(o: Option): Double = o.labels.mapNotNull { fit(it, car) }.maxOrNull() ?: if (o.labels.isEmpty()) 0.0 else -1.0
+        return options.filter { !other(it) }.sortedByDescending { score(it) }
+    }
+}

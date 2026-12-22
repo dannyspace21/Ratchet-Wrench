@@ -1,0 +1,60 @@
+"""The car part of the owner's-manual reader, on pages of real manuals (tests/real_car_excerpts.json).
+
+The values here were checked by eye against the PDF pages.  catalog/manual_tests.json holds the full
+result for the same pages, which the phone must match."""
+import json
+from pathlib import Path
+
+import pytest
+
+from app import car_specs
+from app.manual_specs import find_specs
+
+DOCS = json.loads((Path(__file__).parent / "real_car_excerpts.json").read_text(encoding="utf-8"))["docs"]
+
+
+def read(name, vehicle=None):
+    d = DOCS[name]
+    return {s["key"]: s["options"] for s in find_specs(d["pages"], None, "car", d["vehicle"] if vehicle is None else vehicle)}
+
+
+def values(found, key):
+    return [o["value"] for o in found.get(key, [])]
+
+
+@pytest.mark.parametrize("name,expect", [
+    ("bmw", {"oil_type": "0W-20", "gvwr": "5302", "payload_capacity": "871 lb", "lug_nut_torque": "101 ft-lb", "coolant_type": "BMW LC-18",
+             "tire_pressure_front": "33 psi", "tire_pressure_rear": "38 psi", "tire_pressure_spare": "60 psi", "bulb_low_beam": "LED"}),
+    ("tahoe", {"oil_type": "0W-20", "oil_capacity": "8.0 qt (7.6 L)", "coolant_capacity": "15.6 qt (14.8 L)", "oil_filter_part": "ACDelco PF63",
+               "spark_plug_part": "ACDelco 41-114", "wiper_size_rear": "12 in", "engine_code": "L84", "tongue_weight": "1250 lb"}),
+    ("corolla", {"oil_type": "0W-8", "oil_capacity": "4.4 qt", "fuel_capacity": "12.4 gal (47.0 L)", "tire_pressure_front": "33 psi",
+                 "tire_pressure_rear": "30 psi", "wheelbase": "106.3 in", "engine_code": "M20A-FKS", "battery_group": "LN1"}),
+])
+def test_first_value_is_the_one_printed_for_the_vehicle(name, expect):
+    found = read(name)
+    assert {k: (values(found, k) or [None])[0] for k in expect} == expect
+
+
+def test_another_model_in_the_same_book_gets_its_own_values():
+    found = read("bmw", "2021 BMW M550i 4.4L")
+    assert values(found, "gvwr")[0] == "5578"
+    assert values(found, "oil_type") == ["0W-30"]      # the book says 0W-20 is not for this engine
+
+
+def test_values_of_another_engine_are_left_out():
+    # The 6.2L Tahoe takes another coolant amount, and the book sends it to the oil fill cap for the grade.
+    assert values(read("tahoe", "2024 Chevrolet Tahoe 6.2L"), "coolant_capacity") == ["15.1 qt (14.3 L)"]
+    assert values(read("tahoe", "2024 Chevrolet Tahoe 6.2L"), "engine_code") == ["L87"]
+
+
+def test_what_looks_like_a_value_but_is_not():
+    corolla, tahoe = read("corolla"), read("tahoe")
+    assert not any("FMVSS" in v for v in values(corolla, "brake_fluid_type"))
+    assert "bulb_low_beam" not in corolla               # "Low beams 176" is a page number
+    assert "payload_capacity" not in tahoe              # the worked example every US manual prints
+    assert "towing_capacity" not in tahoe               # only the tongue weight is printed
+
+
+def test_repair_leaves_an_ordinary_document_alone():
+    pages = ["Engine oil\nUse 0W-20.", "On\nthe road"]
+    assert car_specs.repair(pages) == pages

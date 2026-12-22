@@ -1319,3 +1319,14 @@ Daniel: the Ducati Monster 696 manual missed the fork, brake and clutch fluids, 
 - **5 new item types with icons:** drive belt, primary oil, cush drive, swingarm, side stand.
 - **Links that a website refuses** (Daniel approved the words; every vehicle type, web and phone): a note under the link box, and an error that says to download the PDF and upload it.
 - **Not read yet:** a motorcycle's maintenance schedule. Those are grids of drawn symbols, which aren't in the PDF's text.
+
+## D184 — Car owner's manuals are read in full, and the owner's own model comes first
+Daniel: improve the car side of manual reading, and check it against the manuals he gave.
+- **Car reader:** `server/app/car_specs.py`, copied on the phone in `CarSpecs.kt`, used for every vehicle that isn't a motorcycle. What it finds replaces the general rules' guesses for the same item. Change both together and rebuild `catalog/manual_tests.json` (`tools/make_manual_tests.py`).
+- **Checked against real manuals:** BMW 5 Series, 2024 Chevrolet Tahoe/Suburban, 2025 Toyota Corolla, and the 2024 Chevrolet warranty booklet.
+- **One book, several models:** the values for the owner's model and engine are listed first. A value the book gives only for another engine size is left out.
+- **New specs:** engine oil specification, transfer case fluid capacity, rear wiper size, key fob battery, trailer tongue weight, overall length, width and height. The engine model and minimum tread depth are now read for cars too.
+- **Not offered as values any more:** page numbers as bulb numbers, the sealant kit's pressure, high-speed tire pressures, the worked payload example, and the brake fluid standard's name.
+- **Maintenance schedule:** GM's layout ("Every 36 000 km (22,500 mi)" with bullets under it) is read. BMW and Toyota manuals only point to another booklet, and the app says which one.
+- **Warranty:** surface rust, major emissions parts and the two California emissions terms are read as coverages of their own, and a term may run on to the next line.
+- **Not printed in the books, so not offered:** the Tahoe's tire pressures and towing capacity (they are on the door and trailering labels) and the 6.2L Tahoe's oil grade (it is on the oil fill cap).

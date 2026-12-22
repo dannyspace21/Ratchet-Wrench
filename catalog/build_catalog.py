@@ -431,6 +431,7 @@ SPECS = [
     ("turbo", "Turbo / supercharger", "Engine & oil", ""),
     ("electrification", "Electrification", "Engine & oil", "e.g. hybrid, BEV"),
     ("oil_type", "Engine oil type / viscosity", "Engine & oil", "e.g. 0W-20 full synthetic"),
+    ("oil_spec", "Engine oil specification", "Engine & oil", "e.g. dexos1, ILSAC GF-6A, BMW Longlife-17 FE+"),
     ("oil_capacity", "Engine oil capacity (with filter)", "Engine & oil", "qt or L"),
     ("oil_filter_part", "Oil filter part number", "Engine & oil", ""),
     ("air_filter_part", "Engine air filter part number", "Engine & oil", ""),
@@ -446,6 +447,7 @@ SPECS = [
     ("differential_fluid_type", "Differential fluid type (rear, or the only one)", "Fluids & capacities", "e.g. 75W-85 GL-5"),
     ("front_differential_fluid_type", "Front differential fluid type", "Fluids & capacities", "AWD / 4x4"),
     ("transfer_case_fluid_type", "Transfer case fluid type", "Fluids & capacities", "AWD / 4x4"),
+    ("transfer_case_fluid_capacity", "Transfer case fluid capacity", "Fluids & capacities", "AWD / 4x4"),
     ("power_steering_fluid_type", "Power steering fluid type", "Fluids & capacities", ""),
     ("fork_oil_type", "Fork oil type", "Fluids & capacities", ""),
     ("fork_oil_capacity", "Fork oil amount (each leg)", "Fluids & capacities", "e.g. 538 cm³"),
@@ -468,6 +470,7 @@ SPECS = [
     ("rim_size_front", "Rim size — front", "Tires & wheels", "in"),
     ("rim_size_rear", "Rim size — rear", "Tires & wheels", "in"),
     ("lug_nut_torque", "Lug nut torque", "Tires & wheels", "ft-lb"),
+    ("tread_depth_min", "Tire tread — minimum depth", "Tires & wheels", "mm"),
     # Body & build
     ("body_style", "Body style", "Body & build", ""),
     ("drive_type", "Drive type", "Body & build", "e.g. RWD"),
@@ -477,6 +480,9 @@ SPECS = [
     ("doors", "Doors", "Body & build", ""),
     ("curb_weight", "Curb weight", "Body & build", "lb"),
     ("wheelbase", "Wheelbase", "Body & build", "in"),
+    ("length", "Overall length", "Body & build", "in"),
+    ("width", "Overall width", "Body & build", "in, without the mirrors"),
+    ("height", "Overall height", "Body & build", "in"),
     ("trim_code", "Trim / option code", "Body & build", ""),
     ("paint_code", "Paint code", "Body & build", ""),
     ("paint_color", "Paint color name", "Body & build", ""),
@@ -487,6 +493,7 @@ SPECS = [
     ("gawr_rear", "GAWR — rear axle", "Body & build", "lb"),
     ("seating_capacity", "Seating capacity", "Body & build", ""),
     ("towing_capacity", "Towing capacity", "Body & build", "lb"),
+    ("tongue_weight", "Trailer tongue weight (maximum)", "Body & build", "lb"),
     ("payload_capacity", "Payload / load capacity", "Body & build", "lb (people + cargo)"),
     ("battery_group", "Battery group size", "Electrical", "e.g. Group 35 or 55D23L"),
     ("battery_cca", "Battery cold-cranking amps (CCA)", "Electrical", "e.g. 650 CCA"),
@@ -495,6 +502,8 @@ SPECS = [
     ("stability_control", "Stability control (ESC)", "Safety & equipment", ""),
     ("wiper_size_driver", "Wiper size — driver", "Electrical", "in, or the blade's part number"),
     ("wiper_size_passenger", "Wiper size — passenger", "Electrical", "in, or the blade's part number"),
+    ("wiper_size_rear", "Wiper size — rear", "Electrical", "in"),
+    ("key_battery", "Key fob battery", "Electrical", "e.g. CR2032"),
     ("spark_plug_part", "Spark plug part number", "Electrical", ""),
     ("spark_plug_gap", "Spark plug gap", "Electrical", "e.g. 1.0–1.1 mm"),
     # Lights & bulbs (bulb trade numbers, e.g. H11, 9005, 7443; "LED" = not a replaceable bulb)
@@ -530,7 +539,6 @@ SPECS = [
     ("belt_deflection", "Drive belt deflection", "Motorcycle", "mm"),
     ("clutch_lever_play", "Clutch lever free play", "Motorcycle", "mm"),
     ("throttle_play", "Throttle free play", "Motorcycle", "mm"),
-    ("tread_depth_min", "Tire tread — minimum depth", "Motorcycle", "mm"),
     ("battery_type", "Battery type", "Motorcycle", "e.g. YTZ10S, or 12 V 10 Ah"),
 ]
 
@@ -612,6 +620,8 @@ SPEC_PARTS = [
     {"spec": "battery_group", "type_key": "battery", "name": "Battery", "format": "Group {v}", "as_is": "^(?:group\\b|\\d{2,3}[A-H]\\d{2})"},
     {"spec": "wiper_size_driver", "type_key": "wipers", "name": "Wiper blade — driver", "format": "{v}"},
     {"spec": "wiper_size_passenger", "type_key": "wipers", "name": "Wiper blade — passenger", "format": "{v}"},
+    {"spec": "wiper_size_rear", "type_key": "wipers", "name": "Wiper blade — rear", "format": "{v}"},
+    {"spec": "key_battery", "type_key": "locks_keys", "name": "Key fob battery", "format": "{v}"},
     {"spec": "chain_size", "type_key": "chain_replacement", "name": "Drive chain", "format": "{v}"},
     {"spec": "tire_size_spare", "type_key": "tire_replacement", "name": "Spare tire", "format": "{v}"},
     {"spec": "manual_transmission_oil_type", "type_key": "transmission_fluid", "name": "Manual transmission oil", "format": "{v}"},
@@ -692,7 +702,10 @@ MANUAL_SPECS = ["oil_type", "oil_capacity", "coolant_type", "coolant_capacity", 
                 "clutch_fluid_type", "fork_oil_capacity", "fork_oil_level", "final_drive_oil_type", "final_drive_oil_capacity",
                 "primary_oil_type", "primary_oil_capacity", "battery_type", "tread_depth_min", "brake_pad_front", "brake_pad_rear",
                 "brake_caliper_front", "brake_caliper_rear", "brake_disc_front", "brake_disc_rear", "brake_disc_limit_front",
-                "brake_disc_limit_rear", "chain_wear_limit", "chain_lube_type", "belt_deflection", "clutch_lever_play", "throttle_play"]
+                "brake_disc_limit_rear", "chain_wear_limit", "chain_lube_type", "belt_deflection", "clutch_lever_play", "throttle_play",
+                # Found by the car reader (car_specs.py, D184).
+                "oil_spec", "transfer_case_fluid_capacity", "wiper_size_rear", "key_battery", "tongue_weight",
+                "length", "width", "height", "engine_code"]
 
 PAINT_CODES = {
     "lexus": {

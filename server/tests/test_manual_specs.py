@@ -336,7 +336,8 @@ def test_real_lexus_manual_pages_give_the_right_values():
     got = _all(list(pages.values()))
     first = {k: v[0] for k, v in got.items()}
     # fluids and capacities
-    assert first["oil_type"] == "0W-20 (ILSAC GF-5)" and got["oil_type"] == ["0W-20 (ILSAC GF-5)", "5W-30 (ILSAC GF-5)"]
+    assert first["oil_type"] == "0W-20 (ILSAC GF-5)" and got["oil_type"][:2] == ["0W-20 (ILSAC GF-5)", "5W-30 (ILSAC GF-5)"]
+    assert got["oil_type"][2:] == ["5W-20", "10W-30"]   # the grades the book allows when those aren't available: last, and labelled so (D184)
     assert first["oil_capacity"] == "6.6 qt" and first["fuel_capacity"] == "17.5 gal"
     assert first["coolant_type"] == "Toyota Super Long Life Coolant" and first["coolant_capacity"] == "10.3 qt"
     assert first["transmission_fluid_type"] == "ATF WS" and first["brake_fluid_type"] == "DOT 3"

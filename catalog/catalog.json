@@ -1141,6 +1141,12 @@
       "hint": "e.g. 0W-20 full synthetic"
     },
     {
+      "key": "oil_spec",
+      "label": "Engine oil specification",
+      "group": "Engine & oil",
+      "hint": "e.g. dexos1, ILSAC GF-6A, BMW Longlife-17 FE+"
+    },
+    {
       "key": "oil_capacity",
       "label": "Engine oil capacity (with filter)",
       "group": "Engine & oil",
@@ -1221,6 +1227,12 @@
     {
       "key": "transfer_case_fluid_type",
       "label": "Transfer case fluid type",
+      "group": "Fluids & capacities",
+      "hint": "AWD / 4x4"
+    },
+    {
+      "key": "transfer_case_fluid_capacity",
+      "label": "Transfer case fluid capacity",
       "group": "Fluids & capacities",
       "hint": "AWD / 4x4"
     },
@@ -1351,6 +1363,12 @@
       "hint": "ft-lb"
     },
     {
+      "key": "tread_depth_min",
+      "label": "Tire tread — minimum depth",
+      "group": "Tires & wheels",
+      "hint": "mm"
+    },
+    {
       "key": "body_style",
       "label": "Body style",
       "group": "Body & build",
@@ -1395,6 +1413,24 @@
     {
       "key": "wheelbase",
       "label": "Wheelbase",
+      "group": "Body & build",
+      "hint": "in"
+    },
+    {
+      "key": "length",
+      "label": "Overall length",
+      "group": "Body & build",
+      "hint": "in"
+    },
+    {
+      "key": "width",
+      "label": "Overall width",
+      "group": "Body & build",
+      "hint": "in, without the mirrors"
+    },
+    {
+      "key": "height",
+      "label": "Overall height",
       "group": "Body & build",
       "hint": "in"
     },
@@ -1459,6 +1495,12 @@
       "hint": "lb"
     },
     {
+      "key": "tongue_weight",
+      "label": "Trailer tongue weight (maximum)",
+      "group": "Body & build",
+      "hint": "lb"
+    },
+    {
       "key": "payload_capacity",
       "label": "Payload / load capacity",
       "group": "Body & build",
@@ -1505,6 +1547,18 @@
       "label": "Wiper size — passenger",
       "group": "Electrical",
       "hint": "in, or the blade's part number"
+    },
+    {
+      "key": "wiper_size_rear",
+      "label": "Wiper size — rear",
+      "group": "Electrical",
+      "hint": "in"
+    },
+    {
+      "key": "key_battery",
+      "label": "Key fob battery",
+      "group": "Electrical",
+      "hint": "e.g. CR2032"
     },
     {
       "key": "spark_plug_part",
@@ -1711,12 +1765,6 @@
       "hint": "mm"
     },
     {
-      "key": "tread_depth_min",
-      "label": "Tire tread — minimum depth",
-      "group": "Motorcycle",
-      "hint": "mm"
-    },
-    {
       "key": "battery_type",
       "label": "Battery type",
       "group": "Motorcycle",
@@ -1817,7 +1865,16 @@
     "chain_lube_type",
     "belt_deflection",
     "clutch_lever_play",
-    "throttle_play"
+    "throttle_play",
+    "oil_spec",
+    "transfer_case_fluid_capacity",
+    "wiper_size_rear",
+    "key_battery",
+    "tongue_weight",
+    "length",
+    "width",
+    "height",
+    "engine_code"
   ],
   "makes": {
     "Acura": {
@@ -2593,6 +2650,18 @@
       "spec": "wiper_size_passenger",
       "type_key": "wipers",
       "name": "Wiper blade — passenger",
+      "format": "{v}"
+    },
+    {
+      "spec": "wiper_size_rear",
+      "type_key": "wipers",
+      "name": "Wiper blade — rear",
+      "format": "{v}"
+    },
+    {
+      "spec": "key_battery",
+      "type_key": "locks_keys",
+      "name": "Key fob battery",
       "format": "{v}"
     },
     {

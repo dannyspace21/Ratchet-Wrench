@@ -190,7 +190,7 @@ def test_shared_link_cases_match_android():
 def test_shared_reader_cases_match_android():
     from app.manual_specs import find_specs
     for c in _shared("manual_tests.json")["cases"]:
-        assert find_specs(c["pages"], c.get("titles"), c.get("kind", "car")) == c["expect"], c["name"]
+        assert find_specs(c["pages"], c.get("titles"), c.get("kind", "car"), c.get("vehicle") or "") == c["expect"], c["name"]
 
 
 def test_table_of_contents_link_follows_spec_topics(client, admin, monkeypatch):

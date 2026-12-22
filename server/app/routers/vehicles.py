@@ -339,7 +339,11 @@ def manual_result(db: Session, user: User, vehicle: Vehicle, pages: list, where:
     rows = db.scalars(select(VehicleSpec).where(
         VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
     current = {s.key: s for s in rows}
-    specs = find_specs(pages, titles, vehicle.kind)
+    # The vehicle in words, so a book for several models offers this one's values first.
+    litres = current["displacement_l"].value if "displacement_l" in current else ""
+    words = " ".join(str(x) for x in (vehicle.year, vehicle.make, vehicle.model, vehicle.trim, current["engine"].value if "engine" in current else "") if x)
+    words += f" {float(litres):.1f}L" if re.fullmatch(r"\d{1,2}(\.\d+)?", (litres or "").strip()) else ""
+    specs = find_specs(pages, titles, vehicle.kind, words)
     for s in specs:
         row = current.get(s["key"])
         s["current"] = row.value if row else None

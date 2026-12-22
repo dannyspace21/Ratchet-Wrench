@@ -244,3 +244,14 @@ def test_removing_a_document_removes_its_lines(client, admin):
     assert client.get(f"/api/schedule_items?vehicle_id={v['id']}", headers=admin).json() == []
     # the vehicle's answers row stays (it belongs to the vehicle, not the document)
     assert len(client.get(f"/api/schedule_settings?vehicle_id={v['id']}", headers=admin).json()) == 1
+
+
+def test_every_excerpt_reads_as_the_shared_file_says():
+    """catalog/schedule_reads.json is what the phone must match, so the server must still give it."""
+    shared = json.loads((Path(__file__).resolve().parents[2] / "catalog" / "schedule_reads.json").read_text(encoding="utf-8"))["docs"]
+    assert set(shared) == set(DOCS)
+    for key, want in shared.items():
+        got = json.loads(json.dumps(read_document(DOCS[key]["pages"], DOCS[key]["numbers"])))
+        assert {k: got[k] for k in want if k != "items"} == {k: v for k, v in want.items() if k != "items"}, key
+        assert [{k: i.get(k) for k in w if k != "sort"} for i, w in zip(got["items"], want["items"])] == [{k: v for k, v in w.items() if k != "sort"} for w in want["items"]], key
+        assert len(got["items"]) == len(want["items"]), key
