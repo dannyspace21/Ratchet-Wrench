@@ -8,7 +8,9 @@ package com.ratchetwrench.app.data
 
 import android.content.Context
 import android.net.Uri
+import com.ratchetwrench.app.domain.GridPage
 import com.ratchetwrench.app.domain.ManualFiles
+import com.ratchetwrench.app.domain.PdfGrid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,8 +37,15 @@ sealed class DocSource {
     class Text(val texts: List<String>) : DocSource()
 }
 
+/** What else the same document holds (D187): maintenance lines, warranty coverages, and warranties it only names ("see the
+ *  Warranty Booklet").  Nothing of it is saved; the screen offers to check them.  The same as the server's also_found. */
+class AlsoFound(val schedule: Int, val warranty: Int, val named: com.ratchetwrench.app.domain.WarrantyReader.Named)
+
 /** What a read found, before the owner reviews it. */
 sealed class DocResult {
+    /** Set once the read is done. */
+    var also: AlsoFound? = null
+
     /** pages/readable: counts; attachmentId: the PDF kept in Documents (null for links to web pages and pasted text). */
     class Manual(val specs: List<com.ratchetwrench.app.domain.ManualSpecResult>, val where: List<String>, val pages: Int, val readable: Int,
                  val attachmentId: String?) : DocResult()
@@ -108,7 +117,7 @@ object DocReads {
 
     /** The text gathered from a source, and the PDF it came from (to keep in Documents). */
     private class Got(val pages: List<String>, val where: List<String>, val titles: List<String?>, val pdf: File?, val caption: String,
-                      val url: String, val savedId: String?)
+                      val url: String, val savedId: String?, val grids: Map<Int, GridPage> = emptyMap())
 
     private suspend fun read(ctx: Context, repo: Repository, vehicleId: String, kind: String, src: DocSource, report: (Progress) -> Unit): DocResult {
         val got = load(ctx, repo, vehicleId, kind, src, report)
@@ -116,7 +125,7 @@ object DocReads {
             report(Progress("Finding what's in it…", null))
             currentCoroutineContext().ensureActive()
             val readable = got.pages.count { it.isNotBlank() }
-            return when (kind) {
+            val result = when (kind) {
                 "manual" -> {
                     val v = repo.db.vehicles().get(vehicleId)
                     // The vehicle in words, so a book for several models offers this one's values first (same as the server's manual_result).
@@ -135,13 +144,23 @@ object DocReads {
                     DocResult.Warranty(found, got.pages.size, readable, id)
                 }
                 else -> {
-                    val doc = repo.readScheduleDocument(vehicleId, ScheduleIntake.Source(got.pages, got.pdf, got.url, got.caption, attachmentId = got.savedId))
+                    val doc = repo.readScheduleDocument(vehicleId, ScheduleIntake.Source(got.pages, got.pdf, got.url, got.caption, attachmentId = got.savedId, grids = got.grids))
                     DocResult.Schedule(doc)
                 }
             }
+            result.also = alsoFound(repo.db.vehicles().get(vehicleId)?.kind ?: "car", got, kind)
+            return result
         } finally {
             got.pdf?.delete()
         }
+    }
+
+    private fun alsoFound(vehicleKind: String, got: Got, kind: String): AlsoFound {
+        val lines = if (kind == "schedule") 0 else com.ratchetwrench.app.domain.ScheduleReader.readDocument(got.pages, null, got.grids, vehicleKind)
+            .let { r -> if (r.state == "included" || r.state == "partial") r.items.count { it.rule.t != "note" } else 0 }
+        val none = com.ratchetwrench.app.domain.WarrantyReader.Named(emptyList(), "")
+        return if (kind == "warranty") AlsoFound(lines, 0, none)
+        else AlsoFound(lines, com.ratchetwrench.app.domain.WarrantyReader.find(got.pages).size, com.ratchetwrench.app.domain.WarrantyReader.namedOnly(got.pages))
     }
 
     /** Keep the PDF in Documents, with its pages' text and its contents for the viewer.  Returns its id. */
@@ -158,11 +177,17 @@ object DocReads {
     private suspend fun load(ctx: Context, repo: Repository, vehicleId: String, kind: String, src: DocSource, report: (Progress) -> Unit): Got {
         val job = currentCoroutineContext()[Job]
         val caption = CAPTION.getValue(kind)
-        fun pdfPages(file: File, label: String): Pair<List<String>, List<String>> {
+        val grids = HashMap<Int, GridPage>()
+        /** [before]: how many pages came before this PDF's (several links). */
+        fun pdfPages(file: File, label: String, before: Int = 0): Pair<List<String>, List<String>> {
             val pages = PdfText.pages(file) { done, total ->
                 job?.ensureActive()
                 report(Progress("Reading page ${done + 1} of $total", (done + 1f) / total))
             }
+            // The pages that look like a maintenance table are read again with where everything sits on them (D187).
+            val tables = PdfGrid.gridPages(pages)
+            if (tables.isNotEmpty()) report(Progress("Reading the maintenance tables…", null))
+            for ((k, g) in PdfGridReader.read(ctx, file, tables) { job?.ensureActive() }) grids[before + k] = g
             return pages to pages.indices.map { "page ${it + 1}" + if (label.isNotEmpty()) " of $label" else "" }
         }
         return withContext(Dispatchers.IO) {
@@ -181,7 +206,7 @@ object DocReads {
                         val head = f.inputStream().use { i -> ByteArray(5).also { i.read(it) } }
                         if (String(head, Charsets.ISO_8859_1) != "%PDF-") throw java.io.IOException("That file isn't a PDF.")
                         val (p, w) = pdfPages(f, "")
-                        Got(p, w, p.map { null }, f, caption, "", null)
+                        Got(p, w, p.map { null }, f, caption, "", null, grids)
                     } catch (e: Throwable) { f.delete(); throw e }
                 }
                 is DocSource.Saved -> {
@@ -192,7 +217,7 @@ object DocReads {
                     }
                     val (p, w) = pdfPages(f, "")
                     DocCache.savePages(ctx, src.attachment.id, p)
-                    Got(p, w, p.map { null }, null, caption, "", src.attachment.id)
+                    Got(p, w, p.map { null }, null, caption, "", src.attachment.id, grids)
                 }
                 is DocSource.Links -> {
                     val links = ManualFetch.parseLinks(src.raw)
@@ -217,7 +242,7 @@ object DocReads {
                                 val host = g.url.toHttpUrlOrNull()?.host ?: "link"
                                 if (g.kind == "pdf") {
                                     val f = g.file ?: File.createTempFile("doc-", ".pdf", ctx.cacheDir).also { it.writeBytes(g.data) }
-                                    val (p, w) = pdfPages(f, if (links.size > 1) "link ${n + 1}" else "")
+                                    val (p, w) = pdfPages(f, if (links.size > 1) "link ${n + 1}" else "", pages.size)
                                     pages += p; where += w; titles += p.map { null }
                                     // The first PDF is kept in Documents, its link in the caption (so it can be read again).
                                     if (pdf == null) { pdf = f; cap = ManualFiles.caption(host, g.url, caption) } else f.delete()
@@ -229,7 +254,7 @@ object DocReads {
                         }
                     } catch (e: Throwable) { pdf?.delete(); throw e }
                     // The caption starts with what the file was added as, so Documents never takes a warranty booklet or schedule for the manual.
-                    Got(pages, where, titles, pdf, cap, url, null)
+                    Got(pages, where, titles, pdf, cap, url, null, grids)
                 }
             }
         }

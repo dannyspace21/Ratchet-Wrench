@@ -609,7 +609,8 @@ def read_table(page: dict, h: dict, end: float, legend: dict[str, str], notes: d
                 name, v = _job_name(verb, item), verb
             if detail:
                 name += f": {detail}"
-            text = [" ".join(jobs)] if jobs else []
+            told_job = " ".join(jobs)
+            text = [told_job] if told_job.rstrip(".").lower() not in ("", v.lower()) else []
             text += [extra] if extra else []
             if rule is None:
                 rule = {"t": "note"}

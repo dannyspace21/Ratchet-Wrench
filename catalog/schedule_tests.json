@@ -609,7 +609,10 @@
      "mileage": 7600
     }
    ],
-   "settings": null,
+   "settings": {
+    "conditions": "",
+    "answers": ""
+   },
    "items": [
     {
      "id": "oil",

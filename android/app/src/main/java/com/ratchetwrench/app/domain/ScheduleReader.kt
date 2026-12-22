@@ -47,8 +47,8 @@ object ScheduleReader {
 
     /** One schedule line, as read. */
     class Item(
-        var name: String, val action: String, var rule: Rule, val duty: String, val applies: String, val page: String,
-        val quote: String, var confidence: String, val typeKey: String?, var notes: String, var foot: String = "",
+        var name: String, var action: String, var rule: Rule, val duty: String, val applies: String, val page: String,
+        val quote: String, var confidence: String, var typeKey: String?, var notes: String, var foot: String = "",
         var sort: Int = 0,
     )
 
@@ -1057,12 +1057,31 @@ object ScheduleReader {
 
     // ---------------------------------------------------------------- the whole document
     /** Everything the reader found, for the owner to review.  [numbers]: the PDF page number of each page, when only some are given. */
-    fun readDocument(pages0: List<String>, numbers: List<Int>? = null): Result {
+    /** The least lines a table read from its layout must have to be a schedule. */
+    private const val LAYOUT_LINES = 5
+
+    /** The lines of the maintenance tables drawn as grids of dots, letters or symbols (BikeSchedule.kt, D187). */
+    private fun readLayout(grids: Map<Int, GridPage>, labels: List<String>, kind: String): Pair<List<Item>, List<Int>> {
+        val (jobs, region) = BikeSchedule.readGrids(grids)
+        if (jobs.count { it.rule.t != "note" } < LAYOUT_LINES) return emptyList<Item>() to emptyList()
+        return jobs.map { j ->
+            item(j.name, j.rule, labels[j.page], j.quote, confidence = if (j.sure) "stated" else "review", notes = j.notes).also {
+                val verb = j.verb.lowercase()
+                it.action = when (verb) { "renew" -> "replace"; "service" -> "other"; else -> verb }
+                if (kind == "motorcycle") it.typeKey = BikeSchedule.typeKey(it.name, verb)
+            }
+        } to region
+    }
+
+    /** [grids]: the layout of the pages that hold a table, by index in the pages (data/PdfGridReader.kt).  A motorcycle's
+     *  schedule is read from it first; any other vehicle's only when the text gives none. */
+    fun readDocument(pages0: List<String>, numbers: List<Int>? = null, grids: Map<Int, GridPage> = emptyMap(), kind: String = "car"): Result {
         val pages = CarSpecs.repair(pages0)
         val labels = pageLabels(pages, numbers)
         val info = identify(pages, numbers)
-        var items: MutableList<Item> = readCharts(pages, labels).toMutableList()
-        var region: List<Int> = emptyList()
+        var drawn = if (grids.isNotEmpty() && kind == "motorcycle") readLayout(grids, labels, kind) else emptyList<Item>() to emptyList()
+        var items: MutableList<Item> = drawn.first.ifEmpty { readCharts(pages, labels) }.toMutableList()
+        var region: List<Int> = drawn.second
         var headed = if (items.isEmpty()) readHeaded(pages, labels) else null
         if (headed != null && headed.first.isEmpty()) headed = readPoints(pages, labels)
         if (headed != null && headed.first.isNotEmpty()) {
@@ -1074,16 +1093,22 @@ object ScheduleReader {
             firstThen(pages, labels, items)
             footnotes(pages, region, items)
             monitorCaps(pages, region, items)
-        } else {
+        } else if (drawn.first.isEmpty()) {
             firstThen(pages, labels, items)
         }
         val nums = numbers?.takeIf { it.isNotEmpty() } ?: (1..pages.size).toList()
         val nearNums = region.flatMap { p -> listOf(-1, 0, 1).map { nums[p] + it } }.toSet()
         val near = pages.indices.filter { nums[it] in nearNums }.toSet()
-        val ref = findReference(pages, labels, near)
+        var ref = findReference(pages, labels, near)
         val stated = items.count { it.rule.t in setOf("every", "points", "monitor", "with") }
         var state: String
-        if (stated >= 3) {
+        if (stated < 3 && grids.isNotEmpty() && drawn.first.isEmpty()) {
+            drawn = readLayout(grids, labels, kind)
+            if (drawn.first.isNotEmpty()) { items = drawn.first.toMutableList(); region = drawn.second }
+        }
+        if (drawn.first.isNotEmpty()) {
+            state = "included"; ref = null
+        } else if (stated >= 3) {
             state = if (ref != null) "partial" else "included"
         } else {
             state = if (ref != null) "points_elsewhere" else "none_found"

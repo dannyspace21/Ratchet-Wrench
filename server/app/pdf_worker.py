@@ -57,7 +57,6 @@ def _page_layout(page) -> dict:
 # (android data/PdfGridReader.kt); server/app/bike_schedule.py reads it.
 SHAPE = "\x02"
 SYMBOL_MAX = 24.0               # points: a drawing bigger than this isn't a symbol in a table
-MAX_GRID_PAGES = 60
 MAX_GLYPHS = 30_000
 MAX_RULES = 6_000
 GRID_UNIT_RE = re.compile(r"\b(?:km|mi|miles?)\b\s*\)?\s*[x×]\s*1[.,]?000|[x×]\s*1[.,]?000\s*\(?\s*(?:km|mi|miles?)\b", re.I)
@@ -65,11 +64,18 @@ GRID_ROW_RE = re.compile(r"\b(?:km|mi|miles)\b[ :]*(?:\d[\d.,]*\s+){2,}\d", re.I
 GRID_MARK_RE = re.compile("[•●■◆○◯✓✔√☑×✕✗\ue000-\uf8ff]")
 GRID_COL_RE = re.compile(r"\b\d{1,3}(?:[ .,]?\d{3})\s*(?:km|mi|miles)\b", re.I)
 
+GRID_BARE_RE = re.compile(r"(?<![\d.,])\d{1,3}(?:[.,]?\d{3})?(?![\d.,]*\d)")
+GRID_WORDS_RE = re.compile(r"\b(?:inspect|replace|lubricate|adjust|check|change|renew|maintenance)\b", re.I)
+
 
 def looks_like_grid(text: str) -> bool:
     """Could this page hold a table with a column per mileage?  (Generous: the reader decides.)"""
     if GRID_UNIT_RE.search(text) or GRID_ROW_RE.search(text):
         return True
+    # The text can come column by column: "miles km 600 1000 4000 6000..." with the jobs under it.
+    if GRID_WORDS_RE.search(text) and re.search(r"\b(?:km|mi|miles)\b", text, re.I):
+        if len({n for n in (int(re.sub(r"\D", "", m)) for m in GRID_BARE_RE.findall(text)) if n >= 500 and n % 50 == 0}) >= 5:
+            return True
     distances = len({re.sub(r"\D", "", m) for m in GRID_COL_RE.findall(text)})
     return distances >= 5 or (distances >= 2 and len(GRID_MARK_RE.findall(text)) >= 6)
 
@@ -77,8 +83,7 @@ def looks_like_grid(text: str) -> bool:
 def grid_pages(texts: list[str]) -> list[int]:
     """The pages to look at closely: the likely ones, and the page on each side (a table runs on without its heading)."""
     hits = [i for i, t in enumerate(texts) if looks_like_grid(t)]
-    near = sorted({j for i in hits for j in (i - 1, i, i + 1) if 0 <= j < len(texts)})
-    return near[:MAX_GRID_PAGES]
+    return sorted({j for i in hits for j in (i - 1, i, i + 1) if 0 <= j < len(texts)})
 
 
 def _mul(a, b):
