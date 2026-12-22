@@ -110,6 +110,8 @@ SIDE_OF = {"front": "front", "rear": "rear", "driver": "driver", "left": "driver
 
 SPEC_WORDS = re.compile(r"capacit|specification|fluid\s+and\s+lubricant|lubricant|maintenance\s+data", re.IGNORECASE)
 
+NEVER_RE = re.compile(r"(?!)")   # a spec with no line rule
+
 # key -> (words that must appear on the line, how to pull the value out)
 RULES: dict[str, tuple[re.Pattern, str]] = {
     "oil_type": (re.compile(r"engine\s+oil|oil\s+(?:grade|type|viscosity|quality)|motor\s+oil|recommended\s+oil", re.I), "oil"),
@@ -118,7 +120,8 @@ RULES: dict[str, tuple[re.Pattern, str]] = {
     "coolant_capacity": (re.compile(r"(?:engine\s+)?coolant[^.]{0,40}(?:capacit|system)|cooling\s+system", re.I), "qty"),
     "transmission_fluid_type": (re.compile(r"(?<!manual\s)(?:automatic\s+)?transmission\s+fluid|\bATF\b|\bCVT\b\s*fluid|transaxle\s+fluid", re.I), "atf"),
     "transmission_fluid_capacity": (re.compile(r"(?<!manual\s)(?:automatic\s+)?transmission(?:\s+fluid)?[^.]{0,40}capacit|transaxle[^.]{0,30}capacit|\bATF\b[^.]{0,30}capacit", re.I), "qty"),
-    "brake_fluid_type": (re.compile(r"brakes?(?:\s*(?:and|/)\s*clutch)?\s+fluid", re.I), "brake"),
+    "brake_fluid_type": (re.compile(r"brakes?(?:\s*(?:and|/)\s*clutch)?\s+fluid|\bbrakes?\b[^.]{0,20}\bcircuits?\b", re.I), "brake"),
+    "clutch_fluid_type": (re.compile(r"\bclutch\s+(?:hydraulic\s+)?(?:fluid|circuits?)\b", re.I), "brake"),
     "differential_fluid_type": (re.compile(r"(?<!front\s)differential(?:\s+(?:gear\s+)?oil|\s+fluid)?", re.I), "gear"),
     "fuel_capacity": (re.compile(r"fuel\s+tank|fuel\s+capacit", re.I), "qty"),
     "spark_plug_part": (re.compile(r"spark\s+plug|ignition\s+system", re.I), "plug"),
@@ -158,6 +161,9 @@ RULES: dict[str, tuple[re.Pattern, str]] = {
     "battery_cca": (re.compile(r"\bbattery\b|cold[\s-]+cranking", re.I), "cca"),
     "spark_plug_gap": (re.compile(r"\bgap\b", re.I), "gap"),   # only counts under a spark plug / ignition system heading (see find_specs)
     **{key: (re.compile(words, re.I), "bulb") for key, words in BULB_WORDS.items()},
+    "fork_oil_capacity": (NEVER_RE, "section"),   # these three only come from section_values()
+    "brake_pad_front": (NEVER_RE, "section"),
+    "brake_pad_rear": (NEVER_RE, "section"),
     "front_axle_torque": (re.compile(r"front\s+axle", re.I), "torque"),
     "rear_axle_torque": (re.compile(r"rear\s+axle", re.I), "torque"),
     "drain_bolt_torque": (re.compile(r"drain\s+(?:bolt|plug)", re.I), "torque"),
@@ -194,6 +200,8 @@ LABELS = {
     "rear_axle_torque": "Rear axle nut torque", "drain_bolt_torque": "Oil drain bolt torque",
     "valve_clearance_intake": "Valve clearance — intake", "valve_clearance_exhaust": "Valve clearance — exhaust",
     "idle_speed": "Idle speed", "brake_pad_wear_limit": "Brake pad wear limit",
+    "clutch_fluid_type": "Clutch fluid type", "fork_oil_capacity": "Fork oil capacity",
+    "brake_pad_front": "Brake pad material — front", "brake_pad_rear": "Brake pad material — rear",
 }
 
 _PLUG_NOT = {"FOR", "TYPE", "AND", "THE", "WITH", "NGK", "DENSO", "SAE", "API", "DOT", "LF", "RF", "MPH"}
@@ -552,6 +560,70 @@ def _weight_belongs_to_label(words: re.Pattern, line: str, window: str) -> bool:
     return False
 
 
+# Motorcycle manuals (Ducati's) that print their data as a "fuel, lubricants and other fluids" table with bare litres in the
+# last column, and as a list with the label on one line and the value on the next ("Friction material:" / "FERIT I/D 450 FF").
+FLUID_TABLE_RE = re.compile(r"\blubricants?\b.*\b(?:dm\s?[3³]|lit(?:re|er)s?)", re.IGNORECASE)
+FLUID_TABLE_LINES = 14
+LAST_NUMBER_RE = re.compile(r"\s(\d{1,2}(?:[.,]\d{1,2})?)$")
+FUEL_ROW_RE = re.compile(r"^fuel\s+tank\b", re.IGNORECASE)
+SUMP_ROW_RE = re.compile(r"^(?:oil\s+)?sump\s+and\s+(?:oil\s+)?filter\b", re.IGNORECASE)
+FORK_ROW_RE = re.compile(r"^front\s+forks?\s+(?=\S)", re.IGNORECASE)
+FORK_AMOUNT_RE = re.compile(r"\s(\d{2,4}(?:\s?±\s?\d{1,2}(?:[.,]\d)?)?)\s?(cm\s?[3³]|cc|ml)(?![A-Za-z0-9])|\s(0[.,]\d{2,3})(?=\s*\()", re.IGNORECASE)
+PER_LEG_RE = re.compile(r"\b(?:per|each|for)\s+(?:each\s+)?leg\b", re.IGNORECASE)
+SIDE_HEADING_RE = re.compile(r"^(front|rear)(?:\s+brakes?)?\s*:?$", re.IGNORECASE)
+FRICTION_RE = re.compile(r"^friction\s+material\s*:\s*(.*)$", re.IGNORECASE)
+PAD_NAME_RE = re.compile(r"^(?=.*[A-Za-z]{2})(?=.*\d)[A-Za-z0-9/ .+-]{4,40}$")
+PAD_LIMIT_RE = re.compile(r"friction\s+material\b[^.]{0,60}\bpads?\b[^.]{0,40}?(?:at\s+least|about)\s+(\d(?:\.\d)?)\s*mm\b", re.IGNORECASE)
+CHAIN_BLOCK_RE = re.compile(r"\bchain\s*:?\s+(?:make\s*:\s*([A-Z]{2,10})\b\.?\s*)?type\s*:\s*(\d{3}(?:\s?[A-Z][A-Z0-9]{0,5})?)\b.{0,60}?\blinks\s*:\s*(\d{2,3})(?:\s*\+\s*(\d)\b)?", re.IGNORECASE)
+FINAL_RATIO_RE = re.compile(r"(?:final\s+drive\s+ratio|front\s*/\s*rear\s+sprocket\s+ratio)\s*:\s*(\d{2})\s*/\s*(\d{2})\b", re.IGNORECASE)
+CHAIN_TENSION_RE = re.compile(r"\btension\w*\s+(?:of\s+)?(?:the\s+)?(?:drive\s+)?chain\b|\bchain\s+tension", re.IGNORECASE)
+CHAIN_DISTANCE_RE = re.compile(r"\bdistance\s+(?:should|must)\s+be\s+(?:within\s+|between\s+)?(\d{1,2})\s*(?:to|and|[–÷-])\s*(\d{1,2})\s*mm\b", re.IGNORECASE)
+
+
+def section_values(lines: list[str], i: int) -> list[tuple[str, str]]:
+    """(key, value) pairs that start on line i and need more than one line, or the table they're in, to read."""
+    out: list[tuple[str, str]] = []
+    line = lines[i]
+    after = " ".join(lines[i:i + 3])
+
+    if any(FLUID_TABLE_RE.search(x) for x in lines[max(0, i - FLUID_TABLE_LINES):i]):
+        for key, row in (("fuel_capacity", FUEL_ROW_RE), ("oil_capacity", SUMP_ROW_RE)):
+            n = LAST_NUMBER_RE.search(line) if row.search(line) else None
+            if n:
+                out.append((key, f"{n.group(1)} L"))
+        fork = FORK_ROW_RE.search(line)
+        amount = FORK_AMOUNT_RE.search(line, fork.end()) if fork else None
+        if amount:
+            oil = line[fork.end():amount.start()].strip(" -:")
+            if re.search(r"[A-Za-z]{3}", oil):
+                out.append(("fork_oil_type", oil))
+            size = f"{amount.group(1)} {'cm³' if amount.group(2).lower().startswith('cm') else amount.group(2).lower()}" if amount.group(1) else f"{amount.group(3)} L"
+            out.append(("fork_oil_capacity", size + (" (per leg)" if PER_LEG_RE.search(line, amount.end()) else "")))
+
+    pad = FRICTION_RE.search(line)
+    if pad:
+        name = (pad.group(1) or (lines[i + 1] if i + 1 < len(lines) else "")).strip(" .")
+        side = next((m.group(1).lower() for m in (SIDE_HEADING_RE.search(x) for x in reversed(lines[max(0, i - 25):i])) if m), None)
+        if side and PAD_NAME_RE.search(name):
+            out.append((f"brake_pad_{side}", name))
+    limit = PAD_LIMIT_RE.search(after)
+    if limit and limit.start() < len(line):
+        out.append(("brake_pad_wear_limit", f"{limit.group(1)} mm"))
+
+    chain = CHAIN_BLOCK_RE.search(" ".join(lines[i:i + 11]))
+    if chain and chain.start() < len(line):
+        # "107 + 1 open" is 107 links and the master link: a 108-link chain, as chains are sold.
+        links = int(chain.group(3)) + int(chain.group(4) or 0)
+        out.append(("chain_size", " ".join(x for x in (chain.group(1), chain.group(2)) if x) + f" x {links}"))
+    ratio = FINAL_RATIO_RE.search(after)
+    if ratio and ratio.start() < len(line):
+        out += [("sprocket_front", ratio.group(1)), ("sprocket_rear", ratio.group(2))]
+    gap = CHAIN_DISTANCE_RE.search(after)
+    if gap and gap.start() < len(line) and any(CHAIN_TENSION_RE.search(x) for x in lines[max(0, i - 10):i + 1]):
+        out.append(("chain_slack", f"{gap.group(1)} - {gap.group(2)} mm"))
+    return out
+
+
 def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list[dict]:
     """[{key, label, options: [{value, page, snippet}]}] — candidates for
     each spec found in the manual, best first.  Specs not found are absent.
@@ -560,6 +632,20 @@ def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list
     (Ford's "Engine Oil Capacity and Specification - 2.0L"), the topic title —
     it says what the table below it is about, so the rules also look at it."""
     found: dict[str, dict[str, dict]] = {}
+
+    def add(key: str, value: str, page_no: int, lines: list[str], i: int, spec_page: bool) -> None:
+        opts = found.setdefault(key, {})
+        dk = re.sub(r"\s+", "", value.lower())   # "DEXRON®II" and "DEXRON® II" are the same value
+        o = opts.get(dk)
+        if o is None:
+            # the line above is in the snippet: it often says which variant a table row is for ("2.0L all-wheel drive.")
+            o = opts[dk] = {"value": value, "page": page_no, "snippet": " ".join(lines[max(0, i - 1):i + 3])[:220], "score": 0, "engines": []}
+        o["score"] += 3 if spec_page else 1
+        if key in ENGINE_DEPENDENT:
+            label = _engine_label(lines, i)
+            if label and label not in o["engines"]:
+                o["engines"].append(label)
+
     for page_no, text in enumerate(pages, start=1):
         if not text:
             continue
@@ -609,17 +695,14 @@ def find_specs(pages: list[str], titles: list[str | None] | None = None) -> list
                     log.warning("manual reader skipped a line for %s", key, exc_info=True)
                     continue
                 for value in vals:
-                    opts = found.setdefault(key, {})
-                    dk = re.sub(r"\s+", "", value.lower())   # "DEXRON®II" and "DEXRON® II" are the same value
-                    o = opts.get(dk)
-                    if o is None:
-                        # the line above is in the snippet: it often says which variant a table row is for ("2.0L all-wheel drive.")
-                        o = opts[dk] = {"value": value, "page": page_no, "snippet": " ".join(lines[max(0, i - 1):i + 3])[:220], "score": 0, "engines": []}
-                    o["score"] += 3 if spec_page else 1
-                    if key in ENGINE_DEPENDENT:
-                        label = _engine_label(lines, i)
-                        if label and label not in o["engines"]:
-                            o["engines"].append(label)
+                    add(key, value, page_no, lines, i, spec_page)
+            try:
+                extra = section_values(lines, i)
+            except Exception:  # noqa: BLE001 — same as above: never an error for the whole manual
+                log.warning("manual reader skipped a section", exc_info=True)
+                extra = []
+            for key, value in extra:
+                add(key, value, page_no, lines, i, spec_page)
     out = []
     for key in RULES:
         if key not in found:

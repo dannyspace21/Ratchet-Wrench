@@ -398,6 +398,7 @@ SHOPPING = {
     "transmission_fluid": [_fluid("Transmission fluid", "transmission_fluid_type", "transmission fluid")],
     "differential_fluid": [_fluid("Differential fluid", "differential_fluid_type", "gear oil")],
     "power_steering_fluid": [_fluid("Power steering fluid", "power_steering_fluid_type", "power steering fluid")],
+    "clutch_fluid": [_fluid("Clutch fluid", "clutch_fluid_type", "clutch fluid")],
     "fork_oil": [_fluid("Fork oil", "fork_oil_type", "fork oil")],
     "chain_replacement": [{"label": "Drive chain", "queries": ["OEM {part:chain_replacement} chain", "{spec:chain_size} motorcycle chain",
                                                               "{ymm} motorcycle chain"], "needs": "chain_size"}],
@@ -438,7 +439,9 @@ SPECS = [
     ("front_differential_fluid_type", "Front differential fluid type", "Fluids & capacities", "AWD / 4x4"),
     ("transfer_case_fluid_type", "Transfer case fluid type", "Fluids & capacities", "AWD / 4x4"),
     ("power_steering_fluid_type", "Power steering fluid type", "Fluids & capacities", ""),
+    ("clutch_fluid_type", "Clutch fluid type", "Fluids & capacities", "e.g. DOT 4"),
     ("fork_oil_type", "Fork oil type", "Fluids & capacities", ""),
+    ("fork_oil_capacity", "Fork oil capacity", "Fluids & capacities", "e.g. 538 cm³ per leg"),
     ("fuel_capacity", "Fuel tank capacity", "Fluids & capacities", "gal or L"),
     ("washer_fluid_capacity", "Washer fluid capacity", "Fluids & capacities", "qt or L"),
     ("ac_refrigerant", "A/C refrigerant (type and amount)", "Fluids & capacities", "e.g. R-1234yf, 450 g"),
@@ -500,6 +503,8 @@ SPECS = [
     ("valve_clearance_intake", "Valve clearance — intake", "Motorcycle", "mm (cold)"),
     ("valve_clearance_exhaust", "Valve clearance — exhaust", "Motorcycle", "mm (cold)"),
     ("idle_speed", "Idle speed", "Motorcycle", "rpm"),
+    ("brake_pad_front", "Brake pad material — front", "Motorcycle", "e.g. FERIT I/D 450 FF"),
+    ("brake_pad_rear", "Brake pad material — rear", "Motorcycle", ""),
     ("brake_pad_wear_limit", "Brake pad wear limit", "Motorcycle", "mm"),
 ]
 
@@ -574,6 +579,7 @@ SPEC_PARTS = [
     {"spec": "brake_fluid_type", "type_key": "brake_fluid", "name": "Brake fluid", "format": "{v}"},
     {"spec": "differential_fluid_type", "type_key": "differential_fluid", "name": "Differential fluid", "format": "{v}"},
     {"spec": "power_steering_fluid_type", "type_key": "power_steering_fluid", "name": "Power steering fluid", "format": "{v}"},
+    {"spec": "clutch_fluid_type", "type_key": "clutch_fluid", "name": "Clutch fluid", "format": "{v}"},
     {"spec": "fork_oil_type", "type_key": "fork_oil", "name": "Fork oil", "format": "{v}"},
     {"spec": "tire_size_front", "type_key": "tire_replacement", "name": "Front tires", "format": "{v}"},
     {"spec": "tire_size_rear", "type_key": "tire_replacement", "name": "Rear tires", "format": "{v}"},
@@ -648,7 +654,8 @@ MANUAL_SPECS = ["oil_type", "oil_capacity", "coolant_type", "coolant_capacity", 
                 "towing_capacity", "payload_capacity", "battery_cca", "spark_plug_gap", "bulb_low_beam", "bulb_high_beam",
                 "bulb_fog", "bulb_turn_front", "bulb_turn_rear", "bulb_brake_tail", "bulb_reverse", "bulb_license",
                 "front_axle_torque", "rear_axle_torque", "drain_bolt_torque", "valve_clearance_intake",
-                "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit"]
+                "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit",
+                "clutch_fluid_type", "fork_oil_capacity", "brake_pad_front", "brake_pad_rear"]
 
 PAINT_CODES = {
     "lexus": {

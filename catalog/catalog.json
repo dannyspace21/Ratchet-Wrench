@@ -1181,10 +1181,22 @@
       "hint": ""
     },
     {
+      "key": "clutch_fluid_type",
+      "label": "Clutch fluid type",
+      "group": "Fluids & capacities",
+      "hint": "e.g. DOT 4"
+    },
+    {
       "key": "fork_oil_type",
       "label": "Fork oil type",
       "group": "Fluids & capacities",
       "hint": ""
+    },
+    {
+      "key": "fork_oil_capacity",
+      "label": "Fork oil capacity",
+      "group": "Fluids & capacities",
+      "hint": "e.g. 538 cm³ per leg"
     },
     {
       "key": "fuel_capacity",
@@ -1535,6 +1547,18 @@
       "hint": "rpm"
     },
     {
+      "key": "brake_pad_front",
+      "label": "Brake pad material — front",
+      "group": "Motorcycle",
+      "hint": "e.g. FERIT I/D 450 FF"
+    },
+    {
+      "key": "brake_pad_rear",
+      "label": "Brake pad material — rear",
+      "group": "Motorcycle",
+      "hint": ""
+    },
+    {
       "key": "brake_pad_wear_limit",
       "label": "Brake pad wear limit",
       "group": "Motorcycle",
@@ -1613,7 +1637,11 @@
     "valve_clearance_intake",
     "valve_clearance_exhaust",
     "idle_speed",
-    "brake_pad_wear_limit"
+    "brake_pad_wear_limit",
+    "clutch_fluid_type",
+    "fork_oil_capacity",
+    "brake_pad_front",
+    "brake_pad_rear"
   ],
   "makes": {
     "Acura": {
@@ -2223,6 +2251,16 @@
         "needs": "power_steering_fluid_type"
       }
     ],
+    "clutch_fluid": [
+      {
+        "label": "Clutch fluid",
+        "queries": [
+          "{spec:clutch_fluid_type} clutch fluid",
+          "{ymm} clutch fluid"
+        ],
+        "needs": "clutch_fluid_type"
+      }
+    ],
     "fork_oil": [
       {
         "label": "Fork oil",
@@ -2312,6 +2350,12 @@
       "spec": "power_steering_fluid_type",
       "type_key": "power_steering_fluid",
       "name": "Power steering fluid",
+      "format": "{v}"
+    },
+    {
+      "spec": "clutch_fluid_type",
+      "type_key": "clutch_fluid",
+      "name": "Clutch fluid",
       "format": "{v}"
     },
     {

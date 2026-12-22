@@ -1310,3 +1310,10 @@ Daniel, from a mockup he approved:
 - Logos: AutoZone and eBay from Simple Icons; RevZilla, Partzilla and Cycle Gear from their own sites; O'Reilly (name part only) and NAPA from Wikimedia Commons. Same terms as D115: they identify the store, and the box says they belong to their owners. No affiliate links.
 - AutoZone, O'Reilly, NAPA and RevZilla block automated visits, so Daniel checked their search addresses in a browser. NAPA needs `&referer=v2`; without it the search is dropped and its home page opens.
 - The list is in the shared catalog, so the phone and the Docker app both change, each with its own release.
+
+## D183 — Motorcycle manuals: fork oil, brake and clutch fluid, brake pads and chain
+Daniel, with the Ducati Monster 696 manual: the reader missed the fork, brake and clutch fluids, the brake pads and the chain. That manual prints bare litres in a fluids table, and puts each label and its value on separate lines.
+- The reader (`section_values` in `manual_specs.py`, `sectionValues` in `ManualSpecs.kt`) reads the "Fuel, lubricants and other fluids" table and the label-then-value lists. Older Ducati wording ("Make:DID Type: 525 HV ... Links:100") works too.
+- New specs: Clutch fluid type, Fork oil capacity, Brake pad material front and rear. Hidden on cars unless they have a value. Pad material is the friction compound the manual names, not a part number, so it isn't added to Parts.
+- "107 + 1 open" links is written as a 108-link chain (the 1 is the master link), as chains are sold. The snippet shows the manual's own words for review.
+- Still not read from this manual: spark plug, tire sizes and the turn signal and license plate bulbs.

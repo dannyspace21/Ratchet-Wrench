@@ -109,7 +109,8 @@ object ManualSpecs {
         r("coolant_capacity", """(?:engine\s+)?coolant[^.]{0,40}(?:capacit|system)|cooling\s+system""", "qty")
         r("transmission_fluid_type", """(?<!manual\s)(?:automatic\s+)?transmission\s+fluid|\bATF\b|\bCVT\b\s*fluid|transaxle\s+fluid""", "atf")
         r("transmission_fluid_capacity", """(?<!manual\s)(?:automatic\s+)?transmission(?:\s+fluid)?[^.]{0,40}capacit|transaxle[^.]{0,30}capacit|\bATF\b[^.]{0,30}capacit""", "qty")
-        r("brake_fluid_type", """brakes?(?:\s*(?:and|/)\s*clutch)?\s+fluid""", "brake")
+        r("brake_fluid_type", """brakes?(?:\s*(?:and|/)\s*clutch)?\s+fluid|\bbrakes?\b[^.]{0,20}\bcircuits?\b""", "brake")
+        r("clutch_fluid_type", """\bclutch\s+(?:hydraulic\s+)?(?:fluid|circuits?)\b""", "brake")
         r("differential_fluid_type", """(?<!front\s)differential(?:\s+(?:gear\s+)?oil|\s+fluid)?""", "gear")
         r("fuel_capacity", """fuel\s+tank|fuel\s+capacit""", "qty")
         r("spark_plug_part", """spark\s+plug|ignition\s+system""", "plug")
@@ -149,6 +150,7 @@ object ManualSpecs {
         r("battery_cca", """\bbattery\b|cold[\s-]+cranking""", "cca")
         r("spark_plug_gap", """\bgap\b""", "gap")   // only counts under a spark plug / ignition system heading (see find)
         for ((key, words) in BULB_WORDS) r(key, words, "bulb")
+        for (key in listOf("fork_oil_capacity", "brake_pad_front", "brake_pad_rear")) r(key, "(?!)", "section")   // only from sectionValues()
         r("front_axle_torque", """front\s+axle""", "torque")
         r("rear_axle_torque", """rear\s+axle""", "torque")
         r("drain_bolt_torque", """drain\s+(?:bolt|plug)""", "torque")
@@ -185,6 +187,8 @@ object ManualSpecs {
         "rear_axle_torque" to "Rear axle nut torque", "drain_bolt_torque" to "Oil drain bolt torque",
         "valve_clearance_intake" to "Valve clearance — intake", "valve_clearance_exhaust" to "Valve clearance — exhaust",
         "idle_speed" to "Idle speed", "brake_pad_wear_limit" to "Brake pad wear limit",
+        "clutch_fluid_type" to "Clutch fluid type", "fork_oil_capacity" to "Fork oil capacity",
+        "brake_pad_front" to "Brake pad material — front", "brake_pad_rear" to "Brake pad material — rear",
     )
 
     private val PLUG_NOT = setOf("FOR", "TYPE", "AND", "THE", "WITH", "NGK", "DENSO", "SAE", "API", "DOT", "LF", "RF", "MPH")
@@ -432,11 +436,84 @@ object ManualSpecs {
         return false
     }
 
+    // Motorcycle manuals (Ducati's) that print their data as a "fuel, lubricants and other fluids" table with bare litres in the
+    // last column, and as a list with the label on one line and the value on the next.  Same patterns as the server.
+    private const val FLUID_TABLE_LINES = 14
+    private val FLUID_TABLE_RE = re("""\blubricants?\b.*\b(?:dm\s?[3³]|lit(?:re|er)s?)""")
+    private val LAST_NUMBER_RE = re("""\s(\d{1,2}(?:[.,]\d{1,2})?)$""", false)
+    private val FUEL_ROW_RE = re("""^fuel\s+tank\b""")
+    private val SUMP_ROW_RE = re("""^(?:oil\s+)?sump\s+and\s+(?:oil\s+)?filter\b""")
+    private val FORK_ROW_RE = re("""^front\s+forks?\s+(?=\S)""")
+    private val FORK_AMOUNT_RE = re("""\s(\d{2,4}(?:\s?±\s?\d{1,2}(?:[.,]\d)?)?)\s?(cm\s?[3³]|cc|ml)(?![A-Za-z0-9])|\s(0[.,]\d{2,3})(?=\s*\()""")
+    private val PER_LEG_RE = re("""\b(?:per|each|for)\s+(?:each\s+)?leg\b""")
+    private val SIDE_HEADING_RE = re("""^(front|rear)(?:\s+brakes?)?\s*:?$""")
+    private val FRICTION_RE = re("""^friction\s+material\s*:\s*(.*)$""")
+    private val PAD_NAME_RE = re("""^(?=.*[A-Za-z]{2})(?=.*\d)[A-Za-z0-9/ .+-]{4,40}$""", false)
+    private val PAD_LIMIT_RE = re("""friction\s+material\b[^.]{0,60}\bpads?\b[^.]{0,40}?(?:at\s+least|about)\s+(\d(?:\.\d)?)\s*mm\b""")
+    private val CHAIN_BLOCK_RE = re("""\bchain\s*:?\s+(?:make\s*:\s*([A-Z]{2,10})\b\.?\s*)?type\s*:\s*(\d{3}(?:\s?[A-Z][A-Z0-9]{0,5})?)\b.{0,60}?\blinks\s*:\s*(\d{2,3})(?:\s*\+\s*(\d)\b)?""")
+    private val FINAL_RATIO_RE = re("""(?:final\s+drive\s+ratio|front\s*/\s*rear\s+sprocket\s+ratio)\s*:\s*(\d{2})\s*/\s*(\d{2})\b""")
+    private val CHAIN_TENSION_RE = re("""\btension\w*\s+(?:of\s+)?(?:the\s+)?(?:drive\s+)?chain\b|\bchain\s+tension""")
+    private val CHAIN_DISTANCE_RE = re("""\bdistance\s+(?:should|must)\s+be\s+(?:within\s+|between\s+)?(\d{1,2})\s*(?:to|and|[–÷-])\s*(\d{1,2})\s*mm\b""")
+
+    /** (key, value) pairs that start on line [i] and need more than one line, or the table they're in, to read. */
+    private fun sectionValues(lines: List<String>, i: Int): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        val line = lines[i]
+        fun join(n: Int) = lines.subList(i, minOf(i + n, lines.size)).joinToString(" ")
+        val after = join(3)
+
+        if (lines.subList(maxOf(0, i - FLUID_TABLE_LINES), i).any { FLUID_TABLE_RE.containsMatchIn(it) }) {
+            for ((key, row) in listOf("fuel_capacity" to FUEL_ROW_RE, "oil_capacity" to SUMP_ROW_RE)) {
+                if (row.containsMatchIn(line)) LAST_NUMBER_RE.find(line)?.let { out += key to "${it.g(1)} L" }
+            }
+            val forkEnd = FORK_ROW_RE.find(line)?.let { it.range.last + 1 }
+            val amount = forkEnd?.let { FORK_AMOUNT_RE.find(line, it) }
+            if (forkEnd != null && amount != null) {
+                val oil = line.substring(forkEnd, amount.range.first).trim(' ', '-', ':')
+                if (re("""[A-Za-z]{3}""").containsMatchIn(oil)) out += "fork_oil_type" to oil
+                val size = if (amount.g(1) != null) {
+                    val unit = amount.g(2)!!.lowercase()
+                    "${amount.g(1)} ${if (unit.startsWith("cm")) "cm³" else unit}"
+                } else "${amount.g(3)} L"
+                out += "fork_oil_capacity" to size + (if (PER_LEG_RE.find(line, amount.range.last + 1) != null) " (per leg)" else "")
+            }
+        }
+
+        FRICTION_RE.find(line)?.let { m ->
+            val name = m.g(1).orEmpty().ifEmpty { lines.getOrNull(i + 1).orEmpty() }.trim(' ', '.')
+            val side = lines.subList(maxOf(0, i - 25), i).asReversed().firstNotNullOfOrNull { SIDE_HEADING_RE.find(it) }?.g(1)?.lowercase()
+            if (side != null && PAD_NAME_RE.containsMatchIn(name)) out += "brake_pad_$side" to name
+        }
+        PAD_LIMIT_RE.find(after)?.takeIf { it.range.first < line.length }?.let { out += "brake_pad_wear_limit" to "${it.g(1)} mm" }
+
+        CHAIN_BLOCK_RE.find(join(11))?.takeIf { it.range.first < line.length }?.let { m ->
+            // "107 + 1 open" is 107 links and the master link: a 108-link chain, as chains are sold.
+            val links = m.g(3)!!.toInt() + (m.g(4)?.toInt() ?: 0)
+            out += "chain_size" to listOfNotNull(m.g(1), m.g(2)).joinToString(" ") + " x $links"
+        }
+        FINAL_RATIO_RE.find(after)?.takeIf { it.range.first < line.length }?.let {
+            out += "sprocket_front" to it.g(1)!!
+            out += "sprocket_rear" to it.g(2)!!
+        }
+        CHAIN_DISTANCE_RE.find(after)?.takeIf { it.range.first < line.length }?.let { m ->
+            if (lines.subList(maxOf(0, i - 10), i + 1).any { CHAIN_TENSION_RE.containsMatchIn(it) }) out += "chain_slack" to "${m.g(1)} - ${m.g(2)} mm"
+        }
+        return out
+    }
+
     private class Opt(val value: String, val page: Int, var snippet: String, var score: Int, val engines: MutableList<String> = mutableListOf())
 
     /** Candidates for each spec found in the manual's pages, best first.  Specs not found are absent. */
     fun find(pages: List<String>, titles: List<String?>? = null): List<ManualSpecResult> {
         val found = LinkedHashMap<String, LinkedHashMap<String, Opt>>()
+        fun add(key: String, v: String, pageNo: Int, lines: List<String>, i: Int, specPage: Boolean) {
+            val opts = found.getOrPut(key) { LinkedHashMap() }
+            val dk = v.lowercase().replace(WS, "")   // "DEXRON®II" and "DEXRON® II" are the same value
+            // the line above is in the snippet: it often says which variant a table row is for ("2.0L all-wheel drive.")
+            val o = opts.getOrPut(dk) { Opt(v, pageNo, lines.subList(maxOf(0, i - 1), minOf(i + 3, lines.size)).joinToString(" ").take(220), 0) }
+            o.score += if (specPage) 3 else 1
+            if (key in ENGINE_DEPENDENT) engineLabel(lines, i)?.let { if (it !in o.engines) o.engines += it }
+        }
         pages.forEachIndexed { idx, text ->
             val pageNo = idx + 1
             if (text.isEmpty()) return@forEachIndexed
@@ -478,15 +555,9 @@ object ManualSpecs {
                             }
                         }
                     }.getOrNull() ?: continue
-                    for (v in vals) {
-                        val opts = found.getOrPut(key) { LinkedHashMap() }
-                        val dk = v.lowercase().replace(WS, "")   // "DEXRON®II" and "DEXRON® II" are the same value
-                        // the line above is in the snippet: it often says which variant a table row is for ("2.0L all-wheel drive.")
-                        val o = opts.getOrPut(dk) { Opt(v, pageNo, lines.subList(maxOf(0, i - 1), minOf(i + 3, lines.size)).joinToString(" ").take(220), 0) }
-                        o.score += if (specPage) 3 else 1
-                        if (key in ENGINE_DEPENDENT) engineLabel(lines, i)?.let { if (it !in o.engines) o.engines += it }
-                    }
+                    for (v in vals) add(key, v, pageNo, lines, i, specPage)
                 }
+                for ((key, v) in runCatching { sectionValues(lines, i) }.getOrDefault(emptyList())) add(key, v, pageNo, lines, i, specPage)
             }
         }
         return RULES.keys.mapNotNull { key ->

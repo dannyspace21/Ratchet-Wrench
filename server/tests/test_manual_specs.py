@@ -399,3 +399,44 @@ def test_fl22_is_found_on_a_plain_line_and_other_coolants_still_work():
     assert {s["key"]: s["options"][0]["value"] for s in find_specs(["Specifications\nCoolant FL-22 type\n"])}["coolant_type"] == "FL-22"
     assert {s["key"]: s["options"][0]["value"] for s in find_specs(["Engine coolant: Toyota Super Long Life Coolant\n"])}["coolant_type"] == "Toyota Super Long Life Coolant"
     assert "coolant_type" not in {s["key"] for s in find_specs(["Coolant temperature gauge FL 220 is shown\n"])}   # not a code
+
+
+def test_real_ducati_manual_pages_give_fluids_pads_and_chain():
+    """Real text from the Ducati Monster 696 manual: labels and values on separate lines, and a fluids table with bare litres."""
+    import json
+    from pathlib import Path
+
+    got = _all(json.loads((Path(__file__).parent / "real_ducati_excerpts.json").read_text(encoding="utf-8"))["pages"])
+    assert got["fork_oil_type"] == ["SHELL - Advance Fork 7.5 or Donax TA"] and got["fork_oil_capacity"] == ["538±2.5 cm³ (per leg)"]
+    assert got["brake_fluid_type"] == got["clutch_fluid_type"] == ["DOT 4"]
+    assert got["fuel_capacity"] == ["15 L"] and got["oil_capacity"] == ["3.1 L"]      # not the 3.5 litre reserve
+    assert got["brake_pad_front"] == got["brake_pad_rear"] == ["FERIT I/D 450 FF"] and got["brake_pad_wear_limit"] == ["1 mm"]
+    assert got["chain_size"] == ["DID 520 V6 x 108"] and got["chain_slack"] == ["46 - 48 mm"]
+    assert got["sprocket_front"] == ["15"] and got["sprocket_rear"] == ["45"]          # not the clutch's 33/61
+
+
+# The same maker's older wording: everything on one line, different front and rear pads, litres without a unit.
+DUCATI_OLDER = """Fuel, lubricants and other fluids Type dm3 (liters)
+Oil sump and oil filter SHELL Advance Ultra 4 3.8
+Front fork SHELL-Advance Fork 7.5 or Donax TA 0.492 (each leg)
+Brakes
+Front
+Friction material: TOSHIBA TT 2802
+Rear
+Friction material: FERIT I/D 450 FF.
+Front/rear sprocket ratio: 15/37.
+Transmission from gearbox to rear wheel by chain
+Make:DID Type: 525 HV. Size: 5/8"x5/16" Links:100."""
+
+
+def test_older_ducati_wording():
+    got = _all([DUCATI_OLDER])
+    assert got["oil_capacity"] == ["3.8 L"] and got["fork_oil_capacity"] == ["0.492 L (per leg)"]
+    assert got["brake_pad_front"] == ["TOSHIBA TT 2802"] and got["brake_pad_rear"] == ["FERIT I/D 450 FF"]
+    assert got["chain_size"] == ["DID 525 HV x 100"] and got["sprocket_rear"] == ["37"]
+
+
+def test_chain_and_pad_words_without_a_value_give_nothing():
+    got = _all(["Check the drive chain tension, alignment and lubrication 12 24 36\nCheck the brake pads. Renew if necessary\n"
+                "Change the clutch and brake fluid 36\nChange the front fork oil 48\nFriction material on brake pads needs correct break-in"])
+    assert not {k for k in got if k.startswith(("chain", "brake", "clutch", "fork", "sprocket"))}

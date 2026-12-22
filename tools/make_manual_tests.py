@@ -27,7 +27,7 @@ tt["expect"] = topic_text(tt["text"], tt["title"])
 (CAT / "manual_link_tests.json").write_text(json.dumps(links, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 cases = []
-for name in ["TOYOTA_STYLE", "KIA_STYLE", "TOYOTA_TABLE", "KIA_SENTENCES", "MOTORCYCLE", "CAR_EXTRAS", "BIKE_TORQUES", "DRIVERS_WORDS"]:
+for name in ["TOYOTA_STYLE", "KIA_STYLE", "TOYOTA_TABLE", "KIA_SENTENCES", "MOTORCYCLE", "CAR_EXTRAS", "BIKE_TORQUES", "DRIVERS_WORDS", "DUCATI_OLDER"]:
     v = getattr(T, name)
     pages = v if isinstance(v, list) else [v]
     cases.append({"name": name, "pages": pages, "titles": None, "expect": find_specs(pages)})
@@ -35,6 +35,8 @@ real_lexus = list(json.loads((Path("tests") / "real_lexus_excerpts.json").read_t
 cases.append({"name": "real_lexus_rc350_excerpts", "pages": real_lexus, "titles": None, "expect": find_specs(real_lexus)})
 real_mazda = json.loads((Path("tests") / "real_mazda_excerpts.json").read_text(encoding="utf-8"))["pages"]
 cases.append({"name": "real_mazda6_2021_excerpts", "pages": real_mazda, "titles": None, "expect": find_specs(real_mazda)})
+real_ducati = json.loads((Path("tests") / "real_ducati_excerpts.json").read_text(encoding="utf-8"))["pages"]
+cases.append({"name": "real_ducati_monster696_excerpts", "pages": real_ducati, "titles": None, "expect": find_specs(real_ducati)})
 rf = json.loads((Path("tests") / "real_ford_excerpts.json").read_text(encoding="utf-8"))
 cases.append({"name": "real_ford_escape_topic_pages", "pages": rf["pages"], "titles": rf["titles"], "expect": find_specs(rf["pages"], rf["titles"])})
 ford = [tt["expect"], "Engine Oil Capacity and Specification - 1.5L EcoBoost™/2.0L EcoBoost™\nCapacities\nIncluding the Oil Filter\nAll.\n5.7 qt (5.4 L)"]
