@@ -34,8 +34,8 @@ Start on the phone alone and connect a computer later; everything you've added c
 | Your garage | Specs, each labeled by where it came from |
 | ![Service history](docs/screenshots/vehicle-history-light.png) | ![Spending you can click into](docs/screenshots/metrics-light.png) |
 | A full service history | Spending you can click into |
-| ![Door-jamb sticker scan](docs/screenshots/sticker-review-light.png) | ![On your phone](docs/screenshots/phone-garage.png) |
-| Reading the door-jamb sticker | The same garage on your phone |
+| ![Door-jamb sticker scan](docs/screenshots/sticker-review-light.png) |
+| Reading the door-jamb sticker |
 
 <p align="center"><a href="docs/screenshots/sample-history-report.pdf">See a sample history report (PDF)</a></p>
 
