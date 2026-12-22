@@ -970,6 +970,7 @@ body.has-panel .fabs { right: calc(min(460px, 42vw) + 28px); }
 .grow { flex: 1; min-width: 0; }
 .center { text-align: center; }
 .dtiles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.also-slot > .card, .review-more { margin-bottom: 16px; }
 .dt { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; }
 .dt:hover, .dt.on { border-color: var(--brand); }

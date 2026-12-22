@@ -1318,7 +1318,7 @@ Daniel: the Ducati Monster 696 manual missed the fork, brake and clutch fluids, 
 - **22 new specs:** clutch fluid, fork oil amount and level, final drive and primary oil, battery, brake pads, calipers, discs and their limits, chain wear limit and lube, belt deflection, clutch and throttle play, minimum tread. Shown for motorcycles only.
 - **5 new item types with icons:** drive belt, primary oil, cush drive, swingarm, side stand.
 - **Links that a website refuses** (Daniel approved the words; every vehicle type, web and phone): a note under the link box, and an error that says to download the PDF and upload it.
-- **Not read yet:** a motorcycle's maintenance schedule. Those are grids of drawn symbols, which aren't in the PDF's text.
+- **Not read yet:** a motorcycle's maintenance schedule. Those are grids of drawn symbols, which aren't in the PDF's text. (Read since D187.)
 
 ## D184 — Car owner's manuals are read in full, and the owner's own model comes first
 Daniel: improve the car side of manual reading, and check it against the manuals he gave.
@@ -1344,3 +1344,14 @@ Daniel: "pulse should also be behind the paywall for now or shown as coming soon
 - **Play build (`Pro.pulseSoon`), Pro or not:** the Pulse tab shows a grey card, COMING SOON (and PRO without Pro): "Pulse, live readings and trouble codes from an OBD-II adapter, is coming soon. It will be part of Pro." Settings → OBD-II adapter is greyed out and can't be opened; the adapter and trouble-code screens show the same card; no connection light on the vehicle.
 - **Direct build:** Pulse unchanged.
 - Test: `ProLocksTest.pulseIsComingSoonInThePlayBuild`.
+
+## D187 — Motorcycle maintenance tables are read, and one import looks for everything (not released yet)
+Daniel: the Ducati import "completely ignored the whole maintenance portion", as did his other motorcycle manuals; don't limit it to these brands or strict layouts; "don't ignore warranty information if it is found as well".
+- **How a table is read:** from where the words, symbols and lines are on the page, not from the order of the text (`server/app/bike_schedule.py` = `BikeSchedule.kt`; the page itself comes from `pdf_worker.page_grid` / `PdfGridReader.kt`). Nothing in it names a maker: it looks for a row of mileages or months, a column of jobs, and marks explained by the page's own key. Other vehicles use it only when the text gives fewer than 3 lines.
+- **Checked against real manuals:** Ducati Monster 696 (40 lines), Honda CBR500R (27), Yamaha MT-10 (45), Suzuki GSX-R1000 (30). All 142 lines were compared with the printed pages, and the phone's reader gives the same 142. Six made-up layouts cover other styles. No Triumph, Kawasaki, BMW, Indian, KTM or Harley-Davidson table has been read yet.
+- **Points that also repeat by time:** a rule of `points` may carry `em` (also every N months, counted from when it was last done), as in "600, 7,500, 15,000 mi, or every 12 months".
+- **Also in this document:** reading any one document (manual, schedule or warranty) also looks for the other two. A card says what was found, with Check Maintenance and Check Warranty, on Specs and the three document screens, web and phone. It stays until each part is checked or "Not now" is pressed.
+- **Warranty in owner's manuals:** terms count only on pages about warranty, so a coolant interval isn't taken for a coverage. New coverage: noise control. When a manual only names its warranties and sends you to a booklet, the card says so and gives the page.
+- **Protected PDFs** (Honda, Yamaha) open on the server: `cryptography` was missing.
+- **Limits:** a table on a web page or in pasted text loses its columns, and a scan has no text.
+- Tests: `test_bike_schedule.py`, `BikeScheduleTest`, `PdfGridReaderTest`, `AlsoFoundTest`, `catalog/bike_schedule_reads.json` (rebuild with `tools/make_bike_schedule_tests.py`), `catalog/warranty_tests.json`.

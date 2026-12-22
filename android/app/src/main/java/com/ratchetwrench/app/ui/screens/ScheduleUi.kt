@@ -252,6 +252,7 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
         "import" -> Scaffold(topBar = { TopBar("Service Schedule", onBack = { if (importing && accepted) importing = false else nav.safeBack() }) }) { pad ->
             Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 error?.let { e -> SectionCard { Text(e, color = LocalExtra.current.repair) } }
+                if (!reading) AlsoCard(nav, v, "schedule")
                 val pointer = inUse.firstOrNull { it.state == "points_elsewhere" }
                 if (pointer != null && !reading) GuideNeeded(pointer, items, onAdd = null)
                 DocImport(v, "schedule", read, onCancelImport = if (importing && accepted) ({ importing = false }) else null)
@@ -285,6 +286,7 @@ fun ScheduleScreen(nav: NavHostController, vehicleId: String) {
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AlsoCard(nav, v, "schedule")
                     Segmented(listOf("grid" to "Mileage grid", "next" to "Next due"), layout) { layout = it }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val pages = inUse.map { it.state_page }.filter { it.isNotBlank() }

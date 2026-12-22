@@ -65,7 +65,7 @@ export async function docHubView(main, { params, query }) {
   const back = h("a", { class: "back", href: `#/v/${id}/specs` }, icon("u-chevron_left"), "Specs");
   const head = h("div", { class: "page-head" }, h("div", {}, h("h1", {}, x.title)));
   const body = h("div", { class: "stack" });
-  mount(main, back, head, docTiles(id, d.has, kind), h("div", {}, alsoCard(d, kind)), body);
+  mount(main, back, head, docTiles(id, d.has, kind), h("div", { class: "also-slot" }, alsoCard(d, kind)), body);
   const has = kind === "manual" ? !!d.has.manual : d.has[kind];
   const running = sessionStorage.getItem(jobKey(id, kind));
   if (!has || running || query?.get("import")) {
@@ -94,7 +94,7 @@ function keepAlso(id, kind, result) {
   else sessionStorage.setItem(alsoKey(id), JSON.stringify({ attachment, from: kind, schedule: a.schedule, warranty: a.warranty, named: a.warranty_named }));
 }
 
-function alsoCard(d, kind) {
+export function alsoCard(d, kind = null) {
   const id = d.v.id;
   const a = readAlso(id);
   if (!a) return null;
@@ -102,7 +102,7 @@ function alsoCard(d, kind) {
   const go = (k, label) => (a.attachment
     ? h("a", { class: "btn small", href: `#/v/${id}/${k}?import=1&from=${encodeURIComponent(a.attachment)}` }, label)
     : h("a", { class: "btn small", href: `#/v/${id}/${k}?import=1` }, `Open ${DOCS[k].title}`));
-  if (a.schedule && kind !== "schedule") lines.push(["u-calendar", `${a.schedule} maintenance items`, go("schedule", "Check Maintenance")]);
+  if (a.schedule && kind !== "schedule") lines.push(["u-calendar", `${a.schedule} maintenance item${a.schedule === 1 ? "" : "s"}`, go("schedule", "Check Maintenance")]);
   if (a.warranty && kind !== "warranty") lines.push(["u-shield", `${a.warranty} warranty coverage${a.warranty === 1 ? "" : "s"}`, go("warranty", "Check Warranty")]);
   if (a.named?.page && !d.has.warranty) {
     lines.push(["u-shield", `${a.named.names.length ? `It names these warranties: ${a.named.names.join(", ")}.` : "It mentions a warranty booklet."} The years and miles are in the separate booklet (PDF page ${a.named.page}).`,
@@ -245,6 +245,10 @@ function showImport(body, d, kind, { importNew = false, from = null } = {}) {
     if (kind === "manual") {
       const labels = Object.fromEntries(d.catalog.specs.map((s) => [s.key, s.label]));
       showManualReview(review, v, result, labels, { after: refresh });
+      // The page moves down to the specs, past the card: say it here too.
+      const more = [[result.also?.schedule, "maintenance item"], [result.also?.warranty, "warranty coverage"]].filter(([n]) => n)
+        .map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`);
+      if (more.length) review.prepend(h("p", { class: "card review-more" }, `This manual also has ${more.join(" and ")}. You can check them after you save the specs.`));
     } else if (kind === "schedule") scheduleReview(review, d, result);
     else warrantyReview(review, d, result);
   }

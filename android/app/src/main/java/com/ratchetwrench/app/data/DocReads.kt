@@ -67,6 +67,23 @@ object DocReads {
     /** The caption a kept PDF gets: how Documents tells a warranty booklet or maintenance guide from the owner's manual. */
     val CAPTION = mapOf("manual" to "Owner's manual", "schedule" to "Service schedule", "warranty" to "Warranty booklet")
 
+    /** What else was in the document just read, until it is checked or put away: saving the specs doesn't lose the maintenance
+     *  schedule or the warranty found in the same book (D187). */
+    class Offer(val from: String, val src: DocSource, val schedule: Int, val warranty: Int, val named: com.ratchetwrench.app.domain.WarrantyReader.Named)
+
+    private val offers = HashMap<String, MutableStateFlow<Offer?>>()
+    @Synchronized private fun offerFlow(vehicleId: String) = offers.getOrPut(vehicleId) { MutableStateFlow(null) }
+    fun offer(vehicleId: String): StateFlow<Offer?> = offerFlow(vehicleId)
+    fun putAway(vehicleId: String) { offerFlow(vehicleId).value = null }
+
+    /** Read another part of the document the offer is about: that part is off the list, the rest stays. */
+    fun follow(context: Context, repo: Repository, vehicleId: String, kind: String) {
+        val f = offerFlow(vehicleId)
+        val o = f.value ?: return
+        f.value = Offer(o.from, o.src, if (kind == "schedule") 0 else o.schedule, if (kind == "warranty") 0 else o.warranty, o.named)
+        start(context, repo, vehicleId, kind, o.src, following = true)
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val states = HashMap<String, MutableStateFlow<State>>()
     private val jobs = HashMap<String, Job>()
@@ -83,7 +100,7 @@ object DocReads {
     fun clear(key: String) { if (flow(key).value !is State.Running) flow(key).value = State.Idle }
 
     /** Read [src] for [kind] ("manual" | "schedule" | "warranty") of a vehicle, in the background. */
-    @Synchronized fun start(context: Context, repo: Repository, vehicleId: String, kind: String, src: DocSource) {
+    @Synchronized fun start(context: Context, repo: Repository, vehicleId: String, kind: String, src: DocSource, following: Boolean = false) {
         val key = key(vehicleId, kind)
         jobs.remove(key)?.cancel()
         val f = flow(key)
@@ -92,6 +109,14 @@ object DocReads {
         jobs[key] = scope.launch {
             try {
                 val result = read(ctx, repo, vehicleId, kind, src) { f.value = State.Running(it) }
+                if (!following) result.also?.let { a ->
+                    val pdf = when (result) {
+                        is DocResult.Manual -> result.attachmentId
+                        is DocResult.Warranty -> result.attachmentId
+                        is DocResult.Schedule -> result.doc.attachment_id
+                    }?.let { repo.db.attachments().get(it) }
+                    offerFlow(vehicleId).value = Offer(kind, if (pdf != null) DocSource.Saved(pdf) else src, a.schedule, a.warranty, a.named)
+                }
                 f.value = State.Done(result)
             } catch (e: CancellationException) {
                 f.value = State.Idle

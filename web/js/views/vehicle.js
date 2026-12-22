@@ -18,7 +18,7 @@ import { reviewPanel } from "./review-panel.js";
 import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
 import { docName, imported, uses } from "../documents.js";
-import { docTiles } from "./docs-hub.js";
+import { alsoCard, docTiles } from "./docs-hub.js";
 import { loadPulse, pulseTab, diagHistoryList, reminderCodesCard } from "./pulse-view.js";
 
 // In the order you use them: what's due, what fits, what was done, the specs.
@@ -203,7 +203,8 @@ async function specsTab(body, v, { catalog }) {
   const actions = v.vin ? h("div", { class: "btn-row" },
     h("button", { class: "btn small", type: "button", onclick: () => decodeIntoSpecs(v) }, icon("u-barcode"), "Fill from VIN")) : null;
   // Owner's Manual, Service Schedule and Warranty: small buttons, a green dot when imported (issue #116).
-  const duo = docTiles(v.id, await docState(v.id));
+  const has = await docState(v.id);
+  const duo = docTiles(v.id, has);
   // Paint code known but no colour name: suggest one from the curated table.
   const code = rows.find((r) => r.key === "paint_code")?.value;
   const colour = rows.find((r) => r.key === "paint_color");
@@ -217,7 +218,7 @@ async function specsTab(body, v, { catalog }) {
         } catch (e) { showError(e); }
       } }, "Use it"))) : null;
   const filled = rows.filter((r) => r.value).length;
-  mount(body, h("div", { class: "stack" }, duo, paintTip, h("div", { class: "row between" }, h("p", { class: "muted" }, `${filled} of ${rows.length} fields filled`), actions),
+  mount(body, h("div", { class: "stack" }, duo, alsoCard({ v, has }), paintTip, h("div", { class: "row between" }, h("p", { class: "muted" }, `${filled} of ${rows.length} fields filled`), actions),
     h("div", { class: "card" }, vehicleGroup(v), Object.entries(groups).map(([g, list]) => h("div", { class: "spec-group" }, h("h3", {}, g),
       list.map((r) => h("div", { class: "spec-row" },
         h("span", {}, r.label),
