@@ -140,4 +140,14 @@ class ProLocksTest {
         click("More"); click("Generate Report"); waitForText("Start from")
         assertFalse(shown("PRO"))
     }
+
+    /** D168: Pulse is coming soon in the Play build, with or without Pro; Settings shows the adapter greyed out. */
+    @Test fun pulseIsComingSoonInThePlayBuild() {
+        start(pro = true)
+        click("Runner"); click("Pulse")
+        waitForText(ProLocks.PULSE)
+        assertFalse(shown("Set up adapter"))
+        back(); click("Settings")
+        waitForText(ProLocks.PULSE_SETTINGS)
+    }
 }

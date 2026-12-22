@@ -283,15 +283,18 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     Scaffold(topBar = { TopBar("Settings", onBack = if (com.ratchetwrench.app.ui.openedFromInside(nav)) ({ nav.safeBack() }) else null) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // First: the OBD-II adapter (Pulse, D141).  Opens the plug-in-once page.
-            SectionCard(Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
+            // Google Play build: coming soon, greyed out and can't be opened (D168).
+            val pulseSoon = com.ratchetwrench.app.ui.Pro.pulseSoon
+            SectionCard(if (pulseSoon) Modifier.alpha(0.55f) else Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     com.ratchetwrench.app.ui.UiIcon("bluetooth", Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f)) {
                         Text("OBD-II adapter", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(repo.store.obdName.ifBlank { "Not set up · read live data and trouble codes" }, color = LocalExtra.current.muted,
+                        if (pulseSoon) com.ratchetwrench.app.ui.SoonTag()
+                        Text(if (pulseSoon) com.ratchetwrench.app.domain.ProLocks.PULSE_SETTINGS else repo.store.obdName.ifBlank { "Not set up · read live data and trouble codes" }, color = LocalExtra.current.muted,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    com.ratchetwrench.app.ui.UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
+                    if (!pulseSoon) com.ratchetwrench.app.ui.UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
                 }
             }
             // Miles or kilometers is set per vehicle (Edit vehicle), so it isn't here (D141).

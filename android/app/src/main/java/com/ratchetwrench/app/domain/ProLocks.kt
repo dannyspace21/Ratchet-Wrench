@@ -11,6 +11,8 @@ object ProLocks {
     const val DOCUMENTS = "Documents (owner's manual, service schedule and the files you add) is part of Pro. Warranty and Carfax stay free."
     const val PHOTOS = "Photos and receipts on service records are part of Pro. Notes stay free."
     const val METRICS = "Most frequent services, the by-year chart and the records behind the numbers are part of Pro. The totals and By category stay free."
+    const val PULSE = "Pulse, live readings and trouble codes from an OBD-II adapter, is coming soon. It will be part of Pro."
+    const val PULSE_SETTINGS = "Coming soon · live data and trouble codes (Pro)"
     const val UNLOCKED_NOTE = "Buy Pro once and everything here opens on this phone, offline."
 
     /** Free vehicles in the Play build without Pro. */

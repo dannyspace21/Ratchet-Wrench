@@ -235,6 +235,7 @@ class PlayScreenshots {
             rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp() }; shot("20-metrics-locked-down")
             tap("Sauron"); shot("21-sauron-locked")
             tap("Documents"); shot("22-documents-locked")
+            tap("Pulse"); shot("27-pulse-coming-soon")
             tap("More"); shot("23-more-report-tag")
             tap("Generate Report"); shot("24-report-pro-page")
             rule.activity.onBackPressedDispatcher.onBackPressed(); rule.waitForIdle()

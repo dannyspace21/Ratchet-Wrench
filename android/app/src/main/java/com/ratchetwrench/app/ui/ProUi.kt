@@ -46,6 +46,8 @@ object Pro {
     val isPlay: Boolean get() = (storeForTests ?: BuildConfig.STORE) == "play"
     /** Syncing with a computer is "coming soon" in the Google Play build (D166): shown greyed out, can't be started. */
     val syncSoon: Boolean get() = isPlay
+    /** Pulse (OBD-II) is "coming soon" in the Google Play build (D157, D168), for everyone; it will be a Pro feature. */
+    val pulseSoon: Boolean get() = isPlay
     /** Has Pro: always in the direct build; in the Play build once bought. */
     fun has(context: android.content.Context): Boolean = !isPlay || SecureStore(context).proUnlocked
 
@@ -130,6 +132,19 @@ fun ProLockedCard(text: String, onSee: () -> Unit, modifier: Modifier = Modifier
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             Text(Walkthrough.PRO_SEE, color = PRO_FG, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+/** A feature not out yet in the Google Play build (Pulse, D168): greyed card, COMING SOON, and PRO for someone without Pro. */
+@Composable
+fun ComingSoonCard(text: String, modifier: Modifier = Modifier) {
+    val tags = showProTags()
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFF3F4F6)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoonTag(); if (tags) ProTag("PRO")
+        }
+        Text(text, color = Color(0xFF4B5563))
     }
 }
 

@@ -1226,3 +1226,9 @@ Daniel: "Pro should unlock everything... if I download it and I don't have Pro, 
 - **Buying Pro** opens everything at once, on the screen that is showing, with no restart; it works offline after that (Google Play's answer is kept on the phone).
 - **Unchanged:** the direct build (always Pro), Carfax import, warranty, Basket, backup and restore, the vehicle photo, record notes.
 - Tests: `ProLocksTest` (locked without Pro, open with Pro, opens in place on purchase, first vehicle free).
+
+## D168 — Pulse is coming soon in the Google Play build (not released yet)
+Daniel: "pulse should also be behind the paywall for now or shown as coming soon for google play... but it is a pro feature"; "just for google play" (he still tests Pulse on the GitHub build).
+- **Play build (`Pro.pulseSoon`), Pro or not:** the Pulse tab shows a grey card, COMING SOON (and PRO without Pro): "Pulse, live readings and trouble codes from an OBD-II adapter, is coming soon. It will be part of Pro." Settings → OBD-II adapter is greyed out and can't be opened; the adapter and trouble-code screens show the same card; no connection light on the vehicle.
+- **Direct build:** Pulse unchanged.
+- Test: `ProLocksTest.pulseIsComingSoonInThePlayBuild`.

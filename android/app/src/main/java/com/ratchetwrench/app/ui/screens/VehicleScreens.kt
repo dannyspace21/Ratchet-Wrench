@@ -208,7 +208,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         // The full vehicle as the title; editing starts from the Garage pencil (D138).
         // A soft green light at the right while the OBD-II adapter is connected to this vehicle; nothing otherwise (D141).
         topBar = { TopBar(v.fullName().ifBlank { v.displayName() }, onBack = { nav.safeBack() }) {
-            com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
+            if (!com.ratchetwrench.app.ui.Pro.pulseSoon) com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
         } },
         snackbarHost = { SnackbarHost(snack) },
         // Add Service at the bottom, in easy reach (D143: the vehicle has no bottom bar, it gets this button instead).
@@ -245,7 +245,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(t, fontWeight = FontWeight.SemiBold)
-                        if (locked && t in PRO_TABS) com.ratchetwrench.app.ui.ProTag("PRO")
+                        if (locked && (t in PRO_TABS || (t == "Pulse" && com.ratchetwrench.app.ui.Pro.pulseSoon))) com.ratchetwrench.app.ui.ProTag("PRO")
                     }
                 }) }
             }
@@ -255,7 +255,9 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 "History" -> HistoryTab(nav, v, savedKind) { savedKind = null }
                 "Metrics" -> MetricsTab(nav, v)
                 "Sauron" -> if (locked) LockedTab(nav, com.ratchetwrench.app.domain.ProLocks.SAURON) else com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v)
-                "Pulse" -> com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
+                "Pulse" -> if (com.ratchetwrench.app.ui.Pro.pulseSoon) Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    com.ratchetwrench.app.ui.ComingSoonCard(com.ratchetwrench.app.domain.ProLocks.PULSE)
+                } else com.ratchetwrench.app.ui.screens.pulse.PulseTab(nav, v)
                 "Frodo" -> com.ratchetwrench.app.ui.screens.alpha.AlphaTab(nav, v, frodo = true)
                 "Specs" -> SpecsTab(nav, v)
                 "Documents" -> if (locked) LockedTab(nav, com.ratchetwrench.app.domain.ProLocks.DOCUMENTS) else DocumentsTab(v)

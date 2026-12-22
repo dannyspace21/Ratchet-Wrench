@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -171,12 +173,12 @@ fun AppRoot() {
                 composable("manual/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
                 composable("scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
                 composable("capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
-                composable("codes/{vehicleId}") { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) }
+                composable("codes/{vehicleId}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
                 // Your data (D158): Back up, Restore, Erase everything.
                 composable("backup") { com.ratchetwrench.app.ui.screens.BackupScreen(nav) }
                 composable("restore") { com.ratchetwrench.app.ui.screens.RestoreScreen(nav) }
                 composable("erase") { com.ratchetwrench.app.ui.screens.EraseScreen(nav) }
-                composable("obd-adapter") { com.ratchetwrench.app.ui.screens.pulse.AdapterScreen(nav) }
+                composable("obd-adapter") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.AdapterScreen(nav) } }
                 composable("settings") {
                     SettingsScreen(nav, onSignedOut = { nav.navigate("welcome") { popUpTo(0) } })
                 }
@@ -217,5 +219,16 @@ private fun NewVehicleGate(nav: androidx.navigation.NavHostController, content: 
         count == null -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize())
         com.ratchetwrench.app.domain.ProLocks.mayAddVehicle(false, count!!) -> content()
         else -> com.ratchetwrench.app.ui.screens.ProScreen(nav, com.ratchetwrench.app.domain.ProLocks.VEHICLES)
+    }
+}
+
+/** Pulse's own screens in the Google Play build (D168): coming soon, for everyone. */
+@androidx.compose.runtime.Composable
+private fun PulseSoonGate(nav: androidx.navigation.NavHostController, content: @androidx.compose.runtime.Composable () -> Unit) {
+    if (!com.ratchetwrench.app.ui.Pro.pulseSoon) { content(); return }
+    androidx.compose.material3.Scaffold(topBar = { com.ratchetwrench.app.ui.TopBar("Pulse", onBack = { nav.safeBack() }) }) { pad ->
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(pad).padding(16.dp)) {
+            com.ratchetwrench.app.ui.ComingSoonCard(com.ratchetwrench.app.domain.ProLocks.PULSE)
+        }
     }
 }
