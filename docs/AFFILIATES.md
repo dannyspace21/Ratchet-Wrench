@@ -116,7 +116,8 @@ it plain, for example "As an Amazon Associate I earn from qualifying purchases."
 ## Adding another retailer or program
 
 1. Add the retailer to `RETAILERS` in `catalog/build_catalog.py` (key, name,
-   icon, colour, `search_url` with `{q}`, `enabled`).
+   icon, colour, `search_url` with `{q}`, `enabled`, and `kinds` when it is
+   only for cars or only for motorcycles).
 2. Add a block for it in `catalog/affiliates.json`: program name,
    `"enabled": false`, method, params or wrap, disclosure.
 3. Rebuild the catalog. It appears in the web app, the desktop app and Android

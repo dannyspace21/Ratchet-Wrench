@@ -530,7 +530,7 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                 val photosLocked = !com.ratchetwrench.app.ui.hasPro()
                 FormSection("notes", "Notes, Photos and Receipts", if (fileCount > 0) "$fileCount file${if (fileCount == 1) "" else "s"}" else "", open, { open = it }) {
                     Field("Notes", notes, { notes = it }, singleLine = false)
-                    // Photos and receipts are Pro in the Google Play build (D157, D167); notes stay free.
+                    // Photos and receipts are Pro in the Google Play build (D157, D185); notes stay free.
                     if (photosLocked) com.ratchetwrench.app.ui.ProLockedCard(com.ratchetwrench.app.domain.ProLocks.PHOTOS, { nav.navigate("pro") })
                     if (!photosLocked || services.any { it.photos.isNotEmpty() }) services.forEachIndexed { i, d ->
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

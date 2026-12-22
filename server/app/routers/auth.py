@@ -179,6 +179,67 @@ def logout(response: Response, token: AuthToken = Depends(current_token), db: Se
     return {"ok": True}
 
 
+# ---------------------------------------------------------------------------
+# Settings > Connected devices (D171): every phone and browser signed in to this account.
+# ---------------------------------------------------------------------------
+def _device_out(row: AuthToken, current_id: str) -> dict:
+    kind = "browser" if row.client == "web" else "phone"
+    if kind == "phone" and any(w in row.device_model.lower() for w in ("tab", "pad")):
+        kind = "tablet"
+    default = row.device_model or ("Web browser" if row.client == "web" else "Android phone")
+    return {
+        "id": row.id,
+        "name": row.device_name or default,
+        "renamed": bool(row.device_name),
+        "kind": kind,
+        "model": row.device_model,
+        "os": row.device_os,
+        "app_version": row.app_version,
+        "last_ip": row.last_ip,
+        "created_at": row.created_at.isoformat().replace("+00:00", "Z") if row.created_at else None,
+        "last_used_at": row.last_used_at.isoformat().replace("+00:00", "Z") if row.last_used_at else None,
+        "expires_at": row.expires_at.isoformat().replace("+00:00", "Z"),
+        "current": row.id == current_id,
+    }
+
+
+def _own_device(db: Session, token: AuthToken, device_id: str) -> AuthToken:
+    row = db.get(AuthToken, device_id)
+    if row is None or row.user_id != token.user_id or row.revoked or row.expires_at <= utcnow():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.")
+    return row
+
+
+@router.get("/devices")
+def list_devices(token: AuthToken = Depends(current_token), db: Session = Depends(get_db)) -> list[dict]:
+    """This account's phones and browsers that are still signed in, most recently used first."""
+    rows = db.scalars(select(AuthToken).where(AuthToken.user_id == token.user_id, AuthToken.revoked.is_(False),
+                                              AuthToken.expires_at > utcnow())).all()
+    rows = sorted(rows, key=lambda r: (r.id != token.id, -(r.last_used_at or r.created_at).timestamp()))
+    return [_device_out(r, token.id) for r in rows]
+
+
+@router.patch("/devices/{device_id}")
+def rename_device(device_id: str, body: schemas.DeviceRenameIn, token: AuthToken = Depends(current_token),
+                  db: Session = Depends(get_db)) -> dict:
+    """Give a device a name of your own (empty: back to its make and model)."""
+    row = _own_device(db, token, device_id)
+    row.device_name = " ".join(body.name.split())[:40]
+    db.commit()
+    return _device_out(row, token.id)
+
+
+@router.delete("/devices/{device_id}")
+def disconnect_device(device_id: str, token: AuthToken = Depends(current_token), db: Session = Depends(get_db)) -> dict:
+    """Sign a device out.  A phone keeps its own data and can connect again with a new QR code."""
+    row = _own_device(db, token, device_id)
+    if row.id == token.id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That's the browser you're using. Sign out instead.")
+    row.revoked = True
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/me")
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     return user_out(db, user)
@@ -249,3 +310,31 @@ def create_user(body: schemas.CreateUserIn, _admin: User = Depends(admin_user), 
     db.add(user)
     db.commit()
     return {"id": user.id, "username": user.username, "is_admin": user.is_admin}
+
+
+def reset_user_password(db: Session, user: User, password: str, keep_token_id: str | None = None) -> None:
+    """Give an account a new password (D181): it is unlocked and signed out everywhere (except `keep_token_id`)."""
+    validate_new_password(password, user.username)
+    user.password_hash = hash_password(password)
+    user.failed_logins = 0
+    user.locked_until = None
+    user.updated_at = utcnow()
+    q = update(AuthToken).where(AuthToken.user_id == user.id)
+    if keep_token_id:
+        q = q.where(AuthToken.id != keep_token_id)
+    db.execute(q.values(revoked=True))
+    db.commit()
+
+
+@router.post("/users/{user_id}/password")
+def reset_password(user_id: str, body: schemas.ResetPasswordIn, token: AuthToken = Depends(current_token),
+                   db: Session = Depends(get_db)) -> dict:
+    """An administrator sets a new password for someone who forgot theirs (D181)."""
+    admin = db.get(User, token.user_id)
+    if admin is None or not admin.is_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an administrator can do that.")
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.")
+    reset_user_password(db, user, body.password, keep_token_id=token.id if user.id == admin.id else None)
+    return {"ok": True}

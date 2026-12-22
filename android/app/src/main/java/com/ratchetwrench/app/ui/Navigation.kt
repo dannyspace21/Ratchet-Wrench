@@ -122,11 +122,16 @@ fun AppRoot() {
                     )
                 }
                 composable("login") {
+                    // Hold the scanned QR code in state.  Passing takeResult() straight in gave it for one frame only: the
+                    // next frame of the slide-back animation passed null, which cancelled the sign-in before it began, so
+                    // the phone never contacted the server and the person had to type the password (D170).
+                    val pair = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                    nav.takeResult<String>("pair")?.let { pair.value = it }
                     LoginScreen(
                         onSignedIn = { theme = repo.store.theme; afterSetup() },
                         onBack = if (nav.previousBackStackEntry != null) ({ nav.safeBack() }) else null,
                         onScanQr = { nav.navigate("scan-pair") },
-                        pairPayload = nav.takeResult<String>("pair"),
+                        pairPayload = pair.value,
                     )
                 }
                 composable("scan-pair") {
@@ -205,7 +210,7 @@ fun androidx.navigation.NavHostController.safeBack() {
 }
 
 /**
- * Add vehicle in the Google Play build without Pro (D167): the first vehicle is free; with one already in the Garage this
+ * Add vehicle in the Google Play build without Pro (D185): the first vehicle is free; with one already in the Garage this
  * is the Pro page instead.  The count is taken once, as the screen opens, so saving the first vehicle never swaps the
  * form for the Pro page under the user's thumb.
  */
@@ -222,7 +227,7 @@ private fun NewVehicleGate(nav: androidx.navigation.NavHostController, content: 
     }
 }
 
-/** Pulse's own screens in the Google Play build (D168): coming soon, for everyone. */
+/** Pulse's own screens in the Google Play build (D186): coming soon, for everyone. */
 @androidx.compose.runtime.Composable
 private fun PulseSoonGate(nav: androidx.navigation.NavHostController, content: @androidx.compose.runtime.Composable () -> Unit) {
     if (!com.ratchetwrench.app.ui.Pro.pulseSoon) { content(); return }

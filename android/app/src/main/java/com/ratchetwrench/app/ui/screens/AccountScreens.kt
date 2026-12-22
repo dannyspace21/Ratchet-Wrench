@@ -134,7 +134,6 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
         scope.launch {
             try {
                 val syncProblem = withContext(Dispatchers.IO) {
-                    val previousUrl = repo.store.serverUrl
                     repo.store.serverUrl = url
                     repo.store.allowHttpLocal = allowHttp
                     repo.store.token = null
@@ -156,11 +155,14 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
                     repo.store.serverAiVision = me["server"]?.jsonObject?.get("ai_vision_available")?.jsonPrimitive?.content == "true"
                     me["settings"]?.jsonObject?.get("theme")?.jsonPrimitive?.content?.let { repo.store.theme = it }
                     repo.store.lastSince = null
-                    // Coming from phone-only mode, or signing in to a different
-                    // computer/server: send everything this phone has, so the
-                    // two sides end up with the same data.  (Harmless when it's
-                    // the same server: the server keeps whichever copy is newest.)
-                    if (repo.store.mode == "local" || previousUrl != url) repo.db.markEverythingForUpload()
+                    // Every sign-in sends everything this phone has, so the two
+                    // sides end up with the same data.  (Harmless when it's the
+                    // same server: the server keeps whichever copy is newest.)
+                    // It used to happen only from phone-only mode or for a new
+                    // address, which missed a retry after a failed sign-in (the
+                    // address is saved before signing in): the phone's vehicles
+                    // never went up and its photos were refused (404, D169).
+                    repo.db.markEverythingForUpload()
                     repo.store.mode = "server"
                     // First full upload + download.  Signed in either way: if
                     // this fails, background sync simply tries again later.
@@ -283,7 +285,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     Scaffold(topBar = { TopBar("Settings", onBack = if (com.ratchetwrench.app.ui.openedFromInside(nav)) ({ nav.safeBack() }) else null) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // First: the OBD-II adapter (Pulse, D141).  Opens the plug-in-once page.
-            // Google Play build: coming soon, greyed out and can't be opened (D168).
+            // Google Play build: coming soon, greyed out and can't be opened (D186).
             val pulseSoon = com.ratchetwrench.app.ui.Pro.pulseSoon
             SectionCard(if (pulseSoon) Modifier.alpha(0.55f) else Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -586,14 +588,17 @@ fun ShoppingSettingsCard() {
             Switch(on, { on = it; repo.store.shoppingEnabled = it })
         }
         if (on) {
-            retailers.forEach { r ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(r.name, modifier = Modifier.weight(1f))
+            val heads = mapOf("car" to "Cars", "motorcycle" to "Motorcycles", "general" to "Cars and motorcycles")
+            com.ratchetwrench.app.domain.Shopping.storeGroups(retailers).forEach { (group, stores) ->
+                Text(heads.getValue(group), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                stores.forEach { r -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    com.ratchetwrench.app.ui.RetailerLogo(r.key, r.icon)
+                    Text(r.name, modifier = Modifier.weight(1f).padding(start = 10.dp))
                     Switch(r.key !in disabled, { enabled ->
                         disabled = if (enabled) disabled - r.key else disabled + r.key
                         repo.store.shoppingDisabled = disabled
                     })
-                }
+                } }
             }
             Text("Preferred retailer (listed first)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

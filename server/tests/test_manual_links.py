@@ -100,7 +100,7 @@ def test_too_big_and_sign_in_pages(monkeypatch):
                             "b.example.com": (403, {})})
     with pytest.raises(LinkError, match="too large"):
         fetch("https://a.example.com/", 1000)
-    with pytest.raises(LinkError, match="sign in"):
+    with pytest.raises(LinkError, match="b.example.com blocked the app from reading this manual"):
         fetch("https://b.example.com/", 1000)
 
 
@@ -150,10 +150,11 @@ def test_javascript_only_manual_sites_get_clear_advice(monkeypatch):
     """Like ownersmanual.audi.com: the page is an empty app shell, and its data requests are bot-protected."""
     _fake_web(monkeypatch, {"ownersmanual.example.com": (200, {"Content-Type": "text/html"}, APP_SHELL),
                             "api.example.com": (403, {"Content-Type": "text/html", "Server": "CloudFront"}, WAF_403)})
-    for url in ("https://ownersmanual.example.com/app/nar/?language=en_US", "https://api.example.com/web/models/"):
-        with pytest.raises(LinkError, match="Paste text") as e:
-            fetch(url, 100_000)
-        assert "only shows its manual inside a web browser" in str(e.value)
+    with pytest.raises(LinkError, match="Paste text") as e:
+        fetch("https://ownersmanual.example.com/app/nar/?language=en_US", 100_000)
+    assert "only shows its manual inside a web browser" in str(e.value)
+    with pytest.raises(LinkError, match="blocked the app from reading this manual.*download the PDF, then upload it here"):
+        fetch("https://api.example.com/web/models/", 100_000)
 
 
 def test_several_pasted_sections_are_read_together(client, admin):
@@ -189,7 +190,7 @@ def test_shared_link_cases_match_android():
 def test_shared_reader_cases_match_android():
     from app.manual_specs import find_specs
     for c in _shared("manual_tests.json")["cases"]:
-        assert find_specs(c["pages"], c.get("titles")) == c["expect"], c["name"]
+        assert find_specs(c["pages"], c.get("titles"), c.get("kind", "car"), c.get("vehicle") or "") == c["expect"], c["name"]
 
 
 def test_table_of_contents_link_follows_spec_topics(client, admin, monkeypatch):

@@ -116,7 +116,7 @@ function showImport(body, d, kind, { importNew = false } = {}) {
         [a.page_count ? ` · ${a.page_count} pages` : "", a.size_bytes ? ` · ${(a.size_bytes / 1048576).toFixed(1)} MB` : ""].join(""))))))
       : null,
     pdf: h("div", { class: "stack" }, picker.el, h("p", { class: "muted small" }, "Any size: a big manual just takes longer. Saved in Documents.")),
-    links: h("div", { class: "stack" }, urls, h("p", { class: "muted small" }, "Your server downloads the whole file, however large. If the site needs you to sign in, download the PDF and upload it.")),
+    links: h("div", { class: "stack" }, urls, h("p", { class: "muted small" }, "Some websites block apps from reading their manuals, even when the link opens in your browser. For the best results, download the PDF and upload it here.")),
     text: h("div", { class: "stack" }, pasteBox, h("div", {}, h("button", { class: "btn small", type: "button", onclick: addPaste }, icon("u-plus"), "Add Another Section")),
       h("p", { class: "muted small" }, "Works with any manual, including ones that only open in a browser: select the text, copy, paste.")),
   };

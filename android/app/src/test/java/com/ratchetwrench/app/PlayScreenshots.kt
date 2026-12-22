@@ -209,7 +209,7 @@ class PlayScreenshots {
         } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 
-    /** How a locked Pro feature looks in the Play build without Pro (D167): shots 20-*.  Same opt-in. */
+    /** How a locked Pro feature looks in the Play build without Pro (D185): shots 20-*.  Same opt-in. */
     @Test fun locked() {
         assumeTrue("set RW_PLAY_SHOTS=1 to render the Play listing screenshots", System.getenv("RW_PLAY_SHOTS") == "1")
         com.ratchetwrench.app.ui.Pro.storeForTests = "play"

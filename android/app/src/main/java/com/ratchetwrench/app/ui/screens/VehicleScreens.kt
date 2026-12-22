@@ -110,7 +110,7 @@ import java.time.LocalDate
 // Pulse (the OBD-II adapter) and Frodo (Sauron's test copy that also uses Pulse's readings) come right after Sauron (D141).
 // Documents (issue #116) comes right after Specs: every file read there, with Open and Delete.
 // Frodo is a test area: the Google Play build leaves it out (Daniel, D157).
-/** Tabs kept for Pro in the Google Play build (D157, D167): a PRO tag on the tab, and a locked card inside. */
+/** Tabs kept for Pro in the Google Play build (D157, D185): a PRO tag on the tab, and a locked card inside. */
 private val PRO_TABS = setOf("Sauron", "Documents")
 
 @Composable
@@ -437,8 +437,9 @@ private fun SpecsTab(nav: NavHostController, v: Vehicle) {
     val specs by repo.db.specs().observeFor(v.id).collectAsState(initial = emptyList())
     val byKey = specs.associateBy { it.key }
     var editing by remember { mutableStateOf<Pair<String, Spec?>?>(null) }
-    val carOnly = setOf("power_steering_fluid_type", "differential_fluid_type", "seating_capacity", "wiper_size_driver", "wiper_size_passenger", "tire_size_spare", "tire_pressure_spare", "front_differential_fluid_type", "transfer_case_fluid_type", "washer_fluid_capacity", "ac_refrigerant", "towing_capacity", "payload_capacity", "bulb_fog")
-    val bikeOnly = setOf("fork_oil_type", "chain_size", "sprocket_front", "sprocket_rear", "chain_slack", "front_axle_torque", "rear_axle_torque", "drain_bolt_torque", "valve_clearance_intake", "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit")
+    val carOnly = setOf("power_steering_fluid_type", "differential_fluid_type", "seating_capacity", "wiper_size_driver", "wiper_size_passenger", "tire_size_spare", "tire_pressure_spare", "front_differential_fluid_type", "transfer_case_fluid_type", "washer_fluid_capacity", "ac_refrigerant", "towing_capacity", "payload_capacity", "bulb_fog", "battery_group")
+    val bikeOnly = setOf("fork_oil_type", "chain_size", "sprocket_front", "sprocket_rear", "chain_slack", "front_axle_torque", "rear_axle_torque", "drain_bolt_torque", "valve_clearance_intake", "valve_clearance_exhaust", "idle_speed", "brake_pad_wear_limit",
+      "clutch_fluid_type", "fork_oil_capacity", "fork_oil_level", "final_drive_oil_type", "final_drive_oil_capacity", "primary_oil_type", "primary_oil_capacity", "battery_type", "tread_depth_min", "brake_pad_front", "brake_pad_rear", "brake_caliper_front", "brake_caliper_rear", "brake_disc_front", "brake_disc_rear", "brake_disc_limit_front", "brake_disc_limit_rear", "chain_wear_limit", "chain_lube_type", "belt_deflection", "clutch_lever_play", "throttle_play")
     val fromManual = Catalog.get(ctx).manual_specs.toSet()
     val defs = Catalog.get(ctx).specs.filter { byKey.containsKey(it.key) || (if (v.kind == "motorcycle") it.key !in carOnly else it.key !in bikeOnly) }
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -542,7 +543,7 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
         }
     }
     if (creating) ReminderEditor(v, null) { creating = false }
-    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items) { shopping = null } }
+    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items, v.kind) { shopping = null } }
 }
 
 /**
@@ -695,7 +696,7 @@ private fun MoreTile(title: String, icon: String, hint: String, wide: Boolean, m
                 contentAlignment = Alignment.Center) { UiIcon(icon, Modifier.size(22.dp), brand) }
         }
         val words = @Composable {
-            // A {PRO} mark draws a small tag in the Play build without Pro (D167), and nothing otherwise.
+            // A {PRO} mark draws a small tag in the Play build without Pro (D185), and nothing otherwise.
             com.ratchetwrench.app.ui.TaggedText(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
         }
@@ -772,7 +773,7 @@ private fun PartsTab(v: Vehicle) {
             }
         }
     }
-    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items) { shopping = null } }
+    shopping?.let { (title, items) -> com.ratchetwrench.app.ui.ShoppingDialog(title, items, v.kind) { shopping = null } }
     editing?.let { p ->
         var type by remember(p.id) { mutableStateOf(p.type_key) }
         var name by remember(p.id) { mutableStateOf(p.name) }

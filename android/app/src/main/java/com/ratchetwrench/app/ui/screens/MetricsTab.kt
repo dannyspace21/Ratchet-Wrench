@@ -231,7 +231,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 }
             }
         }
-        // ---- Pro in the Google Play build (D157, D167): the totals and By category stay free; the rest is locked.
+        // ---- Pro in the Google Play build (D157, D185): the totals and By category stay free; the rest is locked.
         if (locked) {
             item { com.ratchetwrench.app.ui.ProLockedCard(com.ratchetwrench.app.domain.ProLocks.METRICS, { nav.navigate("pro") }) }
             return@LazyColumn

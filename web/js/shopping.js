@@ -189,6 +189,7 @@ export function slug(text) {
 export function searchKind(retailer, query, target = null) {
   if (!retailer.part_search_url && !retailer.catalog_url) return "search";
   if (retailer.part_search_url && partNumberFor(query, target)) return "part";
+  if (retailer.search_url.includes("{q}")) return "search";   // e.g. Partzilla: words work too
   const v = target?.vehicle;
   if (retailer.catalog_url && v && slug(v.make) && Number.isFinite(Number(v.year)) && v.year) return "vehicle";
   return "home";
@@ -255,4 +256,18 @@ export function savePrefs(p) {
 export function activeRetailers(catalog, p = prefs()) {
   const list = (catalog.retailers || []).filter((r) => r.enabled && !p.disabled.includes(r.key));
   return list.sort((a, b) => (a.key === p.preferred ? -1 : b.key === p.preferred ? 1 : 0));
+}
+
+/**
+ * The stores for one vehicle: a store with "kinds" in the catalog is only offered for those (car | motorcycle).
+ * kind unknown (an item for no vehicle) = every store.
+ */
+export function retailersFor(catalog, kind = null, p = prefs()) {
+  return activeRetailers(catalog, p).filter((r) => !kind || !r.kinds?.length || r.kinds.includes(kind));
+}
+
+/** Stores in their groups: [{key: "car" | "motorcycle" | "general", stores}], the specialists first, no empty groups. */
+export function storeGroups(stores) {
+  const group = (r) => r.kinds?.length === 1 ? r.kinds[0] : "general";
+  return ["car", "motorcycle", "general"].map((key) => ({ key, stores: stores.filter((r) => group(r) === key) })).filter((g) => g.stores.length);
 }

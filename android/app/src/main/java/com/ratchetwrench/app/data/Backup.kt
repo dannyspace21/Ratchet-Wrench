@@ -296,7 +296,7 @@ object Backup {
     /** A settings file as typed JSON: {"key": {"t": "s|b|i|l|f|set", "v": ...}}. */
     /** Settings that never go into a backup or come out of one: Pro belongs to the Google account, and only Google Play's
      *  answer sets it (D165), so a backup restored on another phone can't turn Pro on there. */
-    internal val NOT_BACKED_UP = setOf("pro_unlocked")
+    internal val NOT_BACKED_UP = setOf("pro_unlocked", "full_send_v1", "full_send_v2")   // the full-send marks stay with this phone (D174, D178)
 
     internal fun prefsToJson(app: Context, name: String): JsonObject {
         val all = app.getSharedPreferences(name, Context.MODE_PRIVATE).all

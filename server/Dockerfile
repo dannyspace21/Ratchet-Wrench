@@ -29,7 +29,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     RW_DATA_DIR=/data \
-    RW_AUTO_SETUP=true
+    RW_AUTO_SETUP=true \
+    MALLOC_ARENA_MAX=2
 
 # Text recognition for door-sticker photos uploaded from the web app, plus
 # the latest Debian security updates for the base system.  ("apt-get upgrade"

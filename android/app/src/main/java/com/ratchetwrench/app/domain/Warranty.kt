@@ -16,18 +16,20 @@ object WarrantyReader {
     private val KINDS = listOf(
         Triple("emissions_performance", "Emissions: performance", "emissions?\\s+(?:control\\s+)?(?:system\\s+)?performance"),
         Triple("emissions_california", "Emissions: California", "california\\s+emissions?"),
+        Triple("emissions_major", "Emissions: major components", "emissions?\\s+(?:select|specified\\s+major|major)\\s+components?|specified\\s+major\\s+components?"),
         Triple("emissions", "Emissions: defects", "emissions?"),
         Triple("hybrid", "Hybrid or EV battery", "hybrid|high[\\s-]voltage|ev\\s+battery|electric\\s+vehicle\\s+(?:battery|components?)"),
         Triple("restraints", "Seat belts and airbags", "seat\\s*belts?|air\\s*bags?|restraint"),
-        Triple("corrosion", "Corrosion (rust-through)", "corrosion|perforation|rust[\\s-]through"),
+        Triple("corrosion_surface", "Corrosion (surface rust)", "surface\\s+(?:corrosion|rust)|\\bagainst\\s+rust\\b"),
+        Triple("corrosion", "Corrosion (rust-through)", "corrosion|perforation|rusts?[\\s-]through"),
         Triple("powertrain", "Powertrain", "power\\s*train|drive\\s*train"),
         Triple("accessories", "Accessories", "accessor(?:y|ies)"),
         Triple("parts", "Replacement parts", "replacement\\s+parts?|genuine\\s+parts?"),
         Triple("audio", "Audio and navigation", "audio|navigation"),
         Triple("tires", "Tires", "\\btires?\\b"),
         Triple("roadside", "Roadside assistance", "roadside"),
-        Triple("basic", "Basic (bumper to bumper)", "bumper[\\s-]to[\\s-]bumper|basic|new\\s+vehicle\\s+limited|comprehensive|limited\\s+warranty\\s+coverage"),
-    ).map { (k, n, p) -> Triple(k, n, Regex(p, RegexOption.IGNORE_CASE)) }
+        Triple("basic", "Basic (bumper to bumper)", "bumper[\\s-]to[\\s-]bumper|basic|new\\s+vehicle\\s+limited|comprehensive|limited\\s+warranty\\s+coverage|(?:complete|entire)\\s+vehicle\\s+is\\s+covered"),
+    ).map { (k, n, p) -> Triple(k, n, uRegex(p, true)) }
 
     private val WORDS = mapOf("one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6, "seven" to 7, "eight" to 8,
         "nine" to 9, "ten" to 10, "eleven" to 11, "twelve" to 12, "fifteen" to 15, "twenty" to 20)
@@ -35,16 +37,16 @@ object WarrantyReader {
     private const val TIME = "$N[\\s-]*(years?|yrs?\\.?|months?|mos?\\.?)"
     private const val DIST = "(\\d{1,3}(?:,\\d{3})+|\\d{4,7})[\\s-]*(miles?|mi\\b|kilometers?|kilometres?|km\\b)"
     private const val UNLIMITED = "(?:unlimited|any|regardless[\\s-]+of)[\\s-]+(?:miles?|mileage|kilometers?|kilometres?|km|distance)"
-    private val TIME_FIRST = Regex("$TIME(?:[^.\\n]{0,40}?(?:$DIST|($UNLIMITED)))?", RegexOption.IGNORE_CASE)
-    private val DIST_FIRST = Regex("$DIST[^.\\n]{0,25}?$TIME", RegexOption.IGNORE_CASE)
-    private val WORTH = Regex("warrant|coverage|covered|years?|months?", RegexOption.IGNORE_CASE)
-    private val WARRANTY_WORD = Regex("warrant|coverage|covered", RegexOption.IGNORE_CASE)
+    private val TIME_FIRST = uRegex("$TIME(?:[^.\\n]{0,40}?(?:$DIST|($UNLIMITED)))?", true)
+    private val DIST_FIRST = uRegex("$DIST[^.\\n]{0,25}?$TIME", true)
+    private val WORTH = uRegex("warrant|coverage|covered|years?|months?|\\d$", true)
+    private val WARRANTY_WORD = uRegex("warrant|coverage|covered", true)
 
     private fun num(s: String): Int = WORDS[s.lowercase()] ?: s.toInt()
     private fun months(n: String, unit: String) = num(n) * (if (unit.lowercase().startsWith("mo")) 1 else 12)
     private fun dist(n: String, unit: String): Pair<Long, String> = n.replace(",", "").toLong() to (if (unit.lowercase().startsWith("k")) "km" else "mi")
 
-    private class Term(val months: Int, val distance: Long?, val unit: String)
+    private data class Term(val months: Int, val distance: Long?, val unit: String)
 
     private fun term(line: String): Term? {
         var best: Pair<Int, Term>? = null
@@ -73,20 +75,47 @@ object WarrantyReader {
 
     private fun kind(text: String): Pair<String, String>? = KINDS.firstOrNull { it.third.containsMatchIn(text) }?.let { it.first to it.second }
 
+    /** The heading a coverage is under: "Powertrain Component Coverage", "Restraint System Warranty". */
+    private val HEADING = uRegex("^[A-Z][^.:;,•]{3,60}\\b(?:Coverages?|Warranty|Warranties)$")
+    private val CALIFORNIA = uRegex("^California\\s+Emissions?\\b", true)
+    private val FEDERAL = uRegex("^Federal\\s+Emissions?\\b", true)
+    private val ROADSIDE = uRegex("\\broadside\\s+assistance\\s+is\\s+provided\\s+for\\s+the\\s+duration\\s+of\\s+the\\s+([^.]{3,60}?)\\s+warranty\\b", true)
+    private const val HEADING_LINES = 30
+    private val SPACES = uRegex("\\s+")
+
+    private fun start(text: String): Int = listOfNotNull(TIME_FIRST.find(text)?.range?.first, DIST_FIRST.find(text)?.range?.first).minOrNull() ?: text.length
+
     /** Each coverage found, in the order printed. */
     fun find(pages: List<String>): List<FoundCoverage> {
         val found = LinkedHashMap<String, FoundCoverage>()
-        pages.forEachIndexed { pi, page ->
-            val lines = page.lines().filter { it.isNotBlank() }.map { it.trim().split(Regex("\\s+")).joinToString(" ") }
+        var california = false
+        CarSpecs.repair(pages).forEachIndexed { pi, page ->
+            val lines = page.lines().filter { it.isNotBlank() }.map { it.trim().split(SPACES).joinToString(" ") }
             lines.forEachIndexed { i, line ->
+                if (CALIFORNIA.containsMatchIn(line)) california = true else if (FEDERAL.containsMatchIn(line)) california = false
                 if (!WORTH.containsMatchIn(line)) return@forEachIndexed
-                val t = term(line) ?: return@forEachIndexed
-                val cut = listOfNotNull(TIME_FIRST.find(line)?.range?.first, DIST_FIRST.find(line)?.range?.first).minOrNull() ?: line.length
-                var k = kind(line.substring(0, cut)) ?: kind(line)
+                // A term can go on to the next line: "... for 5 years or" / "60,000 miles, whichever comes first".
+                val both = if (line.endsWith(".") || line.endsWith(":") || i + 1 >= lines.size) line else "$line ${lines[i + 1]}"
+                val text = if (start(both) < line.length) both else line
+                val t = term(text) ?: return@forEachIndexed
+                val quote = if (term(line) == t) line else both
+                // The coverage is named on the line itself, before the term, or in a heading just above it.
+                var k = kind(text.substring(0, start(text))) ?: kind(line) ?: kind(quote)
                 var j = i - 1
                 while (k == null && j >= 0 && j >= i - 3) { k = kind(lines[j]); j-- }
+                if (k == null) k = (i - 1 downTo maxOf(0, i - HEADING_LINES)).firstOrNull { HEADING.containsMatchIn(lines[it]) }?.let { kind(lines[it]) }
+                if (k?.first == "emissions" && california) {
+                    k = "emissions_california" to "Emissions: California"
+                    val old = found["emissions_california"]
+                    if (old != null && t.months > (old.months ?: 0)) k = "emissions_california_long" to "Emissions: California, high-cost parts"
+                }
                 if (k == null || k.first in found) return@forEachIndexed
-                found[k.first] = FoundCoverage(k.first, k.second, t.months, t.distance, t.unit, (pi + 1).toString(), line.take(300))
+                found[k.first] = FoundCoverage(k.first, k.second, t.months, t.distance, t.unit, (pi + 1).toString(), quote.take(300))
+            }
+            val m = ROADSIDE.find(lines.joinToString(" "))
+            val same = m?.let { kind(it.groupValues[1]) }?.let { found[it.first] }
+            if (m != null && same != null && "roadside" !in found) {
+                found["roadside"] = FoundCoverage("roadside", "Roadside assistance", same.months, same.distance, same.unit, (pi + 1).toString(), m.value.take(300))
             }
         }
         return found.values.toList()

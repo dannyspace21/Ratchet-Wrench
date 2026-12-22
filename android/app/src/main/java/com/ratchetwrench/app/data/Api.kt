@@ -158,7 +158,24 @@ class Api(private val store: SecureStore) {
     private fun request(path: String): Request.Builder {
         val b = Request.Builder().url(url(path)).header("Accept", "application/json")
         store.token?.let { b.header("Authorization", "Bearer $it") }
+        // Settings > Connected devices on the server shows these (D171): make and model, Android version, app version.
+        b.header("X-RW-Device", DEVICE).header("X-RW-OS", "Android ${headerText(android.os.Build.VERSION.RELEASE ?: "")}")
+            .header("X-RW-App", headerText(com.ratchetwrench.app.BuildConfig.VERSION_NAME))
         return b
+    }
+
+    companion object {
+        /** Plain ASCII only: OkHttp refuses a header with any other character (a phone name could have one). */
+        fun headerText(s: String): String = s.filter { it in ' '..'~' }.trim().take(96)
+
+        /** "Google Pixel 9 Pro", "Samsung SM-S921U": the maker once, then the model. */
+        fun deviceName(maker: String, model: String): String {
+            val m = maker.trim().replaceFirstChar { it.uppercase() }
+            val name = if (model.trim().startsWith(m, ignoreCase = true)) model.trim() else "$m ${model.trim()}"
+            return headerText(name)
+        }
+
+        private val DEVICE by lazy { deviceName(android.os.Build.MANUFACTURER ?: "", android.os.Build.MODEL ?: "") }
     }
 
     /** Run a request and return the response body text (throws on errors). */

@@ -1,5 +1,5 @@
 // ProLocksTest.kt — the Google Play build keeps the Pro features locked until Pro is bought, and opens them all once it is
-// (D157, D167).  The direct build always has Pro; its screens are covered unchanged by ScreensTest and the others.
+// (D157, D185).  The direct build always has Pro; its screens are covered unchanged by ScreensTest and the others.
 package com.ratchetwrench.app
 
 import android.content.Context
@@ -141,7 +141,7 @@ class ProLocksTest {
         assertFalse(shown("PRO"))
     }
 
-    /** D168: Pulse is coming soon in the Play build, with or without Pro; Settings shows the adapter greyed out. */
+    /** D186: Pulse is coming soon in the Play build, with or without Pro; Settings shows the adapter greyed out. */
     @Test fun pulseIsComingSoonInThePlayBuild() {
         start(pro = true)
         click("Runner"); click("Pulse")

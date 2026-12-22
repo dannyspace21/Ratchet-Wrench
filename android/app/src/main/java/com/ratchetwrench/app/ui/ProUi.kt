@@ -46,7 +46,7 @@ object Pro {
     val isPlay: Boolean get() = (storeForTests ?: BuildConfig.STORE) == "play"
     /** Syncing with a computer is "coming soon" in the Google Play build (D166): shown greyed out, can't be started. */
     val syncSoon: Boolean get() = isPlay
-    /** Pulse (OBD-II) is "coming soon" in the Google Play build (D157, D168), for everyone; it will be a Pro feature. */
+    /** Pulse (OBD-II) is "coming soon" in the Google Play build (D157, D186), for everyone; it will be a Pro feature. */
     val pulseSoon: Boolean get() = isPlay
     /** Has Pro: always in the direct build; in the Play build once bought. */
     fun has(context: android.content.Context): Boolean = !isPlay || SecureStore(context).proUnlocked
@@ -117,7 +117,7 @@ fun TaggedText(text: String, modifier: Modifier = Modifier, style: TextStyle = M
 }
 
 /**
- * A feature kept for Pro (D167), in place: a small card naming what is locked, and "See what Pro adds" (the Pro page, with
+ * A feature kept for Pro (D185), in place: a small card naming what is locked, and "See what Pro adds" (the Pro page, with
  * Unlock Pro).  The moment Pro is bought the screen redraws with the feature itself, because callers check [hasPro].
  */
 @Composable
@@ -135,7 +135,7 @@ fun ProLockedCard(text: String, onSee: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** A feature not out yet in the Google Play build (Pulse, D168): greyed card, COMING SOON, and PRO for someone without Pro. */
+/** A feature not out yet in the Google Play build (Pulse, D186): greyed card, COMING SOON, and PRO for someone without Pro. */
 @Composable
 fun ComingSoonCard(text: String, modifier: Modifier = Modifier) {
     val tags = showProTags()
@@ -148,7 +148,7 @@ fun ComingSoonCard(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** A whole screen kept for Pro (D167): the Pro page naming what is locked until Pro is bought, then the screen itself. */
+/** A whole screen kept for Pro (D185): the Pro page naming what is locked until Pro is bought, then the screen itself. */
 @Composable
 fun ProGate(nav: androidx.navigation.NavHostController, locked: String, content: @Composable () -> Unit) {
     if (hasPro()) content() else com.ratchetwrench.app.ui.screens.ProScreen(nav, locked)
@@ -158,7 +158,7 @@ fun ProGate(nav: androidx.navigation.NavHostController, locked: String, content:
 @Composable
 fun ProPage(owned: Boolean, modifier: Modifier = Modifier, locked: String? = null) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Opened from a locked feature (D167): say what was tapped first.
+        // Opened from a locked feature (D185): say what was tapped first.
         if (locked != null && !owned) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PRO_BG).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             UiIcon("key", Modifier.size(22.dp), PRO_FG)

@@ -160,7 +160,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
         }
     }
     if (editing) ReminderEditor(v, r) { editing = false }
-    shopping?.let { items -> ShoppingDialog("Find Products — $name", items) { shopping = null } }
+    shopping?.let { items -> ShoppingDialog("Find Products — $name", items, v.kind) { shopping = null } }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
         title = { Text("Delete reminder?") }, text = { Text("Your history isn't affected.") },
         confirmButton = { TextButton({

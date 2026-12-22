@@ -224,7 +224,7 @@ fun DocImport(v: Vehicle, kind: String, state: DocReads.State, onCancelImport: (
             }
             "link" -> {
                 Field("Link (one per line)", links, { links = it }, singleLine = false, maxLines = 5)
-                Text("The phone downloads the whole file, however large, and keeps a PDF in Documents. Public https links only; if the site needs you to sign in, download the PDF and upload it instead.",
+                Text("Some websites block apps from reading their manuals, even when the link opens in your browser. For the best results, download the PDF and upload it here.",
                     style = MaterialTheme.typography.bodySmall, color = muted)
                 PrimaryButton(k.read, k.icon, Modifier.fillMaxWidth(), enabled = links.contains("https://")) { go(DocSource.Links(links)) }
             }

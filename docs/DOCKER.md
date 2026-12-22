@@ -67,6 +67,17 @@ Back up first if you like:
 Want a specific version, or to stay put for a while? Set `RW_IMAGE` in `.env`,
 e.g. `RW_IMAGE=ghcr.io/dannyspace21/ratchet-wrench:1.0.48`.
 
+## Forgot a password
+
+- **Someone else's account:** an administrator opens Settings > Account > Users and presses **Reset password** next to the account. That person is signed out everywhere and signs in with the new password.
+- **Your own administrator account:** on the NAS or computer that runs Ratchet Wrench, run
+
+  ```bash
+  sudo docker exec -it ratchet-wrench python -m app.reset_password <username>
+  ```
+
+  It prints a new password, unlocks the account and signs it out everywhere. Leave out `<username>` to list the accounts. Then sign in and change the password in Settings > Account. A connected phone has to connect again (scan the QR code).
+
 ## One-time setup for the project owner: make the image public
 
 GitHub creates a container package **private** the first time it is pushed.
@@ -81,9 +92,11 @@ Until that is done, `docker compose pull` says "denied" for everyone but you.
 
 ## Notes
 
-* The published image is for **x86-64 (amd64)** machines — PCs, mini PCs, most
-  NAS boxes and Intel/AMD Macs. On a Raspberry Pi or an Apple-silicon Mac, Docker
-  can run it under emulation, or build it natively: `docker compose up -d --build`.
+* The published image runs on **x86-64 (amd64)** and **ARM (arm64)** machines:
+  PCs, mini PCs, Intel/AMD and ARM NAS boxes (UGREEN, Synology, QNAP),
+  Raspberry Pi 4/5 with a 64-bit OS and Apple-silicon Macs. Docker picks the
+  right one by itself; the same `docker compose pull` works everywhere.
+  (32-bit ARM, such as a Pi on a 32-bit OS, is not supported.)
 * Building from source still works (`git pull && docker compose up -d --build`).
 * Nothing is sent anywhere by pulling the image except the standard download from
   GitHub's container registry.

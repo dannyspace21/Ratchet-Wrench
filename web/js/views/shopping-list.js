@@ -101,7 +101,7 @@ function itemRow(i, v, rem, label, catalog, onEdit, refresh, selected, onSelect)
     onclick: () => {
       const { query, exact } = listItemQuery(i, v);
       openShopping(`Find Products — ${i.description}`, [{ label: i.description, query, exact, hint: null,
-        partNumber: String(i.part_number || "").trim() || null, vehicle: vehicleOf(v) }], catalog);
+        partNumber: String(i.part_number || "").trim() || null, vehicle: vehicleOf(v) }], catalog, v?.kind);
     } }, icon("u-cart"), "Find Products") : null;
   const remove = h("button", { class: "btn small ghost", type: "button", "aria-label": `Remove ${i.description}`,
     onclick: async () => {

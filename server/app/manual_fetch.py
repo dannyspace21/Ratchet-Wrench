@@ -92,6 +92,10 @@ BROWSER_ONLY = ("{host} only shows its manual inside a web browser (it builds th
                 "Share → Ratchet Wrench. You can paste several sections.")
 
 
+# Daniel's wording (D183): the site refused the link.
+BLOCKED = "{host} blocked the app from reading this manual. Open the link in your browser, download the PDF, then upload it here."
+
+
 def _looks_blocked(status: int, headers, body: bytes) -> bool:
     """Bot protection (AWS WAF / CloudFront / Cloudflare challenge pages)."""
     if status not in (202, 403, 405, 429, 503):
@@ -284,11 +288,10 @@ def _fetch(url: str, max_bytes: int | None, progress: Progress, headers: dict) -
                 continue
             if res.status != 200:
                 body = _safe_read(res, 4000)
-                if _looks_blocked(res.status, res.getheaders(), body):
-                    raise _Refused(BROWSER_ONLY.format(host=u.hostname))
-                msg = (f"The website answered {res.status} for {u.hostname}{u.path[:60]}." +
-                       (" It may need you to sign in — download the PDF and upload it instead." if res.status in (401, 403) else ""))
-                raise (_Refused if res.status in (401, 403, 405, 406, 429, 503) else LinkError)(msg)
+                if res.status in (401, 403) or _looks_blocked(res.status, res.getheaders(), body):
+                    raise _Refused(BLOCKED.format(host=u.hostname))
+                raise (_Refused if res.status in (405, 406, 429, 503) else LinkError)(
+                    f"The website answered {res.status} for {u.hostname}{u.path[:60]}.")
             data, conn = _download(conn, res, u, path, headers, max_bytes, progress)
             ctype = (res.getheader("Content-Type") or "").split(";")[0].strip().lower()
             encoding = (res.getheader("Content-Encoding") or "").strip().lower()

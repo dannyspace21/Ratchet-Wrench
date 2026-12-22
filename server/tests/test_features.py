@@ -493,7 +493,7 @@ def test_seed_data_loads(client):
 def test_catalog_serves_smart_shopping_config(client, admin):
     cat = client.get("/api/catalog", headers=admin).json()
     retailers = {r["key"]: r for r in cat["retailers"]}
-    assert set(retailers) == {"amazon", "walmart", "advance_auto", "rockauto"}
+    assert set(retailers) == {"amazon", "walmart", "ebay", "advance_auto", "rockauto", "autozone", "oreilly", "napa", "revzilla", "partzilla", "cyclegear"}
     for r in retailers.values():
         assert r["name"] and r["enabled"] is True
         assert r["search_url"].startswith("https://")

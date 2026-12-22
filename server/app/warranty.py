@@ -17,21 +17,25 @@ from __future__ import annotations
 
 import re
 
+from .car_specs import repair
+
 # Coverage kinds, most specific first: the first that matches a line names it.
 KINDS: list[tuple[str, str, str]] = [
     ("emissions_performance", "Emissions: performance", r"emissions?\s+(?:control\s+)?(?:system\s+)?performance"),
     ("emissions_california", "Emissions: California", r"california\s+emissions?"),
+    ("emissions_major", "Emissions: major components", r"emissions?\s+(?:select|specified\s+major|major)\s+components?|specified\s+major\s+components?"),
     ("emissions", "Emissions: defects", r"emissions?"),
     ("hybrid", "Hybrid or EV battery", r"hybrid|high[\s-]voltage|ev\s+battery|electric\s+vehicle\s+(?:battery|components?)"),
     ("restraints", "Seat belts and airbags", r"seat\s*belts?|air\s*bags?|restraint"),
-    ("corrosion", "Corrosion (rust-through)", r"corrosion|perforation|rust[\s-]through"),
+    ("corrosion_surface", "Corrosion (surface rust)", r"surface\s+(?:corrosion|rust)|\bagainst\s+rust\b"),
+    ("corrosion", "Corrosion (rust-through)", r"corrosion|perforation|rusts?[\s-]through"),
     ("powertrain", "Powertrain", r"power\s*train|drive\s*train"),
     ("accessories", "Accessories", r"accessor(?:y|ies)"),
     ("parts", "Replacement parts", r"replacement\s+parts?|genuine\s+parts?"),
     ("audio", "Audio and navigation", r"audio|navigation"),
     ("tires", "Tires", r"\btires?\b"),
     ("roadside", "Roadside assistance", r"roadside"),
-    ("basic", "Basic (bumper to bumper)", r"bumper[\s-]to[\s-]bumper|basic|new\s+vehicle\s+limited|comprehensive|limited\s+warranty\s+coverage"),
+    ("basic", "Basic (bumper to bumper)", r"bumper[\s-]to[\s-]bumper|basic|new\s+vehicle\s+limited|comprehensive|limited\s+warranty\s+coverage|(?:complete|entire)\s+vehicle\s+is\s+covered"),
 ]
 _KIND_RE = [(k, n, re.compile(p, re.I)) for k, n, p in KINDS]
 
@@ -100,25 +104,61 @@ def _lines(page: str) -> list[str]:
     return [" ".join(ln.split()) for ln in (page or "").splitlines() if ln.strip()]
 
 
+# The heading a coverage is under: "Powertrain Component Coverage", "Restraint System Warranty".
+_HEADING_RE = re.compile(r"^[A-Z][^.:;,•]{3,60}\b(?:Coverages?|Warranty|Warranties)$")
+_CALIFORNIA_RE = re.compile(r"^California\s+Emissions?\b", re.I)
+_FEDERAL_RE = re.compile(r"^Federal\s+Emissions?\b", re.I)
+_ROADSIDE_RE = re.compile(r"\broadside\s+assistance\s+is\s+provided\s+for\s+the\s+duration\s+of\s+the\s+([^.]{3,60}?)\s+warranty\b", re.I)
+_HEADING_LINES = 30
+
+
+def _start(text: str) -> int:
+    return min([m.start() for rx in (_TIME_FIRST, _DIST_FIRST) if (m := rx.search(text))] or [len(text)])
+
+
 def find_warranty(pages: list[str]) -> list[dict]:
     """Each coverage found: {key, name, months, distance, unit, page, quote}, in the order printed."""
     found: dict[str, dict] = {}
+    california = False
+    pages = repair(pages)
     for p, page in enumerate(pages, start=1):
         lines = _lines(page)
         for i, line in enumerate(lines):
-            if not re.search(r"warrant|coverage|covered|years?|months?", line, re.I):
+            if _CALIFORNIA_RE.match(line) or _FEDERAL_RE.match(line):
+                california = bool(_CALIFORNIA_RE.match(line))
+            if not re.search(r"warrant|coverage|covered|years?|months?|\d$", line, re.I):
                 continue
-            term = _term(line)
+            # A term can go on to the next line: "... for 5 years or" / "60,000 miles, whichever comes first".
+            both = line if re.search(r"[.:]$", line) or i + 1 >= len(lines) else f"{line} {lines[i + 1]}"
+            text = both if _start(both) < len(line) else line
+            term = _term(text)
             if term is None:
                 continue
+            quote = line if _term(line) == term else both
             # The coverage is named on the line itself, before the term, or in a heading just above it.
-            cut = min([m.start() for rx in (_TIME_FIRST, _DIST_FIRST) if (m := rx.search(line))] or [len(line)])
-            kind = _kind(line[:cut]) or _kind(line)
+            kind = _kind(text[:_start(text)]) or _kind(line) or _kind(quote)
             j = i - 1
             while kind is None and j >= 0 and j >= i - 3:
                 kind = _kind(lines[j])
                 j -= 1
+            j = i - 1
+            while kind is None and j >= 0 and j >= i - _HEADING_LINES:
+                if _HEADING_RE.match(lines[j]):
+                    kind = _kind(lines[j])
+                    break
+                j -= 1
+            if kind and kind[0] == "emissions" and california:
+                kind = ("emissions_california", "Emissions: California")
+                old = found.get(kind[0])
+                if old and term["months"] > old["months"]:
+                    kind = ("emissions_california_long", "Emissions: California, high-cost parts")
             if kind is None or kind[0] in found:
                 continue
-            found[kind[0]] = {"key": kind[0], "name": kind[1], **term, "page": str(p), "quote": line[:300]}
+            found[kind[0]] = {"key": kind[0], "name": kind[1], **term, "page": str(p), "quote": quote[:300]}
+        m = _ROADSIDE_RE.search(" ".join(lines))
+        like = _kind(m.group(1)) if m else None
+        if like and like[0] in found and "roadside" not in found:
+            same = found[like[0]]
+            found["roadside"] = {"key": "roadside", "name": "Roadside assistance", "months": same["months"], "distance": same["distance"],
+                                 "unit": same["unit"], "page": str(p), "quote": m.group(0)[:300]}
     return list(found.values())

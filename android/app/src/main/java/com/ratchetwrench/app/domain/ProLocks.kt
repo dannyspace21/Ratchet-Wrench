@@ -1,4 +1,4 @@
-// ProLocks.kt — what the Google Play build keeps for Pro, in the words a locked feature shows (D157, D167).
+// ProLocks.kt — what the Google Play build keeps for Pro, in the words a locked feature shows (D157, D185).
 // The direct build always has Pro, so none of these ever shows there.
 package com.ratchetwrench.app.domain
 

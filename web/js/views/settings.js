@@ -2,10 +2,12 @@
 // docs, sign out) and the icon set overview.
 
 import { api, getCatalog, getMe, refreshMe, forgetMe } from "../api.js";
-import { affiliateOn, prefs as shopPrefs, savePrefs as saveShopPrefs, webPlatform } from "../shopping.js";
-import { h, mount, icon, field, moneyField, parseMoney, segmented, toast, showError, setPrefs, modal, applyTheme } from "../ui.js";
+import { affiliateOn, prefs as shopPrefs, savePrefs as saveShopPrefs, webPlatform, storeGroups } from "../shopping.js";
+import { retailerLogo } from "./shopping-ui.js";
+import { h, mount, icon, field, moneyField, parseMoney, segmented, toast, showError, setPrefs, modal, confirmBox, applyTheme } from "../ui.js";
 import { wrenchLoader } from "../wrench-loader.js";
 import { UPDATE_BUSY, updateStep } from "../updates.js";
+import { yourDataPage } from "./your-data.js";
 
 export async function settingsView(main) {
   const me = await getMe();
@@ -52,7 +54,8 @@ export async function settingsView(main) {
     const users = await api("/api/auth/users");
     usersCard = h("section", { class: "card stack" }, h("h2", {}, "Users"),
       h("div", { class: "list" }, users.map((u) => h("div", { class: "item" }, h("span", { class: "type-badge neutral" }, icon("u-user", "lg")),
-        h("div", { class: "main" }, h("span", { class: "title" }, u.username), h("span", { class: "meta" }, u.is_admin ? "Administrator" : "User"))))),
+        h("div", { class: "main" }, h("span", { class: "title" }, u.username), h("span", { class: "meta" }, u.is_admin ? "Administrator" : "User")),
+        u.id === me.id ? null : h("button", { class: "btn", type: "button", onclick: () => resetPassword(u) }, "Reset password")))),
       h("div", {}, h("button", { class: "btn", type: "button", onclick: addUser }, icon("u-plus"), "Add user")));
   }
 
@@ -78,7 +81,10 @@ export async function settingsView(main) {
       h("section", { class: "card stack" }, h("h2", {}, "Appearance"),
         h("div", { class: "field" }, h("span", {}, "Theme"), theme)),
       "shop_rate_cents" in s ? h("section", { class: "card stack" }, h("h2", {}, "Job time"), rate) : null,
-      h("section", { class: "card" }, row("u-user", "Account", me.is_admin ? "Password and users" : "Password", showAccount)),
+      h("section", { class: "card stack" }, row("u-user", "Account", me.is_admin ? "Password and users" : "Password", showAccount),
+        row("u-sync", "Connected devices", "Phones and browsers signed in", () => devicesPage(main)),
+        // Back up and Restore (D177): the whole server, every account, so administrators only.
+        me.is_admin ? row("u-download", "Your data", "Back up and Restore", () => yourDataPage(main, () => settingsView(main, {}))) : null),
       pairCard(),
       await shoppingCard(),
       bugCard(me),
@@ -147,6 +153,19 @@ async function updatesCard() {
     h("div", {}, btn), h("div", { class: "prog" }, spinner, out));
 }
 
+// Someone forgot their password (D181): an administrator gives them a new one.  They are signed out everywhere.
+async function resetPassword(u) {
+  const pass = field("New password", { type: "password", autocomplete: "new-password", minlength: 10 }, "At least 10 characters. Tell them the new password; they can change it in Settings > Account.");
+  const ok = await modal({ title: `Reset ${u.username}'s password`,
+    body: h("div", { class: "form" }, h("p", { class: "muted" }, "They are signed out on every device, and a connected phone needs to connect again."), pass),
+    actions: [{ label: "Cancel", value: false }, { label: "Reset password", primary: true, value: true }] });
+  if (!ok) return;
+  try {
+    await api(`/api/auth/users/${encodeURIComponent(u.id)}/password`, { method: "POST", body: { password: pass.input.value } });
+    toast(`${u.username}'s password was reset`);
+  } catch (e) { showError(e); }
+}
+
 async function addUser() {
   const name = field("Username", { autocapitalize: "none", maxlength: 64 });
   const pass = field("Password", { type: "password", autocomplete: "new-password" }, "At least 10 characters.");
@@ -173,6 +192,96 @@ export async function iconsView(main) {
 }
 
 // ---------------------------------------------------------------------------
+// Settings > Connected devices (D171): every phone and browser signed in to this account; rename or disconnect one.
+// ---------------------------------------------------------------------------
+const DEVICE_ICON = {
+  phone: [["rect", { x: 6, y: 2, width: 12, height: 20, rx: 2.5 }], ["path", { d: "M11 18h2" }]],
+  tablet: [["rect", { x: 3, y: 3, width: 18, height: 18, rx: 2.5 }], ["path", { d: "M11 18h2" }]],
+  browser: [["rect", { x: 2, y: 4, width: 20, height: 13, rx: 2 }], ["path", { d: "M8 21h8M12 17v4" }]],
+};
+
+function deviceIcon(kind) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  for (const [k, v] of Object.entries({ width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })) svg.setAttribute(k, v);
+  for (const [tag, attrs] of DEVICE_ICON[kind] || DEVICE_ICON.phone) {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.append(el);
+  }
+  return h("span", { class: "device-icon " + kind, "aria-hidden": "true" }, svg);
+}
+
+export function timeAgo(iso, now = Date.now()) {
+  if (!iso) return "never";
+  const min = Math.round((now - new Date(iso).getTime()) / 60000);
+  if (min < 2) return "just now";
+  if (min < 60) return `${min} minutes ago`;
+  const hr = Math.round(min / 60);
+  if (hr < 24) return hr === 1 ? "1 hour ago" : `${hr} hours ago`;
+  const d = Math.round(hr / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
+}
+
+export function deviceLines(d, now = Date.now()) {
+  const model = [d.model && d.model !== d.name ? d.model : "", d.os, d.app_version ? `Ratchet Wrench ${d.app_version}` : ""].filter(Boolean).join(" \u00B7 ");
+  const since = new Date(d.created_at).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  const seen = d.current ? "Active now" : (d.kind === "browser" ? "Last active " : "Last synced ") + timeAgo(d.last_used_at, now);
+  const detail = [seen, d.last_ip, (d.kind === "browser" ? "signed in " : "connected ") + since].filter(Boolean).join(" \u00B7 ");
+  const badge = d.current ? ["This browser", "self"] : (d.kind !== "browser" && d.last_used_at && now - new Date(d.last_used_at) < 15 * 60000 ? ["Synced", "ok"] : null);
+  return { model, detail, badge };
+}
+
+async function devicesPage(main) {
+  let devices = [];
+  let editing = null;
+  const list = h("div", { class: "device-list" });
+  const count = h("span", { class: "muted small" });
+  const draw = () => {
+    count.textContent = devices.length === 1 ? "1 device signed in" : `${devices.length} devices signed in`;
+    list.replaceChildren(...devices.map((d) => {
+      const { model, detail, badge } = deviceLines(d);
+      let head;
+      if (editing === d.id) {
+        const input = h("input", { id: `device-name-${d.id}`, value: d.name, maxlength: 40, "aria-label": "Device name" });
+        const save = async (e) => {
+          e?.preventDefault();
+          try {
+            const r = await api(`/api/auth/devices/${d.id}`, { method: "PATCH", body: { name: input.value.trim() } });
+            devices = devices.map((x) => (x.id === d.id ? r : x)); editing = null; draw();
+          } catch (err) { showError(err); }
+        };
+        head = h("form", { class: "device-rename", onsubmit: save }, input,
+          h("button", { class: "btn primary", type: "submit" }, "Save"),
+          h("button", { class: "btn", type: "button", onclick: () => { editing = null; draw(); } }, "Cancel"));
+        setTimeout(() => { input.focus(); input.select(); });
+      } else {
+        head = h("div", { class: "device-name" }, h("b", {}, d.name), badge ? h("span", { class: "pill device-" + badge[1] }, badge[0]) : null);
+      }
+      return h("div", { class: "device-row" }, deviceIcon(d.kind),
+        h("div", { class: "device-text" }, head, model ? h("span", {}, model) : null, h("span", { class: "muted small" }, detail)),
+        editing === d.id ? null : h("div", { class: "btn-row device-actions" },
+          h("button", { class: "btn", type: "button", "aria-label": `Rename ${d.name}`, onclick: () => { editing = d.id; draw(); } }, "Rename"),
+          d.current ? null : h("button", { class: "btn danger", type: "button", "aria-label": `Disconnect ${d.name}`, onclick: async () => {
+            if (!await confirmBox(`Disconnect ${d.name}?`, d.kind === "browser" ? "It will be signed out." :
+              "It stops syncing with this server. The phone keeps its own data and can connect again with a new QR code.", "Disconnect")) return;
+            try { await api(`/api/auth/devices/${d.id}`, { method: "DELETE" }); devices = devices.filter((x) => x.id !== d.id); draw(); }
+            catch (err) { showError(err); }
+          } }, "Disconnect")));
+    }));
+  };
+  mount(main,
+    h("button", { class: "btn ghost settings-back", type: "button", onclick: () => settingsView(main, {}) }, icon("u-chevron_left"), "Settings"),
+    h("section", { class: "card device-card" },
+      h("div", { class: "device-head" }, h("div", {}, h("h2", {}, "Connected devices"), count),
+        h("button", { class: "btn primary", type: "button", onclick: () => settingsView(main, {}).then(() => document.querySelector(".pair-card")?.scrollIntoView({ behavior: "smooth" })) },
+          icon("u-scan"), "Connect a phone")),
+      list,
+      h("p", { class: "device-foot muted small" }, "Make and model come from the phone when it connects.")));
+  try { devices = await api("/api/auth/devices"); draw(); } catch (err) { showError(err); }
+}
+
+// ---------------------------------------------------------------------------
 // Connect a phone with a QR code (no typing the address, username or password)
 // ---------------------------------------------------------------------------
 function pairCard() {
@@ -192,7 +301,7 @@ function pairCard() {
         h("p", { class: "muted small" }, `Connects to ${r.address}. Works once, until ${until}. Phone and computer must be on the same Wi-Fi.`));
     } catch (e) { showError(e); } finally { show.disabled = false; }
   } }, icon("u-scan"), "Show QR code");
-  return h("section", { class: "card stack" }, h("h2", {}, "Connect a phone"),
+  return h("section", { class: "card stack pair-card" }, h("h2", {}, "Connect a phone"),
     h("p", { class: "muted" }, "Show a one-time QR code and scan it with the Android app — no address, username or password to type."),
     address, h("div", {}, show), out);
 }
@@ -304,14 +413,16 @@ async function shoppingCard() {
   const save = () => { saveShopPrefs(p); toast("Saved"); };
   const on = h("input", { type: "checkbox", checked: p.enabled });
   on.addEventListener("change", () => { p.enabled = on.checked; save(); });
-  const boxes = (catalog.retailers || []).filter((r) => r.enabled).map((r) => {
+  const box = (r) => {
     const b = h("input", { type: "checkbox", checked: !p.disabled.includes(r.key) });
     b.addEventListener("change", () => {
       p.disabled = b.checked ? p.disabled.filter((k) => k !== r.key) : [...new Set([...p.disabled, r.key])];
       save();
     });
-    return h("label", { class: "row option-row" }, b, h("span", {}, r.name));
-  });
+    return h("label", { class: "row option-row" }, b, retailerLogo(r), h("span", {}, r.name));
+  };
+  const heads = { car: "Cars", motorcycle: "Motorcycles", general: "Cars and motorcycles" };
+  const boxes = storeGroups((catalog.retailers || []).filter((r) => r.enabled)).map((g) => h("div", { class: "stack" }, h("span", { class: "muted small" }, heads[g.key]), g.stores.map(box)));
   const preferred = field("Preferred retailer (listed first)", { tag: "select", value: p.preferred || "",
     options: [{ value: "", label: "No preference" }, ...(catalog.retailers || []).filter((r) => r.enabled).map((r) => ({ value: r.key, label: r.name }))] });
   preferred.input.addEventListener("change", () => { p.preferred = preferred.input.value || null; save(); });

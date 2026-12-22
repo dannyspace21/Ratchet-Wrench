@@ -32,7 +32,6 @@ from ..database import get_db
 from ..models import Attachment, Entry, OdometerReading, Reminder, User, Vehicle, VehicleRecall, VehicleSpec, utcnow
 from ..ocr import extract_from_image, tesseract_available
 from ..records import get_owned, serialize, soft_delete, upsert
-from ..report import build_report
 from ..report_config import from_query as report_from_query
 from ..security import current_user
 from ..uploads import accept_upload, file_path, read_limited, run_pdf_worker, sniff_type
@@ -340,7 +339,11 @@ def manual_result(db: Session, user: User, vehicle: Vehicle, pages: list, where:
     rows = db.scalars(select(VehicleSpec).where(
         VehicleSpec.owner_id == user.id, VehicleSpec.vehicle_id == vehicle.id, VehicleSpec.deleted_at.is_(None))).all()
     current = {s.key: s for s in rows}
-    specs = find_specs(pages, titles)
+    # The vehicle in words, so a book for several models offers this one's values first.
+    litres = current["displacement_l"].value if "displacement_l" in current else ""
+    words = " ".join(str(x) for x in (vehicle.year, vehicle.make, vehicle.model, vehicle.trim, current["engine"].value if "engine" in current else "") if x)
+    words += f" {float(litres):.1f}L" if re.fullmatch(r"\d{1,2}(\.\d+)?", (litres or "").strip()) else ""
+    specs = find_specs(pages, titles, vehicle.kind, words)
     for s in specs:
         row = current.get(s["key"])
         s["current"] = row.value if row else None
@@ -528,6 +531,8 @@ async def history_report(vehicle_id: str, request: Request, user: User = Depends
     vehicle = get_owned(db, Vehicle, vehicle_id, user)
     prefs = get_or_create_settings(db, user)
     cfg = report_from_query(dict(request.query_params))
+    from ..report import build_report   # the PDF library loads on the first report, not at start-up (D172)
+
     pdf = await asyncio.to_thread(build_report, db, user, vehicle, prefs.currency, prefs.distance_unit, cfg)
     name = re.sub(r"[^A-Za-z0-9]+", "-", " ".join(str(x) for x in (vehicle.year, vehicle.make, vehicle.model) if x)).strip("-")
     return Response(
