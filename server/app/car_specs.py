@@ -105,6 +105,27 @@ OIL_BEST_RE = re.compile(r"\bRecommended\s+viscosity\s*:?\s*SAE\s+(\d{1,2}W)-?(\
 OIL_ELSE_RE = re.compile(r"\bIf\s+SAE\s+(\d{1,2}W-?\d{1,2})\s+is\s+not\s+available,\s+SAE\s+(\d{1,2}W)-?(\d{1,2})\b", I)
 DOT_RE = re.compile(r"\bDOT\s?(3|4|5\.1)\b", I)
 
+# --- Nissan's fluid table, specification pages and towing chart ----------------
+FLUID_TABLE_RE = re.compile(r"Recommended\s+Fluids/Lubricants")
+FLUID_ROW_RE = re.compile(r"^(.*?)\s*\b(\d{1,3}(?:\.\d{1,3})?)\s*L\s+(\d{1,3}(?:\.\d{1,3})?)\s*(qt|gal)\b(.*)$", I)
+FLUID_OF = [
+    ("fuel_capacity", re.compile(r"^fuel\b", I)), ("oil_capacity", re.compile(r"\bwith\s+oil\s+filter", I)),
+    ("coolant_capacity", re.compile(r"\bengine\s+coolant\b", I)), ("transmission_fluid_capacity", re.compile(r"\btransaxle\b|\b(?:CVT|transmission)\s+fluid", I)),
+    ("transfer_case_fluid_capacity", re.compile(r"\btransfer\b", I)), ("washer_fluid_capacity", re.compile(r"\bwasher\b", I)),
+]
+NISSAN_ATF_RE = re.compile(r"\bGenuine\s+(NISSAN\s+(?:Matic\s+\w+(?:\s+ATF)?|CVT\s+Fluid\s+NS-?\d))\b", I)
+NISSAN_COOLANT_RE = re.compile(r"\bGenuine\s+(NISSAN\s+Long\s+Life\s+Antifreeze/Coolant(?:\s+\((?:blue|green)\))?)", I)
+LENGTH_ROW_RE = re.compile(r"^(?:Overall\s+(length|width|height)|(Wheelbase))\s+in\s+\(mm\)\s+(\d{2,3}\.\d)\s+\([\d,]+\)$", I)
+ENGINE_ROW_RE = re.compile(r"^Engine\s+model\s+([A-Z0-9]{3,10})$")
+RIM_ROW_RE = re.compile(r"^(?:Conventional\s+)?(\d{2})\s*x\s*(\d{1,2}(?:\.\d)?)\s?(J{1,2})\s+\d\.\d{1,2}\s*\(\d{2}\)$", I)
+TIRE_ROW_RE = re.compile(r"^(?:Conventional\s+)?(?:P|LT)?(\d{3}/\d{2}Z?R\d{2}\s\d{2,3}[A-Z])\s+(\d{2})\s*\(\d{3}\)$", I)
+BATTERY_ROW_RE = re.compile(r"^Type\s+(LN?\d|H\d|\d{2}[A-Z]{0,2})\b", I)
+CCA_ROW_RE = re.compile(r"^CCA\s+\((EN|SAE)\)\s+(\d{3,4})\s*A$")
+NUT_TORQUE_RE = re.compile(r"\bWheel\s+nut\s+tightening\s+torque\s*:?\s*(\d{2,3})\s+to\s+(\d{2,3})\s*ft-?lb", I)
+CHART_LOAD_RE = re.compile(r"\bMaximum\s+(Towing\s+Capacity|Tongue\s+Load)(?:\s?\*\d)?\s+([\d,]{3,6})\s*lb\b", I)
+TREAD_FRACTION_RE = re.compile(r"\btread\s+is\s+worn\s+down\s+to\s+(1/16)\s+inch\s+\((1\.\d)\s*mm\)", I)
+WEIGHED_EXAMPLE_RE = re.compile(r"\bcertifica-?\s*tion\s+label\s*-\s*[\d,]|[−]\s*[\d,]+\s*lb", I)
+
 # --- BMW's tire table --------------------------------------------------------
 BAR_PSI_RE = re.compile(r"^(-|\d\.\d\s*/\s*\d{2})\s+(-|\d\.\d\s*/\s*\d{2})$")
 SPARE_BAR_RE = re.compile(r"^\d\.\d\s*/\s*(\d{2})$")
@@ -172,11 +193,12 @@ def _rows(lines: list[str], page: int, found: _Found) -> None:
     part: str | None = None
     acdelco = any("ACDelco" in x for x in lines)
     wipers = any(re.search(r"\bwiper", x, I) for x in lines)
+    fluids = any(FLUID_TABLE_RE.search(x) for x in lines)   # that table has a reader of its own
     for i, line in enumerate(lines):
         if LEADER_RE.search(line):
             continue
         snippet = " ".join(lines[max(0, i - 1):i + 2])
-        m = METRIC_US_RE.match(line)
+        m = None if fluids else METRIC_US_RE.match(line)
         if m:
             name = m.group(1).strip(" *:")
             own = next((k for k, rx in CAPACITY_OF if rx.search(name)), None)
@@ -332,6 +354,66 @@ def _data_page(lines: list[str], page: int, state: dict, found: _Found) -> None:
                 found.add("brake_fluid_type", f"DOT {d.group(1)}", page, snippet)
 
 
+def _nissan(lines: list[str], page: int, found: _Found) -> None:
+    text = _join(lines)
+    if any(FLUID_TABLE_RE.search(x) for x in lines):
+        for i, line in enumerate(lines):
+            snippet = " ".join(lines[max(0, i - 2):i + 2])
+            m = FLUID_ROW_RE.match(line)
+            if m:
+                # The item's name is on the row, or on the two lines above when the row holds only the amounts.
+                name = m.group(1) if len(m.group(1)) >= 3 else " ".join(lines[max(0, i - 2):i])
+                key = next((k for k, rx in FLUID_OF if rx.search(name)), None)
+                if key:
+                    end = re.search(r"\b(front|rear)\s+transaxle\b", name, I)
+                    label = end.group(0).lower() if end else ""
+                    found.add(key, f"{m.group(3)} {m.group(4).lower()} ({m.group(2)} L)", page, snippet, label)
+                    atf = NISSAN_ATF_RE.search(m.group(5)) if key == "transmission_fluid_capacity" else None
+                    if atf:
+                        found.add("transmission_fluid_type", re.sub(r"\s+", " ", atf.group(1)), page, snippet)
+            if re.search(r"\bbrake\s+fluid\b", line, I):
+                for d in DOT_RE.finditer(line):
+                    found.add("brake_fluid_type", f"DOT {d.group(1)}", page, snippet)
+        for m in NISSAN_COOLANT_RE.finditer(text):
+            found.add("coolant_type", re.sub(r"\s+", " ", m.group(1)), page, _around(text, m))
+    battery = 0
+    for i, line in enumerate(lines):
+        snippet = " ".join(lines[max(0, i - 1):i + 2])
+        m = LENGTH_ROW_RE.match(line)
+        if m:
+            found.add((m.group(1) or m.group(2)).lower(), f"{m.group(3)} in", page, snippet)
+        m = ENGINE_ROW_RE.match(line)
+        if m and re.search(r"[A-Z]", m.group(1)) and re.search(r"\d", m.group(1)):
+            found.add("engine_code", m.group(1), page, snippet)
+        m = RIM_ROW_RE.match(line)
+        if m:
+            for end in ("front", "rear"):
+                found.add(f"rim_size_{end}", f"{m.group(1)} x {m.group(2)}{m.group(3).upper()}", page, snippet)
+        m = TIRE_ROW_RE.match(line)
+        if m:
+            for end in ("front", "rear"):
+                found.add(f"tire_size_{end}", m.group(1).upper(), page, snippet)
+                found.add(f"tire_pressure_{end}", f"{m.group(2)} psi", page, snippet)
+        if re.match(r"^12-volt\s+battery$", line, I):
+            battery = i + 1
+        if battery and i < battery + 4:
+            m = BATTERY_ROW_RE.match(line)
+            if m:
+                found.add("battery_group", m.group(1).upper(), page, snippet)
+            m = CCA_ROW_RE.match(line)
+            if m:
+                found.add("battery_cca", f"{m.group(2)} CCA" + (" (EN)" if m.group(1) == "EN" else ""), page, snippet)
+    m = NUT_TORQUE_RE.search(text)
+    if m:
+        found.add("lug_nut_torque", f"{m.group(1)}–{m.group(2)} ft-lb", page, _around(text, m))
+    for m in CHART_LOAD_RE.finditer(text):
+        key = "towing_capacity" if m.group(1).lower().startswith("towing") else "tongue_weight"
+        found.add(key, f"{m.group(2).replace(',', '')} lb", page, _around(text, m))
+    m = TREAD_FRACTION_RE.search(text)
+    if m:
+        found.add("tread_depth_min", f"{m.group(2)} mm ({m.group(1)} in)", page, _around(text, m))
+
+
 def _sentences(lines: list[str], page: int, found: _Found) -> None:
     text = _join(lines)
     for m in OIL_FOR_ENGINE_RE.finditer(text):
@@ -398,6 +480,7 @@ def find_car_specs(pages: list[list[str]]) -> dict[str, list[dict]]:
         _rows(lines, n, found)
         _data_page(lines, n, state, found)
         _tire_table(lines, n, state, found)
+        _nissan(lines, n, found)
         _sentences(lines, n, found)
     return {key: sorted(opts.values(), key=lambda o: o["rank"]) for key, opts in found.keys.items()}
 
@@ -415,6 +498,8 @@ def plausible(key: str, value: str, snippet: str) -> bool:
         return not value.upper().startswith("FMVSS")   # the standard every brake fluid meets, not a kind of fluid
     if key == "payload_capacity":
         return not PAYLOAD_EXAMPLE_RE.search(snippet)   # every US manual works an example with five 150 lb people
+    if key == "gvwr" and WEIGHED_EXAMPLE_RE.search(snippet):
+        return False   # the worked towing example's numbers
     if key == "fuel_type" or key == "gvwr":
         return not re.search(r"\b(?:less|greater|more)\s+than\s+(?:a\s+)?" + re.escape(re.match(r"\d*", value).group(0)[:1]), snippet, I)
     if key == "towing_capacity":

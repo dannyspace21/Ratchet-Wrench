@@ -132,10 +132,10 @@ object ScheduleReader {
     )
     private val TYPE_KEYS = listOf(
         "engine oil filter|^replace oil filter$" to "oil_filter", "engine oil|oil and filter" to "oil_change", "oil filter" to "oil_filter",
-        "cabin air filter|passenger compartment air filter|dust and pollen filter|pollen filter" to "cabin_filter",
+        "cabin air filter|in-cabin microfilter|passenger compartment air filter|dust and pollen filter|pollen filter" to "cabin_filter",
         "engine air filter|air cleaner|air filter" to "air_filter", "fuel filter" to "fuel_filter",
         "spark plug" to "spark_plugs", "coolant|engine cooling system" to "coolant", "brake fluid" to "brake_fluid",
-        "transfer case" to "transfer_case_fluid", "transmission fluid|cvt fluid" to "transmission_fluid",
+        "transfer case" to "transfer_case_fluid", "transmission fluid|cvt fluid|transaxle (?:oil|fluid)" to "transmission_fluid",
         "axle fluid|differential (?:oil|fluid)" to "differential_fluid", "rotate tir|rotate tyr" to "tire_rotation",
         "drive belt" to "serpentine_belt", "valve clearance" to "valve_adjustment", "wiper" to "wipers",
         "smart key battery|key battery" to "locks_keys", "brake pads|front and rear brakes" to "brake_pads",
@@ -256,6 +256,8 @@ object ScheduleReader {
             for (line in coverLines) {
                 val b = at(rx("^BMW\\s+(.{2,40}?)\\.?$"), line)
                 val t = at(rx("^([A-Z][A-Z0-9 -]{2,30})_U$"), line)
+                val y = at(rx("^((?:19|20)\\d\\d)\\s+(?:NISSAN|INFINITI)\\s+([A-Z0-9][A-Z0-9 -]{1,40})$"), line)
+                if (y != null) { years = g(y, 1); models = printedTitle(g(y, 2)); break }   // "2026 NISSAN ROGUE PLUG-IN HYBRID"
                 if (b != null && g(b, 1).any { it.isDigit() }) { models = printedTitle(g(b, 1)); break }
                 if (t != null) { models = printedTitle(g(t, 1)); market = "U.S."; break }
             }
@@ -667,6 +669,108 @@ object ScheduleReader {
         return out to region
     }
 
+    // Nissan: "7,500 miles/(12,000 km)/" "6 months" heads the jobs due then, split into "Standard maintenance" and what
+    // "Severe use maintenance" adds, each as "Inspections:" and "Essential:" bullets (which come out of the PDF as "z").
+    private val POINT_RE = rx("^([\\d,]{4,7})\\s+miles/\\s*\\([\\d,]+\\s*km\\)\\s*/\\s*(\\d{1,3})\\s+months$", true)
+    private val SMALL_WORDS_RE = rx("\\b(In-cabin|Front|Rear|Brake|Steering|Axle|Drive|Emergency|Fuel|Exhaust|Coolant|High|Evaporative|Intake|Air)\\b")
+
+    /** Maintenance printed as one list of jobs per mileage.  Only when at least three such headings are found. */
+    private fun readPoints(pages: List<String>, labels: List<String>): Pair<List<Item>, List<Int>> {
+        class Job(var text: String, val duty: String, val page: String, val kind: String)
+        class Head(val at: Pair<Int, Long>, val title: String) { val jobs = ArrayList<Job>(); val notes = HashMap<String, String>() }
+        class Found(val name: String, val page: String, val quote: String) { val points = ArrayList<Pair<Int, Long>>(); var note = "" }
+        val region = ArrayList<Int>()
+        val heads = ArrayList<Head>()
+        var duty = ""
+        var kind = ""
+        for ((i, t) in pages.withIndex()) {
+            val lines = t.lines().map { clean(it) }.filter { it.isNotEmpty() }
+            var cur: Job? = null
+            var note = ""
+            var k = 0
+            while (k < lines.size) {
+                val line = lines[k]
+                k++
+                var m = at(POINT_RE, line)
+                if (m == null && k < lines.size && at(rx("^[\\d,]{4,7}\\s+miles/", true), line) != null) {
+                    m = at(POINT_RE, "$line ${lines[k]}")
+                    if (m != null) k++
+                }
+                if (m != null) {
+                    heads.add(Head(g(m, 2).toInt() to n(g(m, 1)), "${g(m, 1)} miles / ${g(m, 2)} months"))
+                    duty = ""; kind = ""; cur = null; note = ""
+                    if (i !in region) region.add(i)
+                    continue
+                }
+                if (heads.isEmpty() || i > region.last() + 1) continue
+                val h = heads.last()
+                val c = cur
+                if (at(rx("^(?:standard|severe use) maintenance:?$", true), line) != null) {
+                    duty = if (line.lowercase().startsWith("severe")) "severe" else ""
+                    kind = ""; cur = null; note = ""
+                } else if (at(rx("^(?:inspections|essential):$", true), line) != null) {
+                    kind = line.trimEnd(':').lowercase(); cur = null; note = ""
+                } else if (kind.isNotEmpty() && at(rx("^(?:z|•)\\s+\\S"), line) != null) {
+                    cur = Job(line.substring(1).trim(), duty, labels[i], kind); note = ""
+                    h.jobs.add(cur)
+                    if (i !in region) region.add(i)
+                } else if (at(rx("^\\(\\d\\)\\s"), line) != null) {
+                    cur = null; note = line.substring(1, 2)
+                    h.notes[note] = line.substring(3).trim()
+                } else if (at(rx("^\\*\\s"), line) != null || at(rx("^(?:note|additional information)\\b", true), line) != null) {
+                    cur = null; note = ""
+                } else if (note.isNotEmpty()) {
+                    h.notes[note] = h.notes[note] + " " + line
+                } else if (c != null && c.text.length < 80) {
+                    c.text = (if (rx("[a-z]-$").containsMatchIn(c.text)) c.text.dropLast(1) else c.text + " ") + line
+                }
+            }
+        }
+        if (heads.size < 3) return emptyList<Item>() to emptyList()
+        val found = LinkedHashMap<Pair<String, String>, Found>()
+        for (h in heads) for (j in h.jobs) {
+            val marks = rx("\\((\\d)\\)").findAll(j.text).map { g(it, 1) }.toList()
+            var name = clean(rx("\\s*\\(\\d\\)|\\*").replace(j.text, ""))
+            if (at(rx("^tire rotation$", true), name) != null) name = "Rotate tires"
+            else if (j.kind == "inspections" && at(ACTION_RE, name) == null) name = "Inspect $name"
+            name = SMALL_WORDS_RE.replace(name) { it.value.lowercase() }
+            val f = found.getOrPut(norm(name) to j.duty) { Found(name, j.page, "${h.title}: $name") }
+            f.points.add(h.at)
+            if (f.note.isEmpty()) f.note = marks.joinToString(" ") { h.notes[it] ?: "" }.trim()
+        }
+        val out = ArrayList<Item>()
+        for ((key, f) in found) {
+            var points: List<Pair<Int, Long>> = f.points
+            val standard = if (key.second.isNotEmpty()) found[key.first to ""] else null
+            if (standard != null) {
+                // The severe list only adds to the standard one, so a job on both is due at the points of both.
+                points = points + standard.points
+                if (points.toSet() == standard.points.toSet()) continue
+            }
+            var rule = ruleFromPoints(points, "mi")
+            val ms = points.map { it.first }.distinct().sorted()
+            val ds = points.map { it.second }.distinct().sorted()
+            val then = rx("After first replacement, replace every ([\\d,]+) miles \\([\\d,]+ km\\) or (\\d+) months", true).find(f.note)
+            if (then != null) {
+                rule = Rule("every").also { it.d = n(g(then, 1)); it.m = g(then, 2).toInt(); it.u = "mi"; it.fd = ds[0]; it.fm = ms[0] }
+            } else if (rx("\\bbased on mileage only\\b", true).containsMatchIn(f.note)) {
+                rule = Rule("every").also { it.d = ds[0]; it.u = "mi" }
+            } else if (rx("\\bbased on the number of months\\b", true).containsMatchIn(f.note) && ms.size >= 2) {
+                val step = ms.zipWithNext { a, b -> b - a }.min()
+                rule = Rule("every").also { it.m = step; if (ms[0] != step) it.fm = ms[0] }
+            }
+            out += item(f.name, rule, f.page, f.quote, duty = key.second, notes = f.note)
+        }
+        for (i in region.last() until minOf(region.last() + 2, pages.size)) {
+            val m = rx("\\bReplace the ([\\w ]{3,50}?) every ([\\d,]+)\\s*miles\\s*\\([\\d,]+\\s*km\\) or (\\d+)\\s+months\\.", true).find(joinLines(pages[i])) ?: continue
+            val what = g(m, 1).take(1).lowercase() + g(m, 1).drop(1)
+            out += item("Replace $what", Rule("every").also { it.d = n(g(m, 2)); it.m = g(m, 3).toInt(); it.u = "mi" }, labels[i], m.value)
+            break
+        }
+        val before = (maxOf(0, region[0] - 2) until region[0]).filter { rx("severe operating conditions", true).containsMatchIn(joinLines(pages[it])) }
+        return out to (before + region)
+    }
+
     /** Python's str.istitle(): every word starts with a capital and goes on in small letters. */
     private fun isTitle(s: String): Boolean {
         var cased = false
@@ -958,7 +1062,8 @@ object ScheduleReader {
         val info = identify(pages, numbers)
         var items: MutableList<Item> = readCharts(pages, labels).toMutableList()
         var region: List<Int> = emptyList()
-        val headed = if (items.isEmpty()) readHeaded(pages, labels) else null
+        var headed = if (items.isEmpty()) readHeaded(pages, labels) else null
+        if (headed != null && headed.first.isEmpty()) headed = readPoints(pages, labels)
         if (headed != null && headed.first.isNotEmpty()) {
             items = headed.first.toMutableList()
             region = headed.second

@@ -29,6 +29,9 @@ def values(found, key):
                "spark_plug_part": "ACDelco 41-114", "wiper_size_rear": "12 in", "engine_code": "L84", "tongue_weight": "1250 lb"}),
     ("corolla", {"oil_type": "0W-8", "oil_capacity": "4.4 qt", "fuel_capacity": "12.4 gal (47.0 L)", "tire_pressure_front": "33 psi",
                  "tire_pressure_rear": "30 psi", "wheelbase": "106.3 in", "engine_code": "M20A-FKS", "battery_group": "LN1"}),
+    ("nissan", {"oil_capacity": "5.0 qt (4.7 L)", "fuel_capacity": "14.8 gal (56 L)", "transmission_fluid_type": "NISSAN Matic J ATF",
+                "tire_size_front": "255/45R20 101W", "tire_pressure_rear": "36 psi", "rim_size_front": "20 x 8J", "lug_nut_torque": "73–93 ft-lb",
+                "towing_capacity": "1500 lb", "tongue_weight": "150 lb", "wheelbase": "106.5 in", "engine_code": "4B12"}),
 ])
 def test_first_value_is_the_one_printed_for_the_vehicle(name, expect):
     found = read(name)
@@ -52,6 +55,7 @@ def test_what_looks_like_a_value_but_is_not():
     assert not any("FMVSS" in v for v in values(corolla, "brake_fluid_type"))
     assert "bulb_low_beam" not in corolla               # "Low beams 176" is a page number
     assert "payload_capacity" not in tahoe              # the worked example every US manual prints
+    assert "gvwr" not in read("nissan")                 # the 7,250 lb of the worked towing example
     assert "towing_capacity" not in tahoe               # only the tongue weight is printed
 
 

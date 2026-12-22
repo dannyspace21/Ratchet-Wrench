@@ -103,6 +103,28 @@ internal object CarSpecs {
     private val PRESSURE_PLACE_RE = re("""\bsealant\b|\bhigh[\s-]+speed\s+operation\b|\bcompressor\b|\btire\s+inflator\b|\bplacard\s+pressure\s+values\b""", true)
     private val PAYLOAD_EXAMPLE_RE = re("""\bexample\b|\bavailable\s+cargo\s+and\s+luggage\b|\bamount\s+equals\b|\bXXX\b|\bx\s*150\b|=\s*[\d,]+\s*lb""", true)
     private val NOT_TOWING_RE = re("""\btongue\b|\bweight[\s-]distributing\b|\bguidelines?\b""", true)
+    private val FLUID_TABLE_RE = re("""Recommended\s+Fluids/Lubricants""", false)
+    private val FLUID_ROW_RE = re("""^(.*?)\s*\b(\d{1,3}(?:\.\d{1,3})?)\s*L\s+(\d{1,3}(?:\.\d{1,3})?)\s*(qt|gal)\b(.*)$""", true)
+    private val FLUID_OF = listOf(
+        "fuel_capacity" to re("""^fuel\b""", true),
+        "oil_capacity" to re("""\bwith\s+oil\s+filter""", true),
+        "coolant_capacity" to re("""\bengine\s+coolant\b""", true),
+        "transmission_fluid_capacity" to re("""\btransaxle\b|\b(?:CVT|transmission)\s+fluid""", true),
+        "transfer_case_fluid_capacity" to re("""\btransfer\b""", true),
+        "washer_fluid_capacity" to re("""\bwasher\b""", true),
+    )
+    private val NISSAN_ATF_RE = re("""\bGenuine\s+(NISSAN\s+(?:Matic\s+\w+(?:\s+ATF)?|CVT\s+Fluid\s+NS-?\d))\b""", true)
+    private val NISSAN_COOLANT_RE = re("""\bGenuine\s+(NISSAN\s+Long\s+Life\s+Antifreeze/Coolant(?:\s+\((?:blue|green)\))?)""", true)
+    private val LENGTH_ROW_RE = re("""^(?:Overall\s+(length|width|height)|(Wheelbase))\s+in\s+\(mm\)\s+(\d{2,3}\.\d)\s+\([\d,]+\)$""", true)
+    private val ENGINE_ROW_RE = re("""^Engine\s+model\s+([A-Z0-9]{3,10})$""", false)
+    private val RIM_ROW_RE = re("""^(?:Conventional\s+)?(\d{2})\s*x\s*(\d{1,2}(?:\.\d)?)\s?(J{1,2})\s+\d\.\d{1,2}\s*\(\d{2}\)$""", true)
+    private val TIRE_ROW_RE = re("""^(?:Conventional\s+)?(?:P|LT)?(\d{3}/\d{2}Z?R\d{2}\s\d{2,3}[A-Z])\s+(\d{2})\s*\(\d{3}\)$""", true)
+    private val BATTERY_ROW_RE = re("""^Type\s+(LN?\d|H\d|\d{2}[A-Z]{0,2})\b""", true)
+    private val CCA_ROW_RE = re("""^CCA\s+\((EN|SAE)\)\s+(\d{3,4})\s*A$""", false)
+    private val NUT_TORQUE_RE = re("""\bWheel\s+nut\s+tightening\s+torque\s*:?\s*(\d{2,3})\s+to\s+(\d{2,3})\s*ft-?lb""", true)
+    private val CHART_LOAD_RE = re("""\bMaximum\s+(Towing\s+Capacity|Tongue\s+Load)(?:\s?\*\d)?\s+([\d,]{3,6})\s*lb\b""", true)
+    private val TREAD_FRACTION_RE = re("""\btread\s+is\s+worn\s+down\s+to\s+(1/16)\s+inch\s+\((1\.\d)\s*mm\)""", true)
+    private val WEIGHED_EXAMPLE_RE = re("""\bcertifica-?\s*tion\s+label\s*-\s*[\d,]|[−]\s*[\d,]+\s*lb""", true)
     private val DIGIT_RE = re("""\d""", false)
     private val SIZE_GAP_RE = re("""\s+(?=Z?R|\d{2}\s)""", true)
     private val OIL_STD_BEFORE_RE = re("""\b(API\s+S[A-Z]|ILSAC\s+GF-?\d[A-Z]?)\b[^.]{0,40}$""", true)
@@ -160,10 +182,11 @@ internal object CarSpecs {
         var part: String? = null
         val acdelco = lines.any { "ACDelco" in it }
         val wipers = lines.any { WIPER_RE.containsMatchIn(it) }
+        val fluids = lines.any { FLUID_TABLE_RE.containsMatchIn(it) }   // that table has a reader of its own
         for ((i, line) in lines.withIndex()) {
             if (LEADER_RE.containsMatchIn(line)) continue
             val snippet = span(lines, i - 1, i + 2)
-            val m = at(METRIC_US_RE, line)
+            val m = if (fluids) null else at(METRIC_US_RE, line)
             if (m != null) {
                 val name = m.g(1).trim(' ', '*', ':')
                 val own = keyOf(CAPACITY_OF, name)
@@ -311,6 +334,59 @@ internal object CarSpecs {
         }
     }
 
+    /** Nissan's fluid table, specification pages and towing chart. */
+    private fun nissan(lines: List<String>, page: Int, found: Found) {
+        val text = join(lines)
+        if (lines.any { FLUID_TABLE_RE.containsMatchIn(it) }) {
+            for ((i, line) in lines.withIndex()) {
+                val snippet = span(lines, i - 2, i + 2)
+                val m = at(FLUID_ROW_RE, line)
+                if (m != null) {
+                    // The item's name is on the row, or on the two lines above when the row holds only the amounts.
+                    val name = if (m.g(1).length >= 3) m.g(1) else span(lines, i - 2, i)
+                    val key = keyOf(FLUID_OF, name)
+                    if (key != null) {
+                        val label = re("""\b(front|rear)\s+transaxle\b""", true).find(name)?.value?.lowercase() ?: ""
+                        found.add(key, "${m.g(3)} ${m.g(4).lowercase()} (${m.g(2)} L)", page, snippet, label)
+                        if (key == "transmission_fluid_capacity") NISSAN_ATF_RE.find(m.g(5))?.let {
+                            found.add("transmission_fluid_type", SPACE_RE.replace(it.g(1), " "), page, snippet)
+                        }
+                    }
+                }
+                if (has("""\bbrake\s+fluid\b""", line)) for (d in DOT_RE.findAll(line)) found.add("brake_fluid_type", "DOT ${d.g(1)}", page, snippet)
+            }
+            for (m in NISSAN_COOLANT_RE.findAll(text)) found.add("coolant_type", SPACE_RE.replace(m.g(1), " "), page, around(text, m))
+        }
+        var battery = 0
+        for ((i, line) in lines.withIndex()) {
+            val snippet = span(lines, i - 1, i + 2)
+            at(LENGTH_ROW_RE, line)?.let { found.add(it.g(1).ifEmpty { it.g(2) }.lowercase(), "${it.g(3)} in", page, snippet) }
+            at(ENGINE_ROW_RE, line)?.let { m ->
+                if (m.g(1).any { it in 'A'..'Z' } && DIGIT_RE.containsMatchIn(m.g(1))) found.add("engine_code", m.g(1), page, snippet)
+            }
+            at(RIM_ROW_RE, line)?.let { m ->
+                for (end in listOf("front", "rear")) found.add("rim_size_$end", "${m.g(1)} x ${m.g(2)}${m.g(3).uppercase()}", page, snippet)
+            }
+            at(TIRE_ROW_RE, line)?.let { m ->
+                for (end in listOf("front", "rear")) {
+                    found.add("tire_size_$end", m.g(1).uppercase(), page, snippet)
+                    found.add("tire_pressure_$end", "${m.g(2)} psi", page, snippet)
+                }
+            }
+            if (has("""^12-volt\s+battery$""", line)) battery = i + 1
+            if (battery > 0 && i < battery + 4) {
+                at(BATTERY_ROW_RE, line)?.let { found.add("battery_group", it.g(1).uppercase(), page, snippet) }
+                at(CCA_ROW_RE, line)?.let { found.add("battery_cca", "${it.g(2)} CCA" + (if (it.g(1) == "EN") " (EN)" else ""), page, snippet) }
+            }
+        }
+        NUT_TORQUE_RE.find(text)?.let { found.add("lug_nut_torque", "${it.g(1)}–${it.g(2)} ft-lb", page, around(text, it)) }
+        for (m in CHART_LOAD_RE.findAll(text)) {
+            val key = if (m.g(1).lowercase().startsWith("towing")) "towing_capacity" else "tongue_weight"
+            found.add(key, "${m.g(2).replace(",", "")} lb", page, around(text, m))
+        }
+        TREAD_FRACTION_RE.find(text)?.let { found.add("tread_depth_min", "${it.g(2)} mm (${it.g(1)} in)", page, around(text, it)) }
+    }
+
     private fun sentences(lines: List<String>, page: Int, found: Found) {
         val text = join(lines)
         for (m in OIL_FOR_ENGINE_RE.findAll(text)) found.add("oil_type", "${m.g(2).uppercase()}-${m.g(3)}", page, around(text, m), "${m.g(1)} engine")
@@ -364,6 +440,7 @@ internal object CarSpecs {
             rows(lines, n + 1, found)
             dataPage(lines, n + 1, state, found)
             tireTable(lines, n + 1, state, found)
+            nissan(lines, n + 1, found)
             sentences(lines, n + 1, found)
         }
         return found.keys.mapValues { (_, opts) -> opts.values.sortedBy { it.rank } }
@@ -380,6 +457,7 @@ internal object CarSpecs {
         key == "brake_fluid_type" -> !value.uppercase().startsWith("FMVSS")
         // every US manual works an example with five 150 lb people
         key == "payload_capacity" -> !PAYLOAD_EXAMPLE_RE.containsMatchIn(snippet)
+        key == "gvwr" && WEIGHED_EXAMPLE_RE.containsMatchIn(snippet) -> false   // the worked towing example's numbers
         key == "fuel_type" || key == "gvwr" -> !has("""\b(?:less|greater|more)\s+than\s+(?:a\s+)?""" + value.takeWhile { it.isDigit() }.take(1), snippet)
         key == "towing_capacity" -> !NOT_TOWING_RE.containsMatchIn(snippet)
         key == "tire_size_spare" -> !has("""\bif\s+the\s+vehicle\s+has\b""", snippet)

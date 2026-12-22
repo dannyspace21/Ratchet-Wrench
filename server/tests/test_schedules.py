@@ -255,3 +255,13 @@ def test_every_excerpt_reads_as_the_shared_file_says():
         assert {k: got[k] for k in want if k != "items"} == {k: v for k, v in want.items() if k != "items"}, key
         assert [{k: i.get(k) for k in w if k != "sort"} for i, w in zip(got["items"], want["items"])] == [{k: v for k, v in w.items() if k != "sort"} for w in want["items"]], key
         assert len(got["items"]) == len(want["items"]), key
+
+
+def test_nissan_severe_jobs_are_due_at_the_points_of_both_lists():
+    d = DOCS["nissan_rogue_phev_2026"]
+    items = {(i["name"], i["duty"]): i for i in read_document(d["pages"], d["numbers"])["items"]}
+    assert items[("Replace engine oil and oil filter", "")]["rule"] == {"t": "every", "d": 7500, "m": 6, "u": "mi"}
+    assert items[("Replace engine oil and oil filter", "severe")]["rule"] == {"t": "every", "d": 3750, "m": 3, "u": "mi"}
+    assert items[("Replace spark plugs", "")]["rule"] == {"t": "every", "d": 105000, "u": "mi"}      # by mileage only
+    assert items[("Replace engine coolant", "")]["rule"] == {"t": "every", "d": 90000, "m": 72, "u": "mi", "fd": 120000, "fm": 96}
+    assert items[("Rotate tires", "")]["type_key"] == "tire_rotation"

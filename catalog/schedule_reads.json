@@ -3815,6 +3815,724 @@
    "conditions": "",
    "markets": "",
    "items": []
+  },
+  "nissan_rogue_phev_2026": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "Rogue Plug-in Hybrid",
+   "years": "2026",
+   "market": "",
+   "edition": "",
+   "identity": "For your safety, read carefully and keep in this vehicle. S36-D S36-D OM26E0 0S36U1P OWNER'S MANUAL and MAINTENANCE INFORMATION Printing : March 2026 Publication No.: Printed in the U.S.A. 2026 NISSAN ROGUE PLUG-IN HYBRID 2026 ROGUE PLUG-IN HYBRID To view the digital NissanConnect manual, go to www.nissanquickguide.com/#/guide/2026/rogue-plug-in-hybrid/browse or snap this QR code with an appropriate QR code reader. (1) Perform maintenance based",
+   "pages": 19,
+   "state": "included",
+   "state_page": "p. 582",
+   "state_quote": "Maintenance intervals listed from p. 582 (Maintenance schedule)",
+   "points_to": "",
+   "conditions": "towing,idling,dusty,severe",
+   "markets": "",
+   "items": [
+    {
+     "name": "Inspect brake pads and rotors",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 3750,
+      "m": 3,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "3,750 miles / 3 months: Inspect brake pads and rotors",
+     "confidence": "stated",
+     "type_key": "brake_pads",
+     "notes": "",
+     "sort": 0
+    },
+    {
+     "name": "Inspect steering gear and linkage",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 3750,
+      "m": 3,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "3,750 miles / 3 months: Inspect steering gear and linkage",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 1
+    },
+    {
+     "name": "Inspect axle and suspension parts",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 3750,
+      "m": 3,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "3,750 miles / 3 months: Inspect axle and suspension parts",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 2
+    },
+    {
+     "name": "Inspect in-cabin microfilter",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       3750,
+       7500,
+       11250,
+       18750,
+       22500,
+       26250,
+       33750,
+       37500,
+       41250,
+       48750,
+       52500,
+       56250,
+       63750,
+       67500,
+       71250,
+       78750,
+       82500,
+       86250,
+       93750,
+       97500,
+       101250,
+       108750,
+       112500,
+       116250
+      ],
+      "m": [
+       3,
+       6,
+       9,
+       15,
+       18,
+       21,
+       27,
+       30,
+       33,
+       39,
+       42,
+       45,
+       51,
+       54,
+       57,
+       63,
+       66,
+       69,
+       75,
+       78,
+       81,
+       87,
+       90,
+       93
+      ],
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "3,750 miles / 3 months: Inspect in-cabin microfilter",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 3
+    },
+    {
+     "name": "Replace engine oil and oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 3750,
+      "m": 3,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "3,750 miles / 3 months: Replace engine oil and oil filter",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 4
+    },
+    {
+     "name": "Rotate tires",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 3750,
+      "m": 3,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "3,750 miles / 3 months: Rotate tires",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 5
+    },
+    {
+     "name": "Inspect brake pads and rotors",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "7,500 miles / 6 months: Inspect brake pads and rotors",
+     "confidence": "stated",
+     "type_key": "brake_pads",
+     "notes": "",
+     "sort": 6
+    },
+    {
+     "name": "Inspect brake hoses",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "7,500 miles / 6 months: Inspect brake hoses",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 7
+    },
+    {
+     "name": "Inspect emergency tire puncture repair kit",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "m": 6
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "7,500 miles / 6 months: Inspect emergency tire puncture repair kit",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "Perform maintenance based on the number of months.",
+     "sort": 8
+    },
+    {
+     "name": "Replace engine oil and oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "7,500 miles / 6 months: Replace engine oil and oil filter",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 9
+    },
+    {
+     "name": "Rotate tires",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "7,500 miles / 6 months: Rotate tires",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 10
+    },
+    {
+     "name": "Replace in-cabin microfilter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 582",
+     "quote": "7,500 miles / 6 months: Replace in-cabin microfilter",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 11
+    },
+    {
+     "name": "Inspect front motor cooling oil",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Inspect front motor cooling oil",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 12
+    },
+    {
+     "name": "Inspect rear motor coolant",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Inspect rear motor coolant",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 13
+    },
+    {
+     "name": "Inspect front/rear transaxle oil",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Inspect front/rear transaxle oil",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 14
+    },
+    {
+     "name": "Inspect steering gear and linkage",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Inspect steering gear and linkage",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 15
+    },
+    {
+     "name": "Inspect drive shaft boots",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Inspect drive shaft boots",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 16
+    },
+    {
+     "name": "Inspect axle and suspension parts",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Inspect axle and suspension parts",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 17
+    },
+    {
+     "name": "Inspect Intelligent Key battery",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       15000
+      ],
+      "m": [
+       12
+      ],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Inspect Intelligent Key battery",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "Perform maintenance based on the number of months.",
+     "sort": 18
+    },
+    {
+     "name": "Replace in-cabin microfilter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Replace in-cabin microfilter",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 19
+    },
+    {
+     "name": "Replace air cleaner filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 583",
+     "quote": "15,000 miles / 12 months: Replace air cleaner filter",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 20
+    },
+    {
+     "name": "Inspect fuel hoses",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Inspect fuel hoses",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 21
+    },
+    {
+     "name": "Inspect drive belts",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Inspect drive belts",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 22
+    },
+    {
+     "name": "Inspect exhaust system",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Inspect exhaust system",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 23
+    },
+    {
+     "name": "Inspect coolant hoses",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Inspect coolant hoses",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 24
+    },
+    {
+     "name": "Inspect high voltage wire",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Inspect high voltage wire",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 25
+    },
+    {
+     "name": "Replace air cleaner filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Replace air cleaner filter",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 26
+    },
+    {
+     "name": "Replace brake fluid",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Replace brake fluid",
+     "confidence": "stated",
+     "type_key": "brake_fluid",
+     "notes": "",
+     "sort": 27
+    },
+    {
+     "name": "Replace Intelligent Key battery",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "m": 12,
+      "fm": 24
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Replace Intelligent Key battery",
+     "confidence": "stated",
+     "type_key": "locks_keys",
+     "notes": "Perform maintenance based on the number of months.",
+     "sort": 28
+    },
+    {
+     "name": "Replace front/rear transaxle oil",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "p. 585",
+     "quote": "30,000 miles / 24 months: Replace front/rear transaxle oil",
+     "confidence": "stated",
+     "type_key": "transmission_fluid",
+     "notes": "",
+     "sort": 29
+    },
+    {
+     "name": "Inspect fuel system",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "m": 48,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 588",
+     "quote": "60,000 miles / 48 months: Inspect fuel system",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 30
+    },
+    {
+     "name": "Inspect evaporative emission control system",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "m": 48,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 588",
+     "quote": "60,000 miles / 48 months: Inspect evaporative emission control system",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 31
+    },
+    {
+     "name": "Inspect intake and exhaust valve clearance",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "m": 48,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 588",
+     "quote": "60,000 miles / 48 months: Inspect intake and exhaust valve clearance",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 32
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 105000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 593",
+     "quote": "105,000 miles / 84 months: Replace spark plugs",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "Perform maintenance based on mileage only.",
+     "sort": 33
+    },
+    {
+     "name": "Replace engine coolant",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 90000,
+      "m": 72,
+      "u": "mi",
+      "fd": 120000,
+      "fm": 96
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 595",
+     "quote": "120,000 miles / 96 months: Replace engine coolant",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "First replacement interval is 120,000 miles (192,000 km) or 96 months. After first replacement, replace every 90,000 miles (144,000 km) or 72 months.",
+     "sort": 34
+    },
+    {
+     "name": "Replace rear motor cooling oil",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 248000,
+      "m": 240,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "p. 596",
+     "quote": "Replace the Rear motor cooling oil every 248,000 miles(400,000km) or 240 months.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 35
+    }
+   ]
   }
  }
 }
