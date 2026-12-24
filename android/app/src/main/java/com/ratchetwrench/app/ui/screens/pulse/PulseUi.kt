@@ -102,7 +102,7 @@ fun ReadingTile(p: Pid, value: Double?, unit: String, modifier: Modifier = Modif
     val text = value?.let { Pids.text(p, it, unit) } ?: "—"
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)
         .semantics(mergeDescendants = true) { contentDescription = "${p.label}: $text" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(p.label, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted, maxLines = 1)
+        Text(p.label, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
@@ -152,12 +152,27 @@ fun PulseQuickSheet(v: Vehicle, onOpenPulse: () -> Unit, onOpenCodes: () -> Unit
     }
 }
 
+/** How far the look for the manufacturer's own sensors has got (MakerScan). */
+@Composable
+private fun SearchLine(s: Pulse.Search) {
+    val muted = LocalExtra.current.muted
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (s.done) { Text("${s.total} manufacturer sensors checked, ${s.found} found", style = MaterialTheme.typography.bodySmall, color = muted); return@Column }
+        Text("Looking for more sensors: ${s.checked} of ${s.total}, ${s.found} found", style = MaterialTheme.typography.bodySmall, color = muted)
+        Box(Modifier.fillMaxWidth().heightIn(min = 6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth(s.checked.toFloat() / s.total).heightIn(min = 6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+        }
+        Text(if (s.paused) "Paused while you drive. It goes on at the next stop." else "It goes on whenever the car is standing still.", style = MaterialTheme.typography.bodySmall, color = muted)
+    }
+}
+
 /** Connect / connecting / connected, for the Pulse tab. */
 @Composable
 private fun ConnectionCard(nav: NavHostController, v: Vehicle) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val st by Pulse.state.collectAsState()
+    val search by Pulse.search.collectAsState()
     val address = repo.store.obdAddress
     var asked by remember { mutableStateOf<String?>(null) }
     fun go() { repo.store.obdVehicle = v.id; Pulse.connect(ctx, v.id) }
@@ -180,6 +195,7 @@ private fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                     }
                     SecondaryButton("Stop", null) { Pulse.disconnect() }
                 }
+                search?.let { SearchLine(it) }
             }
             st.phase == "connecting" && st.vehicleId == v.id -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -256,7 +272,8 @@ fun PulseTab(nav: NavHostController, v: Vehicle) {
                 item(key = "h-$group") { Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
                 items(rows, key = { it[0].key }) { TileGrid(it, live, v.mileage_unit) }
             }
-            item { Text("The readings that move while driving refresh every second or so and the rest take turns. A reading of each is saved every minute for Sauron.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
+            item { Text("The readings that move while driving refresh every second or so and the rest take turns. A reading of each is saved for Sauron as you go.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
+            if (available.any { it.code == Pids.MAKER }) item { Text("The manufacturer's own sensors come from an open list. They aren't confirmed on every model, so check one that looks wrong before acting on it.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
         }
     }
 }

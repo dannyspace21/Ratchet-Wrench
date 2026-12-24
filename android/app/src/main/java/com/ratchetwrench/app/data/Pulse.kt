@@ -4,6 +4,8 @@
 //  * While connected: the readings that move while driving refresh every round and the rest take turns, codes are read every minute,
 //    and a reading of each value is saved about once a minute for Sauron.  The vehicle's mileage follows the car (LiveMileage) and
 //    readings past a safe limit show a warning on the Pulse tab (LiveWatch).  Nothing shows on the lock screen and nothing notifies, except a NEW trouble code.
+//  * While the car stands still, the manufacturer's own sensors are tried a few at a time (MakerScan); those that answer are read from then
+//    on, on this and later trips.
 //  * The quiet check (PulseCheckWorker) connects on its own now and then, reads the codes, and lets go.
 //  * Everything is kept on the phone (Diagnostics.kt); the computer is never needed.
 package com.ratchetwrench.app.data
@@ -23,6 +25,8 @@ import com.ratchetwrench.app.domain.obd.Elm327
 import com.ratchetwrench.app.domain.obd.LiveAlert
 import com.ratchetwrench.app.domain.obd.LiveMileage
 import com.ratchetwrench.app.domain.obd.LiveWatch
+import com.ratchetwrench.app.domain.obd.MakerBook
+import com.ratchetwrench.app.domain.obd.MakerScan
 import com.ratchetwrench.app.domain.obd.MileageAnchor
 import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
@@ -145,6 +149,12 @@ object Pulse {
     /** Readings past a safe limit right now (LiveWatch), the serious ones first. */
     val alerts: StateFlow<List<LiveAlert>> = _alerts
 
+    /** The look for the manufacturer's own sensors: how many of the list were tried, and how many readings answered. */
+    data class Search(val checked: Int, val total: Int, val found: Int, val paused: Boolean) { val done get() = checked >= total }
+    private val _search = MutableStateFlow<Search?>(null)
+    /** Null when there is no list for this car. */
+    val search: StateFlow<Search?> = _search
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     @Volatile private var elm: Elm327? = null
@@ -161,11 +171,14 @@ object Pulse {
     var roundMs = 200L
     /** The readings that don't move quickly take turns: this many each round. */
     private const val SLOW_PER_ROUND = 8
+    /** The manufacturer's requests read each round, and tried each round while the car stands still. */
+    private const val MAKER_PER_ROUND = 6
+    private const val LOOK_PER_ROUND = 8
 
     const val SAVE_EVERY_MS = 60_000L
     const val CODES_EVERY_MS = 60_000L
-    /** About 80 hours of driving, one snapshot a minute (the computer keeps them all). */
-    const val KEEP_SNAPSHOTS = 5_000
+    /** At least 40 hours of driving: one snapshot a minute, or a few in a car with many readings (the computer keeps them all). */
+    const val KEEP_SNAPSHOTS = 10_000
 
     fun hasPermission(context: Context) = Build.VERSION.SDK_INT < 31 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
@@ -201,10 +214,15 @@ object Pulse {
                 _available.value = e.available()
                 _live.value = first
                 _state.value = State("on", vehicleId, name, null, e.available().size)
+                val standard = e.available()
+                val scan = if (!e.canAddress || car == null) null else MakerScan(MakerBook.asks(car.make, car.model, car.year), standard.map { it.key }.toSet(), store.obdFound(vehicleId))
+                    .takeIf { it.total > 0 }
+                var remembered = store.obdFound(vehicleId)
+                val saver = SnapshotSaver(vehicleId)
                 // The demo car isn't anyone's, so it never moves a vehicle's mileage.
                 val trip = if (address == "demo") null else Trip(app, vehicleId, sameCar(car?.vin.orEmpty(), runCatching { e.vin() }.getOrNull()))
                 val watch = LiveWatch()
-                val (fast, slow) = _available.value.partition { it.key in Pids.FAST }
+                val (fast, slow) = standard.partition { it.key in Pids.FAST }
                 var turn = 1
                 var lastCodes = 0L; var lastSave = 0L
                 while (isActive) {
@@ -213,23 +231,39 @@ object Pulse {
                     // Everything was read once while connecting; from then on the slower ones take turns.
                     val asked = fast + slow.drop((turn - 1) * SLOW_PER_ROUND).take(SLOW_PER_ROUND)
                     turn = if (turn * SLOW_PER_ROUND >= slow.size) 1 else turn + 1
-                    val got = e.read(asked)
+                    var got = e.read(asked)
+                    if (got.isEmpty() && asked.isNotEmpty() && scan != null) { e.recover(); got = e.read(asked) }
                     if (got.isEmpty() && asked.isNotEmpty()) throw ObdException("The car stopped answering. Was the ignition turned off?")
                     // A reading that went unanswered is dropped rather than left showing an old value.
                     val askedKeys = asked.map { it.key }.toSet()
                     val merged = _live.value.filterKeys { it !in askedKeys } + got
+                    val maker = LinkedHashMap<String, Double>()
+                    if (scan != null) {
+                        val own = scan.read(e, MAKER_PER_ROUND)
+                        val still = (merged["speed"] ?: 0.0) < 1
+                        val new = if (still && !scan.done) scan.look(e, LOOK_PER_ROUND) else emptyMap()
+                        for (p in scan.pids) (new[p.key] ?: if (p.key in own) own[p.key] else merged[p.key])?.let { maker[p.key] = it }
+                        if (gen != generation) break
+                        val now2 = scan.save()
+                        if (now2 != remembered) { remembered = now2; store.setObdFound(vehicleId, now2) }
+                        _search.value = Search(scan.checked, scan.total, scan.pids.size, !still)
+                        if (standard.size + scan.pids.size != _available.value.size) {
+                            _available.value = standard + scan.pids
+                            _state.value = _state.value.copy(values = _available.value.size)
+                        }
+                    }
                     val all = LinkedHashMap<String, Double>()
-                    for (p in _available.value) merged[p.key]?.let { all[p.key] = it }   // always in the order they are shown
+                    for (p in standard) merged[p.key]?.let { all[p.key] = it }   // always in the order they are shown
+                    all += maker
                     if (gen != generation) break
                     _live.value = all
                     val warned = _alerts.value.map { it.key }.toSet()
                     _alerts.value = watch.update(now, all)
-                    trip?.update(got)
+                    trip?.update(got + maker.filterKeys { it in Trip.USES })
                     // The moment a warning starts is saved too, so it can be looked at afterwards.
                     if (now - lastSave >= SAVE_EVERY_MS || _alerts.value.any { it.key !in warned }) {
                         lastSave = now
-                        val snap = ObdSnapshot.of(vehicleId, now, all)
-                        if (snap.readings.isNotEmpty()) db.diag().putSnapshot(snap)
+                        for (snap in saver.next(now, all - maker.keys, maker)) db.diag().putSnapshot(snap)
                         if (db.diag().snapshotCount(vehicleId) > KEEP_SNAPSHOTS + 100) db.diag().trimSnapshots(vehicleId, KEEP_SNAPSHOTS)
                     }
                     delay(roundMs)
@@ -241,7 +275,7 @@ object Pulse {
             } catch (e: Exception) {
                 if (gen == generation) _state.value = State("error", vehicleId, name, "Lost the adapter: ${e.message ?: "unknown problem"}.")
             } finally {
-                if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap(); _alerts.value = emptyList() }
+                if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap(); _alerts.value = emptyList(); _search.value = null }
                 runCatching { link?.close() }
             }
         }
@@ -251,7 +285,7 @@ object Pulse {
         generation++
         job?.cancel(); job = null
         elm?.close(); elm = null
-        _live.value = emptyMap(); _alerts.value = emptyList(); _available.value = emptyList()
+        _live.value = emptyMap(); _alerts.value = emptyList(); _available.value = emptyList(); _search.value = null
         _state.value = State()
     }
 
@@ -262,6 +296,7 @@ object Pulse {
     private class Trip(private val context: Context, private val vehicleId: String, private val sameCar: Boolean?) {
         private val repo = Repository(context)
         private val entryId = newId()
+        companion object { val USES = setOf("odometer", "clr_dist") }
 
         suspend fun update(values: Map<String, Double>) {
             val counter = values["clr_dist"]; val odometer = values["odometer"]

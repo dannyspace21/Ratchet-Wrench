@@ -52,3 +52,19 @@ test("Frodo's graph gains a Diagnostics system with codes and readings; related 
   assert.ok(x.edges.some((e) => e.from === "cmp:catalytic_converter" && e.to === "ref:dtc:P0420" && e.dashed));
   assert.equal(x.guard, g.guard);
 });
+
+test("manufacturer sensors get their names from the phone's list, and states show as words (D189)", async () => {
+  const { addMakerNames, PID, readingText, readingSeries } = await import("../js/pulse.js");
+  const tsv = readFileSync(new URL("../obd/names.tsv", import.meta.url), "utf8");
+  assert.match(tsv.slice(0, 200), /OBDb.*CC BY-SA 4\.0/);
+  const rows = tsv.split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t"));
+  assert.ok(rows.length > 5000);
+  assert.ok(rows.every((r) => r.length === 7 && /^[a-z0-9_]{1,16}$/.test(r[0]) && r[1]));
+  const temp = rows.find((r) => r[4] === "temp"), state = rows.find((r) => r[4] === "pick:0=Off|1=On");
+  addMakerNames(tsv, new Set([temp[0], state[0], "rpm"]));
+  assert.equal(PID.rpm.label, "Engine speed");
+  assert.equal(readingText(temp[0], 100, "mi"), "212°F");
+  assert.equal(readingText(state[0], 1, "mi"), "On");
+  const s = readingSeries([{ at: "2026-01-01T00:00:00Z", readings: `${temp[0]}=90;rpm=800;zz=1` }]);
+  assert.deepEqual(s.map((x) => x.label), ["Engine speed", temp[1], "zz"]);
+});

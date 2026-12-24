@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import com.ratchetwrench.app.domain.obd.Pid
+import com.ratchetwrench.app.domain.obd.Pids
 import java.time.Instant
 import java.time.OffsetDateTime
 
@@ -98,6 +100,18 @@ data class ObdSnapshot(
     }
 
     companion object {
+        /** [values] in as many snapshots of the same moment as they need (see [of]). */
+        fun all(vehicleId: String, atMs: Long, values: Map<String, Double>): List<ObdSnapshot> {
+            val out = ArrayList<ObdSnapshot>(); var rest = values.filter { (k, v) -> v.isFinite() && KEY.matches(k) }
+            while (rest.isNotEmpty()) {
+                val s = of(vehicleId, atMs, rest)
+                val n = s.readings.count { it == ';' } + 1
+                out += s
+                rest = rest.entries.drop(n).associate { it.key to it.value }
+            }
+            return out
+        }
+
         /**
          * Only names and plain numbers, at most [MAX_CHARS] in all (the computer refuses anything else).  Three decimals are finer than any
          * sensor; readings that still don't fit are left out from the end, in the order [values] has them.
@@ -120,15 +134,29 @@ data class ObdSnapshot(
     }
 }
 
+/**
+ * What to save each minute: every standard reading, and those of the manufacturer's that changed since they were last saved (a car can have
+ * hundreds, and most stand still).
+ */
+class SnapshotSaver(private val vehicleId: String) {
+    private val last = HashMap<String, Double>()
+
+    /** The standard readings come last, so the newest snapshot is always the one with the main readings. */
+    fun next(atMs: Long, standard: Map<String, Double>, maker: Map<String, Double>): List<ObdSnapshot> {
+        val changed = maker.filter { (k, v) -> last.put(k, v) != v }
+        return ObdSnapshot.all(vehicleId, atMs - 1, changed) + ObdSnapshot.all(vehicleId, atMs, standard)
+    }
+}
+
 /** One reading over all its saved snapshots (metric), ready to draw: [recent] is the newest [RECENT] values, oldest first. */
 data class ReadingSummary(val key: String, val latest: Double, val low: Double, val average: Double, val high: Double, val count: Int, val recent: List<Double>,
-                          val firstAt: Long, val lastAt: Long) {
+                          val firstAt: Long, val lastAt: Long, val pid: Pid? = null) {
     companion object {
         private const val RECENT = 240
         /** [snapshots] oldest first. */
         fun of(snapshots: List<ObdSnapshot>): List<ReadingSummary> = snapshots.flatMap { it.values() }.groupBy { it.key }.map { (k, r) ->
             val v = r.map { it.value }
-            ReadingSummary(k, v.last(), v.min(), v.average(), v.max(), v.size, v.takeLast(RECENT), r.first().at, r.last().at)
+            ReadingSummary(k, v.last(), v.min(), v.average(), v.max(), v.size, v.takeLast(RECENT), r.first().at, r.last().at, Pids.find(k))
         }
     }
 }

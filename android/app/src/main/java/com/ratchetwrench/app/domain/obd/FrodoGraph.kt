@@ -54,7 +54,7 @@ object FrodoGraph {
             nodes.add(GNode("cmp:obd_live", "component", "Saved readings", key = "obd_live", system = "Diagnostics (Pulse)", records = 0, parts = 0))
             edges.add(GEdge("sys:Diagnostics", "cmp:obd_live", "contains", "contains", false))
             for ((k, v) in readings) {
-                val p = Pids.byKey[k] ?: continue
+                val p = Pids.byKey[k] ?: continue   // (not the manufacturer's: hundreds of nodes would bury the rest)
                 val id = "ref:obd:$k"
                 nodes.add(GNode(id, "ref", "${p.label} ${Pids.text(p, v.first, distanceUnit)}", refKind = "obd", title = "latest of ${v.second} saved",
                     source = "Read by Pulse"))

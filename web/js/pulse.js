@@ -65,6 +65,15 @@ export const PIDS = [
   ["o2b4s2_wv", "O2 bank 4 sensor 2 voltage", "V", 3, ""], ["o2b4s2_ma", "O2 bank 4 sensor 2 current", "mA", 2, ""],
 ].map(([key, label, unit, decimals, measure]) => ({ key, label, unit, decimals, measure }));
 export const PID = Object.fromEntries(PIDS.map((p) => [p.key, p]));
+/** Add the manufacturer sensors' names (web/obd/names.tsv, the phone's own list) for the keys in [need]; standard ones are never changed. */
+export function addMakerNames(tsv, need) {
+  for (const line of String(tsv).split("\n")) {
+    const key = line.slice(0, line.indexOf("\t"));
+    if (!need.has(key) || PID[key]) continue;
+    const [, label, unit, decimals, measure] = line.split("\t");
+    PID[key] = { key, label, unit, decimals: Number(decimals), measure, maker: true };
+  }
+}
 export const QUICK = ["rpm", "coolant", "voltage", "speed"];
 export const STATUS_LABEL = { stored: "Stored", pending: "Pending", permanent: "Permanent" };
 
@@ -90,12 +99,17 @@ export function show(key, metric, distanceUnit) {
   if (p.measure === "press") return [metric * 0.1450377, "psi"];
   if (p.measure === "flow") return [metric * 0.2641721, "gal/h"];
   if (p.measure === "torque") return [metric * 0.7375621, "lb-ft"];
+  if (p.measure === "vol") return [metric * 0.2641721, "gal"];
   return [metric, p.unit];
 }
 
 /** "1,726 rpm", "196°F", "14.2 V": always US digits (never the browser's own number format, same rule as money). */
 export function readingText(key, metric, distanceUnit) {
   const p = PID[key] || { decimals: 1 };
+  if ((p.measure || "").startsWith("pick:")) {   // a state, not an amount: "pick:0=Off|1=On"
+    const n = `${Math.round(metric)}=`;
+    return p.measure.slice(5).split("|").find((w) => w.startsWith(n))?.slice(n.length) ?? String(Math.round(metric));
+  }
   const [v, u] = show(key, metric, distanceUnit);
   const num = v.toLocaleString("en-US", { minimumFractionDigits: p.decimals, maximumFractionDigits: p.decimals });
   return num + (u === "%" || u.startsWith("°") ? u : u ? ` ${u}` : "");
@@ -140,7 +154,8 @@ export function readingSeries(snapshots) {
     if (!Number.isFinite(ms)) continue;
     for (const [k, v] of Object.entries(parseReadings(s.readings))) (by[k] ||= []).push([ms, v]);
   }
-  const keys = [...PIDS.map((p) => p.key).filter((k) => by[k]), ...Object.keys(by).filter((k) => !PID[k]).sort()];
+  const keys = [...PIDS.map((p) => p.key).filter((k) => by[k]), ...Object.keys(by).filter((k) => PID[k]?.maker).sort((a, b) => PID[a].label.localeCompare(PID[b].label)),
+    ...Object.keys(by).filter((k) => !PID[k]).sort()];
   return keys.map((k) => {
     const series = by[k];
     const [at, latest] = series[series.length - 1];
@@ -195,7 +210,7 @@ export function extendGraph(g, codes, snapshots, distanceUnit) {
     nodes.push({ id: "cmp:obd_live", kind: "component", label: "Saved readings", key: "obd_live", system: "Diagnostics (Pulse)", records: 0, parts: 0 });
     edge("sys:Diagnostics", "cmp:obd_live", "contains", "contains", false);
     for (const s of series) {
-      if (!PID[s.key]) continue;
+      if (!PID[s.key] || PID[s.key].maker) continue;   // hundreds of nodes would bury the rest (the phone does the same)
       const id = `ref:obd:${s.key}`;
       nodes.push({ id, kind: "ref", label: `${s.label} ${readingText(s.key, s.latest, distanceUnit)}`, refKind: "obd", title: `latest of ${s.count} saved`, source: "Read by Pulse" });
       edge("cmp:obd_live", id, "ref", "reading", true);

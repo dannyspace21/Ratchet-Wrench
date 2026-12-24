@@ -39,6 +39,10 @@ written below.
      - web/fonts/ and android/app/src/main/assets/font-licenses.txt
        (fonts under the SIL Open Font License)
      - icons/LICENSE-LUCIDE.txt (Lucide icons, ISC)
+     - android/app/src/main/resources/obd/ and web/obd/ (vehicle signal
+       definitions adapted from the OBDb, https://github.com/OBDb, by OBDb
+       contributors, licensed under CC BY-SA 4.0,
+       https://creativecommons.org/licenses/by-sa/4.0/)
    Libraries the apps download or build against (Python packages, Android
    and Kotlin libraries) are covered by their own licenses.
 

@@ -96,4 +96,4 @@ Design decisions are recorded in **[DECISIONS.md](DECISIONS.md)**. Every file op
 
 Copyright © 2026 DSM Labs. All rights reserved.
 
-Ratchet Wrench is **not open source**. The code is shown here, but no one may copy, change, share, host or reuse any of it (phone, web, server, desktop or Docker) without written permission. You may install and run the released apps for your own use. See [LICENSE](LICENSE) for the full terms. Third-party parts (PDF.js, Swagger UI, the fonts and three Lucide icons) keep their own licenses, listed there.
+Ratchet Wrench is **not open source**. The code is shown here, but no one may copy, change, share, host or reuse any of it (phone, web, server, desktop or Docker) without written permission. You may install and run the released apps for your own use. See [LICENSE](LICENSE) for the full terms. Vehicle signal definitions adapted from the [OBDb](https://github.com/OBDb), by OBDb contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Third-party parts (PDF.js, Swagger UI, the fonts and three Lucide icons) keep their own licenses, listed there.

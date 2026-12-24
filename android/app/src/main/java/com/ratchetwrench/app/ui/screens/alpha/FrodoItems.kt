@@ -82,17 +82,20 @@ fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSumma
     item {
         AText("${readings.sumOf { it.count }} readings saved · ${prettyDate(java.time.Instant.ofEpochMilli(first).toString().take(10))} to ${prettyDate(java.time.Instant.ofEpochMilli(last).toString().take(10))}", c.ink3, 11.sp)
     }
-    for (p in Pids.SHOWN) {
-        val r = byKey[p.key] ?: continue
+    // the standard readings in their usual order, then the manufacturer's by name, all under the Pulse tab's headings
+    val shown = Pids.SHOWN.filter { it.key in byKey } + readings.mapNotNull { it.pid }.filter { it.key !in Pids.byKey }.sortedBy { it.label.lowercase() }
+    for ((group, title) in Pids.GROUPS) for ((i, p) in shown.filter { it.group == group }.withIndex()) {
+        val r = byKey.getValue(p.key)
+        if (i == 0) item(key = "pg-$group") { AText(title, c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head) }
         item(key = "pr-${p.key}") {
-            val u = Pids.show(p, 0.0, unit).second
-            fun f(x: Double) = Pids.format(p, Pids.show(p, x, unit).first) + Pids.suffix(u)
+            val state = p.measure.startsWith("pick:")    // on/off, a gear: an average means nothing
+            fun f(x: Double) = Pids.text(p, x, unit)
             AlphaCard(c) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     AText(p.label, c.ink, 15.sp, FontWeight.Medium, AlphaFonts.head, Modifier.weight(1f))
                     AText(f(r.latest), c.ink, 15.sp, FontWeight.SemiBold)
                 }
-                AText("low ${f(r.low)} · average ${f(r.average)} · high ${f(r.high)} · ${r.count} saved", c.ink3, 11.sp)
+                AText(if (state) "${r.count} saved" else "low ${f(r.low)} · average ${f(r.average)} · high ${f(r.high)} · ${r.count} saved", c.ink3, 11.sp)
                 // Sparkline takes whole numbers: stretch the range to 1000 steps so a sensor that moves by hundredths still draws its shape.
                 val lo = r.recent.min(); val span = (r.recent.max() - lo).takeIf { it > 0 } ?: 1.0
                 Sparkline(r.recent.map { Math.round((it - lo) / span * 1000 + 1) }, c)

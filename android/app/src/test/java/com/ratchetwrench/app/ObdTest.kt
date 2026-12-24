@@ -221,6 +221,18 @@ class ObdTest {
         assertTrue(s.readings.startsWith("rpm=12345.679;coolant="))
     }
 
+    @Test fun aCarWithHundredsOfReadingsIsSavedInPiecesAndOnlyWhatChanged() {
+        val saver = com.ratchetwrench.app.data.SnapshotSaver("v1")
+        val maker = (1..300).associate { "mkey%04d".format(it) to it * 1.234 }
+        val first = saver.next(60_000L, mapOf("rpm" to 800.0), maker)
+        assertTrue(first.size > 3); assertTrue(first.all { it.readings.length <= 1000 })
+        assertEquals(maker.keys + "rpm", first.flatMap { it.values() }.map { it.key }.toSet())
+        assertEquals(301, first.sumOf { it.values().size })
+        assertEquals("the newest one has the main readings", "rpm=800.0", first.maxByOrNull { it.values().first().at }!!.readings)
+        val second = saver.next(120_000L, mapOf("rpm" to 800.0), maker + ("mkey0007" to 99.0))
+        assertEquals(listOf("mkey0007=99.0", "rpm=800.0"), second.map { it.readings })
+    }
+
     @Test fun aCarThatIsOffGivesAPlainMessage() = runBlocking {
         val link = DemoLink().apply { carOn = false }
         try { Elm327(link).start(); fail("should not connect") }

@@ -20,7 +20,8 @@ object Pids {
 
     /** The headings live readings are shown under, in order. */
     val GROUPS = listOf("main" to "Main", "temp" to "Temperatures", "volt" to "Voltages and oxygen sensors", "fuel" to "Fuel and air",
-        "engine" to "Engine", "emis" to "Emissions", "trip" to "Trip")
+        "engine" to "Engine", "trans" to "Transmission", "batt" to "Battery and hybrid", "chassis" to "Brakes and steering", "tires" to "Tires",
+        "cabin" to "Cabin", "emis" to "Emissions", "trip" to "Trip", "other" to "Other")
 
     private fun a(b: IntArray) = b[0].toDouble()
     private fun ab(b: IntArray) = (b[0] * 256 + b[1]).toDouble()
@@ -130,6 +131,8 @@ object Pids {
     val FAST = setOf("rpm", "speed", "throttle", "load", "maf", "map", "timing", "stft1", "ltft1", "stft2", "ltft2")
 
     val byKey = SHOWN.associateBy { it.key }
+    /** Any reading by its key: a standard one, or one of the manufacturer's (the first of those loads a long list, so not on the screen's thread). */
+    fun find(key: String): Pid? = byKey[key] ?: MakerBook.name(key)
     /** The four on the vehicle page's quick look. */
     val QUICK = listOf("rpm", "coolant", "voltage", "speed")
 
@@ -143,6 +146,7 @@ object Pids {
         "press" -> metric * 0.1450377 to "psi"
         "flow" -> metric * 0.2641721 to "gal/h"
         "torque" -> metric * 0.7375621 to "lb-ft"
+        "vol" -> metric * 0.2641721 to "gal"
         else -> metric to p.unit
     }
 
@@ -152,8 +156,15 @@ object Pids {
 
     /** "1,726 rpm", "196 °F": ready to show. */
     fun text(p: Pid, metric: Double, distanceUnit: String): String {
+        if (p.measure.startsWith("pick:")) return word(p, metric)
         val (v, u) = show(p, metric, distanceUnit)
         return format(p, v) + suffix(u)
+    }
+
+    /** A reading that is a state, not an amount ("pick:0=Off|1=On"): its word, or the bare number when the list doesn't have it. */
+    private fun word(p: Pid, v: Double): String {
+        val n = Math.round(v).toString()
+        return p.measure.removePrefix("pick:").split('|').firstOrNull { it.substringBefore('=') == n }?.substringAfter('=') ?: n
     }
 
     /** A unit as it follows a number: "%" and "°F" touch it, "rpm" has a space, and a ratio has none. */

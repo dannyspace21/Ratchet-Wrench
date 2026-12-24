@@ -5,7 +5,7 @@
 
 import { api } from "../api.js";
 import { h, mount, icon, dateText, miles, emptyState, toast, showError } from "../ui.js";
-import { QUICK, STATUS_LABEL, isOpen, codesText, severity, readingText, readingSeries, parseReadings, diagSummary, show, PID } from "../pulse.js";
+import { QUICK, STATUS_LABEL, isOpen, codesText, severity, readingText, readingSeries, parseReadings, diagSummary, show, PID, addMakerNames } from "../pulse.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const when = (iso) => {
@@ -22,7 +22,20 @@ export async function loadPulse(vid, { snapshots = true } = {}) {
   const get = (kind) => api(`/api/${kind}?vehicle_id=${vid}`).catch(() => []);
   const [codes, events, snaps] = await Promise.all([get("diag_codes"), get("diag_events"), snapshots ? get("obd_snapshots") : Promise.resolve([])]);
   const live = (l) => l.filter((x) => !x.deleted_at);
-  return { codes: live(codes), events: live(events), snaps: live(snaps) };
+  const p = { codes: live(codes), events: live(events), snaps: live(snaps) };
+  await nameMakerReadings(p.snaps);
+  return p;
+}
+
+/** The names of manufacturer sensors are a long list, so it's only fetched when a saved reading needs it. */
+async function nameMakerReadings(snaps) {
+  const need = new Set();
+  for (const s of snaps) for (const k of Object.keys(parseReadings(s.readings))) if (!PID[k]) need.add(k);
+  if (!need.size) return;
+  try {
+    const r = await fetch(new URL("../../obd/names.tsv", import.meta.url));
+    if (r.ok) addMakerNames(await r.text(), need);
+  } catch { /* offline: the readings show under their short keys */ }
 }
 
 /** Pulse tab of the vehicle page. */
@@ -168,7 +181,7 @@ export function pulseReadingsSection(v, p) {
       const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
       return h("div", { class: "al-w" }, h("div", { class: "al-top" }, h("h2", {}, s.label), h("b", {}, f(s.latest))),
         readingChart(s.series.map(([t, x]) => [t, show(s.key, x, unit)[0]]), s.label),
-        h("p", { class: "al-cov" }, `low ${f(Math.min(...vals))} · average ${f(avg)} · high ${f(Math.max(...vals))} · ${vals.length.toLocaleString("en-US")} saved`));
+        h("p", { class: "al-cov" }, (PID[s.key]?.measure || "").startsWith("pick:") ? `${vals.length.toLocaleString("en-US")} saved` : `low ${f(Math.min(...vals))} · average ${f(avg)} · high ${f(Math.max(...vals))} · ${vals.length.toLocaleString("en-US")} saved`));
     })));
 }
 

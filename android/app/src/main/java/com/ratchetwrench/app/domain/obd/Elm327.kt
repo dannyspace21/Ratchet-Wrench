@@ -22,8 +22,17 @@ class Elm327(private val link: ObdLink) {
     var adapterId: String = ""; private set
     /** What the engine computer itself reports.  Those can be asked several at a time; empty when the car or adapter can't. */
     private var engine: Set<Int> = emptySet()
-    private var header = ""             // who the next request goes to; "" = the adapter's own setting (everyone)
-    private var canAddress = false      // the car speaks 11-bit CAN, so one computer can be addressed
+    private var at: Route? = null       // who the next request goes to; null = the adapter's own setting (everyone)
+    private var bus = ' '               // the adapter's number for the car's CAN: 6 and 8 have 3-digit addresses, 7 and 9 have 8
+    private var special = false         // the adapter is set up for a computer outside the usual ones; undone before anything else is asked
+    private var extended = false
+    private var otherBus = false
+    private var badRoutes = HashSet<Route>()
+    /** The car speaks CAN, so one computer can be asked at a time. */
+    val canAddress get() = bus != ' '
+    private val wideBus get() = bus == '7' || bus == '9'
+    private val everyone get() = if (wideBus) Route("18DB33F1") else Route("7DF")
+    private val engineRoute get() = if (wideBus) Route("18DA10F1") else Route("7E0")
     private var batchFailures = 0
     private var maker: MakerRead? = null
     private var silent: Set<String> = emptySet()   // listed by the car, but never given a value
@@ -33,7 +42,7 @@ class Elm327(private val link: ObdLink) {
      * plain message when the adapter answers but the car doesn't (ignition off, or not plugged in all the way).
      */
     suspend fun start(make: String = "") = lock.withLock {
-        header = ""; canAddress = false; engine = emptySet(); batchFailures = 0; maker = null; silent = emptySet()
+        at = null; bus = ' '; special = false; badRoutes = HashSet(); engine = emptySet(); batchFailures = 0; maker = null; silent = emptySet()
         link.send("ATZ", 6000)
         for (c in listOf("ATE0", "ATL0", "ATS0", "ATH0", "ATSP0")) link.send(c)
         adapterId = link.send("ATI").lines().map { it.trim().trimEnd('>') }.firstOrNull { it.isNotBlank() && it != "ATI" }.orEmpty()
@@ -45,11 +54,11 @@ class Elm327(private val link: ObdLink) {
                 "The adapter answered, but the car didn't. Turn the ignition on (the engine can be off) and try again."
             else "The car's answer didn't make sense. Unplug the adapter, plug it back in, and try again.")
         supported = discover(got)
-        // 6 and 8 are 11-bit CAN ("A6" when the adapter found it by itself).
-        canAddress = link.send("ATDPN").trim().trimEnd('>').trim().removePrefix("A") in setOf("6", "8")
-        if (canAddress && address(ENGINE)) engine = discover(ObdParse.supported(0x00, link.send("0100")))
-        if (canAddress) maker = MakerPids.forMake(make).firstOrNull { readMaker(it).isNotEmpty() }
-        address(EVERYONE)
+        // "A6" when the adapter found it by itself.
+        bus = link.send("ATDPN").trim().trimEnd('>').trim().removePrefix("A").takeIf { it in setOf("6", "7", "8", "9") }?.first() ?: ' '
+        if (canAddress && address(engineRoute)) engine = discover(ObdParse.supported(0x00, link.send("0100")))
+        if (canAddress && !wideBus) maker = MakerPids.forMake(make).firstOrNull { readMaker(it).isNotEmpty() }
+        address(everyone)
     }
 
     /** Follow the car's lists of supported readings: each list says whether there is a next one. */
@@ -62,12 +71,62 @@ class Elm327(private val link: ObdLink) {
 
     private fun cmd(code: Int) = String.format(java.util.Locale.US, "01%02X", code)
 
-    /** Send what follows to one computer, or to [EVERYONE].  False when the adapter refuses. */
-    private suspend fun address(to: String): Boolean {
-        if (!canAddress || header == to || (header.isEmpty() && to == EVERYONE)) return to == EVERYONE || canAddress
-        if (!link.send("ATSH$to").contains("OK", true)) return false
-        header = to
+    /** Send what follows to one computer, or to [everyone].  False when the adapter refuses; it is then back to its usual settings. */
+    private suspend fun address(to: Route): Boolean {
+        if (!canAddress) return to == everyone
+        if (at == to || (at == null && to == everyone)) return true
+        if (special) goHome()
+        if (to in badRoutes) return false
+        if (usual(to)) {
+            if (!setHeader(to.send)) return false
+            at = to
+            return true
+        }
+        special = true; extended = to.ext.isNotEmpty(); otherBus = to.wide != wideBus
+        val ok = (!otherBus || said("ATTP" + (if (to.wide) '7' else '6'))) && setHeader(to.send) && (to.receive.isEmpty() || said("ATCRA${to.receive}")) &&
+            (to.ext.isEmpty() || said("ATCEA${to.ext}") && (to.extBack == TESTER || said("ATCER${to.extBack}")))
+        if (!ok) { badRoutes += to; goHome(); return false }
+        // Long answers need a go-ahead sent to the right place.  An adapter that can't still gets the short ones.
+        if (said("ATFCSH${to.send}") && said("ATFCSD${to.ext}300000")) said("ATFCSM1")
+        at = to
         return true
+    }
+
+    private suspend fun said(cmd: String) = link.send(cmd).contains("OK", true)
+
+    /** The computers every scan tool asks, whose answers the adapter lets through by itself. */
+    private fun usual(r: Route) = r.wide == wideBus && r.ext.isEmpty() &&
+        if (r.wide) r.send.startsWith("18DA") && r.send.endsWith("F1") && (r.receive.isEmpty() || r.receive == "18DAF1" + r.send.substring(4, 6)) || r == everyone
+        else r.send == "7DF" || r.send in "7E0".."7E7" && (r.receive.isEmpty() || r.receive.toInt(16) == r.send.toInt(16) + 8)
+
+    /** 8-digit addresses are set in two parts: the first two digits (kept until changed), then the rest. */
+    private suspend fun setHeader(id: String) = if (id.length == 3) said("ATSH$id") else said("ATCP${id.take(2)}") && said("ATSH${id.drop(2)}")
+
+    /** Undo what a special address needed.  If the adapter won't, every setting is put back to normal and the car's CAN chosen again. */
+    private suspend fun goHome() {
+        var ok = said("ATAR") and said("ATFCSM0")
+        if (extended) ok = said("ATCEA") && ok
+        if (otherBus) ok = said("ATTP$bus") && ok
+        special = false; at = null; extended = false; otherBus = false
+        if (!ok || !setHeader(everyone.send)) settle()
+        at = everyone
+    }
+
+    private suspend fun settle() {
+        for (c in listOf("ATD", "ATE0", "ATL0", "ATS0", "ATH0", "ATTP$bus")) link.send(c)
+        special = false; at = null; extended = false; otherBus = false
+        if (canAddress && setHeader(everyone.send)) at = everyone
+    }
+
+    /** The car went quiet: put the adapter back to normal.  If a special address was in use just before, special addresses aren't used again. */
+    suspend fun recover() = lock.withLock { usualOnly = usualOnly || recentlySpecial; recentlySpecial = false; settle() }
+    private var usualOnly = false
+    private var recentlySpecial = false
+
+    /** Ask a manufacturer's request.  The adapter's reply, or null when that computer can't be addressed. */
+    suspend fun ask(a: MakerAsk): String? = lock.withLock {
+        val out = !usual(a.route)
+        if (out && usualOnly || !address(a.route)) null else { recentlySpecial = out; link.send(a.request) }
     }
 
     /** The live readings this car supports: the standard ones, and the manufacturer's own that answered. */
@@ -98,14 +157,14 @@ class Elm327(private val link: ObdLink) {
         val byCode = pids.filter { it.code != Pids.MAKER }.groupBy { it.code }
         val data = HashMap<Int, IntArray>()
         val together = byCode.filter { (c, p) -> c in engine && p[0].bytes <= 4 }.mapValues { it.value[0].bytes }
-        if (batchFailures < 3 && together.size > 1 && address(ENGINE)) for (six in together.keys.chunked(6)) {
+        if (batchFailures < 3 && together.size > 1 && address(engineRoute)) for (six in together.keys.chunked(6)) {
             val reply = link.send("01" + six.joinToString("") { String.format(java.util.Locale.US, "%02X", it) })
             val got = ObdParse.payloads(reply).map { ObdParse.split(it, together) }.maxByOrNull { it.size }.orEmpty()
             if (six.size > 1 && got.size <= 1) { if (++batchFailures >= 3) break } else batchFailures = 0
             data += got
         }
         val left = byCode.filter { it.key !in data }
-        if (left.isNotEmpty()) address(EVERYONE)
+        if (left.isNotEmpty()) address(everyone)
         for ((code, p) in left) ObdParse.payloads(link.send(cmd(code)))
             .firstNotNullOfOrNull { ObdParse.split(it, mapOf(code to p[0].bytes))[code] }?.let { data[code] = it }
         val own = maker?.takeIf { m -> pids.any { it.code == Pids.MAKER && it.key in m.keys } }?.let { readMaker(it) }.orEmpty()
@@ -114,14 +173,14 @@ class Elm327(private val link: ObdLink) {
         out
     }
 
-    private suspend fun readMaker(m: MakerRead): Map<String, Double> = if (!address(m.computer)) emptyMap() else m.decode(link.send(m.request))
+    private suspend fun readMaker(m: MakerRead): Map<String, Double> = if (!address(Route(m.computer))) emptyMap() else m.decode(link.send(m.request))
 
     /** The car's VIN (mode 09), or null when it doesn't say.  Used to be sure the adapter is in the right car. */
-    suspend fun vin(): String? = lock.withLock { address(EVERYONE); ObdParse.vin(link.send("0902", 6000)) }
+    suspend fun vin(): String? = lock.withLock { address(everyone); ObdParse.vin(link.send("0902", 6000)) }
 
     /** Stored, pending and permanent codes, and each code's freeze frame where the car kept one. */
     suspend fun readCodes(): CodeRead = lock.withLock {
-        address(EVERYONE)
+        address(everyone)
         val found = LinkedHashMap<String, String>()
         // permanent first, then pending, then stored, so a code in several lists ends up with the most telling one
         for ((cmd, mode, status) in listOf(Triple("0A", 0x4A, "permanent"), Triple("07", 0x47, "pending"), Triple("03", 0x43, "stored")))
@@ -137,13 +196,12 @@ class Elm327(private val link: ObdLink) {
     }
 
     /** Mode 04: clears stored and pending codes and turns the check engine light off.  True when the car confirmed it. */
-    suspend fun clearCodes(): Boolean = lock.withLock { address(EVERYONE); ObdParse.lines(link.send("04", 8000))?.any { it.firstOrNull() == 0x44 } == true }
+    suspend fun clearCodes(): Boolean = lock.withLock { address(everyone); ObdParse.lines(link.send("04", 8000))?.any { it.firstOrNull() == 0x44 } == true }
 
     fun close() = link.close()
 
     companion object {
-        private const val EVERYONE = "7DF"
-        private const val ENGINE = "7E0"
+        private const val TESTER = "F1"     // the address the adapter answers to unless told otherwise
         /** What a freeze frame shows. */
         val FREEZE = listOf("rpm", "speed", "coolant", "load", "stft1", "ltft1", "intake")
     }
