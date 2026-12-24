@@ -98,7 +98,7 @@ class PulseScreensTest {
         click("Demo adapter")
         waitForText("In use")
         click("Check adapter")
-        waitForText("Adapter answered · 18 values this car reports")
+        waitForText("Adapter answered · 21 values this car reports")
         snap("1-adapter")
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
         waitForText("Demo adapter")                       // Settings now names the adapter
@@ -123,6 +123,9 @@ class PulseScreensTest {
         waitForText("LIVE READINGS")
         waitForText("Engine speed")
         snap("3-pulse-tab")
+        scrollTo("Transmission fluid")                    // a Lexus: the manufacturer's own reading
+        scrollTo("O2 bank 1 sensor 2")
+        snap("3b-pulse-more")
         // the green light, and its quick look
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Adapter connected").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithContentDescription("Adapter connected")[0].performClick(); rule.waitForIdle()

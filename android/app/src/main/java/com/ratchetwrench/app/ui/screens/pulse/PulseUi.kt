@@ -48,7 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,6 +60,7 @@ import com.ratchetwrench.app.data.DiagEvent
 import com.ratchetwrench.app.data.Pulse
 import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.domain.obd.DtcText
+import com.ratchetwrench.app.domain.obd.LiveAlert
 import com.ratchetwrench.app.domain.obd.Pid
 import com.ratchetwrench.app.domain.obd.Pids
 import com.ratchetwrench.app.ui.LocalExtra
@@ -202,6 +205,19 @@ private fun ConnectionCard(nav: NavHostController, v: Vehicle) {
     }
 }
 
+/** A reading past its safe limit: what is wrong, the reading, and what to do.  Red means now. */
+@Composable
+private fun AlertCard(a: LiveAlert, live: Map<String, Double>, unit: String) {
+    val color = if (a.high) MaterialTheme.colorScheme.error else CodeOrange
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = 0.10f)).border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+        .padding(14.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val value = Pids.byKey[a.reading]?.let { p -> live[a.reading]?.let { "${p.label} ${Pids.text(p, it, unit)}" } }
+        Text(a.title, fontWeight = FontWeight.Bold, color = color)
+        value?.let { Text(it, fontWeight = FontWeight.SemiBold) }
+        Text(a.advice, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
 /** The vehicle's Pulse tab (after Sauron): connection, the codes card, and every live reading the car reports. */
 @Composable
 fun PulseTab(nav: NavHostController, v: Vehicle) {
@@ -209,11 +225,13 @@ fun PulseTab(nav: NavHostController, v: Vehicle) {
     val st by Pulse.state.collectAsState()
     val live by Pulse.live.collectAsState()
     val available by Pulse.available.collectAsState()
+    val alerts by Pulse.alerts.collectAsState()
     val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
     val open = codes.filter { it.open }
     val on = st.phase == "on" && st.vehicleId == v.id
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ConnectionCard(nav, v) }
+        if (on) items(alerts, key = { "alert-${it.key}" }) { AlertCard(it, live, v.mileage_unit) }
         if (on || codes.isNotEmpty()) item {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(if (open.isEmpty()) MaterialTheme.colorScheme.surface else CodeOrange.copy(alpha = 0.10f))
@@ -232,8 +250,13 @@ fun PulseTab(nav: NavHostController, v: Vehicle) {
         }
         if (on) {
             item { Text("LIVE READINGS", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.muted, modifier = Modifier.padding(top = 4.dp)) }
-            item { TileGrid(available, live, v.mileage_unit) }
-            item { Text("Readings refresh about once a second. A reading of each is saved every minute" + (if (com.ratchetwrench.app.BuildConfig.STORE == "play") "." else " for Frodo."), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
+            for ((group, title) in Pids.GROUPS) {
+                val rows = available.filter { it.group == group }.chunked(2)
+                if (rows.isEmpty()) continue
+                item(key = "h-$group") { Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
+                items(rows, key = { it[0].key }) { TileGrid(it, live, v.mileage_unit) }
+            }
+            item { Text("The readings that move while driving refresh every second or so and the rest take turns. A reading of each is saved every minute for Sauron.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
         }
     }
 }

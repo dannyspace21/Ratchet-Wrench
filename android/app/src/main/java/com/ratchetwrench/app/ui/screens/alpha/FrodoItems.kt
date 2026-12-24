@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ratchetwrench.app.data.DiagCode
 import com.ratchetwrench.app.data.DiagEvent
-import com.ratchetwrench.app.data.Telemetry
+import com.ratchetwrench.app.data.ReadingSummary
 import com.ratchetwrench.app.domain.obd.Pids
 import com.ratchetwrench.app.ui.miles
 import com.ratchetwrench.app.ui.prettyDate
@@ -39,7 +39,7 @@ fun LazyListScope.frodoHeader(c: AlphaColors) {
     item {
         AlphaCard(c) {
             AText("Will It Work, Frodo?", c.ink, 18.sp, FontWeight.SemiBold, AlphaFonts.head)
-            AText("Sauron's test copy: the same views, plus what Pulse reads from the car (saved readings and trouble codes), in the charts and the knowledge graph. Sauron itself isn't changed.", c.ink2, 12.5.sp)
+            AText("Sauron's test copy: the same views, plus the trouble codes Pulse read, as a timeline and in the knowledge graph together with its saved readings.", c.ink2, 12.5.sp)
         }
     }
 }
@@ -66,9 +66,9 @@ fun LazyListScope.diagnosticsCard(nav: NavHostController, c: AlphaColors, vehicl
     }
 }
 
-/** Frodo's "Pulse Readings": each saved reading over time (min, average, newest) with a small chart. */
-fun LazyListScope.pulseReadingsItems(c: AlphaColors, telemetry: List<Telemetry>, unit: String) {
-    if (telemetry.isEmpty()) {
+/** "Pulse Readings" in Sauron and Frodo: each saved reading over time (min, average, newest) with a small chart. */
+fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSummary>, unit: String) {
+    if (readings.isEmpty()) {
         item {
             AlphaCard(c) {
                 AText("No readings saved yet", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
@@ -77,26 +77,25 @@ fun LazyListScope.pulseReadingsItems(c: AlphaColors, telemetry: List<Telemetry>,
         }
         return
     }
-    val byKey = telemetry.groupBy { it.key }
-    val first = telemetry.minOf { it.at }; val last = telemetry.maxOf { it.at }
+    val byKey = readings.associateBy { it.key }
+    val first = readings.minOf { it.firstAt }; val last = readings.maxOf { it.lastAt }
     item {
-        AText("${telemetry.size} readings saved · ${prettyDate(java.time.Instant.ofEpochMilli(first).toString().take(10))} to ${prettyDate(java.time.Instant.ofEpochMilli(last).toString().take(10))}", c.ink3, 11.sp)
+        AText("${readings.sumOf { it.count }} readings saved · ${prettyDate(java.time.Instant.ofEpochMilli(first).toString().take(10))} to ${prettyDate(java.time.Instant.ofEpochMilli(last).toString().take(10))}", c.ink3, 11.sp)
     }
-    for (p in Pids.ALL) {
-        val rows = byKey[p.key] ?: continue
+    for (p in Pids.SHOWN) {
+        val r = byKey[p.key] ?: continue
         item(key = "pr-${p.key}") {
-            val vals = rows.sortedBy { it.at }.map { Pids.show(p, it.value, unit).first }
             val u = Pids.show(p, 0.0, unit).second
-            fun f(x: Double) = Pids.format(p, x) + (if (u == "%" || u.startsWith("°")) u else " $u")
+            fun f(x: Double) = Pids.format(p, Pids.show(p, x, unit).first) + Pids.suffix(u)
             AlphaCard(c) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     AText(p.label, c.ink, 15.sp, FontWeight.Medium, AlphaFonts.head, Modifier.weight(1f))
-                    AText(f(vals.last()), c.ink, 15.sp, FontWeight.SemiBold)
+                    AText(f(r.latest), c.ink, 15.sp, FontWeight.SemiBold)
                 }
-                AText("low ${f(vals.min())} · average ${f(vals.average())} · high ${f(vals.max())} · ${vals.size} saved", c.ink3, 11.sp)
-                // Sparkline takes whole numbers: scale by 10 so a decimal value (volts) still draws its shape.
-                val lo = vals.min()
-                Sparkline(vals.takeLast(240).map { Math.round((it - lo) * 10 + 1) }, c)
+                AText("low ${f(r.low)} · average ${f(r.average)} · high ${f(r.high)} · ${r.count} saved", c.ink3, 11.sp)
+                // Sparkline takes whole numbers: stretch the range to 1000 steps so a sensor that moves by hundredths still draws its shape.
+                val lo = r.recent.min(); val span = (r.recent.max() - lo).takeIf { it > 0 } ?: 1.0
+                Sparkline(r.recent.map { Math.round((it - lo) / span * 1000 + 1) }, c)
             }
         }
     }

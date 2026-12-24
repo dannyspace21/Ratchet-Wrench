@@ -1,8 +1,9 @@
 // Pulse.kt — the OBD-II adapter connection (issue #21, D141).  One adapter, one vehicle at a time.
 //
 //  * Connecting runs in the background and never blocks the screen; every failure becomes a plain message, never a crash.
-//  * While connected: the live readings refresh about once a second, codes are read every minute, and a reading of each value is
-//    saved about once a minute for Frodo.  Nothing shows on the lock screen and nothing notifies, except a NEW trouble code.
+//  * While connected: the readings that move while driving refresh every round and the rest take turns, codes are read every minute,
+//    and a reading of each value is saved about once a minute for Sauron.  The vehicle's mileage follows the car (LiveMileage) and
+//    readings past a safe limit show a warning on the Pulse tab (LiveWatch).  Nothing shows on the lock screen and nothing notifies, except a NEW trouble code.
 //  * The quiet check (PulseCheckWorker) connects on its own now and then, reads the codes, and lets go.
 //  * Everything is kept on the phone (Diagnostics.kt); the computer is never needed.
 package com.ratchetwrench.app.data
@@ -19,9 +20,14 @@ import com.ratchetwrench.app.domain.obd.CodeRead
 import com.ratchetwrench.app.domain.obd.DemoLink
 import com.ratchetwrench.app.domain.obd.DtcText
 import com.ratchetwrench.app.domain.obd.Elm327
+import com.ratchetwrench.app.domain.obd.LiveAlert
+import com.ratchetwrench.app.domain.obd.LiveMileage
+import com.ratchetwrench.app.domain.obd.LiveWatch
+import com.ratchetwrench.app.domain.obd.MileageAnchor
 import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
 import com.ratchetwrench.app.domain.obd.Pid
+import com.ratchetwrench.app.domain.obd.Pids
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -135,6 +141,10 @@ object Pulse {
     private val _available = MutableStateFlow<List<Pid>>(emptyList())
     val available: StateFlow<List<Pid>> = _available
 
+    private val _alerts = MutableStateFlow<List<LiveAlert>>(emptyList())
+    /** Readings past a safe limit right now (LiveWatch), the serious ones first. */
+    val alerts: StateFlow<List<LiveAlert>> = _alerts
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     @Volatile private var elm: Elm327? = null
@@ -148,7 +158,9 @@ object Pulse {
     var lastDemo: DemoLink? = null
     /** Tests: how long the live loop waits between rounds. */
     @androidx.annotation.VisibleForTesting
-    var roundMs = 700L
+    var roundMs = 200L
+    /** The readings that don't move quickly take turns: this many each round. */
+    private const val SLOW_PER_ROUND = 8
 
     const val SAVE_EVERY_MS = 60_000L
     const val CODES_EVERY_MS = 60_000L
@@ -181,20 +193,42 @@ object Pulse {
             try {
                 link = openLink(app, address)
                 _state.value = State("connecting", vehicleId, name, "Finding the car's language… (up to 15 seconds)")
-                val e = Elm327(link); mine = e; e.start(); if (gen == generation) elm = e
-                _available.value = e.available()
-                _state.value = State("on", vehicleId, name, null, e.available().size)
                 val db = AppDatabase.get(app)
+                val car = db.vehicles().get(vehicleId)
+                val e = Elm327(link); mine = e; e.start(car?.make.orEmpty()); if (gen == generation) elm = e
+                val first = e.learn()
+                if (gen != generation) return@launch
+                _available.value = e.available()
+                _live.value = first
+                _state.value = State("on", vehicleId, name, null, e.available().size)
+                // The demo car isn't anyone's, so it never moves a vehicle's mileage.
+                val trip = if (address == "demo") null else Trip(app, vehicleId, sameCar(car?.vin.orEmpty(), runCatching { e.vin() }.getOrNull()))
+                val watch = LiveWatch()
+                val (fast, slow) = _available.value.partition { it.key in Pids.FAST }
+                var turn = 1
                 var lastCodes = 0L; var lastSave = 0L
                 while (isActive) {
                     val now = System.currentTimeMillis()
                     if (now - lastCodes >= CODES_EVERY_MS) { lastCodes = now; saveCodes(app, vehicleId, e.readCodes(), notify = true) }
-                    val got = e.read(_available.value)
-                    if (got.isEmpty() && _available.value.isNotEmpty()) throw ObdException("The car stopped answering. Was the ignition turned off?")
-                    _live.value = got
-                    if (now - lastSave >= SAVE_EVERY_MS) {
+                    // Everything was read once while connecting; from then on the slower ones take turns.
+                    val asked = fast + slow.drop((turn - 1) * SLOW_PER_ROUND).take(SLOW_PER_ROUND)
+                    turn = if (turn * SLOW_PER_ROUND >= slow.size) 1 else turn + 1
+                    val got = e.read(asked)
+                    if (got.isEmpty() && asked.isNotEmpty()) throw ObdException("The car stopped answering. Was the ignition turned off?")
+                    // A reading that went unanswered is dropped rather than left showing an old value.
+                    val askedKeys = asked.map { it.key }.toSet()
+                    val merged = _live.value.filterKeys { it !in askedKeys } + got
+                    val all = LinkedHashMap<String, Double>()
+                    for (p in _available.value) merged[p.key]?.let { all[p.key] = it }   // always in the order they are shown
+                    if (gen != generation) break
+                    _live.value = all
+                    val warned = _alerts.value.map { it.key }.toSet()
+                    _alerts.value = watch.update(now, all)
+                    trip?.update(got)
+                    // The moment a warning starts is saved too, so it can be looked at afterwards.
+                    if (now - lastSave >= SAVE_EVERY_MS || _alerts.value.any { it.key !in warned }) {
                         lastSave = now
-                        val snap = ObdSnapshot.of(vehicleId, now, got)
+                        val snap = ObdSnapshot.of(vehicleId, now, all)
                         if (snap.readings.isNotEmpty()) db.diag().putSnapshot(snap)
                         if (db.diag().snapshotCount(vehicleId) > KEEP_SNAPSHOTS + 100) db.diag().trimSnapshots(vehicleId, KEEP_SNAPSHOTS)
                     }
@@ -207,7 +241,7 @@ object Pulse {
             } catch (e: Exception) {
                 if (gen == generation) _state.value = State("error", vehicleId, name, "Lost the adapter: ${e.message ?: "unknown problem"}.")
             } finally {
-                if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap() }
+                if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap(); _alerts.value = emptyList() }
                 runCatching { link?.close() }
             }
         }
@@ -217,8 +251,28 @@ object Pulse {
         generation++
         job?.cancel(); job = null
         elm?.close(); elm = null
-        _live.value = emptyMap(); _available.value = emptyList()
+        _live.value = emptyMap(); _alerts.value = emptyList(); _available.value = emptyList()
         _state.value = State()
+    }
+
+    /** Is this the vehicle the app thinks it is?  Null when either VIN isn't known. */
+    private fun sameCar(saved: String, read: String?): Boolean? = if (read == null || saved.trim().length != 17) null else saved.trim().equals(read, ignoreCase = true)
+
+    /** One connection's mileage: raises the vehicle's mileage as it is driven, with one odometer entry for the whole trip. */
+    private class Trip(private val context: Context, private val vehicleId: String, private val sameCar: Boolean?) {
+        private val repo = Repository(context)
+        private val entryId = newId()
+
+        suspend fun update(values: Map<String, Double>) {
+            val counter = values["clr_dist"]; val odometer = values["odometer"]
+            if (counter == null && odometer == null) return
+            val v = repo.db.vehicles().get(vehicleId) ?: return
+            val old = MileageAnchor.parse(repo.store.obdMileageAnchor(vehicleId))
+            val step = LiveMileage.step(old, v.current_mileage, v.mileage_unit, odometer, counter, sameCar)
+            // Mileage first: if the app stops in between, the next connection pairs them again instead of counting twice.
+            step.mileage?.let { repo.pulseMileage(vehicleId, it, entryId) }
+            if (step.anchor != null && step.anchor != old) repo.store.setObdMileageAnchor(vehicleId, step.anchor.toString())
+        }
     }
 
     /** Check the adapter answers and how many readings the car reports (the "Check adapter" button).  Leaves a live connection alone. */
@@ -227,7 +281,7 @@ object Pulse {
         var link: ObdLink? = null
         try {
             link = openLink(context.applicationContext, address)
-            val e = Elm327(link); e.start()
+            val e = Elm327(link); e.start(); e.learn()
             "Adapter answered · ${e.available().size} values this car reports"
         } catch (e: ObdException) { e.message ?: "The adapter didn't answer." }
         catch (e: Exception) { "The adapter didn't answer: ${e.message ?: "unknown problem"}." }

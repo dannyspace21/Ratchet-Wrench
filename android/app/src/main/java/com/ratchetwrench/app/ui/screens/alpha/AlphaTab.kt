@@ -198,9 +198,8 @@ internal fun Bar(c: AlphaColors, name: String, cents: Long, max: Long, amount: S
 
 @Composable
 /**
- * Sauron, or with [frodo] its test copy "Will It Work, Frodo?" (D141): the same sections, plus Pulse Readings and Trouble Codes, and
- * Pulse's codes and readings in the knowledge graph.  With frodo = false nothing below behaves differently from before, apart from the
- * Diagnostics card on the overview (History's diagnostics feed Sauron too).
+ * Sauron, or with [frodo] its test copy "Will It Work, Frodo?" (D141): the same sections, plus Trouble Codes, and Pulse's codes and
+ * readings in the knowledge graph.  Both have Pulse Readings (D189; Sauron only once there are some) and the Diagnostics card.
  */
 fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     val repo = LocalRepo.current
@@ -219,9 +218,9 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     val diagCodes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
     val diagEvents by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
     // Remembered: the saved readings can be thousands of rows, so the query isn't restarted on every redraw.
-    val telemetryFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeTelemetry(v.id) else kotlinx.coroutines.flow.flowOf(emptyList()) }
-    val telemetry by telemetryFlow.collectAsState(initial = emptyList())
-    val obdData = frodo && (telemetry.isNotEmpty() || diagCodes.isNotEmpty() || diagEvents.isNotEmpty())
+    val readingsFlow = remember(v.id) { repo.db.diag().observeReadings(v.id) }
+    val readings by readingsFlow.collectAsState(initial = emptyList())
+    val obdData = readings.isNotEmpty() || frodo && ( diagCodes.isNotEmpty() || diagEvents.isNotEmpty())
     val cur = repo.store.currency
     val today = LocalDate.now()
     var range by rememberSaveable { mutableStateOf("all") }
@@ -255,7 +254,8 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
         if (entries.isNotEmpty() || obdData) item {
             // one connected box, the same as History's filter (issue #50); it slides sideways when wider than the screen
             val sauron = listOf("overview" to "Overview", "spending" to "Spending", "workshop" to "Workshop Time", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts")
-            val sections = if (frodo) sauron.take(1) + listOf("pulse" to "Pulse Readings", "codes" to "Trouble Codes") + sauron.drop(1) else sauron
+            val pulse = listOfNotNull(("pulse" to "Pulse Readings").takeIf { frodo || readings.isNotEmpty() }, ("codes" to "Trouble Codes").takeIf { frodo })
+            val sections = sauron.take(1) + pulse + sauron.drop(1)
             val barScroll = rememberScrollState()
             val perItem = with(androidx.compose.ui.platform.LocalDensity.current) { 130.dp.toPx() }
             androidx.compose.runtime.LaunchedEffect(section) { barScroll.animateScrollTo((sections.indexOfFirst { it.first == section }.coerceAtLeast(0) * perItem).toInt()) }
@@ -264,7 +264,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
                     describe = { name, on -> "Section $name, ${if (on) "selected" else "not selected"}" }) { section = it }
             }
         }
-        if (frodo && section == "pulse") { pulseReadingsItems(c, telemetry, v.mileage_unit); return@LazyColumn }
+        if (section == "pulse" && (frodo || readings.isNotEmpty())) { pulseReadingsItems(c, readings, v.mileage_unit); return@LazyColumn }
         if (frodo && section == "codes") { troubleCodesItems(nav, c, v.id, diagCodes, diagEvents, v.mileage_unit); return@LazyColumn }
         if (entries.isEmpty()) {
             if (obdData && section == "overview") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)
@@ -514,7 +514,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
         if (section == "parts") partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
         if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, by, v.displayName(), v.mileage_unit, cur,
             extend = if (!frodo) null else { g ->
-                val latest = telemetry.groupBy { it.key }.mapValues { (_, r) -> r.maxBy { it.at }.value to r.size }
+                val latest = readings.associate { it.key to (it.latest to it.count) }
                 com.ratchetwrench.app.domain.obd.FrodoGraph.extend(g, diagCodes, latest, v.mileage_unit)
             })
     }

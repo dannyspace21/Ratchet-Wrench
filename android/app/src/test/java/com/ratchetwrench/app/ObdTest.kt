@@ -13,7 +13,12 @@ import com.ratchetwrench.app.domain.obd.DtcText
 import com.ratchetwrench.app.domain.obd.Elm327
 import com.ratchetwrench.app.domain.obd.FoundCode
 import com.ratchetwrench.app.domain.obd.FrodoGraph
+import com.ratchetwrench.app.domain.obd.LiveMileage
+import com.ratchetwrench.app.domain.obd.LiveWatch
+import com.ratchetwrench.app.domain.obd.MakerPids
+import com.ratchetwrench.app.domain.obd.MileageAnchor
 import com.ratchetwrench.app.domain.obd.ObdException
+import com.ratchetwrench.app.domain.obd.ObdLink
 import com.ratchetwrench.app.domain.obd.ObdParse
 import com.ratchetwrench.app.domain.obd.Pids
 import kotlinx.coroutines.runBlocking
@@ -102,6 +107,120 @@ class ObdTest {
         assertTrue(elm.readCodes().codes.isEmpty())
     }
 
+    /** The demo car behind a notepad that keeps every request, and an adapter or car that can be made to refuse some. */
+    private class Spy(val refuse: (String) -> String? = { null }) : ObdLink {
+        val car = DemoLink(); val sent = ArrayList<String>()
+        override suspend fun send(cmd: String, timeoutMs: Long): String { sent += cmd; return refuse(cmd) ?: car.send(cmd, timeoutMs) }
+        override fun close() = car.close()
+    }
+
+    @Test fun manyReadingsGoInFewRequestsAndOnlyReadingRequestsAreSent() = runBlocking {
+        val spy = Spy(); val elm = Elm327(spy)
+        elm.start("Lexus"); elm.learn()
+        assertEquals(23, elm.available().size)            // the trims of two sensors that have none are left out
+        spy.sent.clear()
+        val live = elm.read(elm.available())
+        assertEquals(elm.available().map { it.key }, live.keys.toList())
+        assertEquals(78.0, live.getValue("atf_pan"), 2.0)
+        assertTrue("requests: ${spy.sent}", spy.sent.count { !it.startsWith("AT") } <= 5)
+        elm.readCodes()
+        assertTrue(spy.sent.toString(), spy.sent.all { it.startsWith("AT") || it.take(2) in setOf("01", "02", "03", "07", "0A", "09", "21") })
+        // codes are asked of every computer in the car, not only the one read last
+        assertEquals("ATSH7DF", spy.sent.last { it.startsWith("ATSH") })
+    }
+
+    @Test fun anAdapterThatCantTakeSeveralReadingsAtOnceStillReadsThemAll() = runBlocking {
+        for (answer in listOf("?", "41 0C 0B B8", "NO DATA")) {
+            val spy = Spy { c -> if (c.startsWith("01") && c.length > 4) answer else null }
+            val elm = Elm327(spy); elm.start("Lexus"); elm.learn()
+            assertEquals(answer, 23, elm.read(elm.available()).size)
+            spy.sent.clear(); elm.read(elm.available())
+            assertTrue("stops trying", spy.sent.none { it.startsWith("01") && it.length > 4 })
+        }
+        // an adapter that can't address one computer, or an older car that isn't CAN
+        for (refused in listOf("ATSH", "ATDPN")) {
+            val elm = Elm327(Spy { c -> if (c.startsWith(refused)) "?" else null }); elm.start("Lexus"); elm.learn()
+            assertEquals(refused, 21, elm.read(elm.available()).size)
+        }
+    }
+
+    @Test fun severalReadingsInOneAnswer() {
+        val lengths = mapOf(0x0C to 2, 0x0D to 1, 0x05 to 1, 0x42 to 2)
+        val a = ObdParse.payloads("00B\r0:410C1AF80D3C\r1:057B4236B00000\r\r>").single()
+        assertEquals(11, a.size)   // the padding is gone
+        val d = ObdParse.split(a, lengths)
+        assertEquals(setOf(0x0C, 0x0D, 0x05, 0x42), d.keys)
+        assertEquals(listOf(0x36, 0xB0), d.getValue(0x42).toList())
+        assertEquals(setOf(0x0C), ObdParse.split(intArrayOf(0x41, 0x0C, 0x1A, 0xF8, 0x05), lengths).keys)   // cut short: only what is whole
+        assertEquals("JTHSE5BC2F5000001", ObdParse.vin("014\r0:4902014A5448\r1:53453542433246\r2:35303030303031\r>"))
+        assertNull(ObdParse.vin("NO DATA"))
+    }
+
+    @Test fun standardFormulas() {
+        fun v(key: String, vararg b: Int) = Pids.byKey.getValue(key).calc(b)
+        assertEquals(400.0, v("cat_b1s1", 0x11, 0x30)!!, 0.001)
+        assertEquals(1.0, v("o2b1s1_lam", 0x80, 0x00, 0x80, 0x00)!!, 0.001)
+        assertEquals(0.45, v("o2b1s2_v", 90, 0xFF)!!, 0.001); assertNull(v("o2b1s2_trim", 90, 0xFF))
+        assertEquals(-1.0, v("evap_press", 0xFF, 0xFC)!!, 0.001)
+        assertEquals(123456.7, v("odometer", 0x00, 0x12, 0xD6, 0x87)!!, 0.001)
+        assertNull(v("coolant_s2", 1, 130, 0)); assertEquals(90.0, v("coolant_s1", 1, 130, 0)!!, 0.001)
+        // both ways cars number their oxygen sensors
+        assertEquals(0x18, Pids.forCar(setOf(0x13) + (0x14..0x1B)).first { it.key == "o2b2s1_v" }.code)
+        assertEquals(0x16, Pids.forCar(setOf(0x1D) + (0x14..0x1B)).first { it.key == "o2b2s1_v" }.code)
+    }
+
+    @Test fun transmissionTemperatureOnlyFromAnAnswerThatMakesSense() {
+        val toyota = MakerPids.forMake(" LEXUS ")
+        assertEquals(listOf("7E1 2182", "7E0 2182", "7E1 21D9", "7E0 21D9"), toyota.map { "${it.computer} ${it.request}" })
+        assertEquals(mapOf("atf_pan" to 80.0, "atf_conv" to 85.5), toyota[0].decode("61 82 78 00 7D 80"))
+        assertEquals(mapOf("atf_pan" to 80.0), toyota[0].decode("61 82 78 00 00 00"))   // no second sensor
+        for (bad in listOf("7F 21 12", "NO DATA", "61 82 00 00 00 00", "61 82 FF FF FF FF", "61 D9 78 00 7D 80", "")) assertTrue(bad, toyota[0].decode(bad).isEmpty())
+        assertTrue(MakerPids.forMake("Ford").isEmpty())
+    }
+
+    @Test fun mileageFollowsTheCarsOwnCounter() {
+        var s = LiveMileage.step(null, 174611, "mi", null, 4741.0, null)
+        assertNull("the first reading only pairs them", s.mileage)
+        s = LiveMileage.step(s.anchor, 174611, "mi", null, 4742.0, null); assertNull("not a whole mile yet", s.mileage)
+        s = LiveMileage.step(s.anchor, 174611, "mi", null, 4743.0, null); assertEquals(174612, s.mileage)
+        // 100 km more, some of it driven without the app: counted from the pairing, so rounding never adds up
+        s = LiveMileage.step(s.anchor, 174612, "mi", null, 4841.0, null); assertEquals(174611 + 62, s.mileage)
+        assertEquals(s.anchor, MileageAnchor.parse(s.anchor.toString()))
+        // the owner corrects it, or clears codes: pair again and leave the mileage alone
+        val fixed = LiveMileage.step(s.anchor, 174000, "mi", null, 4900.0, null); assertNull(fixed.mileage); assertEquals(174000, fixed.anchor!!.miles)
+        val cleared = LiveMileage.step(s.anchor, s.mileage, "mi", null, 3.0, null); assertNull(cleared.mileage); assertEquals(3.0, cleared.anchor!!.counterKm, 0.0)
+        // another car's VIN never counts, and without a VIN neither does a huge jump
+        assertNull(LiveMileage.step(s.anchor, s.mileage, "mi", 300000.0, 9000.0, false).mileage)
+        assertNull(LiveMileage.step(s.anchor, s.mileage, "mi", null, 9000.0, null).mileage)
+        assertTrue(LiveMileage.step(s.anchor, s.mileage, "mi", null, 9000.0, true).mileage!! > 177000)
+        // a car that reports its odometer: used as it is, and never lowers the mileage
+        assertEquals(100100, LiveMileage.step(null, 100000, "km", 100100.4, null, null).mileage)
+        assertNull(LiveMileage.step(null, 100000, "km", 99000.0, null, true).mileage)
+    }
+
+    @Test fun warningsNeedALimitPassedForAWhile() {
+        val w = LiveWatch(); val ok = mapOf("rpm" to 800.0, "coolant" to 95.0, "voltage" to 14.1, "stft1" to 3.0, "ltft1" to 5.0, "atf_pan" to 90.0)
+        assertTrue(w.update(0, ok).isEmpty())
+        val hot = ok + ("coolant" to 120.0)
+        assertTrue("one odd value is not a warning", w.update(1_000, hot).isEmpty()); assertTrue(w.update(2_000, ok).isEmpty())
+        assertTrue(w.update(3_000, hot).isEmpty())
+        assertEquals(listOf("hot"), w.update(14_000, hot).map { it.key })
+        assertTrue(w.update(15_000, ok).isEmpty())
+        // low voltage only counts with the engine running
+        val low = ok + ("voltage" to 11.8)
+        w.update(20_000, low); assertEquals("lowv", w.update(81_000, low).single().key)
+        assertTrue(w.update(82_000, low + ("rpm" to 0.0)).isEmpty())
+        assertTrue(w.update(200_000, emptyMap()).isEmpty())
+        for (a in w.update(300_000, hot)) assertTrue(a.reading in Pids.byKey)
+    }
+
+    @Test fun aSnapshotOfEveryReadingFitsWhatTheComputerAccepts() {
+        val s = com.ratchetwrench.app.data.ObdSnapshot.of("v1", 1L, Pids.SHOWN.associate { it.key to 12345.678912 })
+        assertTrue(s.readings.length in 900..1000)
+        assertTrue(Regex("^([a-z0-9_]{1,16}=-?[0-9]+(\\.[0-9]+)?([eE]-?[0-9]+)?(;|$))*$").matches(s.readings))
+        assertTrue(s.readings.startsWith("rpm=12345.679;coolant="))
+    }
+
     @Test fun aCarThatIsOffGivesAPlainMessage() = runBlocking {
         val link = DemoLink().apply { carOn = false }
         try { Elm327(link).start(); fail("should not connect") }
@@ -159,6 +278,8 @@ class ObdTest {
     @Test fun readingTextAndSeverityMatchTheWeb() {
         val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "catalog/pulse_tests.json").isFile }
         val t = kotlinx.serialization.json.Json.parseToJsonElement(java.io.File(root, "catalog/pulse_tests.json").readText()).jsonObject
+        assertEquals(t["pids"]!!.jsonArray.map { r -> r.jsonArray.map { it.jsonPrimitive.content } },
+            Pids.SHOWN.map { listOf(it.key, it.label, it.unit, it.decimals.toString(), it.measure, it.group) })
         for (c in t["readings"]!!.jsonArray.map { it.jsonObject }) {
             val p = Pids.byKey.getValue(c["key"]!!.jsonPrimitive.content)
             assertEquals(c.toString(), c["text"]!!.jsonPrimitive.content, Pids.text(p, c["metric"]!!.jsonPrimitive.double, c["unit"]!!.jsonPrimitive.content))

@@ -20,12 +20,20 @@ class Elm327(private val link: ObdLink) {
     private val lock = Mutex()   // one command at a time: live readings and a code read never talk over each other
     var supported: Set<Int> = emptySet(); private set
     var adapterId: String = ""; private set
+    /** What the engine computer itself reports.  Those can be asked several at a time; empty when the car or adapter can't. */
+    private var engine: Set<Int> = emptySet()
+    private var header = ""             // who the next request goes to; "" = the adapter's own setting (everyone)
+    private var canAddress = false      // the car speaks 11-bit CAN, so one computer can be addressed
+    private var batchFailures = 0
+    private var maker: MakerRead? = null
+    private var silent: Set<String> = emptySet()   // listed by the car, but never given a value
 
     /**
      * Reset the adapter, let it find the car's protocol, and learn which readings the car reports.  Throws [ObdException] with a
      * plain message when the adapter answers but the car doesn't (ignition off, or not plugged in all the way).
      */
-    suspend fun start() = lock.withLock {
+    suspend fun start(make: String = "") = lock.withLock {
+        header = ""; canAddress = false; engine = emptySet(); batchFailures = 0; maker = null; silent = emptySet()
         link.send("ATZ", 6000)
         for (c in listOf("ATE0", "ATL0", "ATS0", "ATH0", "ATSP0")) link.send(c)
         adapterId = link.send("ATI").lines().map { it.trim().trimEnd('>') }.firstOrNull { it.isNotBlank() && it != "ATI" }.orEmpty()
@@ -36,24 +44,84 @@ class Elm327(private val link: ObdLink) {
             if (first.contains("UNABLE", true) || first.contains("NO DATA", true) || first.contains("ERROR", true))
                 "The adapter answered, but the car didn't. Turn the ignition on (the engine can be off) and try again."
             else "The car's answer didn't make sense. Unplug the adapter, plug it back in, and try again.")
-        val all = HashSet(got)
-        var base = 0x00
-        while ((base + 0x20) in all && base < 0x80) { base += 0x20; all += ObdParse.supported(base, link.send(String.format(java.util.Locale.US, "01%02X", base))) }
-        supported = all
+        supported = discover(got)
+        // 6 and 8 are 11-bit CAN ("A6" when the adapter found it by itself).
+        canAddress = link.send("ATDPN").trim().trimEnd('>').trim().removePrefix("A") in setOf("6", "8")
+        if (canAddress && address(ENGINE)) engine = discover(ObdParse.supported(0x00, link.send("0100")))
+        if (canAddress) maker = MakerPids.forMake(make).firstOrNull { readMaker(it).isNotEmpty() }
+        address(EVERYONE)
     }
 
-    /** The live readings this car supports, out of [Pids.ALL]. */
-    fun available(): List<Pid> = Pids.ALL.filter { it.code in supported }
+    /** Follow the car's lists of supported readings: each list says whether there is a next one. */
+    private suspend fun discover(first: Set<Int>): Set<Int> {
+        val all = HashSet(first)
+        var base = 0x00
+        while ((base + 0x20) in all && base < 0xC0) { base += 0x20; all += ObdParse.supported(base, link.send(cmd(base))) }
+        return all
+    }
 
-    /** Read [pids] once; a reading the car didn't answer is left out. */
+    private fun cmd(code: Int) = String.format(java.util.Locale.US, "01%02X", code)
+
+    /** Send what follows to one computer, or to [EVERYONE].  False when the adapter refuses. */
+    private suspend fun address(to: String): Boolean {
+        if (!canAddress || header == to || (header.isEmpty() && to == EVERYONE)) return to == EVERYONE || canAddress
+        if (!link.send("ATSH$to").contains("OK", true)) return false
+        header = to
+        return true
+    }
+
+    /** The live readings this car supports: the standard ones, and the manufacturer's own that answered. */
+    fun available(): List<Pid> {
+        val extra = maker?.keys.orEmpty()
+        val standard = Pids.forCar(supported).associateBy { it.key }
+        return Pids.SHOWN.filter { it.key !in silent }.mapNotNull { p -> if (p.code == Pids.MAKER) p.takeIf { it.key in extra } else standard[p.key] }
+    }
+
+    /**
+     * Read everything once and forget what the car lists but doesn't give (a trim for a sensor that has none, say), asking twice before
+     * giving up on one.  Returns what was read.
+     */
+    suspend fun learn(): Map<String, Double> {
+        val first = read(available())
+        val missing = available().filter { it.key !in first }
+        if (first.isEmpty() || missing.isEmpty()) return first
+        val all = first + read(missing)
+        silent = missing.map { it.key }.filter { it !in all }.toSet()
+        return all
+    }
+
+    /**
+     * Read [pids] once; a reading the car didn't answer is left out.  Up to six go in one request where the car allows it, which is
+     * what keeps fifty readings live; anything missing from such an answer is asked for on its own.
+     */
     suspend fun read(pids: List<Pid>): Map<String, Double> = lock.withLock {
+        val byCode = pids.filter { it.code != Pids.MAKER }.groupBy { it.code }
+        val data = HashMap<Int, IntArray>()
+        val together = byCode.filter { (c, p) -> c in engine && p[0].bytes <= 4 }.mapValues { it.value[0].bytes }
+        if (batchFailures < 3 && together.size > 1 && address(ENGINE)) for (six in together.keys.chunked(6)) {
+            val reply = link.send("01" + six.joinToString("") { String.format(java.util.Locale.US, "%02X", it) })
+            val got = ObdParse.payloads(reply).map { ObdParse.split(it, together) }.maxByOrNull { it.size }.orEmpty()
+            if (six.size > 1 && got.size <= 1) { if (++batchFailures >= 3) break } else batchFailures = 0
+            data += got
+        }
+        val left = byCode.filter { it.key !in data }
+        if (left.isNotEmpty()) address(EVERYONE)
+        for ((code, p) in left) ObdParse.payloads(link.send(cmd(code)))
+            .firstNotNullOfOrNull { ObdParse.split(it, mapOf(code to p[0].bytes))[code] }?.let { data[code] = it }
+        val own = maker?.takeIf { m -> pids.any { it.code == Pids.MAKER && it.key in m.keys } }?.let { readMaker(it) }.orEmpty()
         val out = LinkedHashMap<String, Double>()
-        for (p in pids) ObdParse.reading(p, link.send(String.format(java.util.Locale.US, "01%02X", p.code)))?.let { out[p.key] = it }
+        for (p in pids) (if (p.code == Pids.MAKER) own[p.key] else data[p.code]?.let(p.calc))?.let { out[p.key] = it }
         out
     }
 
+    private suspend fun readMaker(m: MakerRead): Map<String, Double> = if (!address(m.computer)) emptyMap() else m.decode(link.send(m.request))
+
+    /** The car's VIN (mode 09), or null when it doesn't say.  Used to be sure the adapter is in the right car. */
+    suspend fun vin(): String? = lock.withLock { address(EVERYONE); ObdParse.vin(link.send("0902", 6000)) }
+
     /** Stored, pending and permanent codes, and each code's freeze frame where the car kept one. */
     suspend fun readCodes(): CodeRead = lock.withLock {
+        address(EVERYONE)
         val found = LinkedHashMap<String, String>()
         // permanent first, then pending, then stored, so a code in several lists ends up with the most telling one
         for ((cmd, mode, status) in listOf(Triple("0A", 0x4A, "permanent"), Triple("07", 0x47, "pending"), Triple("03", 0x43, "stored")))
@@ -62,18 +130,20 @@ class Elm327(private val link: ObdLink) {
         val freeze = HashMap<String, Map<String, Double>>()
         ObdParse.freezeCode(link.send("020200"))?.let { code ->
             val vals = LinkedHashMap<String, Double>()
-            for (p in Pids.ALL.filter { it.key in FREEZE && it.code in supported }) ObdParse.freezeReading(p, link.send(String.format(java.util.Locale.US, "02%02X00", p.code)))?.let { vals[p.key] = it }
+            for (p in Pids.SHOWN.filter { it.key in FREEZE && it.code in supported }) ObdParse.freezeReading(p, link.send(String.format(java.util.Locale.US, "02%02X00", p.code)))?.let { vals[p.key] = it }
             freeze[code] = vals
         }
         CodeRead(found.map { (c, s) -> FoundCode(c, s) }, freeze, mil)
     }
 
     /** Mode 04: clears stored and pending codes and turns the check engine light off.  True when the car confirmed it. */
-    suspend fun clearCodes(): Boolean = lock.withLock { ObdParse.lines(link.send("04", 8000))?.any { it.firstOrNull() == 0x44 } == true }
+    suspend fun clearCodes(): Boolean = lock.withLock { address(EVERYONE); ObdParse.lines(link.send("04", 8000))?.any { it.firstOrNull() == 0x44 } == true }
 
     fun close() = link.close()
 
     companion object {
+        private const val EVERYONE = "7DF"
+        private const val ENGINE = "7E0"
         /** What a freeze frame shows. */
         val FREEZE = listOf("rpm", "speed", "coolant", "load", "stft1", "ltft1", "intake")
     }
@@ -99,11 +169,22 @@ class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdL
         val reply = when {
             c == "ATZ" -> "ELM327 v1.5"
             c == "ATI" -> "ELM327 v1.5 (demo)"
+            c == "ATDPN" -> "A6"
             c.startsWith("AT") -> "OK"
             !carOn -> if (!searched) "SEARCHING...\nUNABLE TO CONNECT" else "NO DATA"
-            c == "0100" -> { searched = true; "41 00 BE 3F B8 13" }        // 01-07, 0B-0F, 10, 11, 13, 15, 1C, 1F, 20
-            c == "0120" -> "41 20 80 02 80 01"                              // 21, 2F, 31, 40
+            c == "0100" -> { searched = true; "41 00 BE 3F B8 13" }        // 01, 03-07, 0B-11, 13, 15, 1C, 1F, 20
+            c == "0120" -> "41 20 80 02 80 05"                              // 21, 2F, 31, 3E, 40
             c == "0140" -> "41 40 44 00 00 10"                              // 42, 46, 5C
+            c == "0114" -> "41 14 82 FF"
+            c == "0115" -> { val v = (wave(0.65, 0.1) * 200).toInt(); "41 15 ${hx(v)} FF" }
+            c == "013E" -> { val v = (wave(420.0, 8.0) * 10).toInt() + 400; "41 3E ${hx(v shr 8)} ${hx(v and 255)}" }
+            c == "2182" -> { val v = ((wave(78.0, 1.0) + 40) * 256).toInt(); "61 82 ${hx(v shr 8)} ${hx(v and 255)} ${hx((v shr 8) + 4)} 00" }
+            // several readings in one request: the answers one after another, in numbered pieces like a real adapter sends them
+            c.startsWith("01") && c.length > 4 -> {
+                val all = listOf("41") + c.substring(2).chunked(2).flatMap { ObdParse.payloads(send("01$it", timeoutMs)).firstOrNull()?.drop(1)?.map(::hx).orEmpty() }
+                if (all.size <= 7) all.joinToString(" ") else String.format(java.util.Locale.US, "%03X\n0: ", all.size) + all.take(6).joinToString(" ") +
+                    all.drop(6).chunked(7).mapIndexed { i, l -> "\n${(i + 1) % 16}: " + l.joinToString(" ") }.joinToString("")
+            }
             c == "0101" -> "41 01 ${hx(0x80 or codesStored.size)} 07 65 00"
             c == "010C" -> { val r = (wave(760.0, 40.0) * 4).toInt(); "41 0C ${hx(r shr 8)} ${hx(r and 255)}" }
             c == "0105" -> "41 05 ${hx((wave(91.0, 2.0) + 40).toInt())}"

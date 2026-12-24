@@ -14,6 +14,8 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -96,12 +98,38 @@ data class ObdSnapshot(
     }
 
     companion object {
-        /** Only names and plain numbers (the computer refuses anything else). */
-        fun of(vehicleId: String, atMs: Long, values: Map<String, Double>) = ObdSnapshot(
-            vehicle_id = vehicleId, at = Instant.ofEpochMilli(atMs).toString(), dirty = true,
-            readings = values.filter { it.value.isFinite() && KEY.matches(it.key) }.entries.joinToString(";") { "${it.key}=${it.value}" })
+        /**
+         * Only names and plain numbers, at most [MAX_CHARS] in all (the computer refuses anything else).  Three decimals are finer than any
+         * sensor; readings that still don't fit are left out from the end, in the order [values] has them.
+         */
+        fun of(vehicleId: String, atMs: Long, values: Map<String, Double>): ObdSnapshot {
+            val s = StringBuilder()
+            for ((k, v) in values) {
+                if (!v.isFinite() || !KEY.matches(k)) continue
+                val one = "$k=${Math.round(v * 1000) / 1000.0}"
+                if (s.length + one.length + 1 > MAX_CHARS) break
+                if (s.isNotEmpty()) s.append(';')
+                s.append(one)
+            }
+            return ObdSnapshot(vehicle_id = vehicleId, at = Instant.ofEpochMilli(atMs).toString(), dirty = true, readings = s.toString())
+        }
+
+        private const val MAX_CHARS = 1000
 
         private val KEY = Regex("[a-z0-9_]{1,16}")
+    }
+}
+
+/** One reading over all its saved snapshots (metric), ready to draw: [recent] is the newest [RECENT] values, oldest first. */
+data class ReadingSummary(val key: String, val latest: Double, val low: Double, val average: Double, val high: Double, val count: Int, val recent: List<Double>,
+                          val firstAt: Long, val lastAt: Long) {
+    companion object {
+        private const val RECENT = 240
+        /** [snapshots] oldest first. */
+        fun of(snapshots: List<ObdSnapshot>): List<ReadingSummary> = snapshots.flatMap { it.values() }.groupBy { it.key }.map { (k, r) ->
+            val v = r.map { it.value }
+            ReadingSummary(k, v.last(), v.min(), v.average(), v.max(), v.size, v.takeLast(RECENT), r.first().at, r.last().at)
+        }
     }
 }
 
@@ -190,6 +218,10 @@ interface DiagDao {
 
     /** Every saved value of a vehicle, oldest first (Frodo's charts). */
     fun observeTelemetry(vehicleId: String): Flow<List<Telemetry>> = observeSnapshots(vehicleId).map { l -> l.flatMap { it.values() } }
+
+    /** Every reading of a vehicle summed up (Sauron), worked out in the background: a season of driving is hundreds of thousands of values. */
+    fun observeReadings(vehicleId: String): Flow<List<ReadingSummary>> =
+        observeSnapshots(vehicleId).conflate().map { ReadingSummary.of(it) }.flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     @Query("SELECT COUNT(*) FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
     suspend fun snapshotCount(vehicleId: String): Int

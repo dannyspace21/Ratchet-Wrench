@@ -2,11 +2,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readingText, severity, parseReadings, readingSeries, diagSummary, openByVehicle, codesText } from "../js/pulse.js";
+import { PIDS, readingText, severity, parseReadings, readingSeries, diagSummary, openByVehicle, codesText } from "../js/pulse.js";
 
 const T = JSON.parse(readFileSync(new URL("../../catalog/pulse_tests.json", import.meta.url), "utf8"));
 
 for (const c of T.readings) test(`reading ${c.key} ${c.metric} (${c.unit})`, () => assert.equal(readingText(c.key, c.metric, c.unit), c.text));
+test("every reading the phone can save has the same name and unit here", () =>
+  assert.deepEqual(PIDS.map((p) => [p.key, p.label, p.unit, p.decimals, p.measure]), T.pids.map((p) => p.slice(0, 5))));
 for (const c of T.severity) test(`severity ${c.code} ${c.status}`, () => assert.equal(severity(c.code, c.status), c.level));
 
 test("readings parse; anything that isn't a number is skipped", () => {

@@ -8,38 +8,128 @@ import java.util.Locale
 /**
  * One live reading the car can report.  [calc] turns the data bytes (A, B, …) into the value in METRIC units (°C, km/h, km), which
  * is what is saved; [Pids.show] converts it for a vehicle kept in miles.  [unit] is the metric unit; [measure] says how it converts.
+ * Several readings can share one [code] (an oxygen sensor answers with a voltage and a fuel trim); [bytes] is the length of the whole
+ * answer.  [calc] gives null when the car says that part isn't fitted.  [code] is [Pids.MAKER] for a manufacturer's own reading.
  */
 data class Pid(val code: Int, val key: String, val label: String, val unit: String, val bytes: Int, val decimals: Int = 0,
-               val measure: String = "", val calc: (IntArray) -> Double?)
+               val measure: String = "", val group: String = "engine", val calc: (IntArray) -> Double?)
 
 object Pids {
+    /** The code of readings that aren't standard: they are asked for in the manufacturer's own way ([MakerPids]). */
+    const val MAKER = -1
+
+    /** The headings live readings are shown under, in order. */
+    val GROUPS = listOf("main" to "Main", "temp" to "Temperatures", "volt" to "Voltages and oxygen sensors", "fuel" to "Fuel and air",
+        "engine" to "Engine", "emis" to "Emissions", "trip" to "Trip")
+
     private fun a(b: IntArray) = b[0].toDouble()
     private fun ab(b: IntArray) = (b[0] * 256 + b[1]).toDouble()
-    private fun trim(b: IntArray) = (b[0] - 128) * 100.0 / 128.0
+    private fun cd(b: IntArray) = (b[2] * 256 + b[3]).toDouble()
+    private fun signed(b: IntArray) = ab(b).let { if (it >= 32768) it - 65536 else it }
+    private fun trim(x: Int) = (x - 128) * 100.0 / 128.0
+    private fun pct(x: Int) = x * 100.0 / 255.0
+    private const val LAMBDA = 2.0 / 65536
+
+    private fun temp(code: Int, key: String, label: String) = Pid(code, key, label, "°C", 1, measure = "temp", group = "temp") { a(it) - 40 }
+    private fun cat(code: Int, key: String, label: String) = Pid(code, key, label, "°C", 2, measure = "temp", group = "temp") { ab(it) / 10 - 40 }
+    private fun percent(code: Int, key: String, label: String, group: String) = Pid(code, key, label, "%", 1, group = group) { pct(it[0]) }
+    private fun torque(code: Int, key: String, label: String) = Pid(code, key, label, "%", 1) { a(it) - 125 }
+    private fun fuelTrim(code: Int, key: String, label: String) = Pid(code, key, label, "%", 1, 1, group = "fuel") { trim(it[0]) }
+
+    /** Everything one oxygen sensor can say.  [n] is its number on the car's list (0 to 7): narrow (volts), wide by voltage, wide by current. */
+    private fun oxygen(n: Int, bank: Int, sensor: Int): List<Pid> {
+        val k = "o2b${bank}s$sensor"; val name = "O2 bank $bank sensor $sensor"
+        return listOf(
+            Pid(0x14 + n, "${k}_v", name, "V", 2, 3, group = "volt") { it[0] / 200.0 },
+            Pid(0x14 + n, "${k}_trim", "$name trim", "%", 2, 1, group = "fuel") { if (it[1] == 0xFF) null else trim(it[1]) },
+            Pid(0x24 + n, "${k}_lam", "$name lambda", "", 4, 3, group = "volt") { ab(it) * LAMBDA },
+            Pid(0x24 + n, "${k}_wv", "$name voltage", "V", 4, 3, group = "volt") { cd(it) * 8 / 65536 },
+            Pid(0x34 + n, "${k}_lam", "$name lambda", "", 4, 3, group = "volt") { ab(it) * LAMBDA },
+            Pid(0x34 + n, "${k}_ma", "$name current", "mA", 4, 2, group = "volt") { cd(it) / 256 - 128 },
+        )
+    }
+
+    /** Most cars list the sensors as two banks of four. */
+    private val OXYGEN = (0 until 8).flatMap { oxygen(it, it / 4 + 1, it % 4 + 1) }
+    /** Cars that answer PID 1D instead of 13 list them as four banks of two. */
+    private val OXYGEN_4_BANKS = (0 until 8).flatMap { oxygen(it, it / 2 + 1, it % 2 + 1) }
+    private val oxygenCodes = (OXYGEN.map { it.code }).toSet()
 
     /** In the order they are shown: the four that matter most first. */
-    val ALL: List<Pid> = listOf(
-        Pid(0x0C, "rpm", "Engine speed", "rpm", 2) { ab(it) / 4.0 },
-        Pid(0x05, "coolant", "Coolant", "°C", 1, measure = "temp") { a(it) - 40 },
-        Pid(0x42, "voltage", "Battery", "V", 2, 1) { ab(it) / 1000.0 },
-        Pid(0x0D, "speed", "Speed", "km/h", 1, measure = "speed") { a(it) },
-        Pid(0x04, "load", "Engine load", "%", 1) { a(it) * 100.0 / 255.0 },
-        Pid(0x0F, "intake", "Intake air", "°C", 1, measure = "temp") { a(it) - 40 },
-        Pid(0x06, "stft1", "Short fuel trim", "%", 1, 1) { trim(it) },
-        Pid(0x07, "ltft1", "Long fuel trim", "%", 1, 1) { trim(it) },
-        Pid(0x11, "throttle", "Throttle", "%", 1) { a(it) * 100.0 / 255.0 },
-        Pid(0x2F, "fuel", "Fuel level", "%", 1) { a(it) * 100.0 / 255.0 },
-        Pid(0x0B, "map", "Manifold pressure", "kPa", 1) { a(it) },
-        Pid(0x10, "maf", "Air flow", "g/s", 2, 1) { ab(it) / 100.0 },
-        Pid(0x5C, "oil", "Oil temperature", "°C", 1, measure = "temp") { a(it) - 40 },
-        Pid(0x46, "ambient", "Outside air", "°C", 1, measure = "temp") { a(it) - 40 },
+    val ALL: List<Pid> = (listOf(
+        Pid(0x0C, "rpm", "Engine speed", "rpm", 2, group = "main") { ab(it) / 4.0 },
+        Pid(0x05, "coolant", "Coolant", "°C", 1, measure = "temp", group = "main") { a(it) - 40 },
+        Pid(0x42, "voltage", "Battery", "V", 2, 1, group = "main") { ab(it) / 1000.0 },
+        Pid(0x0D, "speed", "Speed", "km/h", 1, measure = "speed", group = "main") { a(it) },
+        percent(0x04, "load", "Engine load", "engine"),
+        // ---- temperatures (the first two are the manufacturer's own: see MakerPids)
+        Pid(MAKER, "atf_pan", "Transmission fluid", "°C", 0, measure = "temp", group = "temp") { null },
+        Pid(MAKER, "atf_conv", "Transmission converter", "°C", 0, measure = "temp", group = "temp") { null },
+        temp(0x5C, "oil", "Oil temperature"),
+        temp(0x0F, "intake", "Intake air"),
+        temp(0x46, "ambient", "Outside air"),
+        Pid(0x67, "coolant_s1", "Coolant sensor 1", "°C", 3, measure = "temp", group = "temp") { if (it[0] and 1 == 0) null else it[1] - 40.0 },
+        Pid(0x67, "coolant_s2", "Coolant sensor 2", "°C", 3, measure = "temp", group = "temp") { if (it[0] and 2 == 0) null else it[2] - 40.0 },
+        cat(0x3C, "cat_b1s1", "Catalyst bank 1 sensor 1"), cat(0x3D, "cat_b2s1", "Catalyst bank 2 sensor 1"),
+        cat(0x3E, "cat_b1s2", "Catalyst bank 1 sensor 2"), cat(0x3F, "cat_b2s2", "Catalyst bank 2 sensor 2"),
+        temp(0x84, "manifold_temp", "Manifold surface"),
+        // ---- fuel and air
+        fuelTrim(0x06, "stft1", "Short fuel trim"), fuelTrim(0x07, "ltft1", "Long fuel trim"),
+        fuelTrim(0x08, "stft2", "Short fuel trim, bank 2"), fuelTrim(0x09, "ltft2", "Long fuel trim, bank 2"),
+        Pid(0x44, "lambda_cmd", "Commanded lambda", "", 2, 3, group = "fuel") { ab(it) * LAMBDA },
+        percent(0x2F, "fuel", "Fuel level", "fuel"),
+        Pid(0x5E, "fuel_rate", "Fuel rate", "L/h", 2, 2, "flow", "fuel") { ab(it) / 20 },
+        Pid(0x0A, "fuel_press", "Fuel pressure", "kPa", 1, 0, "press", "fuel") { a(it) * 3 },
+        Pid(0x22, "rail_vac", "Fuel rail (to manifold)", "kPa", 2, 0, "press", "fuel") { ab(it) * 0.079 },
+        Pid(0x23, "rail_press", "Fuel rail pressure", "kPa", 2, 0, "press", "fuel") { ab(it) * 10 },
+        Pid(0x59, "rail_abs", "Fuel rail, absolute", "kPa", 2, 0, "press", "fuel") { ab(it) * 10 },
+        percent(0x52, "ethanol", "Ethanol in fuel", "fuel"),
+        Pid(0x0B, "map", "Manifold pressure", "kPa", 1, group = "fuel") { a(it) },
+        Pid(0x33, "baro", "Barometric pressure", "kPa", 1, group = "fuel") { a(it) },
+        Pid(0x10, "maf", "Air flow", "g/s", 2, 1, group = "fuel") { ab(it) / 100.0 },
+        // ---- engine
+        percent(0x11, "throttle", "Throttle", "engine"), percent(0x45, "throttle_rel", "Throttle, relative", "engine"),
+        percent(0x47, "throttle_b", "Throttle sensor B", "engine"), percent(0x48, "throttle_c", "Throttle sensor C", "engine"),
+        percent(0x4C, "throttle_cmd", "Commanded throttle", "engine"),
+        percent(0x49, "pedal_d", "Accelerator sensor D", "engine"), percent(0x4A, "pedal_e", "Accelerator sensor E", "engine"),
+        percent(0x4B, "pedal_f", "Accelerator sensor F", "engine"), percent(0x5A, "pedal_rel", "Accelerator, relative", "engine"),
         Pid(0x0E, "timing", "Timing advance", "°", 1, 1) { a(it) / 2.0 - 64 },
-        Pid(0x1F, "runtime", "Run time", "s", 2) { ab(it) },
-        Pid(0x21, "mil_dist", "Driven with light on", "km", 2, measure = "dist") { ab(it) },
-        Pid(0x31, "clr_dist", "Driven since codes cleared", "km", 2, measure = "dist") { ab(it) },
-    )
-    val byKey = ALL.associateBy { it.key }
-    val byCode = ALL.associateBy { it.code }
+        Pid(0x5D, "inj_timing", "Injection timing", "°", 2, 1) { ab(it) / 128 - 210 },
+        Pid(0x43, "load_abs", "Absolute load", "%", 2) { ab(it) * 100.0 / 255.0 },
+        torque(0x61, "torque_dem", "Torque requested"), torque(0x62, "torque_act", "Torque, actual"),
+        Pid(0x63, "torque_ref", "Reference torque", "Nm", 2, 0, "torque") { ab(it) },
+        torque(0x8E, "torque_fric", "Friction torque"),
+        Pid(0xA4, "gear_ratio", "Gear ratio", "", 4, 2) { if (it[0] and 2 == 0) null else cd(it) / 1000 },
+        percent(0x5B, "hybrid_batt", "Hybrid battery", "engine"),
+        // ---- emissions
+        percent(0x2C, "egr_cmd", "Commanded EGR", "emis"),
+        Pid(0x2D, "egr_err", "EGR error", "%", 1, 1, group = "emis") { trim(it[0]) },
+        percent(0x2E, "purge", "EVAP purge", "emis"),
+        Pid(0x32, "evap_press", "EVAP pressure", "Pa", 2, group = "emis") { signed(it) / 4 },
+        Pid(0x53, "evap_abs", "EVAP pressure, absolute", "kPa", 2, 1, group = "emis") { ab(it) / 200 },
+        Pid(0x54, "evap_wide", "EVAP pressure, wide", "Pa", 2, group = "emis") { signed(it) },
+        // ---- trip
+        Pid(0x1F, "runtime", "Run time", "s", 2, group = "trip") { ab(it) },
+        Pid(0xA6, "odometer", "Odometer", "km", 4, 0, "dist", "trip") { ((it[0].toLong() shl 24) + (it[1] shl 16) + (it[2] shl 8) + it[3]) / 10.0 },
+        Pid(0x21, "mil_dist", "Driven with light on", "km", 2, measure = "dist", group = "trip") { ab(it) },
+        Pid(0x31, "clr_dist", "Driven since codes cleared", "km", 2, measure = "dist", group = "trip") { ab(it) },
+        Pid(0x4D, "mil_time", "Time with light on", "min", 2, group = "trip") { ab(it) },
+        Pid(0x4E, "clr_time", "Time since codes cleared", "min", 2, group = "trip") { ab(it) },
+        Pid(0x30, "warmups", "Warm-ups since cleared", "", 1, group = "trip") { a(it) },
+    ) + OXYGEN + OXYGEN_4_BANKS).distinctBy { it.code to it.key }
+
+    /** The readings a car with these [supported] codes gives, each key once. */
+    fun forCar(supported: Set<Int>): List<Pid> {
+        val oxygen = if (0x1D in supported && 0x13 !in supported) OXYGEN_4_BANKS else OXYGEN
+        return (ALL.filter { it.code !in oxygenCodes } + oxygen).filter { it.code in supported }.distinctBy { it.key }
+    }
+
+    /** Every reading once, in order, for lists and charts. */
+    val SHOWN: List<Pid> = ALL.distinctBy { it.key }
+    /** Read every round, because they move while driving; the rest take turns. */
+    val FAST = setOf("rpm", "speed", "throttle", "load", "maf", "map", "timing", "stft1", "ltft1", "stft2", "ltft2")
+
+    val byKey = SHOWN.associateBy { it.key }
     /** The four on the vehicle page's quick look. */
     val QUICK = listOf("rpm", "coolant", "voltage", "speed")
 
@@ -50,6 +140,9 @@ object Pids {
         "temp" -> c2f(metric) to "°F"
         "speed" -> metric * 0.621371 to "mph"
         "dist" -> metric * 0.621371 to "mi"
+        "press" -> metric * 0.1450377 to "psi"
+        "flow" -> metric * 0.2641721 to "gal/h"
+        "torque" -> metric * 0.7375621 to "lb-ft"
         else -> metric to p.unit
     }
 
@@ -60,8 +153,11 @@ object Pids {
     /** "1,726 rpm", "196 °F": ready to show. */
     fun text(p: Pid, metric: Double, distanceUnit: String): String {
         val (v, u) = show(p, metric, distanceUnit)
-        return format(p, v) + (if (u == "%" || u.startsWith("°")) u else " $u")
+        return format(p, v) + suffix(u)
     }
+
+    /** A unit as it follows a number: "%" and "°F" touch it, "rpm" has a space, and a ratio has none. */
+    fun suffix(u: String) = if (u.isEmpty() || u == "%" || u.startsWith("°")) u else " $u"
 }
 
 /** One trouble code the car reported, and which list it came from. */
@@ -94,6 +190,43 @@ object ObdParse {
 
     /** Join a multi-frame reply into one byte list (line numbers already removed); single-frame replies come back as they are. */
     fun joined(reply: String, sentCmd: String? = null): IntArray? = lines(reply, sentCmd)?.let { ls -> ls.flatMap { it.toList() }.toIntArray() }
+
+    /**
+     * The whole answers in a reply, one per message.  A long answer comes in pieces ("00B", "0:410C1AF80D00", "1:057B…"): they are joined,
+     * and the padding after the announced length is dropped.
+     */
+    fun payloads(reply: String): List<IntArray> {
+        val out = ArrayList<IntArray>()
+        var length = -1; var long: ArrayList<Int>? = null
+        fun bytes(h: String): List<Int>? = if (!hex.matches(h) || h.length % 2 != 0) null else h.chunked(2).map { it.toInt(16) }
+        fun finish() { long?.let { l -> out.add((if (length in 1..l.size) l.take(length) else l).toIntArray()) }; long = null; length = -1 }
+        for (raw in reply.replace('\r', '\n').split('\n')) {
+            val l = raw.trim().trimEnd('>').replace(" ", "").uppercase()
+            if (l.length == 3 && hex.matches(l)) { finish(); length = l.toInt(16); continue }
+            if (l.length > 2 && l[1] == ':') {
+                if (l[0] == '0') { if (long != null) { val n = length; finish(); length = n }; long = ArrayList() }
+                bytes(l.substring(2))?.let { long?.addAll(it) }
+                continue
+            }
+            bytes(l)?.takeIf { it.isNotEmpty() }?.let { finish(); out.add(it.toIntArray()) }
+        }
+        finish()
+        return out
+    }
+
+    /** The data for each code in one mode 01 answer that covers several ("41 0C 1A F8 0D 00 05 7B").  [lengths]: data bytes of each code asked. */
+    fun split(answer: IntArray, lengths: Map<Int, Int>): Map<Int, IntArray> {
+        val out = LinkedHashMap<Int, IntArray>()
+        if (answer.firstOrNull() != 0x41) return out
+        var i = 1
+        while (i < answer.size) {
+            val n = lengths[answer[i]] ?: break
+            if (answer[i] in out || i + 1 + n > answer.size) break
+            out[answer[i]] = answer.copyOfRange(i + 1, i + 1 + n)
+            i += 1 + n
+        }
+        return out
+    }
 
     /** A mode 01 reading: "41 0C 1A F8" -> 1726 rpm.  Uses the first computer that answered with this PID. */
     fun reading(pid: Pid, reply: String): Double? {
@@ -172,6 +305,13 @@ object ObdParse {
             return ((b[i + 2] and 0x80) != 0) to (b[i + 2] and 0x7F)
         }
         return null
+    }
+
+    /** The 17-character VIN in a mode 09 answer (CAN, or the older numbered pieces). */
+    fun vin(reply: String): String? {
+        val all = payloads(reply).filter { it.size > 2 && it[0] == 0x49 && it[1] == 0x02 }
+        val bytes = if (all.size == 1) all[0].drop(2) else all.flatMap { it.drop(3) }
+        return bytes.map { it.toChar() }.filter { it in '0'..'9' || it in 'A'..'Z' }.joinToString("").takeIf { it.length == 17 }
     }
 
     private fun IntArray.indexOfPair(x: Int, y: Int): Int { for (k in 0 until size - 1) if (this[k] == x && this[k + 1] == y) return k; return -1 }

@@ -3,14 +3,66 @@
 // to the car).  Readings are stored in metric (as the phone saves them) and shown in the vehicle's own units, like the phone does
 // (android .../domain/obd/Obd.kt: Pids).  Pure functions, unit tested in web/tests/pulse.test.mjs.
 
-/** key → [label, metric unit, decimals, measure].  Same order as the phone: the four that matter most first. */
+/** key, label, metric unit, decimals, measure.  Same list and order as the phone (Obd.kt: Pids), checked by catalog/pulse_tests.json. */
 export const PIDS = [
   ["rpm", "Engine speed", "rpm", 0, ""], ["coolant", "Coolant", "°C", 0, "temp"], ["voltage", "Battery", "V", 1, ""],
-  ["speed", "Speed", "km/h", 0, "speed"], ["load", "Engine load", "%", 0, ""], ["intake", "Intake air", "°C", 0, "temp"],
-  ["stft1", "Short fuel trim", "%", 1, ""], ["ltft1", "Long fuel trim", "%", 1, ""], ["throttle", "Throttle", "%", 0, ""],
-  ["fuel", "Fuel level", "%", 0, ""], ["map", "Manifold pressure", "kPa", 0, ""], ["maf", "Air flow", "g/s", 1, ""],
-  ["oil", "Oil temperature", "°C", 0, "temp"], ["ambient", "Outside air", "°C", 0, "temp"], ["timing", "Timing advance", "°", 1, ""],
-  ["runtime", "Run time", "s", 0, ""], ["mil_dist", "Driven with light on", "km", 0, "dist"], ["clr_dist", "Driven since codes cleared", "km", 0, "dist"],
+  ["speed", "Speed", "km/h", 0, "speed"], ["load", "Engine load", "%", 0, ""], ["atf_pan", "Transmission fluid", "°C", 0, "temp"],
+  ["atf_conv", "Transmission converter", "°C", 0, "temp"], ["oil", "Oil temperature", "°C", 0, "temp"],
+  ["intake", "Intake air", "°C", 0, "temp"], ["ambient", "Outside air", "°C", 0, "temp"],
+  ["coolant_s1", "Coolant sensor 1", "°C", 0, "temp"], ["coolant_s2", "Coolant sensor 2", "°C", 0, "temp"],
+  ["cat_b1s1", "Catalyst bank 1 sensor 1", "°C", 0, "temp"], ["cat_b2s1", "Catalyst bank 2 sensor 1", "°C", 0, "temp"],
+  ["cat_b1s2", "Catalyst bank 1 sensor 2", "°C", 0, "temp"], ["cat_b2s2", "Catalyst bank 2 sensor 2", "°C", 0, "temp"],
+  ["manifold_temp", "Manifold surface", "°C", 0, "temp"], ["stft1", "Short fuel trim", "%", 1, ""],
+  ["ltft1", "Long fuel trim", "%", 1, ""], ["stft2", "Short fuel trim, bank 2", "%", 1, ""],
+  ["ltft2", "Long fuel trim, bank 2", "%", 1, ""], ["lambda_cmd", "Commanded lambda", "", 3, ""], ["fuel", "Fuel level", "%", 0, ""],
+  ["fuel_rate", "Fuel rate", "L/h", 2, "flow"], ["fuel_press", "Fuel pressure", "kPa", 0, "press"],
+  ["rail_vac", "Fuel rail (to manifold)", "kPa", 0, "press"], ["rail_press", "Fuel rail pressure", "kPa", 0, "press"],
+  ["rail_abs", "Fuel rail, absolute", "kPa", 0, "press"], ["ethanol", "Ethanol in fuel", "%", 0, ""],
+  ["map", "Manifold pressure", "kPa", 0, ""], ["baro", "Barometric pressure", "kPa", 0, ""], ["maf", "Air flow", "g/s", 1, ""],
+  ["throttle", "Throttle", "%", 0, ""], ["throttle_rel", "Throttle, relative", "%", 0, ""],
+  ["throttle_b", "Throttle sensor B", "%", 0, ""], ["throttle_c", "Throttle sensor C", "%", 0, ""],
+  ["throttle_cmd", "Commanded throttle", "%", 0, ""], ["pedal_d", "Accelerator sensor D", "%", 0, ""],
+  ["pedal_e", "Accelerator sensor E", "%", 0, ""], ["pedal_f", "Accelerator sensor F", "%", 0, ""],
+  ["pedal_rel", "Accelerator, relative", "%", 0, ""], ["timing", "Timing advance", "°", 1, ""],
+  ["inj_timing", "Injection timing", "°", 1, ""], ["load_abs", "Absolute load", "%", 0, ""],
+  ["torque_dem", "Torque requested", "%", 0, ""], ["torque_act", "Torque, actual", "%", 0, ""],
+  ["torque_ref", "Reference torque", "Nm", 0, "torque"], ["torque_fric", "Friction torque", "%", 0, ""],
+  ["gear_ratio", "Gear ratio", "", 2, ""], ["hybrid_batt", "Hybrid battery", "%", 0, ""], ["egr_cmd", "Commanded EGR", "%", 0, ""],
+  ["egr_err", "EGR error", "%", 1, ""], ["purge", "EVAP purge", "%", 0, ""], ["evap_press", "EVAP pressure", "Pa", 0, ""],
+  ["evap_abs", "EVAP pressure, absolute", "kPa", 1, ""], ["evap_wide", "EVAP pressure, wide", "Pa", 0, ""],
+  ["runtime", "Run time", "s", 0, ""], ["odometer", "Odometer", "km", 0, "dist"], ["mil_dist", "Driven with light on", "km", 0, "dist"],
+  ["clr_dist", "Driven since codes cleared", "km", 0, "dist"], ["mil_time", "Time with light on", "min", 0, ""],
+  ["clr_time", "Time since codes cleared", "min", 0, ""], ["warmups", "Warm-ups since cleared", "", 0, ""],
+  ["o2b1s1_v", "O2 bank 1 sensor 1", "V", 3, ""], ["o2b1s1_trim", "O2 bank 1 sensor 1 trim", "%", 1, ""],
+  ["o2b1s1_lam", "O2 bank 1 sensor 1 lambda", "", 3, ""], ["o2b1s1_wv", "O2 bank 1 sensor 1 voltage", "V", 3, ""],
+  ["o2b1s1_ma", "O2 bank 1 sensor 1 current", "mA", 2, ""], ["o2b1s2_v", "O2 bank 1 sensor 2", "V", 3, ""],
+  ["o2b1s2_trim", "O2 bank 1 sensor 2 trim", "%", 1, ""], ["o2b1s2_lam", "O2 bank 1 sensor 2 lambda", "", 3, ""],
+  ["o2b1s2_wv", "O2 bank 1 sensor 2 voltage", "V", 3, ""], ["o2b1s2_ma", "O2 bank 1 sensor 2 current", "mA", 2, ""],
+  ["o2b1s3_v", "O2 bank 1 sensor 3", "V", 3, ""], ["o2b1s3_trim", "O2 bank 1 sensor 3 trim", "%", 1, ""],
+  ["o2b1s3_lam", "O2 bank 1 sensor 3 lambda", "", 3, ""], ["o2b1s3_wv", "O2 bank 1 sensor 3 voltage", "V", 3, ""],
+  ["o2b1s3_ma", "O2 bank 1 sensor 3 current", "mA", 2, ""], ["o2b1s4_v", "O2 bank 1 sensor 4", "V", 3, ""],
+  ["o2b1s4_trim", "O2 bank 1 sensor 4 trim", "%", 1, ""], ["o2b1s4_lam", "O2 bank 1 sensor 4 lambda", "", 3, ""],
+  ["o2b1s4_wv", "O2 bank 1 sensor 4 voltage", "V", 3, ""], ["o2b1s4_ma", "O2 bank 1 sensor 4 current", "mA", 2, ""],
+  ["o2b2s1_v", "O2 bank 2 sensor 1", "V", 3, ""], ["o2b2s1_trim", "O2 bank 2 sensor 1 trim", "%", 1, ""],
+  ["o2b2s1_lam", "O2 bank 2 sensor 1 lambda", "", 3, ""], ["o2b2s1_wv", "O2 bank 2 sensor 1 voltage", "V", 3, ""],
+  ["o2b2s1_ma", "O2 bank 2 sensor 1 current", "mA", 2, ""], ["o2b2s2_v", "O2 bank 2 sensor 2", "V", 3, ""],
+  ["o2b2s2_trim", "O2 bank 2 sensor 2 trim", "%", 1, ""], ["o2b2s2_lam", "O2 bank 2 sensor 2 lambda", "", 3, ""],
+  ["o2b2s2_wv", "O2 bank 2 sensor 2 voltage", "V", 3, ""], ["o2b2s2_ma", "O2 bank 2 sensor 2 current", "mA", 2, ""],
+  ["o2b2s3_v", "O2 bank 2 sensor 3", "V", 3, ""], ["o2b2s3_trim", "O2 bank 2 sensor 3 trim", "%", 1, ""],
+  ["o2b2s3_lam", "O2 bank 2 sensor 3 lambda", "", 3, ""], ["o2b2s3_wv", "O2 bank 2 sensor 3 voltage", "V", 3, ""],
+  ["o2b2s3_ma", "O2 bank 2 sensor 3 current", "mA", 2, ""], ["o2b2s4_v", "O2 bank 2 sensor 4", "V", 3, ""],
+  ["o2b2s4_trim", "O2 bank 2 sensor 4 trim", "%", 1, ""], ["o2b2s4_lam", "O2 bank 2 sensor 4 lambda", "", 3, ""],
+  ["o2b2s4_wv", "O2 bank 2 sensor 4 voltage", "V", 3, ""], ["o2b2s4_ma", "O2 bank 2 sensor 4 current", "mA", 2, ""],
+  ["o2b3s1_v", "O2 bank 3 sensor 1", "V", 3, ""], ["o2b3s1_trim", "O2 bank 3 sensor 1 trim", "%", 1, ""],
+  ["o2b3s1_lam", "O2 bank 3 sensor 1 lambda", "", 3, ""], ["o2b3s1_wv", "O2 bank 3 sensor 1 voltage", "V", 3, ""],
+  ["o2b3s1_ma", "O2 bank 3 sensor 1 current", "mA", 2, ""], ["o2b3s2_v", "O2 bank 3 sensor 2", "V", 3, ""],
+  ["o2b3s2_trim", "O2 bank 3 sensor 2 trim", "%", 1, ""], ["o2b3s2_lam", "O2 bank 3 sensor 2 lambda", "", 3, ""],
+  ["o2b3s2_wv", "O2 bank 3 sensor 2 voltage", "V", 3, ""], ["o2b3s2_ma", "O2 bank 3 sensor 2 current", "mA", 2, ""],
+  ["o2b4s1_v", "O2 bank 4 sensor 1", "V", 3, ""], ["o2b4s1_trim", "O2 bank 4 sensor 1 trim", "%", 1, ""],
+  ["o2b4s1_lam", "O2 bank 4 sensor 1 lambda", "", 3, ""], ["o2b4s1_wv", "O2 bank 4 sensor 1 voltage", "V", 3, ""],
+  ["o2b4s1_ma", "O2 bank 4 sensor 1 current", "mA", 2, ""], ["o2b4s2_v", "O2 bank 4 sensor 2", "V", 3, ""],
+  ["o2b4s2_trim", "O2 bank 4 sensor 2 trim", "%", 1, ""], ["o2b4s2_lam", "O2 bank 4 sensor 2 lambda", "", 3, ""],
+  ["o2b4s2_wv", "O2 bank 4 sensor 2 voltage", "V", 3, ""], ["o2b4s2_ma", "O2 bank 4 sensor 2 current", "mA", 2, ""],
 ].map(([key, label, unit, decimals, measure]) => ({ key, label, unit, decimals, measure }));
 export const PID = Object.fromEntries(PIDS.map((p) => [p.key, p]));
 export const QUICK = ["rpm", "coolant", "voltage", "speed"];
@@ -28,13 +80,16 @@ export function parseReadings(s) {
   return out;
 }
 
-/** The value and unit to show: a vehicle kept in miles shows °F, mph and miles; one kept in km stays metric. */
+/** The value and unit to show: a vehicle kept in miles shows °F, mph, miles, psi, gallons and lb-ft; one kept in km stays metric. */
 export function show(key, metric, distanceUnit) {
   const p = PID[key] || { unit: "", measure: "" };
   if (distanceUnit !== "mi") return [metric, p.unit];
   if (p.measure === "temp") return [metric * 9 / 5 + 32, "°F"];
   if (p.measure === "speed") return [metric * 0.621371, "mph"];
   if (p.measure === "dist") return [metric * 0.621371, "mi"];
+  if (p.measure === "press") return [metric * 0.1450377, "psi"];
+  if (p.measure === "flow") return [metric * 0.2641721, "gal/h"];
+  if (p.measure === "torque") return [metric * 0.7375621, "lb-ft"];
   return [metric, p.unit];
 }
 

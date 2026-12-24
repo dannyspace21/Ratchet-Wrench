@@ -710,6 +710,16 @@ class Repository(private val context: Context) {
         requestSync()
     }
 
+    /** The car's own mileage while Pulse is connected: only ever raises it, and keeps one odometer entry ([entryId]) for the whole trip. */
+    suspend fun pulseMileage(vehicleId: String, mileage: Int, entryId: String) {
+        val old = db.odometer().get(entryId)
+        db.odometer().upsert((old ?: OdometerReading(id = entryId, vehicle_id = vehicleId, date = LocalDate.now().toString(), mileage = mileage, note = "Read by Pulse"))
+            .copy(mileage = mileage, updated_at = nowIso(), dirty = true))
+        bumpMileage(vehicleId, mileage)
+        addDueReminders(vehicleId)
+        requestSync()
+    }
+
     /** Update mileage: what is typed IS the current mileage now, even when it's lower (correcting a typo). D139. */
     suspend fun setCurrentMileage(vehicleId: String, mileage: Int) {
         db.odometer().upsert(OdometerReading(vehicle_id = vehicleId, date = LocalDate.now().toString(), mileage = mileage, dirty = true))
