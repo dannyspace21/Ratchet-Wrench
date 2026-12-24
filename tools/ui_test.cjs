@@ -1101,7 +1101,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
             last_seen: "2026-11-02T10:00:00Z", cleared_at: "2026-11-03T10:00:00Z", cleared_by: "you", in_history: true }],
         diag_events: [{ id: u(), vehicle_id: v, at: "2026-11-03T10:00:00Z", kind: "cleared", codes: "P0171", mileage: 41900 }],
         obd_snapshots: [{ id: u(), vehicle_id: v, at: "2026-12-02T10:00:00Z", readings: "rpm=750.0;coolant=90.0;voltage=14.2;speed=0.0" },
-          { id: u(), vehicle_id: v, at: "2026-12-02T10:01:00Z", readings: "rpm=800.0;coolant=91.0;voltage=14.1;speed=10.0" }] }) });
+          { id: u(), vehicle_id: v, at: "2026-12-02T10:01:00Z", readings: "rpm=800.0;coolant=91.0;voltage=14.1;speed=10.0;mjecxadls=250.0" }] }) });
       return r.status;
     }, vid);
     check("the phone's Pulse records sync to the server", pushed === 200, String(pushed));
@@ -1111,6 +1111,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, `${BASE}/#/v/${vid}/pulse`); await page.waitForSelector(".pulse-tiles", { timeout: 15000 });
     const txt = await page.locator("main").innerText();
     check("Pulse tab: the last readings, in the vehicle's units", txt.includes("800 rpm") && txt.includes("196°F") && txt.includes("14.1 V") && txt.includes("6 mph"), txt.slice(0, 400));
+    check("Pulse tab: a manufacturer's sensor shows its name and unit (D189)", txt.includes("Front left tire pressure") && txt.includes("36 psi"), txt.slice(0, 500));
     check("Pulse tab: the open code with its description and status", txt.includes("P0420") && txt.includes("Catalyst system efficiency") && txt.includes("Stored"));
     check("Pulse tab: no Connect or Clear Codes here, and no phone/adapter explanation (issue #113)", (await page.getByRole("button", { name: /Clear Codes|Connect/ }).count()) === 0
       && !txt.includes("Pulse reads the car through your phone"));
