@@ -134,7 +134,7 @@ class PulseScreensTest {
         click("Open Pulse")
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Open Pulse").fetchSemanticsNodes().isEmpty() }
         // Trouble codes: one list with meanings and the freeze frame
-        click("2 pending codes")
+        scrollTo("2 pending codes"); click("2 pending codes")   // back up: the readings are a long list now
         waitForText("Trouble codes")
         waitForText("P0420"); waitForText("P0171")
         waitForText("Catalytic converter efficiency below threshold (bank 1)")
