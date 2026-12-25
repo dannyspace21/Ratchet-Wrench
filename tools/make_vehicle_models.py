@@ -8,7 +8,8 @@ catalog/build_catalog.py.  Run it in GitHub (.github/workflows/vehicle-list.yml)
     python tools/make_vehicle_models.py fetch             asks NHTSA (about 20 minutes) and prints the file, packed, to the log
     python tools/make_vehicle_models.py unpack LOG        writes catalog/vehicle_models.json from that log, and the Android copy
 
-The file: {"asof": "YYYY-MM-DD", "car": {make: {model: years}}, "motorcycle": {...}}, years like "1996-2004,2010".
+The file: {"asof": "YYYY-MM-DD", "nhtsa": {make: NHTSA's name}, "car": {make: {model: years}}, "motorcycle": {...}}, years like
+"1996-2004,2010".
 A run stops, and writes nothing, when NHTSA doesn't answer a request after several tries: a hole would look like a missing model.
 """
 
@@ -33,6 +34,10 @@ BASE = "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/"
 FIRST_YEAR = 1981   # the first year of today's 17-character VINs; NHTSA has nothing before
 TYPES = {"car": ("car", "mpv", "truck"), "motorcycle": ("motorcycle",)}
 MARK = "VEHICLE-LIST "
+# NHTSA's name for a make, when it isn't the one the app shows.  Goes in the file, so the apps ask for it by that name too.
+NHTSA_NAMES = {"Indian": "Indian Motorcycle", "MV Agusta": "MV Agusta Motor", "Zero": "Zero Motorcycles"}
+# Makes NHTSA files under another one: {make: (that make, what its models start with)}
+FILED_UNDER = {"Scion": ("Toyota", "Scion ")}
 
 _lock = threading.Lock()
 _next = 0.0
@@ -73,8 +78,9 @@ def spans(years: list[int]) -> str:
 
 
 def one_make(kind: str, make: str, last_year: int) -> dict[str, str]:
-    q = urllib.parse.quote(make)
-    mine = lambda rows: [r for r in rows if plain(str(r.get("Make_Name"))) == plain(make)]  # noqa: E731
+    name = NHTSA_NAMES.get(make, make)
+    q = urllib.parse.quote(name)
+    mine = lambda rows: [r for r in rows if plain(str(r.get("Make_Name"))) == plain(name)]  # noqa: E731
     others: set[str] = set()
     ids: dict[int, str] = {}
     for t in TYPES[kind]:
@@ -95,12 +101,14 @@ def fetch() -> None:
     from build_catalog import MAKE_NAMES
 
     now = datetime.now(UTC)
-    jobs = [(kind, make) for kind, makes in MAKE_NAMES.items() for make in makes]
+    jobs = [(kind, make) for kind, makes in MAKE_NAMES.items() for make in makes if make not in FILED_UNDER]
     with ThreadPoolExecutor(8) as pool:
         got = list(pool.map(lambda j: one_make(*j, now.year + 1), jobs))
-    out: dict = {"asof": now.date().isoformat(), "car": {}, "motorcycle": {}}
+    out: dict = {"asof": now.date().isoformat(), "nhtsa": NHTSA_NAMES, "car": {}, "motorcycle": {}}
     for (kind, make), models in zip(jobs, got, strict=True):
         out[kind][make] = models
+    for make, (under, start) in FILED_UNDER.items():
+        out["car"][make] = {m.removeprefix(start): years for m, years in out["car"][under].items() if m.startswith(start)}
     text = base64.b64encode(lzma.compress(json.dumps(out, ensure_ascii=False).encode("utf-8"))).decode("ascii")
     for i in range(0, len(text), 1000):
         print(MARK + text[i:i + 1000])
