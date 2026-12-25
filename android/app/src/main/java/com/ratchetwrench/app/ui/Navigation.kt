@@ -138,13 +138,13 @@ fun AppRoot() {
                     com.ratchetwrench.app.camera.PairScanScreen(onResult = { nav.returnResult("pair", it) }, onCancel = { nav.safeBack() })
                 }
                 page(nav, "walkthrough?replay={replay}",
-                    arguments = listOf(androidx.navigation.navArgument("replay") { type = androidx.navigation.NavType.LongType; defaultValue = 0L })) {
+                    arguments = listOf(androidx.navigation.navArgument("replay") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
                     com.ratchetwrench.app.ui.screens.WalkthroughScreen(nav, it.arguments?.getBoolean("replay") ?: false)
                 }
                 page(nav, "pro") { com.ratchetwrench.app.ui.screens.ProScreen(nav) }
                 page(nav, "vehicle-tour/{id}") { com.ratchetwrench.app.ui.screens.VehicleTourScreen(nav, it.arguments!!.getString("id")!!) }
                 page(nav, "setup/{id}?fromTour={fromTour}",
-                    arguments = listOf(androidx.navigation.navArgument("fromTour") { type = androidx.navigation.NavType.LongType; defaultValue = 0L })) {
+                    arguments = listOf(androidx.navigation.navArgument("fromTour") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
                     com.ratchetwrench.app.ui.screens.SetupListScreen(nav, it.arguments!!.getString("id")!!, it.arguments?.getBoolean("fromTour") ?: false)
                 }
                 page(nav, "garage") { GarageScreen(nav) }
