@@ -1,6 +1,7 @@
 // HealthSignsTest.kt — what saved readings say about parts (D190): the same cases as the web (catalog/health_tests.json), and Frodo's graph.
 package com.ratchetwrench.app
 
+import com.ratchetwrench.app.domain.obd.HealthPoint
 import com.ratchetwrench.app.domain.obd.HealthSigns
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
@@ -17,7 +18,7 @@ import java.time.Instant
 class HealthSignsTest {
     private val t = Json.parseToJsonElement(File(generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "catalog/health_tests.json").isFile },
         "catalog/health_tests.json").readText()).jsonObject
-    private fun pointsOf(l: kotlinx.serialization.json.JsonArray) = HealthSigns.points(l.asSequence().map { it.jsonArray }.map { (at, readings) ->
+    private fun pointsOf(l: kotlinx.serialization.json.JsonArray): Map<String, List<HealthPoint>> = HealthSigns.points(l.asSequence().map { it.jsonArray }.map { (at, readings) ->
         Instant.parse(at.jsonPrimitive.content).toEpochMilli() to readings.jsonPrimitive.content.split(';').associate { it.substringBefore('=') to it.substringAfter('=').toDouble() } })
     private val points = pointsOf(t["snapshots"]!!.jsonArray)
 

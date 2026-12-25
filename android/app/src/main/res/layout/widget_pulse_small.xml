@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The 1 by 1 Pulse widget (PulseWidgets.kt): one button that says what a tap does. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="UseAppTint"
     android:layout_width="match_parent" android:layout_height="match_parent">
     <LinearLayout android:id="@+id/small_go" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_card"
         android:gravity="center" android:orientation="vertical">

@@ -37,6 +37,8 @@ class PulseService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    // The type is in the direct build's manifest; the Play build doesn't have this service at all.
+    @android.annotation.SuppressLint("ForegroundServiceType")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try { startForeground(NOTIFICATION, notification("Connecting…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) }
         catch (e: RuntimeException) { stopSelf(); return START_NOT_STICKY }   // Nearby devices was taken away

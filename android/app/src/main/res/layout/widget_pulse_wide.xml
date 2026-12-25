@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The 1 by 4 Pulse widget (PulseWidgets.kt).  It fills its one row and never asks for more. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The 1 by 4 Pulse widget (PulseWidgets.kt).  The home screen draws it, so it uses android:tint, not app:tint.  It fills its one row and never asks for more. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="UseAppTint"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_card" android:gravity="center_vertical" android:orientation="horizontal"
     android:paddingStart="12dp" android:paddingEnd="12dp">
