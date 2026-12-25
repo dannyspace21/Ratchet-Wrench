@@ -34,7 +34,7 @@ export async function loginView(main, { query }) {
   mount(main, h("div", { class: "login" }, h("div", { class: "card" },
     h("div", { class: "logo" }, h("img", { src: "/brand/logo-mark.svg", alt: "" }),
       h("h1", {}, "Ratchet Wrench"), h("p", { class: "muted" }, "Your vehicles' maintenance & repair log")),
-    form, h("button", { class: "btn ghost forgot", type: "button", onclick: forgotPassword }, "Forgot password?"))));
+    form, h("button", { class: "btn ghost forgot", type: "button", onclick: forgotPassword }, "Forgot password?"), copyrightLine())));
   user.input.focus();
 }
 
@@ -77,6 +77,11 @@ export async function setupView(main, { query }) {
     h("div", { class: "logo" }, h("img", { src: "/brand/logo-mark.svg", alt: "" }),
       h("h1", {}, "Welcome to Ratchet Wrench"),
       h("p", { class: "muted" }, "Create your account. Everything is stored privately on this computer.")),
-    form)));
+    form, copyrightLine())));
   (urlCode ? pass : codeBox).input.focus();
+}
+
+/** The copyright line under the sign-in and setup cards, worded like Settings > About (D162, D163). */
+function copyrightLine() {
+  return h("small", { class: "muted login-copyright" }, "\u00A9 2026 DSM Labs. All rights reserved.");
 }
