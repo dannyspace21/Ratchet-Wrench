@@ -8,7 +8,7 @@ This page lists every security measure in Ratchet Wrench, the scanners used to c
 
 ## 1. Outbound connections (the complete list)
 
-Ratchet Wrench contains **no telemetry, analytics, crash reporting, ads or "phone home" code**. Its only outbound connections are:
+Ratchet Wrench contains **no telemetry, analytics, ads or "phone home" code**. The one exception is the **Google Play build** of the Android app: it has Firebase Crashlytics crash reports (off until the user agrees, D156), and Google ML Kit's anonymous usage counts can reach Google through the same channel. The GitHub build, desktop and Docker have no crash reporting. The privacy policy is `docs/privacy/index.html`. Otherwise the only outbound connections are:
 
 | # | Where to | When | What is sent | How to turn off |
 |---|---|---|---|---|
