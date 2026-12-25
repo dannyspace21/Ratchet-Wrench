@@ -31,6 +31,8 @@ CRASHLYTICS = "Lcom/google/firebase/crashlytics/CrashlyticsRegistrar;"  # kept b
 # Buying Pro (D165): Play Billing is in the Play build only.  The billing library brings play-services-location along,
 # which must not add a location permission.
 BILLING = "com.android.vending.BILLING"
+# Recording Pulse with the app closed (D191): the direct build only, while Pulse is "coming soon" on Play.
+PULSE = ("android.permission.FOREGROUND_SERVICE", "com.ratchetwrench.app.data.PulseService", "com.ratchetwrench.app.data.PulseWidget")
 LOCATION = re.compile(r"android\.permission\.ACCESS_\w*LOCATION")
 
 
@@ -78,6 +80,7 @@ def main() -> int:
         failures.append(f"Play build cannot sell Pro ({BILLING} missing)")
     if LOCATION.search(play):
         failures.append("Play build asks for a location permission")
+    failures += [f"Play build declares {x}" for x in PULSE if x in play]
     if re.search(r'debuggable\(0x0101000f\)=(true|\(type 0x12\)0xffffffff)', play):
         failures.append("Play build is debuggable")
 
@@ -97,6 +100,7 @@ def main() -> int:
         failures.append(f"Direct build app ID is {package(direct)!r}, expected {DIRECT_ID}")
     if PERMISSION not in direct or RECEIVER not in direct:
         failures.append("Direct build lost its self-updater (permission or receiver missing)")
+    failures += [f"Direct build lost {x}" for x in PULSE if x not in direct]
     if BILLING in direct:
         failures.append("Direct build has Play Billing (it always has Pro)")
     if CCT in direct or CRASHLYTICS in class_names(direct_apk, tools):

@@ -306,6 +306,13 @@ class SecureStore(context: Context) {
     /** Pulse: which of the manufacturer's sensors this vehicle answered (MakerScan). */
     fun obdFound(vehicleId: String): String = prefs.getString("obd_found_$vehicleId", "") ?: ""
     fun setObdFound(vehicleId: String, v: String) = prefs.edit().putString("obd_found_$vehicleId", v).apply()
+    /** Pulse: codes were cleared here, so the car's count of the distance since then is about to start again. */
+    fun obdClearedHere(vehicleId: String) = prefs.getBoolean("obd_cleared_$vehicleId", false)
+    fun setObdClearedHere(vehicleId: String, v: Boolean) = prefs.edit().putBoolean("obd_cleared_$vehicleId", v).apply()
+    /** Pulse: the readings pinned to the top of the Live page, in order. */
+    var obdPins: List<String>
+        get() = (prefs.getString("obd_pins", null) ?: "now_econ,trip_km,atf_pan,clr_dist").split(',').filter { it.isNotEmpty() }
+        set(v) = prefs.edit().putString("obd_pins", v.joinToString(",")).apply()
     var obdAutoCheck: Boolean
         get() = prefs.getBoolean("obd_auto_check", true)
         set(v) = prefs.edit().putBoolean("obd_auto_check", v).apply()

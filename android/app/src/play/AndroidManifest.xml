@@ -6,6 +6,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- Added by WorkManager but not needed: only Pulse, in the direct build, runs a foreground service (D191). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <application>
         <receiver android:name="com.ratchetwrench.app.update.InstallResultReceiver" tools:node="remove" />

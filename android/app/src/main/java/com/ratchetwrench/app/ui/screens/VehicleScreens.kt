@@ -201,6 +201,11 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab = null
         com.ratchetwrench.app.ui.screens.VehicleTabRequest.mileage = false
     }
+    androidx.compose.runtime.LaunchedEffect(com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind) {
+        com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind?.let { savedKind = it; tab = TABS.indexOf("History"); headerShown = true }
+        com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind = null
+    }
+    val onPulse = TABS.getOrNull(tab) == "Pulse" && !com.ratchetwrench.app.ui.Pro.pulseSoon
     val links = Catalog.links(ctx, v.make, v.kind)
     val ownersUrl = v.owners_url.ifBlank { links.owners ?: "" }
 
@@ -216,11 +221,25 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             AnimatedVisibility(headerShown,
                 enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
+                // On Pulse, Clear Codes sits beside it (D191): orange when there are codes to clear, and there without any, for a clean baseline.
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (onPulse) {
+                    val clear = com.ratchetwrench.app.ui.screens.pulse.rememberClearCodes(nav, v) { savedKind = "diagnostics"; tab = TABS.indexOf("History") }
+                    val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
+                    val lit = codes.any { it.open }
+                    val ink = if (lit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    androidx.compose.material3.ExtendedFloatingActionButton(onClick = clear, containerColor = if (lit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, contentColor = ink) {
+                        UiIcon("engine", tint = ink)
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text("Clear Codes")
+                    }
+                }
                 // The content overload keeps "Add Service" readable by screen readers (the icon+text overload drops the text).
                 androidx.compose.material3.ExtendedFloatingActionButton(onClick = { nav.navigate("entry-edit/$id/new") }) {
                     UiIcon("plus", tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
                     Text("Add Service")
+                }
                 }
             }
         },
@@ -288,6 +307,8 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
     val diagCodes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
     val diagEvents by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
     // Diagnostics (Pulse) sits beside Inspections once there is an adapter or anything to show.
+    var clearShown by remember { mutableStateOf<com.ratchetwrench.app.data.DiagEvent?>(null) }
+    clearShown?.let { com.ratchetwrench.app.ui.screens.pulse.ClearDetails(v, it) { clearShown = null } }
     val hasDiag = repo.store.obdAddress.isNotEmpty() || diagCodes.any { it.in_history } || diagEvents.isNotEmpty()
     var filter by rememberSaveable { mutableStateOf("") }
     androidx.compose.runtime.LaunchedEffect(showKind) { if (showKind != null) { filter = showKind; onShown() } }
@@ -371,7 +392,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
             }
         }
         if (active == "recalls") { recallItems(nav, v, recallRows, repo, recallStatus) { refreshRecalls() }; return@LazyColumn }
-        if (active == "diagnostics") { diagnosticsItems(nav, v, diagCodes, diagEvents); return@LazyColumn }
+        if (active == "diagnostics") { diagnosticsItems(nav, v, diagCodes, diagEvents) { clearShown = it }; return@LazyColumn }
         // The purchase price is part of what owning the vehicle cost: listed first under Ownership expenses, only when it was entered.
         if (active == "expense" && v.purchase_price_cents != null) item {
             val how = mapOf("new" to "Bought new", "used" to "Bought used", "leased" to "Leased", "gifted" to "Gifted", "other" to "Acquired")[v.purchase_type]

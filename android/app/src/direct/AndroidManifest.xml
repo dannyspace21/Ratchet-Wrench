@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Direct build only (D191): Pulse keeps recording with the app closed, and has two home screen widgets.  In the Google Play
+     build Pulse is "coming soon", so none of this is in it (android/check_play_build.py checks). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
+    <application>
+        <service android:name="com.ratchetwrench.app.data.PulseService" android:exported="false" android:foregroundServiceType="connectedDevice" />
+        <!-- Not exported: only Android itself and the app's own buttons reach them. -->
+        <receiver android:name="com.ratchetwrench.app.data.PulseWidget" android:exported="false" android:label="@string/widget_wide_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pulse_wide" />
+        </receiver>
+        <receiver android:name="com.ratchetwrench.app.data.PulseWidgetSmall" android:exported="false" android:label="@string/widget_small_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pulse_small" />
+        </receiver>
+    </application>
+</manifest>

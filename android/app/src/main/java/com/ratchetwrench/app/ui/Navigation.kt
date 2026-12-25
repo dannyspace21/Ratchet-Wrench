@@ -138,13 +138,13 @@ fun AppRoot() {
                     com.ratchetwrench.app.camera.PairScanScreen(onResult = { nav.returnResult("pair", it) }, onCancel = { nav.safeBack() })
                 }
                 page(nav, "walkthrough?replay={replay}",
-                    arguments = listOf(androidx.navigation.navArgument("replay") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
+                    arguments = listOf(androidx.navigation.navArgument("replay") { type = androidx.navigation.NavType.LongType; defaultValue = 0L })) {
                     com.ratchetwrench.app.ui.screens.WalkthroughScreen(nav, it.arguments?.getBoolean("replay") ?: false)
                 }
                 page(nav, "pro") { com.ratchetwrench.app.ui.screens.ProScreen(nav) }
                 page(nav, "vehicle-tour/{id}") { com.ratchetwrench.app.ui.screens.VehicleTourScreen(nav, it.arguments!!.getString("id")!!) }
                 page(nav, "setup/{id}?fromTour={fromTour}",
-                    arguments = listOf(androidx.navigation.navArgument("fromTour") { type = androidx.navigation.NavType.BoolType; defaultValue = false })) {
+                    arguments = listOf(androidx.navigation.navArgument("fromTour") { type = androidx.navigation.NavType.LongType; defaultValue = 0L })) {
                     com.ratchetwrench.app.ui.screens.SetupListScreen(nav, it.arguments!!.getString("id")!!, it.arguments?.getBoolean("fromTour") ?: false)
                 }
                 page(nav, "garage") { GarageScreen(nav) }
@@ -178,7 +178,9 @@ fun AppRoot() {
                 page(nav, "manual/{vehicleId}") { com.ratchetwrench.app.ui.ProGate(nav, com.ratchetwrench.app.domain.ProLocks.MANUAL) { com.ratchetwrench.app.ui.screens.ManualScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
                 page(nav, "scan-vin") { VinScanScreen(onResult = { vin -> nav.returnResult("vin", vin) }, onCancel = { nav.safeBack() }) }
                 page(nav, "capture") { CaptureScreen(onDone = { paths -> nav.returnResult("photos", ArrayList(paths)) }, onCancel = { nav.safeBack() }) }
-                page(nav, "codes/{vehicleId}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
+                page(nav, "codes/{vehicleId}?clear={clear}", arguments = listOf(androidx.navigation.navArgument("clear") { type = androidx.navigation.NavType.LongType; defaultValue = 0L })) {
+                    PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments?.getLong("clear") ?: 0L) } }
+                page(nav, "code/{vehicleId}/{code}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.CodeScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("code")!!) } }
                 // Backup and restore (D158): Back up, Restore, Erase everything.
                 page(nav, "backup") { com.ratchetwrench.app.ui.screens.BackupScreen(nav) }
                 page(nav, "restore") { com.ratchetwrench.app.ui.screens.RestoreScreen(nav) }

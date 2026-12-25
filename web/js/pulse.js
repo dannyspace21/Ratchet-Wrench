@@ -152,8 +152,8 @@ export function readingSeries(snapshots) {
   for (const s of sorted) {
     const ms = Date.parse(s.at);
     if (!Number.isFinite(ms)) continue;
-    // (veh_km is the vehicle's own mileage, saved to place the readings; it isn't one of them)
-    for (const [k, v] of Object.entries(parseReadings(s.readings))) if (k !== "veh_km") (by[k] ||= []).push([ms, v]);
+    // (veh_km is the vehicle's own mileage, saved to place the readings, and trip_… are the trip so far, see trips.js; they aren't readings)
+    for (const [k, v] of Object.entries(parseReadings(s.readings))) if (k !== "veh_km" && !k.startsWith("trip_")) (by[k] ||= []).push([ms, v]);
   }
   const keys = [...PIDS.map((p) => p.key).filter((k) => by[k]), ...Object.keys(by).filter((k) => PID[k]?.maker).sort((a, b) => PID[a].label.localeCompare(PID[b].label)),
     ...Object.keys(by).filter((k) => !PID[k]).sort()];

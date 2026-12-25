@@ -1,5 +1,6 @@
-// PulseUi.kt — Pulse on the phone (issue #21, D141): the green light and quick look on the vehicle page, the Pulse tab, the code card
-// under "Add reminder", the Garage card's code line, and History's Diagnostics rows.  The connection itself is data/Pulse.kt.
+// PulseUi.kt — Pulse on the phone (issue #21, D141): the green light and quick look on the vehicle page, the connection card, the code card
+// under "Add reminder", the Garage card's code line, and History's Diagnostics rows.  The connection itself is data/Pulse.kt; the
+// Pulse tab's pages are in PulsePages.kt.
 package com.ratchetwrench.app.ui.screens.pulse
 
 import android.Manifest
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -81,6 +83,9 @@ val PulseGreen = Color(0xFF22C55E)
 val CodeOrange = Color(0xFFEA580C)
 
 fun codesText(n: Int) = "$n pending code${if (n == 1) "" else "s"}"
+/** "1 stored code", "2 pending codes"; "2 trouble codes" when they are of different kinds. */
+fun codesText(open: List<DiagCode>): String = open.map { it.status }.distinct().singleOrNull().let { s ->
+    "${open.size} ${if (s == null) "trouble" else s} code${if (open.size == 1) "" else "s"}" }
 
 /** A soft, slowly pulsing green light: only while the adapter is connected to THIS vehicle.  Nothing at all otherwise. */
 @Composable
@@ -96,23 +101,42 @@ fun PulseLight(vehicleId: String, onClick: () -> Unit) {
     }
 }
 
-/** One live value in a small tile. */
+/** One live value in a small tile.  Tap = its graph; the star pins it to the top (both only on the Live page).  [hot] = past a safe limit. */
 @Composable
-fun ReadingTile(p: Pid, value: Double?, unit: String, modifier: Modifier = Modifier) {
+fun ReadingTile(p: Pid, value: Double?, unit: String, modifier: Modifier = Modifier, hot: Boolean = false, pinned: Boolean? = null, onPin: () -> Unit = {}, onClick: (() -> Unit)? = null) {
     val text = value?.let { Pids.text(p, it, unit) } ?: "—"
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)
-        .semantics(mergeDescendants = true) { contentDescription = "${p.label}: $text" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(p.label, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).then(if (onClick != null) Modifier.clickable(onClickLabel = "Show its graph", onClick = onClick) else Modifier)) {
+        Column(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (pinned == null) 12.dp else 38.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "${p.label}: $text" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(p.label, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, color = if (hot) MaterialTheme.colorScheme.error else Color.Unspecified)
+        }
+        if (pinned != null) Box(Modifier.align(Alignment.TopEnd).size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onPin)
+            .semantics { contentDescription = if (pinned) "Unpin ${p.label}" else "Pin ${p.label}" }, contentAlignment = Alignment.Center) { Star(pinned) }
     }
 }
 
+private const val STAR = "m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"
+/** Filled when pinned. */
 @Composable
-private fun TileGrid(pids: List<Pid>, live: Map<String, Double>, unit: String) {
+private fun Star(on: Boolean) {
+    val path = remember { androidx.compose.ui.graphics.vector.PathParser().parsePathString(STAR).toPath() }
+    val color = if (on) MaterialTheme.colorScheme.primary else LocalExtra.current.muted
+    androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+        scale(size.width / 24, size.height / 24, androidx.compose.ui.geometry.Offset.Zero) {
+            if (on) drawPath(path, color)
+            drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
+}
+
+/** Two to a row. */
+@Composable
+internal fun TileGrid(pids: List<Pid>, tile: @Composable (Pid, Modifier) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         pids.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { ReadingTile(it, live[it.key], unit, Modifier.weight(1f)) }
+                row.forEach { tile(it, Modifier.weight(1f)) }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
@@ -137,10 +161,10 @@ fun PulseQuickSheet(v: Vehicle, onOpenPulse: () -> Unit, onOpenCodes: () -> Unit
                     Text("${st.values} values this car reports", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                 }
             }
-            TileGrid(Pids.QUICK.mapNotNull { Pids.byKey[it] }, live, v.mileage_unit)
+            TileGrid(Pids.QUICK.mapNotNull { Pids.byKey[it] }) { p, m -> ReadingTile(p, live[p.key], v.mileage_unit, m) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpenCodes).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(if (open == 0) "No trouble codes" else codesText(open), color = if (open == 0) LocalExtra.current.ok else CodeOrange,
+                Text(if (open == 0) "No trouble codes" else codesText(codes.filter { it.open }), color = if (open == 0) LocalExtra.current.ok else CodeOrange,
                     fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
             }
@@ -168,7 +192,7 @@ private fun SearchLine(s: Pulse.Search) {
 
 /** Connect / connecting / connected, for the Pulse tab. */
 @Composable
-private fun ConnectionCard(nav: NavHostController, v: Vehicle) {
+internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val st by Pulse.state.collectAsState()
@@ -223,7 +247,7 @@ private fun ConnectionCard(nav: NavHostController, v: Vehicle) {
 
 /** A reading past its safe limit: what is wrong, the reading, and what to do.  Red means now. */
 @Composable
-private fun AlertCard(a: LiveAlert, live: Map<String, Double>, unit: String) {
+internal fun AlertCard(a: LiveAlert, live: Map<String, Double>, unit: String) {
     val color = if (a.high) MaterialTheme.colorScheme.error else CodeOrange
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = 0.10f)).border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
         .padding(14.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -231,50 +255,6 @@ private fun AlertCard(a: LiveAlert, live: Map<String, Double>, unit: String) {
         Text(a.title, fontWeight = FontWeight.Bold, color = color)
         value?.let { Text(it, fontWeight = FontWeight.SemiBold) }
         Text(a.advice, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-/** The vehicle's Pulse tab (after Sauron): connection, the codes card, and every live reading the car reports. */
-@Composable
-fun PulseTab(nav: NavHostController, v: Vehicle) {
-    val repo = LocalRepo.current
-    val st by Pulse.state.collectAsState()
-    val live by Pulse.live.collectAsState()
-    val available by Pulse.available.collectAsState()
-    val alerts by Pulse.alerts.collectAsState()
-    val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
-    val open = codes.filter { it.open }
-    val on = st.phase == "on" && st.vehicleId == v.id
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { ConnectionCard(nav, v) }
-        if (on) items(alerts, key = { "alert-${it.key}" }) { AlertCard(it, live, v.mileage_unit) }
-        if (on || codes.isNotEmpty()) item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(if (open.isEmpty()) MaterialTheme.colorScheme.surface else CodeOrange.copy(alpha = 0.10f))
-                .border(1.dp, if (open.isEmpty()) MaterialTheme.colorScheme.outline else CodeOrange.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                .clickable(onClickLabel = "Open Trouble codes") { nav.navigate("codes/${v.id}") }.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(if (open.isEmpty()) "No trouble codes" else codesText(open.size), fontWeight = FontWeight.Bold,
-                        color = if (open.isEmpty()) LocalExtra.current.ok else CodeOrange)
-                    Text(if (open.isEmpty()) "Checked ${codes.maxOfOrNull { it.last_seen }?.let { prettyDate(it.take(10)) } ?: "every minute while connected"}"
-                        else open.take(2).joinToString(" · ") { it.code } + if (open.size > 2) " · …" else "",
-                        style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                }
-                UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
-            }
-        }
-        if (on) {
-            item { Text("LIVE READINGS", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.muted, modifier = Modifier.padding(top = 4.dp)) }
-            for ((group, title) in Pids.GROUPS) {
-                val rows = available.filter { it.group == group }.chunked(2)
-                if (rows.isEmpty()) continue
-                item(key = "h-$group") { Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
-                items(rows, key = { it[0].key }) { TileGrid(it, live, v.mileage_unit) }
-            }
-            item { Text("The readings that move while driving refresh every second or so and the rest take turns. A reading of each is saved for Frodo as you go.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
-            if (available.any { it.code == Pids.MAKER }) item { Text("The manufacturer's own sensors come from an open list. They aren't confirmed on every model, so check one that looks wrong before acting on it.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
-        }
     }
 }
 
@@ -315,8 +295,8 @@ fun DiagCodeRow(c: DiagCode, unit: String, onClick: (() -> Unit)?) {
         }
         Column(Modifier.weight(1f)) {
             Text("${c.code} · ${c.description}", fontWeight = FontWeight.Bold, maxLines = 2)
-            Text(listOfNotNull("Found ${prettyDate(c.first_seen.take(10))}", c.mileage?.let { miles(it, unit) },
-                c.cleared_at?.let { (if (c.cleared_by == "car") "went away " else "cleared ") + prettyDate(it.take(10)) }).joinToString(" · "),
+            Text(listOfNotNull("Found ${prettyDay(c.first_seen)}", c.mileage?.let { miles(it, unit) },
+                c.cleared_at?.let { (if (c.cleared_by == "car") "went away " else "cleared ") + prettyDay(it) }).joinToString(" · "),
                 color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (c.open) Pill("Open", CodeOrange.copy(alpha = 0.14f), CodeOrange) else Pill("Cleared", LocalExtra.current.okSoft, LocalExtra.current.ok)
@@ -324,29 +304,39 @@ fun DiagCodeRow(c: DiagCode, unit: String, onClick: (() -> Unit)?) {
 }
 
 /** History > Diagnostics: codes found (newest first) and each time codes were cleared, in date order. */
-fun LazyListScope.diagnosticsItems(nav: NavHostController, v: Vehicle, codes: List<DiagCode>, events: List<DiagEvent>) {
+fun LazyListScope.diagnosticsItems(nav: NavHostController, v: Vehicle, codes: List<DiagCode>, events: List<DiagEvent>, onClear: (DiagEvent) -> Unit) {
     val rows: List<Pair<String, Any>> = (codes.filter { it.in_history }.map { it.first_seen to it } + events.map { it.at to it }).sortedByDescending { it.first }
     if (rows.isEmpty()) {
         item { Text("No diagnostics yet. Codes you add to History from Pulse, and each time codes are cleared, show here.", color = LocalExtra.current.muted) }
         return
     }
-    items(rows, key = { (it.second as? DiagCode)?.id ?: (it.second as DiagEvent).id }) { (_, x) ->
-        when (x) {
-            is DiagCode -> DiagCodeRow(x, v.mileage_unit, if (x.open) ({ nav.navigate("codes/${v.id}") }) else null)
-            is DiagEvent -> ListRow {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(LocalExtra.current.okSoft), contentAlignment = Alignment.Center) {
-                    UiIcon("check", Modifier.size(22.dp), LocalExtra.current.ok)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Codes cleared", fontWeight = FontWeight.Bold)
-                    if (x.codes.isNotBlank()) Text(x.codes.split(',').joinToString(", "))
-                    Text(listOfNotNull(prettyDate(x.at.take(10)), x.mileage?.let { miles(it, v.mileage_unit) }).joinToString(" · "),
-                        color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                }
+    items(rows, key = { (it.second as? DiagCode)?.id ?: (it.second as DiagEvent).id }) { (_, x) -> DiagRow(nav, v, x, onClear) }
+}
+
+/** A code found, or a clear, as one row (History > Diagnostics and Pulse > Codes). */
+@Composable
+internal fun DiagRow(nav: NavHostController, v: Vehicle, x: Any, onClear: (DiagEvent) -> Unit) {
+    when (x) {
+        is DiagCode -> DiagCodeRow(x, v.mileage_unit) { nav.navigate("code/${v.id}/${x.code}") }
+        is DiagEvent -> ListRow(onClick = { onClear(x) }) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(LocalExtra.current.okSoft), contentAlignment = Alignment.Center) {
+                UiIcon("check", Modifier.size(22.dp), LocalExtra.current.ok)
             }
+            Column(Modifier.weight(1f)) {
+                Text("Codes cleared", fontWeight = FontWeight.Bold)
+                Text(clearedWhat(x))
+                Text(listOfNotNull(prettyDay(x.at), x.mileage?.let { miles(it, v.mileage_unit) }).joinToString(" · "),
+                    color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
+            }
+            UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
         }
     }
 }
+
+/** The codes of a clear, or what kind of clear it was. */
+fun clearedWhat(e: DiagEvent) = when { e.kind == "outside" -> "Outside the app"; e.codes.isBlank() -> "No codes stored. Clean baseline."; else -> e.codes.split(',').joinToString(", ") }
+/** The day something happened where the phone is ("…Z" times are in UTC, so late evening would show as tomorrow). */
+fun prettyDay(iso: String): String = com.ratchetwrench.app.data.isoMillis(iso)?.let { prettyDate(java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()) } ?: prettyDate(iso.take(10))
 
 /** The numbers Metrics and Sauron show for diagnostics. */
 data class DiagSummary(val found: Int, val open: Int, val clears: Int, val lastCleared: String?, val mostFrequent: Pair<String, Int>?)
@@ -375,7 +365,7 @@ fun DiagnosticsMetricsCard(nav: NavHostController, v: Vehicle) {
                 }
             }
         }
-        val facts = listOfNotNull(s.lastCleared?.let { "Last cleared ${prettyDate(it.take(10))}" },
+        val facts = listOfNotNull(s.lastCleared?.let { "Last cleared ${prettyDay(it)}" },
             s.mostFrequent?.takeIf { it.second > 1 }?.let { "${it.first} came back ${it.second} times" })
         if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
     }

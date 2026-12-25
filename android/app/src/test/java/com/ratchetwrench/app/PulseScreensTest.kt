@@ -1,5 +1,6 @@
 // PulseScreensTest.kt — Pulse on the phone (D141), driven end to end with the built-in demo adapter: Settings > OBD-II adapter,
-// connecting from the Pulse tab, the green light and its quick look, Trouble codes (Add to History, Clear Codes with its warning),
+// connecting from the Pulse tab, the green light and its quick look, Trouble codes (Add to History, one code's page, Clear Codes with its
+// engine-off check), Trips and Health, the widgets,,
 // History > Diagnostics, Metrics, Frodo, the Reminders code card and the Garage line.  A real adapter and car can't run here.
 package com.ratchetwrench.app
 
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
 import com.ratchetwrench.app.data.Pulse
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -112,7 +114,7 @@ class PulseScreensTest {
         click("Pulse")
         click("Connect")
         waitForText("Connected · Demo adapter")
-        waitForText("2 pending codes")
+        waitForText("2 trouble codes")
     }
 
     @Test
@@ -134,28 +136,40 @@ class PulseScreensTest {
         click("Open Pulse")
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Open Pulse").fetchSemanticsNodes().isEmpty() }
         // Trouble codes: one list with meanings and the freeze frame
-        scrollTo("2 pending codes"); click("2 pending codes")   // back up: the readings are a long list now
+        scrollTo("2 trouble codes"); click("2 trouble codes")   // back up: the readings are a long list now
         waitForText("Trouble codes")
         waitForText("P0420"); waitForText("P0171")
         waitForText("Catalytic converter efficiency below threshold (bank 1)")
         snap("5-trouble-codes")
         scrollTo("FREEZE FRAME", substring = true)
+        // one code: what it means, and the search for this car
+        scrollTo("P0420"); click("P0420")
+        waitForText("Can I keep driving?"); waitForText("Search how to fix it")
+        waitForText("Lexus RC 350 P0420", substring = true)
+        snap("5b-code")
+        rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
         click("Add to History")
         waitForText("In History")
-        // Clear Codes always warns first
+        // Clear Codes: not while the engine runs
         rule.onAllNodes(hasText("Clear Codes") and hasClickAction())[0].performClick(); rule.waitForIdle()
-        waitForText("The codes and their freeze frames are saved to History first", substring = true)
-        snap("6-clear-confirm")
-        rule.onAllNodes(hasText("Clear Codes") and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performClick(); rule.waitForIdle()
-        waitForText("No trouble codes")
-        // History > Diagnostics shows the codes (cleared) and the clear
-        rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
-        click("History")
-        click("Diagnostics")
+        waitForText("Turn the engine off first"); waitForText("Engine Off")
+        snap("6-engine-off")
+        rule.onAllNodesWithContentDescription("Turn the key to ON")[0].performClick()
+        waitForText("Ready to clear", substring = true)
+        snap("6b-ready")
+        rule.onAllNodes(hasText("Clear Codes") and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
+        waitForText("Check engine light is off")
+        snap("6c-cleared")
+        click("See in History")
+        // History > Diagnostics shows the codes (cleared) and the clear, which opens
         waitForText("Codes cleared")
         waitForText("P0420 · Catalytic", substring = true)
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Cleared").fetchSemanticsNodes().size >= 2 }
         snap("7-history-diagnostics")
+        click("Codes cleared")
+        waitForText("Came back?"); waitForText("Work done since")
+        snap("7b-clear")
+        click("Close")
         // Metrics and Frodo count them too
         click("Metrics")
         scrollTo("Times cleared")
@@ -163,10 +177,82 @@ class PulseScreensTest {
         click("Frodo")
         waitForText("Will It Work, Frodo?")
         snap("9-frodo")
+        click("Trouble Codes")
+        waitForText("When the codes were cleared")
+        snap("9b-frodo-codes")
         // Disconnect: the light goes away
         click("Pulse")
         click("Stop")
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Adapter connected").fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** Two saved drives and a rear O2 sensor that began to swing: Trips and Health, and the baseline clear with no codes. */
+    @Test
+    fun tripsHealthAndACleanBaseline() {
+        startWithVehicle()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val db = com.ratchetwrench.app.data.AppDatabase.get(ctx)
+        val v = kotlinx.coroutines.runBlocking {
+            val v = db.vehicles().all().single(); val now = System.currentTimeMillis()
+            for ((d, day) in listOf(10L, 2L).withIndex()) for (m in 0..12) db.diag().putSnapshot(com.ratchetwrench.app.data.ObdSnapshot(vehicle_id = v.id,
+                at = java.time.Instant.ofEpochMilli(now - day * 86_400_000 + m * 60_000).toString(),
+                readings = "rpm=1800;speed=90;coolant=${60 + m * 3};load=30;voltage=14.1;o2b1s2_v=${if (d == 1) 0.1 + 0.6 * (m % 2) else 0.62};trip_km=${m * 1.5};trip_l=${m * 0.12};trip_idle=30;trip_top=95"))
+            v
+        }
+        chooseDemoAdapter()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Lexus", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText("Lexus", substring = true)[0].performClick(); rule.waitForIdle()
+        click("Pulse")
+        waitForText("Clear Codes"); waitForText("Add Service")
+        click("Trips")
+        waitForText("Last trip"); waitForText("Miles driven")
+        snap("10-trips")
+        click("Last trip")
+        waitForText("Your average"); waitForText("Top speed")
+        snap("10b-trip")
+        click("Close")
+        click("Health")
+        waitForText("1 thing to keep an eye on"); waitForText("Rear O2 sensor", substring = true)
+        snap("11-health")
+        rule.onAllNodesWithText("Rear O2 sensor", substring = true)[0].performClick()
+        waitForText("Add reminder")
+        snap("11b-sign")
+        click("Close")
+        // a clear with nothing stored is a clean baseline
+        click("Clear Codes")
+        waitForText("Turn the engine off first")
+        Pulse.lastDemo!!.apply { codesStored.clear(); codesPending.clear() }
+        rule.onAllNodesWithContentDescription("Turn the key to ON")[0].performClick()
+        waitForText("Ready to clear", substring = true)
+        rule.onAllNodes(hasText("Clear Codes") and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()
+        waitForText("Clean baseline set")
+        click("Done")
+        val e = kotlinx.coroutines.runBlocking { db.diag().observeEvents(v.id).first() }
+        org.junit.Assert.assertEquals(listOf("" to "cleared"), e.map { it.codes to it.kind })
+    }
+
+    /** The two home screen widgets draw in every state, at one row's height. */
+    @Test
+    fun widgetsFitTheirRow() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val px = ctx.resources.displayMetrics.density
+        for (mode in listOf("setup", "off", "connecting", "on", "code")) {
+            val f = com.ratchetwrench.app.data.WidgetFace(mode, "Tap to connect", "P0301 · Cylinder 1 misfire detected", "12.4 mi", "29.4 mpg", "264°F", hot = mode == "on", vehicleId = "v")
+            for ((name, views, w) in listOf(Triple("wide", com.ratchetwrench.app.data.PulseWidgets.wide(ctx, f), 344), Triple("small", com.ratchetwrench.app.data.PulseWidgets.small(ctx, f), 74))) {
+                val view = views.apply(ctx, android.widget.FrameLayout(ctx))
+                view.measure(android.view.View.MeasureSpec.makeMeasureSpec((w * px).toInt(), android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec((74 * px).toInt(), android.view.View.MeasureSpec.EXACTLY))
+                view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                fun check(x: android.view.View, room: Int) {
+                    if (x.visibility != android.view.View.VISIBLE) return
+                    org.junit.Assert.assertTrue("$name $mode: ${x.javaClass.simpleName} is ${x.height} of $room", x.top >= 0 && x.bottom <= room)
+                    if (x is android.view.ViewGroup) for (i in 0 until x.childCount) check(x.getChildAt(i), x.height)
+                }
+                check(view, view.height)
+                val bmp = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                view.draw(android.graphics.Canvas(bmp))
+                java.io.FileOutputStream(java.io.File(java.io.File("build/pulse-shots").apply { mkdirs() }, "w-$name-$mode.png")).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
     }
 
     @Test

@@ -48,6 +48,14 @@ def test_phone_pushes_codes_events_and_readings_and_pulls_them_back(client, admi
     assert client.get("/api/sync", headers=admin).json()["diag_codes"][0]["in_history"] is False
 
 
+def test_codes_cleared_outside_the_app_are_kept(client, admin):
+    v = make_vehicle(client, admin)
+    event = {"id": _uid(), "vehicle_id": v["id"], "at": "2026-12-02T11:00:00Z", "kind": "outside", "codes": "", "mileage": 42000}
+    assert _push(client, admin, diag_events=[event]).status_code == 200
+    assert client.get("/api/sync", headers=admin).json()["diag_events"][0]["kind"] == "outside"
+    assert _push(client, admin, diag_events=[{**event, "id": _uid(), "kind": "other"}]).status_code == 422
+
+
 def test_bad_codes_and_readings_are_refused(client, admin):
     v = make_vehicle(client, admin)
     bad_code = {"id": _uid(), "vehicle_id": v["id"], "code": "<b>P0420</b>", "status": "stored"}

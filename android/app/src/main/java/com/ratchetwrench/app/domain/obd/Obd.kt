@@ -128,7 +128,7 @@ object Pids {
     /** Every reading once, in order, for lists and charts. */
     val SHOWN: List<Pid> = ALL.distinctBy { it.key }
     /** Read every round, because they move while driving; the rest take turns. */
-    val FAST = setOf("rpm", "speed", "throttle", "load", "maf", "map", "timing", "stft1", "ltft1", "stft2", "ltft2")
+    val FAST = setOf("rpm", "speed", "throttle", "load", "maf", "map", "timing", "stft1", "ltft1", "stft2", "ltft2", "fuel_rate")
 
     val byKey = SHOWN.associateBy { it.key }
     /** Any reading by its key: a standard one, or one of the manufacturer's (the first of those loads a long list, so not on the screen's thread). */
@@ -147,6 +147,7 @@ object Pids {
         "flow" -> metric * 0.2641721 to "gal/h"
         "torque" -> metric * 0.7375621 to "lb-ft"
         "vol" -> metric * 0.2641721 to "gal"
+        "econ" -> (if (metric > 0) 235.2146 / metric else 0.0) to "mpg"
         else -> metric to p.unit
     }
 

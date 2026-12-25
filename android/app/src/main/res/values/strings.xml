@@ -5,4 +5,19 @@
     <string name="channel_codes">Trouble codes</string>
     <string name="channel_codes_desc">Only when the OBD-II adapter finds a new trouble code</string>
     <string name="channel_reminders_desc">Alerts when maintenance is due soon or overdue</string>
+    <string name="channel_pulse">Pulse recording</string>
+    <string name="channel_pulse_desc">A silent notification while the OBD-II adapter is connected</string>
+    <string name="widget_wide_name">Pulse 1 by 4</string>
+    <string name="widget_small_name">Pulse 1 by 1</string>
+    <string name="widget_wide_about">Connect and record, with trip miles, average mpg and coolant</string>
+    <string name="widget_small_about">One button to connect and record</string>
+    <string name="widget_connect">Tap to connect</string>
+    <string name="widget_trip">Trip</string>
+    <string name="widget_average">Average</string>
+    <string name="widget_coolant">Coolant</string>
+    <string name="widget_clear">Clear check engine light</string>
+    <string name="widget_small_go">Connect</string>
+    <string name="widget_small_wait">Wait…</string>
+    <string name="widget_small_stop">Stop</string>
+    <string name="widget_small_clear">Clear</string>
 </resources>

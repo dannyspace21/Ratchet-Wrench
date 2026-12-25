@@ -420,7 +420,7 @@ class DiagCodeIn(SyncFields):
 class DiagEventIn(SyncFields):
     vehicle_id: UUIDStr | None = None
     at: dt.datetime | None = None
-    kind: Literal["cleared"] | None = None
+    kind: Literal["cleared", "outside"] | None = None   # outside = cleared by something other than the app
     codes: Annotated[str, Field(pattern=r"^([PCBU][0-3][0-9A-F]{3}(,|$))*$", max_length=500)] | None = None
     mileage: Annotated[int, Field(ge=0, le=10_000_000)] | None = None
 

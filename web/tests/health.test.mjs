@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { RULES, healthPoints, healthNow, healthChanges, healthRange } from "../js/health.js";
+import { RULES, healthPoints, healthNow, healthChanges, healthRange, healthWeekly } from "../js/health.js";
 import { extendGraph } from "../js/frodo-graph.js";
 import { readingSeries } from "../js/pulse.js";
 
@@ -21,6 +21,12 @@ for (const [i, c] of T.cases.entries()) test(`before and after a service, case $
   for (const [id, l] of Object.entries(c.changes)) l.forEach(([k, b, a], j) => { assert.equal(got[id][j].rule.key, k); near(got[id][j].before, b, id); near(got[id][j].after, a, id); });
 });
 for (const [k, unit, text] of T.texts) test(`healthy range ${k} (${unit})`, () => assert.equal(healthRange(RULES.find((r) => r.key === k), unit), text));
+
+test("a rear O2 sensor that starts to swing", () => {
+  const p = healthPoints(T.swing.snapshots.map(([at, readings]) => ({ at, readings }))), now = healthNow(p).filter((h) => h.rule.swing), [key, want] = T.swing.weekly;
+  assert.deepEqual(now.map((h) => [h.rule.key, h.count, h.healthy]), T.swing.now.map((n) => [n[0], n[2], n[3]])); near(now[0].value, T.swing.now[0][1], "swing");
+  const w = healthWeekly(RULES.find((r) => r.key === key), p[key]); assert.equal(w.length, want.length); w.forEach((x, i) => near(x[1], want[i], `week ${i}`));
+});
 
 const part = (k) => ({ battery: { label: "Battery", system: "Electrical" } })[k] || null;
 const graph = () => ({ nodes: [{ id: "veh", kind: "vehicle" }, { id: "sys:Engine", kind: "system", label: "Engine" }, { id: "cmp:air_filter", kind: "component" }, { id: "rec:1", kind: "record", date: "2026-10-01" }],

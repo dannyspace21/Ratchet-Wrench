@@ -34,8 +34,6 @@
          (Android still asks you to confirm; see update/Updater.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!-- Added by WorkManager but not needed (we never run a foreground service). -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <application
         android:name=".RatchetApp"

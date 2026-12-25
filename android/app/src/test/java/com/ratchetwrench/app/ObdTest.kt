@@ -104,8 +104,12 @@ class ObdTest {
         assertEquals(true, read.milOn)
         assertEquals(83.0, read.freeze.getValue("P0420").getValue("coolant"), 0.001)
         assertEquals(2140.0, read.freeze.getValue("P0420").getValue("rpm"), 0.001)
+        // like a real car: refused with the engine running, taken with it off and the ignition on
+        assertEquals(false, elm.clearCodes()); assertEquals(2, elm.readCodes().codes.size)
+        link.engineOn = false
+        assertEquals(0.0, elm.engineSpeed()!!, 0.0)
         assertTrue(elm.clearCodes())
-        assertTrue(elm.readCodes().codes.isEmpty())
+        assertTrue(elm.readCodes().codes.isEmpty()); assertEquals(false, elm.readCodes().milOn)
     }
 
     /** The demo car behind a notepad that keeps every request, and an adapter or car that can be made to refuse some. */

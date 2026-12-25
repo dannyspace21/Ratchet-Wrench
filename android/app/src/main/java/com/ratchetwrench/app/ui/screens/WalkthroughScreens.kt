@@ -274,6 +274,8 @@ fun VehicleTourScreen(nav: NavHostController, vehicleId: String) {
 object VehicleTabRequest {
     var tab by mutableStateOf<String?>(null)
     var mileage by mutableStateOf(false)
+    /** History, on this kind of record ("diagnostics"). */
+    var kind by mutableStateOf<String?>(null)
 }
 
 /** Bumped when a hand-ticked row changes, so every screen showing the progress updates. */

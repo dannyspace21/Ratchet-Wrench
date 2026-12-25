@@ -26,6 +26,8 @@ open class RatchetApp : Application() {
         SyncWorker.schedulePeriodic(this)
         PulseCheckWorker.createChannel(this)
         PulseCheckWorker.schedule(this)
+        com.ratchetwrench.app.data.PulseService.createChannel(this)
+        com.ratchetwrench.app.data.PulseWidgets.follow(this)
     }
 }
 
@@ -76,9 +78,16 @@ class MainActivity : ComponentActivity() {
         takeOpen(intent)
     }
 
-    /** A "New trouble code" notification opens that vehicle's Trouble codes. */
+    /** A "New trouble code" notification opens that vehicle's Trouble codes; a widget opens Clear Codes, the adapter's setup or Pulse. */
     private fun takeOpen(intent: android.content.Intent?) {
         intent?.getStringExtra("open_codes")?.let { PendingOpen.route.value = "codes/$it"; intent.removeExtra("open_codes") }
+        // the time makes every tap a new one, also when that screen is already open
+        intent?.getStringExtra("clear_codes")?.let { PendingOpen.route.value = "codes/$it?clear=${System.currentTimeMillis()}"; intent.removeExtra("clear_codes") }
+        when (intent?.getStringExtra("open_route")) {
+            "adapter" -> PendingOpen.route.value = "obd-adapter"
+            "pulse" -> com.ratchetwrench.app.data.SecureStore(this).obdVehicle.takeIf { it.isNotEmpty() }?.let { com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab = "Pulse"; PendingOpen.route.value = "vehicle/$it" }
+        }
+        intent?.removeExtra("open_route")
     }
 }
 

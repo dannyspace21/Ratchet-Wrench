@@ -58,7 +58,7 @@ data class DiagCode(
     }.toMap()
 }
 
-/** "Codes cleared": when, which codes, and the mileage then. */
+/** "Codes cleared": when, which codes (none = a clean baseline), and the mileage then.  [kind] = cleared (here) or outside (not by this app; found later). */
 @Serializable
 @Entity(tableName = "diag_events", indices = [Index("vehicle_id")])
 data class DiagEvent(
@@ -147,9 +147,9 @@ class SnapshotSaver(private val vehicleId: String) {
     private val last = HashMap<String, Double>()
 
     /** The standard readings come last, so the newest snapshot is always the one with the main readings. */
-    fun next(atMs: Long, standard: Map<String, Double>, maker: Map<String, Double>, vehicleKm: Double? = null): List<ObdSnapshot> {
+    fun next(atMs: Long, standard: Map<String, Double>, maker: Map<String, Double>, vehicleKm: Double? = null, trip: Map<String, Double> = emptyMap()): List<ObdSnapshot> {
         val changed = maker.filter { (k, v) -> last.put(k, v) != v }
-        return ObdSnapshot.all(vehicleId, atMs - 1, changed) + ObdSnapshot.all(vehicleId, atMs, vehicleKm?.let { mapOf(ObdSnapshot.MILEAGE to it) + standard } ?: standard)
+        return ObdSnapshot.all(vehicleId, atMs - 1, changed) + ObdSnapshot.all(vehicleId, atMs, vehicleKm?.let { mapOf(ObdSnapshot.MILEAGE to it) }.orEmpty() + trip + standard)
     }
 }
 
@@ -159,7 +159,7 @@ data class ReadingSummary(val key: String, val latest: Double, val low: Double, 
     companion object {
         private const val RECENT = 240
         /** [snapshots] oldest first. */
-        fun of(snapshots: List<ObdSnapshot>): List<ReadingSummary> = snapshots.flatMap { it.values() }.filter { it.key != ObdSnapshot.MILEAGE }.groupBy { it.key }.map { (k, r) ->
+        fun of(snapshots: List<ObdSnapshot>): List<ReadingSummary> = snapshots.flatMap { it.values() }.filter { it.key != ObdSnapshot.MILEAGE && !com.ratchetwrench.app.domain.obd.Trips.isOwn(it.key) }.groupBy { it.key }.map { (k, r) ->
             val v = r.map { it.value }
             ReadingSummary(k, v.last(), v.min(), v.average(), v.max(), v.size, v.takeLast(RECENT), r.first().at, r.last().at, Pids.find(k))
         }
@@ -260,6 +260,15 @@ interface DiagDao {
     fun observeHealth(vehicleId: String): Flow<Map<String, List<HealthPoint>>> = observeSnapshots(vehicleId).conflate()
         .map { l -> HealthSigns.points(l.asSequence().mapNotNull { s -> isoMillis(s.at)?.let { at -> at to s.values().associate { it.key to it.value } } }) }
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
+
+    /** Every drive, newest first, worked out in the background like [observeReadings]. */
+    fun observeTrips(vehicleId: String): Flow<List<com.ratchetwrench.app.domain.obd.DriveTrip>> = observeSnapshots(vehicleId).conflate()
+        .map { l -> com.ratchetwrench.app.domain.obd.Trips.of(l.mapNotNull { s -> isoMillis(s.at)?.let { at -> at to s.values().associate { it.key to it.value } } }) }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+
+    /** When the oldest saved snapshot was taken: the start of recording. */
+    @Query("SELECT MIN(at) FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
+    fun observeRecordingSince(vehicleId: String): Flow<String?>
 
     @Query("SELECT COUNT(*) FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
     suspend fun snapshotCount(vehicleId: String): Int

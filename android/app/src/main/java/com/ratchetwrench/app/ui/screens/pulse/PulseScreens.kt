@@ -1,4 +1,5 @@
-// PulseScreens.kt — Trouble codes (one list, Add to History and Clear Codes docked at the bottom) and Settings > OBD-II adapter (D141).
+// PulseScreens.kt — Trouble codes (one list, Add to History and Clear Codes docked at the bottom), one code's own page with the search for a
+// fix (D191), and Settings > OBD-II adapter (D141).
 package com.ratchetwrench.app.ui.screens.pulse
 
 import android.annotation.SuppressLint
@@ -6,6 +7,7 @@ import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +54,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.ratchetwrench.app.data.DiagCode
 import com.ratchetwrench.app.data.Pulse
+import com.ratchetwrench.app.data.Vehicle
+import com.ratchetwrench.app.domain.obd.CodeHelp
 import com.ratchetwrench.app.domain.obd.Pids
 import com.ratchetwrench.app.sync.PulseCheckWorker
 import com.ratchetwrench.app.ui.LocalExtra
@@ -69,9 +75,52 @@ import com.ratchetwrench.app.ui.safeBack
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Every open code in one scrolling list, each with what it means and its freeze frame. */
+/** Clear Codes from anywhere: the adapter and Bluetooth first, then the steps (ClearCodes.kt).  Returns what the button does. */
 @Composable
-fun TroubleCodesScreen(nav: NavHostController, vehicleId: String) {
+fun rememberClearCodes(nav: NavHostController, v: Vehicle, openNow: Long = 0, onHistory: () -> Unit): () -> Unit {
+    val repo = LocalRepo.current
+    var show by rememberSaveable { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    val ask = rememberBluetoothAsk(onDenied = { denied = true }) { show = true }
+    val go = { if (repo.store.obdAddress.isEmpty()) nav.navigate("obd-adapter") else if (repo.store.obdAddress == "demo") show = true else ask() }
+    var opened by rememberSaveable { mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(openNow) { if (openNow != opened) { opened = openNow; go() } }
+    if (show) ClearCodesSheet(v, onHistory = { show = false; onHistory() }) { show = false }
+    if (denied) AlertDialog(onDismissRequest = { denied = false }, title = { Text("Nearby devices isn't allowed") },
+        text = { Text("Pulse needs it to talk to the adapter. You can allow it in Android settings > Apps > Ratchet Wrench > Permissions.") },
+        confirmButton = { TextButton({ denied = false }) { Text("OK") } })
+    return go
+}
+
+/** The values the car kept from the moment the code was set. */
+@Composable
+private fun FreezeFrame(c: DiagCode, unit: String) {
+    Text("FREEZE FRAME · when the code was set", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.muted)
+    c.freezeValues().entries.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (k, x) -> val p = Pids.byKey[k]
+                if (p != null) Text("${p.label}: ${Pids.text(p, x, unit)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall) }
+            if (row.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun CodeHead(c: DiagCode, unit: String, more: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(c.code, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = CodeOrange)
+        if (c.open) StatusChip(c.status) else Pill("Cleared", LocalExtra.current.okSoft, LocalExtra.current.ok)
+        if (c.in_history && c.open) Pill("In History", LocalExtra.current.okSoft, LocalExtra.current.ok)
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        if (more) UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
+    }
+    Text(c.description, fontWeight = FontWeight.SemiBold)
+    Text(listOfNotNull("First seen ${prettyDay(c.first_seen)}", c.mileage?.let { miles(it, unit) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+}
+
+/** Every open code in one scrolling list.  Tapping one opens what it means and how to look for the fix.  [clear] = when the widget was tapped: start Clear Codes. */
+@Composable
+fun TroubleCodesScreen(nav: NavHostController, vehicleId: String, clear: Long = 0) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -81,10 +130,10 @@ fun TroubleCodesScreen(nav: NavHostController, vehicleId: String) {
     val st by Pulse.state.collectAsState()
     val on = st.phase == "on" && st.vehicleId == vehicleId
     val open = codes.filter { it.open }.sortedWith(compareBy({ listOf("permanent", "stored", "pending").indexOf(it.status) }, { it.code }))
-    var confirm by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
-    val unit = vehicle?.mileage_unit ?: "mi"
+    val v = vehicle ?: return
     fun say(m: String) = scope.launch { snack.showSnackbar(m) }
+    val clearCodes = rememberClearCodes(nav, v, clear) { nav.openHistory(v.id) }
 
     Scaffold(
         topBar = { TopBar("Trouble codes", onBack = { nav.safeBack() }) },
@@ -92,17 +141,14 @@ fun TroubleCodesScreen(nav: NavHostController, vehicleId: String) {
         // Docked: always at the bottom of the screen, whatever the list's length.
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (!on && open.isNotEmpty()) Text("Connect the adapter (Pulse tab) to clear codes.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val allIn = open.isNotEmpty() && open.all { it.in_history }
-                        SecondaryButton(if (allIn) "In History" else "Add to History", "check", Modifier.weight(1f), enabled = open.isNotEmpty() && !allIn && busy == null) {
-                            scope.launch { repo.db.diag().addOpenToHistory(vehicleId); Pulse.syncSoon(ctx); say("Added to History > Diagnostics.") }
-                        }
-                        Button({ confirm = true }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = on && open.isNotEmpty() && busy == null,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)) {
-                            Text("Clear Codes", fontWeight = FontWeight.SemiBold)
-                        }
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val allIn = open.isNotEmpty() && open.all { it.in_history }
+                    SecondaryButton(if (allIn) "In History" else "Add to History", "check", Modifier.weight(1f), enabled = open.isNotEmpty() && !allIn && busy == null) {
+                        scope.launch { repo.db.diag().addOpenToHistory(vehicleId); Pulse.syncSoon(ctx); say("Added to History > Diagnostics.") }
+                    }
+                    Button(clearCodes, Modifier.weight(1f).heightIn(min = 52.dp), enabled = busy == null, shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)) {
+                        Text("Clear Codes", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -111,7 +157,7 @@ fun TroubleCodesScreen(nav: NavHostController, vehicleId: String) {
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (open.isEmpty()) "No trouble codes" else "${open.size} code${if (open.size == 1) "" else "s"} · ${vehicle?.displayName() ?: ""}",
+                    Text(if (open.isEmpty()) "No trouble codes" else "${open.size} code${if (open.size == 1) "" else "s"} · ${v.displayName()}",
                         fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     if (on) TextButton({ busy = "Reading codes…"; scope.launch { val m = Pulse.readCodesNow(ctx); busy = null; say(m) } }, enabled = busy == null) { Text("Check again") }
                 }
@@ -123,44 +169,80 @@ fun TroubleCodesScreen(nav: NavHostController, vehicleId: String) {
                     color = LocalExtra.current.muted)
             }
             items(open, key = { it.id }) { c ->
-                SectionCard {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(c.code, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = CodeOrange)
-                        StatusChip(c.status)
-                        if (c.in_history) Pill("In History", LocalExtra.current.okSoft, LocalExtra.current.ok)
-                    }
-                    Text(c.description, fontWeight = FontWeight.SemiBold)
-                    Text(listOfNotNull("First seen ${prettyDate(c.first_seen.take(10))}", c.mileage?.let { miles(it, unit) }).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                SectionCard(Modifier.clickable(onClickLabel = "What ${c.code} means") { nav.navigate("code/$vehicleId/${c.code}") }) {
+                    CodeHead(c, v.mileage_unit, more = true)
                     when (c.status) {
                         "pending" -> Text("Pending: seen once. It becomes stored (and lights the check engine light) if it happens again.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                         "permanent" -> Text("Permanent: it can't be cleared. It goes away by itself after the car confirms the fix over a few drives.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                     }
-                    val ff = c.freezeValues()
-                    if (ff.isNotEmpty()) {
-                        HorizontalDivider()
-                        Text("FREEZE FRAME · when the code was set", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.muted)
-                        ff.entries.chunked(2).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { (k, x) -> val p = Pids.byKey[k]
-                                    if (p != null) Text("${p.label}: ${Pids.text(p, x, unit)}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall) }
-                                if (row.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
+                    if (c.freeze.isNotEmpty()) { HorizontalDivider(); FreezeFrame(c, v.mileage_unit) }
+                    Text("What it means and how to fix it", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Clear Codes?") },
-        text = { Text("This tells the car to erase its trouble codes and freeze frames and turn the check engine light off. It also resets the " +
-            "emissions readiness checks, so an inspection may not pass until you've driven a few days.\n\nIt doesn't fix anything: if the problem is " +
-            "still there, the code comes back.\n\nThe codes and their freeze frames are saved to History first. Permanent codes stay until the car confirms the fix.") },
-        confirmButton = { TextButton({
-            confirm = false; busy = "Clearing codes…"
-            scope.launch { val m = Pulse.clearCodes(ctx); busy = null; say(m) }
-        }) { Text("Clear Codes", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } })
+}
+
+/** To History > Diagnostics of the vehicle: back to it when it's underneath, or open it. */
+fun NavHostController.openHistory(vehicleId: String) {
+    com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind = "diagnostics"
+    if (!popBackStack("vehicle/{id}", inclusive = false)) navigate("vehicle/$vehicleId") { launchSingleTop = true }
+}
+
+private fun online(context: android.content.Context): Boolean = runCatching {
+    val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+    cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+}.getOrDefault(true)
+
+/** One code: what it means, whether to keep driving, the usual causes beside this vehicle's own history, and a search for the fix. */
+@Composable
+fun CodeScreen(nav: NavHostController, vehicleId: String, code: String) {
+    val repo = LocalRepo.current
+    val ctx = LocalContext.current
+    val vehicle by repo.db.vehicles().observe(vehicleId).collectAsState(initial = null)
+    val codes by repo.db.diag().observeCodes(vehicleId).collectAsState(initial = emptyList())
+    val entries by repo.db.entries().observeFor(vehicleId).collectAsState(initial = emptyList())
+    val v = vehicle ?: return
+    val c = codes.filter { it.code == code }.sortedWith(compareByDescending<DiagCode> { it.open }.thenByDescending { it.first_seen }).firstOrNull()
+    val help = remember(code) { CodeHelp.of(code) }
+    val query = CodeHelp.query(v.year, v.make, v.model, code, c?.description ?: com.ratchetwrench.app.data.DtcCatalog.describe(ctx, code))
+    var net by remember { mutableStateOf(online(ctx)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { net = online(ctx); onPauseOrDispose { } }
+    fun search(site: String) = com.ratchetwrench.app.ui.screens.openLink(ctx, site + java.net.URLEncoder.encode(query, "UTF-8"))
+    val muted = LocalExtra.current.muted
+    Scaffold(topBar = { TopBar(code, onBack = { nav.safeBack() }) }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionCard {
+                if (c != null) CodeHead(c, v.mileage_unit, more = false)
+                Text(help.meaning)
+            }
+            val edge = if (help.urgent) CodeOrange else MaterialTheme.colorScheme.outline
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (help.urgent) CodeOrange.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface)
+                .border(1.dp, edge, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Can I keep driving?", fontWeight = FontWeight.Bold)
+                Text(help.driving)
+            }
+            if (help.causes.isNotEmpty()) SectionCard {
+                Column { Text("Common causes", fontWeight = FontWeight.Bold); Text("Checked against your service history", style = MaterialTheme.typography.bodySmall, color = muted) }
+                help.causes.forEach { cause ->
+                    val last = entries.filter { it.type_key in cause.parts }.maxByOrNull { it.date }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(cause.name, Modifier.weight(1f))
+                        if (cause.parts.isNotEmpty()) Text(last?.let { "${com.ratchetwrench.app.domain.Catalog.typeLabel(ctx, it.type_key)}, ${prettyDate(it.date)}" } ?: "no record yet", Modifier.weight(0.8f),
+                            style = MaterialTheme.typography.bodySmall, color = muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                }
+            }
+            SectionCard {
+                Column { Text("Search online for your car", fontWeight = FontWeight.Bold)
+                    Text(if (net) "Opens your browser. Only the words below are sent." else "No internet right now. Everything above works without it.", style = MaterialTheme.typography.bodySmall, color = muted) }
+                Text(query, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp))
+                PrimaryButton("Search how to fix it", "external", Modifier.fillMaxWidth(), enabled = net) { search("https://www.google.com/search?q=") }
+                SecondaryButton("Find a video", null, Modifier.fillMaxWidth(), enabled = net) { search("https://www.youtube.com/results?search_query=") }
+            }
+            if (c != null && c.freeze.isNotEmpty()) SectionCard { FreezeFrame(c, v.mileage_unit) }
+        }
+    }
 }
 
 /** A paired Bluetooth device: its name and address. */
@@ -247,6 +329,16 @@ fun AdapterScreen(nav: NavHostController) {
                         checkJob = scope.launch { try { checkResult = Pulse.check(ctx, address) } finally { checking = false } }
                     }
                 }
+            }
+            SectionCard {
+                Text("Home screen widgets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("One tap connects and starts recording.", color = LocalExtra.current.muted)
+                var cant by remember { mutableStateOf(false) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SecondaryButton("Add 1 by 4", "plus", Modifier.weight(1f)) { cant = !com.ratchetwrench.app.data.PulseWidgets.add(ctx, wide = true) }
+                    SecondaryButton("Add 1 by 1", "plus", Modifier.weight(1f)) { cant = !com.ratchetwrench.app.data.PulseWidgets.add(ctx, wide = false) }
+                }
+                if (cant) Text("Your home screen doesn't take widgets from here. Hold a finger on it, tap Widgets, then Ratchet Wrench.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             }
             SectionCard {
                 Text("Vehicle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

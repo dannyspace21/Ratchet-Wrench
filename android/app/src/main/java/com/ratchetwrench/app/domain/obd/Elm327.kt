@@ -11,7 +11,8 @@ interface ObdLink {
     fun close()
 }
 
-class ObdException(message: String) : Exception(message)
+/** [carOff] = the adapter is there, but the car isn't answering: its ignition is off. */
+class ObdException(message: String, val carOff: Boolean = false) : Exception(message)
 
 /** The codes and freeze frames from one full read. */
 data class CodeRead(val codes: List<FoundCode>, val freeze: Map<String, Map<String, Double>>, val milOn: Boolean?)
@@ -49,10 +50,9 @@ class Elm327(private val link: ObdLink) {
         // The first request makes the adapter search for the car's protocol: give it time.
         val first = link.send("0100", 15000)
         val got = ObdParse.supported(0x00, first)
-        if (got.isEmpty()) throw ObdException(
-            if (first.contains("UNABLE", true) || first.contains("NO DATA", true) || first.contains("ERROR", true))
-                "The adapter answered, but the car didn't. Turn the ignition on (the engine can be off) and try again."
-            else "The car's answer didn't make sense. Unplug the adapter, plug it back in, and try again.")
+        if (got.isEmpty()) throw if (first.contains("UNABLE", true) || first.contains("NO DATA", true) || first.contains("ERROR", true))
+                ObdException("The adapter answered, but the car didn't. Turn the ignition on (the engine can be off) and try again.", carOff = true)
+            else ObdException("The car's answer didn't make sense. Unplug the adapter, plug it back in, and try again.")
         supported = discover(got)
         // "A6" when the adapter found it by itself.
         bus = link.send("ATDPN").trim().trimEnd('>').trim().removePrefix("A").takeIf { it in setOf("6", "7", "8", "9") }?.first() ?: ' '
@@ -195,6 +195,9 @@ class Elm327(private val link: ObdLink) {
         CodeRead(found.map { (c, s) -> FoundCode(c, s) }, freeze, mil)
     }
 
+    /** The engine speed right now, asked again just before clearing codes.  Null when the car doesn't say. */
+    suspend fun engineSpeed(): Double? = read(listOf(Pids.byKey.getValue("rpm")))["rpm"]
+
     /** Mode 04: clears stored and pending codes and turns the check engine light off.  True when the car confirmed it. */
     suspend fun clearCodes(): Boolean = lock.withLock { address(everyone); ObdParse.lines(link.send("04", 8000))?.any { it.firstOrNull() == 0x44 } == true }
 
@@ -215,6 +218,8 @@ class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdL
     var codesStored = mutableListOf("0420")
     var codesPending = mutableListOf("0171")
     var carOn = true
+    var engineOn = true
+    var refusesToClear = false
     var closed = false; private set
     private var searched = false
 
@@ -243,10 +248,10 @@ class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdL
                 if (all.size <= 7) all.joinToString(" ") else String.format(java.util.Locale.US, "%03X\n0: ", all.size) + all.take(6).joinToString(" ") +
                     all.drop(6).chunked(7).mapIndexed { i, l -> "\n${(i + 1) % 16}: " + l.joinToString(" ") }.joinToString("")
             }
-            c == "0101" -> "41 01 ${hx(0x80 or codesStored.size)} 07 65 00"
-            c == "010C" -> { val r = (wave(760.0, 40.0) * 4).toInt(); "41 0C ${hx(r shr 8)} ${hx(r and 255)}" }
+            c == "0101" -> "41 01 ${hx(codesStored.size + if (codesStored.isEmpty()) 0 else 0x80)} 07 65 00"
+            c == "010C" -> { val r = if (engineOn) (wave(760.0, 40.0) * 4).toInt() else 0; "41 0C ${hx(r shr 8)} ${hx(r and 255)}" }
             c == "0105" -> "41 05 ${hx((wave(91.0, 2.0) + 40).toInt())}"
-            c == "0142" -> { val mv = wave(14100.0, 120.0).toInt(); "41 42 ${hx(mv shr 8)} ${hx(mv and 255)}" }
+            c == "0142" -> { val mv = if (engineOn) wave(14100.0, 120.0).toInt() else 12400; "41 42 ${hx(mv shr 8)} ${hx(mv and 255)}" }
             c == "010D" -> "41 0D 00"
             c == "0104" -> "41 04 ${hx((wave(22.0, 3.0) * 255 / 100).toInt())}"
             c == "010F" -> "41 0F ${hx(68)}"
@@ -273,6 +278,7 @@ class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdL
             c == "020600" -> "42 06 00 8C"
             c == "020700" -> "42 07 00 89"
             c == "020F00" -> "42 0F 00 42"
+            c == "04" && (refusesToClear || engineOn) -> "7F 04 22"
             c == "04" -> { codesStored.clear(); codesPending.clear(); "44" }
             else -> "NO DATA"
         }

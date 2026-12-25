@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The 1 by 1 Pulse widget (PulseWidgets.kt): one button that says what a tap does. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/small_go" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_card"
+        android:gravity="center" android:orientation="vertical">
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:importantForAccessibility="no" android:src="@drawable/ic_ui_pulse" android:tint="@color/brand" />
+        <TextView style="@style/WidgetStrong" android:layout_width="wrap_content" android:text="@string/widget_small_go" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/small_wait" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_card"
+        android:gravity="center" android:orientation="vertical" android:visibility="gone">
+        <ProgressBar android:layout_width="28dp" android:layout_height="28dp" android:indeterminate="true" android:indeterminateTint="@color/brand" />
+        <TextView style="@style/WidgetStrong" android:layout_width="wrap_content" android:text="@string/widget_small_wait" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/small_stop" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_card"
+        android:gravity="center" android:orientation="vertical" android:visibility="gone">
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:importantForAccessibility="no" android:src="@drawable/ic_ui_stop" android:tint="@color/widget_green" />
+        <TextView style="@style/WidgetStrong" android:layout_width="wrap_content" android:text="@string/widget_small_stop" android:textSize="12sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/small_code" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_lit"
+        android:gravity="center" android:orientation="vertical" android:visibility="gone">
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:importantForAccessibility="no" android:src="@drawable/ic_ui_engine" android:tint="@color/widget_on_brand" />
+        <TextView style="@style/WidgetStrong" android:layout_width="wrap_content" android:text="@string/widget_small_clear" android:textColor="@color/widget_on_brand" android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>

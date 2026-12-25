@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,11 +30,25 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ratchetwrench.app.data.DiagCode
 import com.ratchetwrench.app.data.DiagEvent
+import com.ratchetwrench.app.data.Entry
 import com.ratchetwrench.app.data.ReadingSummary
+import com.ratchetwrench.app.data.isoMillis
+import com.ratchetwrench.app.domain.obd.HealthPoint
+import com.ratchetwrench.app.domain.obd.HealthSigns
+import com.ratchetwrench.app.domain.obd.FrodoGraph
 import com.ratchetwrench.app.domain.obd.Pids
 import com.ratchetwrench.app.ui.miles
 import com.ratchetwrench.app.ui.prettyDate
+import com.ratchetwrench.app.ui.screens.pulse.ChartLegend
+import com.ratchetwrench.app.ui.screens.pulse.Lane
+import com.ratchetwrench.app.ui.screens.pulse.LaneDot
+import com.ratchetwrench.app.ui.screens.pulse.LanesChart
+import com.ratchetwrench.app.ui.screens.pulse.Mark
+import com.ratchetwrench.app.ui.screens.pulse.TrendChart
+import com.ratchetwrench.app.ui.screens.pulse.clearedWhat
 import com.ratchetwrench.app.ui.screens.pulse.diagSummary
+import com.ratchetwrench.app.ui.screens.pulse.prettyDay
+import com.ratchetwrench.app.ui.screens.pulse.shortDay
 
 private val CODE = Color(0xFFF97316)
 
@@ -60,8 +78,49 @@ fun LazyListScope.diagnosticsCard(nav: NavHostController, c: AlphaColors, vehicl
                     }
                 }
             }
-            val facts = listOfNotNull(s.lastCleared?.let { "last cleared ${prettyDate(it.take(10))}" }, s.mostFrequent?.takeIf { it.second > 1 }?.let { "${it.first} seen ${it.second} times" })
+            val facts = listOfNotNull(s.lastCleared?.let { "last cleared ${prettyDay(it)}" }, s.mostFrequent?.takeIf { it.second > 1 }?.let { "${it.first} seen ${it.second} times" })
             if (facts.isNotEmpty()) AText(facts.joinToString(" · "), c.ink2, 12.sp)
+        }
+    }
+}
+
+/** One card of Frodo's overview: a reading that says something about a part, and what it did. */
+data class Insight(val title: String, val sub: String, val rule: HealthSigns.Rule, val text: String)
+
+private fun dayMs(date: String) = java.time.LocalDate.parse(date).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+/**
+ * Frodo's overview (D191): what a sign did around a service, and the signs outside their healthy range.  Two numbers side by side, never a
+ * claim that one caused the other.  The two newest changes, then what to watch.
+ */
+fun insights(points: Map<String, List<HealthPoint>>, services: List<Pair<String, Entry>>, unit: String): List<Insight> {
+    if (points.isEmpty()) return emptyList()
+    val byId = services.associateBy { it.second.id }
+    val changed = services.groupBy { it.second.type_key }.flatMap { (part, l) -> HealthSigns.changes(part, l.map { it.second.id to dayMs(it.second.date) }, points).flatMap { (id, x) -> x.map { byId.getValue(id) to it } } }
+        .sortedByDescending { it.first.second.date }.take(2)
+    fun t(r: HealthSigns.Rule, x: Double) = HealthSigns.text(r, x, unit)
+    return changed.map { (s, x) -> Insight("${x.rule.label} since ${s.first}", prettyDate(s.second.date), x.rule, "${t(x.rule, x.before)} in the two weeks before, ${t(x.rule, x.after)} in the last two weeks.") } +
+        HealthSigns.now(points).filter { !it.healthy }.map { Insight("${it.rule.label}: keep an eye on it", "Last two weeks", it.rule, "Now ${t(it.rule, it.value)}, ${HealthSigns.range(it.rule, unit)}.") }
+}
+
+/** Those cards, each with the reading's weekly graph and what happened to its part marked on it. */
+fun LazyListScope.insightItems(c: AlphaColors, cards: List<Insight>, points: Map<String, List<HealthPoint>>, codes: List<DiagCode>, events: List<DiagEvent>, services: List<Pair<String, Entry>>, unit: String) {
+    for ((i, card) in cards.withIndex()) item(key = "insight-$i-${card.rule.key}") {
+        val r = card.rule; val p = Pids.byKey.getValue(r.reading); val symbol = Pids.show(p, 0.0, unit).second
+        val weekly = remember(points) { HealthSigns.weekly(r, points[r.key].orEmpty()) }
+        fun about(code: String) = FrodoGraph.relatedComponents(code).any { it in r.parts }
+        val from = weekly.firstOrNull()?.at ?: 0L
+        val marks = (codes.filter { about(it.code) }.map { Mark(isoMillis(it.first_seen) ?: 0L, "${it.code} found", CODE) } +
+            events.filter { e -> e.codes.split(',').any { it.isNotEmpty() && about(it) } }.map { Mark(isoMillis(it.at) ?: 0L, "Cleared", c.acc, hollow = true) } +
+            services.filter { it.second.type_key in r.parts }.map { Mark(dayMs(it.second.date), it.first, c.maint) }).filter { it.at >= from }.sortedBy { it.at }
+        AlphaCard(c) {
+            AText(card.title, c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+            AText(card.sub, c.ink3, 11.sp)
+            TrendChart(weekly.map { it.at to Pids.show(p, it.value, unit).first }, "${r.label} by week", "Touch the graph to read a week.", { Pids.format(p, it) + Pids.suffix(symbol) },
+                suffix = if (symbol == "%") "%" else if (symbol.startsWith("°")) "°" else "", least = Math.pow(10.0, -p.decimals.toDouble()), marks = marks,
+                limits = listOfNotNull(r.low, r.high).map { Pids.show(p, it, unit).first }) { "Week of ${shortDay(it)}" }
+            ChartLegend(marks.map { it.copy(name = "${it.name}, ${shortDay(it.at)}") }, HealthSigns.range(r, unit))
+            AText(card.text, c.ink2, 12.5.sp)
         }
     }
 }
@@ -105,7 +164,7 @@ fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSumma
 }
 
 /** Frodo's "Trouble Codes": every code ever read (newest first) and each clear, as a timeline. */
-fun LazyListScope.troubleCodesItems(nav: NavHostController, c: AlphaColors, vehicleId: String, codes: List<DiagCode>, events: List<DiagEvent>, unit: String) {
+fun LazyListScope.troubleCodesItems(nav: NavHostController, c: AlphaColors, vehicleId: String, codes: List<DiagCode>, events: List<DiagEvent>, unit: String, current: Int?, services: List<Pair<String, Entry>>, since: String?, onClear: (DiagEvent) -> Unit) {
     if (codes.isEmpty() && events.isEmpty()) {
         item {
             AlphaCard(c) {
@@ -115,26 +174,49 @@ fun LazyListScope.troubleCodesItems(nav: NavHostController, c: AlphaColors, vehi
         }
         return
     }
+    // when each code was found and cleared, next to the work done, on one line (D191)
+    item {
+        val at = { iso: String -> isoMillis(iso) ?: 0L }
+        val start = (codes.map { at(it.first_seen) } + events.map { at(it.at) } + listOfNotNull(since?.let(at))).filter { it > 0 }.minOrNull() ?: return@item
+        val end = maxOf(System.currentTimeMillis(), start + 86_400_000)
+        val lanes = remember(codes, events, services) { listOf(
+            Lane("Codes found", CODE, codes.map { LaneDot(at(it.first_seen), "${it.code} · ${it.description}", it.mileage) }),
+            Lane("Codes cleared", c.acc, events.map { LaneDot(at(it.at), "Codes cleared: " + clearedWhat(it).replaceFirstChar { x -> if (it.codes.isBlank()) x.lowercaseChar() else x }, it.mileage) }),
+            Lane("Services", c.maint, services.map { (name, e) -> LaneDot(java.time.LocalDate.parse(e.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), name, e.mileage) }.filter { it.at in start..end })) }
+        var picked by remember(lanes) { mutableStateOf<LaneDot?>(null) }
+        AlphaCard(c) {
+            AText("When the codes were cleared", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+            val driven = events.maxByOrNull { it.at }?.mileage?.let { m -> current?.let { it - m } }?.takeIf { it >= 0 }
+            AText(listOfNotNull("${events.size} clear${if (events.size == 1) "" else "s"}", driven?.let { "${miles(it, unit)} since the last one" }).joinToString(" · "), c.ink3, 11.sp)
+            LanesChart(lanes, start, end, picked) { picked = it }
+            val p = picked
+            if (p == null) AText("Touch a dot to see what it is.", c.ink3, 12.sp)
+            else Column {
+                AText(p.title, c.acc, 13.sp)
+                AText(listOfNotNull(prettyDay(java.time.Instant.ofEpochMilli(p.at).toString()), p.mileage?.let { miles(it, unit) }).joinToString(" · "), c.ink2, 12.sp)
+            }
+        }
+    }
     item {
         val rows: List<Pair<String, Any>> = (codes.map { it.first_seen to it } + events.map { it.at to it }).sortedByDescending { it.first }
         AlphaCard(c) {
             AText("Codes over time", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
             rows.forEach { (at, x) ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { nav.navigate("codes/$vehicleId") }, verticalAlignment = Alignment.CenterVertically,
+                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { if (x is DiagEvent) onClear(x) else nav.navigate("code/$vehicleId/${(x as DiagCode).code}") }, verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     when (x) {
                         is DiagCode -> {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(if (x.open) CODE else c.ink3))
                             Column(Modifier.weight(1f)) {
                                 AText("${x.code} · ${x.description}", c.ink, 13.sp, maxLines = 2)
-                                AText(listOfNotNull(prettyDate(at.take(10)), x.mileage?.let { miles(it, unit) }, if (x.open) "open" else (if (x.cleared_by == "car") "went away" else "cleared") + " " + prettyDate(x.cleared_at?.take(10))).joinToString(" · "), c.ink3, 11.sp)
+                                AText(listOfNotNull(prettyDay(at), x.mileage?.let { miles(it, unit) }, if (x.open) "open" else (if (x.cleared_by == "car") "went away" else "cleared") + " " + prettyDay(x.cleared_at.orEmpty())).joinToString(" · "), c.ink3, 11.sp)
                             }
                         }
                         is DiagEvent -> {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(c.acc))
                             Column(Modifier.weight(1f)) {
-                                AText("Codes cleared" + if (x.codes.isNotBlank()) ": ${x.codes.replace(",", ", ")}" else "", c.ink, 13.sp)
-                                AText(listOfNotNull(prettyDate(at.take(10)), x.mileage?.let { miles(it, unit) }).joinToString(" · "), c.ink3, 11.sp)
+                                AText("Codes cleared: " + clearedWhat(x), c.ink, 13.sp)
+                                AText(listOfNotNull(prettyDay(at), x.mileage?.let { miles(it, unit) }).joinToString(" · "), c.ink3, 11.sp)
                             }
                         }
                     }

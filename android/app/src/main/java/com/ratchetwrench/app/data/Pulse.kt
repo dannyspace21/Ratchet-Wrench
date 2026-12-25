@@ -3,7 +3,9 @@
 //  * Connecting runs in the background and never blocks the screen; every failure becomes a plain message, never a crash.
 //  * While connected: the readings that move while driving refresh every round and the rest take turns, codes are read every minute,
 //    and a reading of each value is saved about once a minute for Frodo.  The vehicle's mileage follows the car (LiveMileage) and
-//    readings past a safe limit show a warning on the Pulse tab (LiveWatch).  Nothing shows on the lock screen and nothing notifies, except a NEW trouble code.
+//    readings past a safe limit show a warning on the Pulse tab (LiveWatch).  The trip is counted too (TripMeter).
+//  * So it keeps recording with the app closed, a quiet notification shows while it's connected (PulseService, D191).  Nothing else notifies,
+//    except a NEW trouble code.
 //  * While the car stands still, the manufacturer's own sensors are tried a few at a time (MakerScan); those that answer are read from then
 //    on, on this and later trips.
 //  * The quiet check (PulseCheckWorker) connects on its own now and then, reads the codes, and lets go.
@@ -32,6 +34,8 @@ import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
 import com.ratchetwrench.app.domain.obd.Pid
 import com.ratchetwrench.app.domain.obd.Pids
+import com.ratchetwrench.app.domain.obd.TripMeter
+import com.ratchetwrench.app.domain.obd.Trips
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,6 +46,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -136,7 +142,9 @@ class BluetoothLink private constructor(private val socket: BluetoothSocket) : O
 
 object Pulse {
     /** off | connecting | on | error.  [message] says what went wrong (error) or what is happening (connecting). */
-    data class State(val phase: String = "off", val vehicleId: String? = null, val adapter: String = "", val message: String? = null, val values: Int = 0)
+    data class State(val phase: String = "off", val vehicleId: String? = null, val adapter: String = "", val message: String? = null, val values: Int = 0,
+                     /** The adapter answers but the car doesn't: its ignition is off (error only). */
+                     val carOff: Boolean = false)
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
@@ -148,6 +156,20 @@ object Pulse {
     private val _alerts = MutableStateFlow<List<LiveAlert>>(emptyList())
     /** Readings past a safe limit right now (LiveWatch), the serious ones first. */
     val alerts: StateFlow<List<LiveAlert>> = _alerts
+
+    private val _light = MutableStateFlow(false)
+    /** The check engine light is on, by the car's own word at the last look at its codes. */
+    val light: StateFlow<Boolean> = _light
+
+    /** The last minute of a reading (milliseconds, metric), oldest first, for its live graph. */
+    fun recent(key: String): List<Pair<Long, Double>> = synchronized(minute) { minute[key]?.toList().orEmpty() }
+    private val minute = HashMap<String, ArrayDeque<Pair<Long, Double>>>()
+    private fun remember(now: Long, values: Map<String, Double>) = synchronized(minute) {
+        for ((k, v) in values) minute.getOrPut(k) { ArrayDeque() }.let { q -> q.addLast(now to v); while (q.first().first < now - 60_000) q.removeFirst() }
+    }
+
+    /** The drive being counted.  Kept over a short loss of the connection, so one drive stays one trip. */
+    private var meter: Triple<String, TripMeter, Boolean>? = null
 
     /** The look for the manufacturer's own sensors: how many of the list were tried, and how many readings answered. */
     data class Search(val checked: Int, val total: Int, val found: Int, val paused: Boolean) { val done get() = checked >= total }
@@ -175,6 +197,9 @@ object Pulse {
     private const val MAKER_PER_ROUND = 6
     private const val LOOK_PER_ROUND = 8
 
+    /** Reading codes and saving them, or clearing them, is one step: the regular look never sees half a clear. */
+    private val codesLock = Mutex()
+
     const val SAVE_EVERY_MS = 60_000L
     const val CODES_EVERY_MS = 60_000L
     /** At least 40 hours of driving: one snapshot a minute, or a few in a car with many readings (the computer keeps them all). */
@@ -200,6 +225,7 @@ object Pulse {
         val name = store.obdName.ifBlank { "Adapter" }
         _state.value = State("connecting", vehicleId, name, "Connecting to $name…")
         val gen = ++generation
+        PulseService.keepAlive(app, address)
         job = scope.launch {
             var link: ObdLink? = null
             var mine: Elm327? = null
@@ -222,41 +248,50 @@ object Pulse {
                 // The demo car isn't anyone's, so it never moves a vehicle's mileage.
                 val trip = if (address == "demo") null else Trip(app, vehicleId, sameCar(car?.vin.orEmpty(), runCatching { e.vin() }.getOrNull()))
                 val watch = LiveWatch()
+                val gasoline = db.specs().find(vehicleId, "fuel_type")?.value?.contains("diesel", true) != true
+                val drive = meter?.takeIf { it.first == vehicleId && it.third == gasoline }?.second ?: TripMeter(gasoline).also { meter = Triple(vehicleId, it, gasoline) }
+                // Fuel economy needs the fuel rate or the air flow; the trip's distance needs only the speed.
+                val fuel = standard.any { it.key == "fuel_rate" || (gasoline && it.key == "maf") }
+                val own = if (standard.none { it.key == "speed" }) emptyList() else Trips.PIDS.filter { fuel || it.key == Trips.KM }
+                _available.value = standard + own
                 val (fast, slow) = standard.partition { it.key in Pids.FAST }
                 var turn = 1
                 var lastCodes = 0L; var lastSave = 0L
                 while (isActive) {
                     val now = System.currentTimeMillis()
-                    if (now - lastCodes >= CODES_EVERY_MS) { lastCodes = now; saveCodes(app, vehicleId, e.readCodes(), notify = true) }
+                    if (now - lastCodes >= CODES_EVERY_MS) { lastCodes = now; codesLock.withLock { saveCodes(app, vehicleId, e.readCodes(), notify = true) } }
                     // Everything was read once while connecting; from then on the slower ones take turns.
                     val asked = fast + slow.drop((turn - 1) * SLOW_PER_ROUND).take(SLOW_PER_ROUND)
                     turn = if (turn * SLOW_PER_ROUND >= slow.size) 1 else turn + 1
                     var got = e.read(asked)
                     if (got.isEmpty() && asked.isNotEmpty() && scan != null) { e.recover(); got = e.read(asked) }
-                    if (got.isEmpty() && asked.isNotEmpty()) throw ObdException("The car stopped answering. Was the ignition turned off?")
+                    if (got.isEmpty() && asked.isNotEmpty()) throw ObdException("The car stopped answering. Was the ignition turned off?", carOff = true)
                     // A reading that went unanswered is dropped rather than left showing an old value.
                     val askedKeys = asked.map { it.key }.toSet()
                     val merged = _live.value.filterKeys { it !in askedKeys } + got
                     val maker = LinkedHashMap<String, Double>()
                     if (scan != null) {
-                        val own = scan.read(e, MAKER_PER_ROUND)
+                        val read = scan.read(e, MAKER_PER_ROUND)
                         val still = (merged["speed"] ?: 0.0) < 1
                         val new = if (still && !scan.done) scan.look(e, LOOK_PER_ROUND) else emptyMap()
-                        for (p in scan.pids) (new[p.key] ?: if (p.key in own) own[p.key] else merged[p.key])?.let { maker[p.key] = it }
+                        for (p in scan.pids) (new[p.key] ?: if (p.key in read) read[p.key] else merged[p.key])?.let { maker[p.key] = it }
                         if (gen != generation) break
                         val now2 = scan.save()
                         if (now2 != remembered) { remembered = now2; store.setObdFound(vehicleId, now2) }
                         _search.value = Search(scan.checked, scan.total, scan.pids.size, !still)
-                        if (standard.size + scan.pids.size != _available.value.size) {
-                            _available.value = standard + scan.pids
-                            _state.value = _state.value.copy(values = _available.value.size)
+                        if (standard.size + own.size + scan.pids.size != _available.value.size) {
+                            _available.value = standard + own + scan.pids
+                            _state.value = _state.value.copy(values = standard.size + scan.pids.size)
                         }
                     }
                     val all = LinkedHashMap<String, Double>()
                     for (p in standard) merged[p.key]?.let { all[p.key] = it }   // always in the order they are shown
                     all += maker
                     if (gen != generation) break
-                    _live.value = all
+                    val counted = drive.update(now, all)
+                    val shown = all + if (own.isEmpty()) emptyMap() else Trips.live(counted, all, gasoline)
+                    remember(now, shown)
+                    _live.value = shown
                     val warned = _alerts.value.map { it.key }.toSet()
                     _alerts.value = watch.update(now, all)
                     trip?.update(got + maker.filterKeys { it in Trip.USES })
@@ -264,7 +299,7 @@ object Pulse {
                     if (now - lastSave >= SAVE_EVERY_MS || _alerts.value.any { it.key !in warned }) {
                         lastSave = now
                         val km = db.vehicles().get(vehicleId)?.let { v -> v.current_mileage?.let { if (v.mileage_unit == "mi") it / 0.621371 else it.toDouble() } }
-                        for (snap in saver.next(now, all - maker.keys, maker, km)) db.diag().putSnapshot(snap)
+                        for (snap in saver.next(now, all - maker.keys, maker, km, counted)) db.diag().putSnapshot(snap)
                         if (db.diag().snapshotCount(vehicleId) > KEEP_SNAPSHOTS + 100) db.diag().trimSnapshots(vehicleId, KEEP_SNAPSHOTS)
                     }
                     delay(roundMs)
@@ -272,11 +307,11 @@ object Pulse {
             } catch (c: kotlinx.coroutines.CancellationException) {
                 throw c
             } catch (e: ObdException) {
-                if (gen == generation) _state.value = State("error", vehicleId, name, e.message)
+                if (gen == generation) _state.value = State("error", vehicleId, name, e.message, carOff = e.carOff)
             } catch (e: Exception) {
                 if (gen == generation) _state.value = State("error", vehicleId, name, "Lost the adapter: ${e.message ?: "unknown problem"}.")
             } finally {
-                if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap(); _alerts.value = emptyList(); _search.value = null }
+                if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap(); _alerts.value = emptyList(); _search.value = null; _light.value = false; synchronized(minute) { minute.clear() } }
                 runCatching { link?.close() }
             }
         }
@@ -286,7 +321,8 @@ object Pulse {
         generation++
         job?.cancel(); job = null
         elm?.close(); elm = null
-        _live.value = emptyMap(); _alerts.value = emptyList(); _available.value = emptyList(); _search.value = null
+        _live.value = emptyMap(); _alerts.value = emptyList(); _available.value = emptyList(); _search.value = null; _light.value = false
+        synchronized(minute) { minute.clear() }
         _state.value = State()
     }
 
@@ -304,6 +340,14 @@ object Pulse {
             if (counter == null && odometer == null) return
             val v = repo.db.vehicles().get(vehicleId) ?: return
             val old = MileageAnchor.parse(repo.store.obdMileageAnchor(vehicleId))
+            // The car's count since codes were cleared starts again at zero with every clear.  Not cleared here: a scan tool or a dead battery did it.
+            if (counter != null && old != null && counter < old.counterKm) {
+                if (repo.store.obdClearedHere(vehicleId)) repo.store.setObdClearedHere(vehicleId, false)
+                else if (sameCar == true) {
+                    val since = if (v.mileage_unit == "mi") counter * 0.621371 else counter
+                    repo.db.diag().upsertEvent(DiagEvent(vehicle_id = vehicleId, at = Instant.now().toString(), kind = "outside", codes = "", mileage = v.current_mileage?.let { maxOf(0, it - since.toInt()) }))
+                }
+            }
             val step = LiveMileage.step(old, v.current_mileage, v.mileage_unit, odometer, counter, sameCar)
             // Mileage first: if the app stops in between, the next connection pairs them again instead of counting twice.
             step.mileage?.let { repo.pulseMileage(vehicleId, it, entryId) }
@@ -328,31 +372,40 @@ object Pulse {
     suspend fun readCodesNow(context: Context): String {
         val e = elm ?: return "Connect the adapter first."
         val vid = _state.value.vehicleId ?: return "Connect the adapter first."
-        return try { val n = saveCodes(context.applicationContext, vid, e.readCodes(), notify = false).size; if (n == 0) "Codes checked just now." else "$n new code${if (n == 1) "" else "s"} found." }
+        return try { val n = codesLock.withLock { saveCodes(context.applicationContext, vid, e.readCodes(), notify = false).size }; if (n == 0) "Codes checked just now." else "$n new code${if (n == 1) "" else "s"} found." }
         catch (x: Exception) { x.message ?: "Couldn't read the codes." }
     }
 
+    /** What Clear Codes did.  Not [ok] = the car didn't confirm, and nothing was changed or saved.  [still] = codes the car reports again right away. */
+    data class Cleared(val ok: Boolean, val codes: List<DiagCode> = emptyList(), val at: String = "", val mileage: Int? = null, val still: List<String> = emptyList(), val lightOn: Boolean = false)
+
     /**
-     * Clear Codes: the codes (with their freeze frames) are saved to History first, then the car is told to clear them, and a
-     * "Codes cleared" event is added.  Permanent codes can't be cleared this way: they stay until the car confirms the fix.
+     * Clear Codes (D191).  The engine speed is asked again first, so it never happens with the engine running.  The codes and their freeze
+     * frames are read and kept, the car is told to clear them, and only once it confirms are they marked cleared and a "Codes cleared" event
+     * added: with no codes it is a clean baseline.  Permanent codes stay until the car confirms the fix.
      */
-    suspend fun clearCodes(context: Context): String = withContext(Dispatchers.IO) {
-        val e = elm ?: return@withContext "Connect the adapter first."
-        val vid = _state.value.vehicleId ?: return@withContext "Connect the adapter first."
-        val db = AppDatabase.get(context.applicationContext)
-        db.diag().addOpenToHistory(vid)
-        val open = db.diag().openCodes(vid)
-        val ok = try { e.clearCodes() } catch (x: Exception) { return@withContext x.message ?: "Couldn't clear the codes." }
-        if (!ok) return@withContext "The car didn't confirm. Turn the ignition on with the engine off, then try again."
-        val now = Instant.now().toString()
-        val cleared = open.filter { it.status != "permanent" }
-        cleared.forEach { db.diag().upsertCode(it.copy(cleared_at = now, cleared_by = "you", in_history = true)) }
-        val mileage = db.vehicles().get(vid)?.current_mileage
-        db.diag().upsertEvent(DiagEvent(vehicle_id = vid, at = now, codes = cleared.joinToString(",") { it.code }, mileage = mileage))
-        runCatching { saveCodes(context.applicationContext, vid, e.readCodes(), notify = false) }
-        syncSoon(context)
-        val left = db.diag().openCodes(vid).size
-        if (left == 0) "Codes cleared. They're saved in History." else "Codes cleared. $left can only clear on its own once the car confirms the fix."
+    suspend fun clearCodes(context: Context): Cleared = withContext(Dispatchers.IO) {
+        val e = elm; val vid = _state.value.vehicleId
+        if (e == null || vid == null) return@withContext Cleared(false)
+        val app = context.applicationContext; val db = AppDatabase.get(app)
+        try {
+            codesLock.withLock {
+                if (e.engineSpeed()?.let { it < 1 } != true) return@withLock Cleared(false)
+                saveCodes(app, vid, e.readCodes(), notify = false)
+                val open = db.diag().openCodes(vid)
+                if (!e.clearCodes()) return@withLock Cleared(false)
+                val now = Instant.now().toString()
+                val cleared = open.filter { it.status != "permanent" }.map { it.copy(cleared_at = now, cleared_by = "you", in_history = true) }
+                cleared.forEach { db.diag().upsertCode(it) }
+                val mileage = db.vehicles().get(vid)?.current_mileage
+                db.diag().upsertEvent(DiagEvent(vehicle_id = vid, at = now, codes = cleared.joinToString(",") { it.code }, mileage = mileage))
+                SecureStore(app).let { if (it.obdAddress != "demo") it.setObdClearedHere(vid, true) }
+                val after = runCatching { e.readCodes() }.getOrNull()
+                if (after != null) saveCodes(app, vid, after, notify = false)
+                syncSoon(app)
+                Cleared(true, cleared, now, mileage, after?.codes.orEmpty().map { it.code }, after?.milOn == true)
+            }
+        } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (x: Exception) { Cleared(false) }
     }
 
     /** Send new and cleared codes to the computer soon (when the phone is set up with one); readings go with the regular sync. */
@@ -361,6 +414,7 @@ object Pulse {
     /** Save a read; returns the new codes (and notifies about them when [notify]). */
     suspend fun saveCodes(context: Context, vehicleId: String, read: CodeRead, notify: Boolean): List<DiagCode> {
         val db = AppDatabase.get(context)
+        if (_state.value.vehicleId == vehicleId) read.milOn?.let { _light.value = it }
         val v = db.vehicles().get(vehicleId)
         val r = DiagMerge.merge(vehicleId, db.diag().openCodes(vehicleId), read, Instant.now().toString(), v?.current_mileage) { DtcCatalog.describe(context, it) }
         r.save.forEach { db.diag().upsertCode(it) }

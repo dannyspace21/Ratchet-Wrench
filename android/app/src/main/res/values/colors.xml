@@ -4,4 +4,12 @@
     <color name="ic_launcher_background">#EA580C</color>
     <color name="window_light">#F6F7F9</color>
     <color name="window_dark">#0B1120</color>
+    <!-- the home screen widgets (values-night has the dark ones) -->
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#111827</color>
+    <color name="widget_muted">#4B5563</color>
+    <color name="widget_hot">#DC2626</color>
+    <color name="widget_green">#22C55E</color>
+    <color name="widget_on_green">#06250F</color>
+    <color name="widget_on_brand">#FFFFFF</color>
 </resources>

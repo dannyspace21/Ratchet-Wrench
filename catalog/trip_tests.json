@@ -1,0 +1,54 @@
+{
+"_about": "Trips out of Pulse's saved snapshots (D191): snapshots, the trips both apps must find (newest first: start, minutes, km, litres, minutes idling, top km/h, hottest coolant, hottest transmission, lowest charge) and the weeks in New York time. Run by TripsTest and web/tests/trips.test.mjs. The expected numbers are worked out by hand, not by either app.",
+"snapshots": [
+["2026-11-02T13:09:00Z", "rpm=1500;speed=60;coolant=87;voltage=14.1"],
+["2026-11-16T03:00:00Z", "trip_km=0.0;trip_l=0.0;trip_idle=0;trip_top=110;rpm=2000;speed=100;coolant=92;voltage=13.9"],
+["2026-11-10T22:02:00Z", "trip_km=4.0;trip_l=0.32;trip_idle=26;trip_top=70;rpm=1800;speed=70;coolant=82;voltage=14.16;atf_pan=72"],
+["2026-11-02T13:10:00Z", "rpm=1500;speed=0;coolant=90;voltage=14.1"],
+["2026-11-16T03:04:00Z", "trip_km=12.0;trip_l=1.2;trip_idle=0;trip_top=110;rpm=2000;speed=100;coolant=92;voltage=13.9"],
+["2026-11-02T13:01:00Z", "rpm=1500;speed=60;coolant=63;voltage=14.1"],
+["2026-11-02T13:05:00Z", "rpm=1500;speed=60;coolant=75;voltage=14.1"],
+["2026-11-02T13:03:00Z", "rpm=1500;speed=60;coolant=69;voltage=14.1"],
+["2026-11-10T22:14:00Z", "trip_km=1.0;trip_idle=0;trip_top=40;rpm=1500;speed=30;coolant=91"],
+["2026-11-10T22:13:00Z", "trip_km=0.5;trip_idle=0;trip_top=40;rpm=1500;speed=30;coolant=91"],
+["2026-11-10T22:01:00Z", "trip_km=2.0;trip_l=0.16;trip_idle=13;trip_top=50;rpm=1800;speed=70;coolant=81;voltage=14.18;atf_pan=71"],
+["2026-11-10T22:00:00Z", "trip_km=0.0;trip_l=0.0;trip_idle=0;trip_top=30;rpm=1800;speed=70;coolant=80;voltage=14.2;atf_pan=70"],
+["2026-11-10T22:15:00Z", "trip_km=1.5;trip_idle=0;trip_top=40;rpm=1500;speed=30;coolant=91"],
+["2026-11-10T22:07:00Z", "trip_km=14.0;trip_l=1.12;trip_idle=91;trip_top=97;rpm=1800;speed=70;coolant=87;voltage=14.059999999999999;atf_pan=77"],
+["2026-11-16T03:03:00Z", "trip_km=9.0;trip_l=0.8999999999999999;trip_idle=0;trip_top=110;rpm=2000;speed=100;coolant=92;voltage=13.9"],
+["2026-11-02T13:06:00Z", "rpm=1500;speed=60;coolant=78;voltage=14.1"],
+["2026-11-02T13:07:00Z", "rpm=1500;speed=60;coolant=81;voltage=14.1"],
+["2026-11-16T03:05:00Z", "trip_km=15.0;trip_l=1.5;trip_idle=0;trip_top=110;rpm=2000;speed=100;coolant=92;voltage=13.9"],
+["2026-11-02T13:08:00Z", "rpm=1500;speed=60;coolant=84;voltage=14.1"],
+["2026-11-16T03:01:00Z", "trip_km=3.0;trip_l=0.3;trip_idle=0;trip_top=110;rpm=2000;speed=100;coolant=92;voltage=13.9"],
+["2026-11-02T13:00:00Z", "rpm=1500;speed=0;coolant=60;voltage=14.1"],
+["2026-11-16T03:02:00Z", "trip_km=6.0;trip_l=0.6;trip_idle=0;trip_top=110;rpm=2000;speed=100;coolant=92;voltage=13.9"],
+["2026-11-02T13:02:00Z", "rpm=1500;speed=60;coolant=66;voltage=14.1"],
+["2026-11-20T15:00:00Z", "trip_km=0.0;trip_idle=40;trip_top=6;rpm=900;speed=4"],
+["2026-11-10T22:12:00Z", "trip_km=0.0;trip_idle=0;trip_top=40;rpm=1500;speed=30;coolant=91"],
+["2026-11-20T15:01:00Z", "trip_km=0.05;trip_idle=40;trip_top=6;rpm=900;speed=4"],
+["2026-11-10T22:10:00Z", "trip_km=20.0;trip_l=1.6;trip_idle=130;trip_top=97;rpm=1800;speed=70;coolant=90;voltage=14.0;atf_pan=80"],
+["2026-11-02T13:11:00Z", "rpm=0;speed=0;voltage=12.5"],
+["2026-11-02T13:04:00Z", "rpm=1500;speed=60;coolant=72;voltage=14.1"],
+["2026-11-10T22:08:00Z", "trip_km=16.0;trip_l=1.28;trip_idle=104;trip_top=97;rpm=1800;speed=70;coolant=88;voltage=14.04;atf_pan=78"],
+["2026-11-10T22:09:00Z", "trip_km=18.0;trip_l=1.44;trip_idle=117;trip_top=97;rpm=1800;speed=70;coolant=89;voltage=14.02;atf_pan=79"],
+["2026-11-10T22:03:00Z", "trip_km=6.0;trip_l=0.48;trip_idle=39;trip_top=90;rpm=1800;speed=70;coolant=83;voltage=14.139999999999999;atf_pan=73"]
+],
+"trips": [
+["2026-11-16T03:00:00Z", 5, 15.0, 1.5, 0, 110, 92, null, 13.9],
+["2026-11-10T22:12:00Z", 3, 1.5, null, 0, 40, 91, null, null],
+["2026-11-10T22:00:00Z", 10, 20.0, 1.6, 2, 97, 90, 80, 14.0],
+["2026-11-02T13:00:00Z", 10, 9.0, null, null, 60, 90, null, 14.1]
+],
+"economy": [
+[20, 1.6, "mi", 29.4018],
+[20, 1.6, "km", 8.0],
+[20, 0, "mi", null],
+[9, null, "mi", null]
+],
+"zone": "America/New_York",
+"weeks": [
+["2026-11-02T05:00:00Z", 9.0, 0, 0, 1],
+["2026-11-09T05:00:00Z", 36.5, 3.1, 35.0, 3]
+]
+}

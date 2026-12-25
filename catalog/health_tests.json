@@ -125,7 +125,27 @@
 ["2026-10-17T10:03:00Z", "oil=100"],
 ["2026-10-17T10:04:00Z", "oil=100"]
 ],
-"now": [["trim1", 3.1, 16, true], ["rest", 11.95, 12, false], ["charge", 14.1, 16, true], ["hot", 97.0, 16, true], ["warm", 95.0, 10, true], ["atf", 94.0, 40, true]],
-"cases": [{"part": "air_filter", "services": [["filter", "2026-10-01"]], "changes": {"filter": [["trim1", 12.0, 3.1]]}}, {"part": "air_filter", "services": [["filter", "2026-10-01"], ["again", "2026-10-15"]], "changes": {"filter": [["trim1", 12.0, 3.1]]}}, {"part": "air_filter", "services": [["early", "2026-09-06"]], "changes": {}}, {"part": "battery", "services": [["new", "2026-10-14"]], "changes": {}}, {"part": "brake_pads", "services": [["x", "2026-10-01"]], "changes": {}}],
-"texts": [["trim1", "mi", "healthy from -10.0% to 10.0%"], ["hot", "mi", "healthy below 230°F"], ["hot", "km", "healthy below 110°C"], ["rest", "mi", "healthy above 12.2 V"]]
+"now": [
+["trim1", 3.1, 16, true],
+["rest", 11.95, 12, false],
+["charge", 14.1, 16, true],
+["hot", 97.0, 16, true],
+["warm", 95.0, 10, true],
+["atf", 94.0, 40, true]
+],
+"cases": [
+{"part": "air_filter", "services": [["filter", "2026-10-01"]], "changes": {"filter": [["trim1", 12.0, 3.1]]}},
+{"part": "air_filter", "services": [["filter", "2026-10-01"], ["again", "2026-10-15"]], "changes": {"filter": [["trim1", 12.0, 3.1]]}},
+{"part": "air_filter", "services": [["early", "2026-09-06"]], "changes": {}},
+{"part": "battery", "services": [["new", "2026-10-14"]], "changes": {}},
+{"part": "brake_pads", "services": [["x", "2026-10-01"]], "changes": {}}
+],
+"texts": [
+["trim1", "mi", "healthy from -10.0% to 10.0%"],
+["hot", "mi", "healthy below 230°F"],
+["hot", "km", "healthy below 110°C"],
+["rest", "mi", "healthy above 12.2 V"],
+["rear1", "mi", "healthy below 0.450 V"]
+],
+"swing": {"snapshots": [["2026-10-07T10:00:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.6"], ["2026-10-07T10:01:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.62"], ["2026-10-07T10:02:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.61"], ["2026-10-07T10:03:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.63"], ["2026-10-07T10:04:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.6"], ["2026-10-07T10:05:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.62"], ["2026-10-07T10:06:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.64"], ["2026-10-07T10:07:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.61"], ["2026-10-07T10:08:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.6"], ["2026-10-07T10:09:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.63"], ["2026-10-07T10:10:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.62"], ["2026-10-07T10:11:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.61"], ["2026-10-07T10:12:00Z", "rpm=1500;coolant=90;speed=90;load=2;o2b1s2_v=0.05"], ["2026-10-28T10:00:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.1"], ["2026-10-28T10:01:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.8"], ["2026-10-28T10:02:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.15"], ["2026-10-28T10:03:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.75"], ["2026-10-28T10:04:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.6"], ["2026-10-28T10:05:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.2"], ["2026-10-28T10:06:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.85"], ["2026-10-28T10:07:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.3"], ["2026-10-28T10:08:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.7"], ["2026-10-28T10:09:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.12"], ["2026-10-28T10:10:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.78"], ["2026-10-28T10:11:00Z", "rpm=1800;coolant=90;speed=90;load=30;o2b1s2_v=0.4"]], "now": [["rear1", 0.66, 12, false]], "weekly": ["rear1", [0.03, 0.66]]}
 }

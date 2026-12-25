@@ -17,8 +17,9 @@ import java.time.Instant
 class HealthSignsTest {
     private val t = Json.parseToJsonElement(File(generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "catalog/health_tests.json").isFile },
         "catalog/health_tests.json").readText()).jsonObject
-    private val points = HealthSigns.points(t["snapshots"]!!.jsonArray.asSequence().map { it.jsonArray }.map { (at, readings) ->
+    private fun pointsOf(l: kotlinx.serialization.json.JsonArray) = HealthSigns.points(l.asSequence().map { it.jsonArray }.map { (at, readings) ->
         Instant.parse(at.jsonPrimitive.content).toEpochMilli() to readings.jsonPrimitive.content.split(';').associate { it.substringBefore('=') to it.substringAfter('=').toDouble() } })
+    private val points = pointsOf(t["snapshots"]!!.jsonArray)
 
     @Test fun howEachSignIsNow() {
         val now = HealthSigns.now(points); val want = t["now"]!!.jsonArray.map { it.jsonArray }
@@ -37,6 +38,15 @@ class HealthSignsTest {
                 assertEquals(w[1].jsonPrimitive.double, g.before, 0.001); assertEquals(w[2].jsonPrimitive.double, g.after, 0.001)
             }
         }
+    }
+
+    @Test fun aRearO2SensorThatStartsToSwing() {
+        val s = t["swing"]!!.jsonObject; val p = pointsOf(s["snapshots"]!!.jsonArray)
+        val got = HealthSigns.now(p).filter { it.rule.swing }; val want = s["now"]!!.jsonArray.map { it.jsonArray }
+        assertEquals(want.map { Triple(it[0].jsonPrimitive.content, it[2].jsonPrimitive.int, it[3].jsonPrimitive.boolean) }, got.map { Triple(it.rule.key, it.count, it.healthy) })
+        assertEquals(want[0][1].jsonPrimitive.double, got[0].value, 0.001)
+        val (key, weeks) = s["weekly"]!!.jsonArray; val rule = HealthSigns.RULES.single { it.key == key.jsonPrimitive.content }
+        assertEquals(weeks.jsonArray.map { it.jsonPrimitive.double }, HealthSigns.weekly(rule, p.getValue(rule.key)).map { Math.round(it.value * 1000) / 1000.0 })
     }
 
     @Test fun healthyRangesReadTheSameAsOnTheWeb() {

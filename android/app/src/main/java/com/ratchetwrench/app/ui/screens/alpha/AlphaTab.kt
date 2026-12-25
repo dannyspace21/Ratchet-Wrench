@@ -224,6 +224,11 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     // what the readings say about the parts, for the knowledge graph
     val healthFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeHealth(v.id) else kotlinx.coroutines.flow.flowOf(emptyMap()) }
     val health by healthFlow.collectAsState(initial = emptyMap())
+    val recordingSince by remember(v.id) { repo.db.diag().observeRecordingSince(v.id) }.collectAsState(initial = null)
+    var clearShown by remember { mutableStateOf<com.ratchetwrench.app.data.DiagEvent?>(null) }
+    clearShown?.let { com.ratchetwrench.app.ui.screens.pulse.ClearDetails(v, it) { clearShown = null } }
+    val services = if (frodo) entries.filter { it.kind != "expense" }.map { (it.custom_type.ifBlank { Catalog.typeLabel(ctx, it.type_key) }) to it } else emptyList()
+    val insight = remember(health, services, v.mileage_unit) { insights(health, services, v.mileage_unit) }
     val obdData = frodo && (readings.isNotEmpty() || diagCodes.isNotEmpty() || diagEvents.isNotEmpty())
     val cur = repo.store.currency
     val today = LocalDate.now()
@@ -268,7 +273,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
             }
         }
         if (frodo && section == "pulse") { pulseReadingsItems(c, readings, v.mileage_unit); return@LazyColumn }
-        if (frodo && section == "codes") { troubleCodesItems(nav, c, v.id, diagCodes, diagEvents, v.mileage_unit); return@LazyColumn }
+        if (frodo && section == "codes") { troubleCodesItems(nav, c, v.id, diagCodes, diagEvents, v.mileage_unit, v.current_mileage, services, recordingSince) { clearShown = it }; return@LazyColumn }
         if (entries.isEmpty()) {
             if (obdData && section == "overview") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)
             item {
@@ -326,8 +331,8 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
         val up = list.filter { Kinds.known(it.kind) != "expense" }
         val years = AlphaCalc.byYear(list); val upYears = AlphaCalc.byYear(up)
         val openRecalls = Recalls.sorted(recalls, entries, today).count { it.second.status == "open" }
-        // (+1 for the Diagnostics card when it shows, +1 for Frodo's title card)
-        val recordsIndex = 6 + (if (chips.isNotEmpty()) 1 else 0) + (if (diagCodes.isNotEmpty() || diagEvents.isNotEmpty()) 1 else 0) + (if (frodo) 1 else 0)
+        // (+1 for the Diagnostics card when it shows, +1 for Frodo's title card and its reading cards)
+        val recordsIndex = 6 + (if (chips.isNotEmpty()) 1 else 0) + (if (diagCodes.isNotEmpty() || diagEvents.isNotEmpty()) 1 else 0) + (if (frodo) 1 else 0) + insight.size
         item {
             val tiles = listOf(
                 Triple("Total spent", fmt(tot.cents), "${tot.count} record${if (tot.count == 1) "" else "s"} in view") to years.map { it.cents },
@@ -354,6 +359,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
             }
         }
         diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)
+        if (frodo) insightItems(c, insight, health, diagCodes, diagEvents, services, v.mileage_unit)
         // ---- spending over time
         item {
             val buckets = AlphaCalc.quarters(list, range, today)
