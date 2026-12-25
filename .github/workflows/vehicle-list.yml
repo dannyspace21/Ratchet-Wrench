@@ -1,0 +1,28 @@
+# vehicle-list.yml — downloads NHTSA's list of makes, models and years (tools/make_vehicle_models.py) and prints it, packed, to the log.
+# It changes nothing by itself: "unpack" the log and commit catalog/vehicle_models.json.  Runs by hand, or when the script changes on a
+# working branch.  Read-only, with actions pinned to exact commits.
+name: Vehicle list (NHTSA)
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["tools/make_vehicle_models.py", ".github/workflows/vehicle-list.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Two answers, to see what NHTSA sends
+        run: |
+          curl -sf "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/toyota/modelyear/2027?format=json" | head -c 3000; echo
+          curl -sf "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/ram/modelyear/1990/vehicletype/truck?format=json" | head -c 1500
+      - name: Ask NHTSA for every make and year
+        run: python3 tools/make_vehicle_models.py fetch

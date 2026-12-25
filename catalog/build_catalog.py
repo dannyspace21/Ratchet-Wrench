@@ -208,16 +208,18 @@ TYPES = [
 
 # ---------------------------------------------------------------------------
 # Make names offered in the "Add vehicle" form (you can still type any make).
-# Models come live from NHTSA's vPIC database for the chosen make and year.
+# Their models are built in (catalog/vehicle_models.json, made by
+# tools/make_vehicle_models.py: run it again after adding a make), and NHTSA's
+# vPIC database adds newer ones when there is internet.
 # ---------------------------------------------------------------------------
 MAKE_NAMES = {
     "car": [
         "Acura", "Alfa Romeo", "Aston Martin", "Audi", "Bentley", "BMW", "Buick", "Cadillac", "Chevrolet", "Chrysler",
-        "Dodge", "Ferrari", "Fiat", "Fisker", "Ford", "Genesis", "GMC", "Honda", "Hummer", "Hyundai", "Infiniti",
+        "Daewoo", "Dodge", "Eagle", "Ferrari", "Fiat", "Fisker", "Ford", "Genesis", "Geo", "GMC", "Honda", "Hummer", "Hyundai", "Ineos", "Infiniti",
         "Isuzu", "Jaguar", "Jeep", "Kia", "Lamborghini", "Land Rover", "Lexus", "Lincoln", "Lotus", "Lucid",
         "Maserati", "Maybach", "Mazda", "McLaren", "Mercedes-Benz", "Mercury", "Mini", "Mitsubishi", "Nissan",
-        "Oldsmobile", "Polestar", "Pontiac", "Porsche", "Ram", "Rivian", "Rolls-Royce", "Saab", "Saturn", "Scion",
-        "Smart", "Subaru", "Suzuki", "Tesla", "Toyota", "Volkswagen", "Volvo",
+        "Oldsmobile", "Plymouth", "Polestar", "Pontiac", "Porsche", "Ram", "Rivian", "Rolls-Royce", "Saab", "Saturn", "Scion",
+        "Smart", "Subaru", "Suzuki", "Tesla", "Toyota", "VinFast", "Volkswagen", "Volvo",
     ],
     "motorcycle": [
         "Aprilia", "Benelli", "Beta", "BMW", "Buell", "Can-Am", "CFMoto", "Ducati", "GasGas", "Harley-Davidson",
