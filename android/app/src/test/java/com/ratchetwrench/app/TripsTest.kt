@@ -86,7 +86,7 @@ class TripsTest {
     @Test fun theWidgetsShowOneThingAtATime() {
         val v = Vehicle(id = "v", make = "Lexus", model = "RC 350", mileage_unit = "mi"); val on = Pulse.State("on", "v")
         val live = mapOf(Trips.KM to 20.0, "trip_econ" to 8.0, "coolant" to 90.0)
-        fun face(s: Pulse.State, hot: Boolean = false, light: Boolean = false, ready: Boolean = true) = WidgetFace.of(s, live, hot, light, DiagCode(vehicle_id = "v", code = "P0301", description = "Cylinder 1 misfire"), v, ready)
+        fun face(s: Pulse.State, hot: Boolean = false, light: Boolean = false, ready: Boolean = true) = WidgetFace.of(s, live, hot, light, DiagCode(vehicle_id = "v", code = "P0301", status = "stored", first_seen = "2026-12-01T10:00:00Z", last_seen = "2026-12-01T10:00:00Z", description = "Cylinder 1 misfire"), v, ready)
         assertEquals("setup", face(on, ready = false).mode)
         assertEquals("off", face(Pulse.State()).mode)
         assertEquals("off", face(Pulse.State("on", "another car")).mode)
