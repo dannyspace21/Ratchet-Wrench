@@ -1369,7 +1369,7 @@ Daniel, from a before/after preview he approved.
 - **Release notes from now on:** high level, one or two plain sentences for each change, under New and Fixed. Name the manufacturers when a change covers specific ones. No testing details.
 - **Web and Docker:** Backup and restore, Smart Shopping and Feedback & Support changed the same way. The rest isn't on the web.
 
-## D189 — Pulse reads everything it can, follows the mileage and warns while driving (not released yet)
+## D189 — Pulse reads everything it can, follows the mileage and warns while driving (phone 2.5.25, Docker 2.5.29)
 Daniel, after the first test in his car (2015 Lexus RC 350, 14 values): other OBD2 apps show far more, such as transmission fluid temperature, voltages and every sensor. The goal he set: capture all the data, save it for Sauron, update the mileage and spot problems in real time.
 - **Readings:** from 18 to 123 known ones (`Pids`), still only those the car reports: oxygen sensors (volts, lambda, current, trims), catalyst temperatures, both banks' fuel trims, pressures, throttle and pedal sensors, torque, fuel rate, EVAP, EGR, odometer. Shown under headings. psi, gal/h and lb-ft for a vehicle kept in miles. The list is shared with the web (`catalog/pulse_tests.json`).
 - **Transmission fluid temperature** isn't a standard reading. Toyota, Lexus and Scion are asked for it their own way (`MakerPids.kt`: requests 2182, then 21D9), read from owners' reports on several forums that agree with each other. Not confirmed on an RC 350. Only requests that read are ever sent; `ObdTest` and `MakerScanTest` check this.
@@ -1383,7 +1383,7 @@ Daniel, after the first test in his car (2015 Lexus RC 350, 14 values): other OB
 - **Frodo and Sauron are the same thing** (Daniel): Frodo is the area where Pulse data is tried out in Sauron's layout. Pulse Readings, Trouble Codes and the graph additions are therefore in Frodo only, on the phone and the web, and move to Sauron when he says so. New ideas for Pulse data go in Frodo first, never in both.
 - A saved reading keeps three decimals, so a full snapshot fits the 1,000 characters a server accepts; no server change.
 
-## D190 — Pulse's readings are tied to the parts they are about (not released yet)
+## D190 — Pulse's readings are tied to the parts they are about (phone 2.5.25, Docker 2.5.29)
 Daniel asked how the car's readings connect to the history Frodo already has, and called it the most important thing. They meet at the part: every record belongs to one and has a date, every reading has a time.
 - **Not every reading goes in the knowledge graph.** Thousands of numbers would bury it. They stay in the saved history (charts); the graph gets what they mean for a part. The "Saved readings" branch, with the latest value of each reading tied to nothing, is gone.
 - **Health signs** (`HealthSigns.kt` = `web/js/health.js`): long fuel trim (air and fuel filters), battery with the engine off, charging (alternator), hottest coolant, coolant once warmed up (thermostat), hottest transmission fluid, hottest oil. Each counts only the driving it needs, over the newest two weeks and at least 10 readings, against a wide general limit. Shared cases: `catalog/health_tests.json`.
@@ -1393,8 +1393,8 @@ Daniel asked how the car's readings connect to the history Frodo already has, an
 - **Not yet:** the rear O2 sensor's swing. One reading a minute is too slow to judge it, so it needs a faster recording first.
 - Clear Codes stays as it is (D141). The page for one code (meaning, causes, search online with year, make, model and code) is a mock-up only.
 
-## D191 — Pulse has Live, Health, Trips and Codes, clears codes safely, and has widgets (not released yet)
-Daniel, from mock-ups he went through round by round and approved for the phone. The computer's version waits for his word on its own mock-up.
+## D191 — Pulse has Live, Health, Trips and Codes, clears codes safely, and has widgets (phone 2.5.25, Docker 2.5.29)
+Daniel, from mock-ups he went through round by round and approved for the phone. The computer's version is D192.
 - **Four pages.** Live (readings, with the ones he pins at the top), Health (the signs of D190 as cards), Trips and Codes. Tapping a reading, a sign, a trip or a clear opens its graph or details. The graphs are drawn like Sauron's (`PulseCharts.kt`), so nothing looks out of place.
 - **Trips** (`Trips.kt` = `web/js/trips.js`, cases in `catalog/trip_tests.json`): counted while driving and saved in every snapshot as `trip_km`, `trip_l`, `trip_idle`, `trip_top`, so they need no table of their own. Ten minutes with the engine off ends one. Fuel comes from the car's fuel rate, or from the air flow in a gasoline engine: close, not exact.
 - **Rear O2 sensor sign:** its swing between low and high at a steady cruise, week by week, now that enough readings are saved. Once a minute is still slow, so its limit is wide.
@@ -1405,3 +1405,9 @@ Daniel, from mock-ups he went through round by round and approved for the phone.
 - **Widgets** (`PulseWidgets.kt`): 1 by 4 and 1 by 1, one row high in every state (Daniel). Connect or stop; trip, average and coolant while recording, coolant red when overheating; "Clear check engine light" when the light is on, which opens the app's Clear Codes.
 - **Recording with the app closed** needs a silent notification (`PulseService.kt`). Service, permissions and widgets are in the direct build's manifest only (`android/app/src/direct/AndroidManifest.xml`); `check_play_build.py` checks that the Play build has none of it.
 - **Not built:** the front O2 sensor's reaction time, warm-up time and misfire counts from the mock-up. They need faster recording or readings Pulse doesn't ask for yet.
+
+## D192 — Pulse on the computer is built from Metrics' parts, and Metrics has nothing from Pulse (phone 2.5.25, Docker 2.5.29)
+Daniel turned down the first computer mock-up because it looked like a phone app, asked for the look Metrics and Sauron already have, and approved the second one.
+- **Pulse tab** (`pulse-dash.js`): Metrics' time range, tiles, cards and table. Tiles for miles, fuel economy, signs to watch and codes; every health sign beside the graph of the chosen one; miles and fuel economy by week; then a table of readings, trips or codes whose rows open. Connecting and Clear Codes stay on the phone.
+- **Sauron on the computer has the Pulse data** (Pulse Readings, Trouble Codes, the graph and the Overview cards), shown only when there is some. Frodo is only on the phone, as the place to try things.
+- **Metrics has no Diagnostics card,** on the phone or the computer (Daniel: that is what Sauron is for). Don't add Pulse data there again.
