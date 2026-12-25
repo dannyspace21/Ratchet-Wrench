@@ -1136,7 +1136,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.getByRole("tab", { name: "Pulse Readings" }).click();
     check("Frodo: each saved reading has a chart with low, average and high", (await page.locator("svg.pulse-chart").count()) >= 4 && (await page.locator("main").innerText()).includes("low 750 rpm"));
     await go(page, `${BASE}/#/v/${vid}/alpha`); await page.waitForSelector(".al-tabs", { timeout: 15000 });
-    check("Sauron: Pulse Readings once some are saved, and no Trouble Codes section", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 1 && (await page.getByRole("tab", { name: "Trouble Codes" }).count()) === 0);
+    check("Sauron: no Pulse data until it has been tried in Frodo", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 0 && (await page.getByRole("tab", { name: "Trouble Codes" }).count()) === 0);
   });
 
   for (const [name, hash] of [["vehicle history", `#/v/${vid}/history`], ["edit vehicle", `#/v/${vid}/edit`], ["add entry", `#/v/${vid}/entry/new`],

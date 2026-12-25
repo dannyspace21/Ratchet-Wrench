@@ -2,7 +2,7 @@
 //
 //  * Connecting runs in the background and never blocks the screen; every failure becomes a plain message, never a crash.
 //  * While connected: the readings that move while driving refresh every round and the rest take turns, codes are read every minute,
-//    and a reading of each value is saved about once a minute for Sauron.  The vehicle's mileage follows the car (LiveMileage) and
+//    and a reading of each value is saved about once a minute for Frodo.  The vehicle's mileage follows the car (LiveMileage) and
 //    readings past a safe limit show a warning on the Pulse tab (LiveWatch).  Nothing shows on the lock screen and nothing notifies, except a NEW trouble code.
 //  * While the car stands still, the manufacturer's own sensors are tried a few at a time (MakerScan); those that answer are read from then
 //    on, on this and later trips.

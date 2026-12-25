@@ -198,8 +198,9 @@ internal fun Bar(c: AlphaColors, name: String, cents: Long, max: Long, amount: S
 
 @Composable
 /**
- * Sauron, or with [frodo] its test copy "Will It Work, Frodo?" (D141): the same sections, plus Trouble Codes, and Pulse's codes and
- * readings in the knowledge graph.  Both have Pulse Readings (D189; Sauron only once there are some) and the Diagnostics card.
+ * Sauron, or with [frodo] its test area "Will It Work, Frodo?" (D141): the same sections, plus Pulse Readings and Trouble Codes, and
+ * Pulse's codes and readings in the knowledge graph.  It is Sauron's test area for Pulse data: what Daniel approves there moves to Sauron
+ * (D189).  Until then Sauron only has the Diagnostics card on the overview.
  */
 fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     val repo = LocalRepo.current
@@ -218,9 +219,9 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     val diagCodes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
     val diagEvents by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
     // Remembered: the saved readings can be thousands of rows, so the query isn't restarted on every redraw.
-    val readingsFlow = remember(v.id) { repo.db.diag().observeReadings(v.id) }
+    val readingsFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeReadings(v.id) else kotlinx.coroutines.flow.flowOf(emptyList()) }
     val readings by readingsFlow.collectAsState(initial = emptyList())
-    val obdData = readings.isNotEmpty() || frodo && ( diagCodes.isNotEmpty() || diagEvents.isNotEmpty())
+    val obdData = frodo && (readings.isNotEmpty() || diagCodes.isNotEmpty() || diagEvents.isNotEmpty())
     val cur = repo.store.currency
     val today = LocalDate.now()
     var range by rememberSaveable { mutableStateOf("all") }
@@ -254,8 +255,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
         if (entries.isNotEmpty() || obdData) item {
             // one connected box, the same as History's filter (issue #50); it slides sideways when wider than the screen
             val sauron = listOf("overview" to "Overview", "spending" to "Spending", "workshop" to "Workshop Time", "ownership" to "Ownership Cost", "maintenance" to "Maintenance Intelligence", "graph" to "Knowledge Graph", "timeline" to "Timeline", "components" to "Components", "parts" to "Parts")
-            val pulse = listOfNotNull(("pulse" to "Pulse Readings").takeIf { frodo || readings.isNotEmpty() }, ("codes" to "Trouble Codes").takeIf { frodo })
-            val sections = sauron.take(1) + pulse + sauron.drop(1)
+            val sections = if (frodo) sauron.take(1) + listOf("pulse" to "Pulse Readings", "codes" to "Trouble Codes") + sauron.drop(1) else sauron
             val barScroll = rememberScrollState()
             val perItem = with(androidx.compose.ui.platform.LocalDensity.current) { 130.dp.toPx() }
             androidx.compose.runtime.LaunchedEffect(section) { barScroll.animateScrollTo((sections.indexOfFirst { it.first == section }.coerceAtLeast(0) * perItem).toInt()) }
@@ -264,7 +264,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
                     describe = { name, on -> "Section $name, ${if (on) "selected" else "not selected"}" }) { section = it }
             }
         }
-        if (section == "pulse" && (frodo || readings.isNotEmpty())) { pulseReadingsItems(c, readings, v.mileage_unit); return@LazyColumn }
+        if (frodo && section == "pulse") { pulseReadingsItems(c, readings, v.mileage_unit); return@LazyColumn }
         if (frodo && section == "codes") { troubleCodesItems(nav, c, v.id, diagCodes, diagEvents, v.mileage_unit); return@LazyColumn }
         if (entries.isEmpty()) {
             if (obdData && section == "overview") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)

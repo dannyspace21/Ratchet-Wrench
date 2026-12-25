@@ -30,19 +30,17 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 /** Sauron, or (frodo) "Will It Work, Frodo?": Sauron's test copy with what Pulse read from the car added (D141, web since D142). */
 export async function alphaTab(body, v, { catalog, label, frodo = false }) {
-  const pulseP = loadPulse(v.id);
+  const pulseP = frodo ? loadPulse(v.id) : Promise.resolve(null);
   const [entries, recalls, reminders, entryParts, savedParts, specs, pulse] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/recalls?vehicle_id=${v.id}`).catch(() => []), api(`/api/reminders?vehicle_id=${v.id}`).catch(() => []),
     api(`/api/entry_parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/specs?vehicle_id=${v.id}`).catch(() => []), pulseP]);
   const live = entries.filter((e) => !e.deleted_at);
   const root = h("div", { class: "alpha" });
   const head = frodo ? h("div", { class: "al-w frodo-head" }, h("h2", {}, "Will It Work, Frodo?"),
-    h("p", { class: "al-cov" }, "Sauron's test copy: the same views, plus the trouble codes Pulse read, as a timeline and in the knowledge graph together with its saved readings.")) : null;
-  // Sauron shows Pulse Readings once the phone has saved some (D189); Trouble Codes and the graph additions are Frodo's.
-  const hasReadings = pulse.snaps.length > 0;
-  if ((frodo || hasReadings) && !live.length) {
+    h("p", { class: "al-cov" }, "Sauron's test copy: the same views, plus what Pulse on the phone read from the car (saved readings and trouble codes), in the charts and the knowledge graph. Sauron itself isn't changed.")) : null;
+  if (frodo && !live.length) {
     // No records yet: the Pulse sections still have something to show.
     mount(body, h("div", { class: "alpha" }, head, h("section", { "aria-label": "Pulse Readings" }, h("h2", { class: "frodo-sub" }, "Pulse Readings"), pulseReadingsSection(v, pulse)),
-      frodo ? h("section", { "aria-label": "Trouble Codes" }, h("h2", { class: "frodo-sub" }, "Trouble Codes"), troubleCodesSection(v, pulse)) : null));
+      h("section", { "aria-label": "Trouble Codes" }, h("h2", { class: "frodo-sub" }, "Trouble Codes"), troubleCodesSection(v, pulse))));
     return;
   }
   if (!live.length) {
@@ -132,8 +130,8 @@ export async function alphaTab(body, v, { catalog, label, frodo = false }) {
 
   // The filters stay on top for every section; each section is its own tab, so nothing is a very long scroll.
   const TABS = [["overview", "Overview", overview],
-    ...(frodo || hasReadings ? [["pulse", "Pulse Readings", section("pulse", "Pulse Readings", pulseReadingsSection(v, pulse))]] : []),
-    ...(frodo ? [["codes", "Trouble Codes", section("codes", "Trouble Codes", troubleCodesSection(v, pulse))]] : []),
+    ...(frodo ? [["pulse", "Pulse Readings", section("pulse", "Pulse Readings", pulseReadingsSection(v, pulse))],
+      ["codes", "Trouble Codes", section("codes", "Trouble Codes", troubleCodesSection(v, pulse))]] : []),
     ["spending", "Spending", spending], ["workshop", "Workshop Time", workshop], ["ownership", "Ownership Cost", ow.el], ["maintenance", "Maintenance Intelligence", maint.maintenance], ["graph", "Knowledge Graph", gr.el],
     ["timeline", "Timeline", tl.el], ["components", "Components", maint.comps], ["parts", "Parts", pt.el]];
   const memKey = frodo ? `frodo:${v.id}` : v.id;

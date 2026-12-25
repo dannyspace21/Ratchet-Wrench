@@ -39,7 +39,7 @@ fun LazyListScope.frodoHeader(c: AlphaColors) {
     item {
         AlphaCard(c) {
             AText("Will It Work, Frodo?", c.ink, 18.sp, FontWeight.SemiBold, AlphaFonts.head)
-            AText("Sauron's test copy: the same views, plus the trouble codes Pulse read, as a timeline and in the knowledge graph together with its saved readings.", c.ink2, 12.5.sp)
+            AText("Sauron's test area: the same views, with what Pulse reads from the car (saved readings and trouble codes) in the charts and the knowledge graph. Sauron itself isn't changed.", c.ink2, 12.5.sp)
         }
     }
 }
@@ -66,7 +66,7 @@ fun LazyListScope.diagnosticsCard(nav: NavHostController, c: AlphaColors, vehicl
     }
 }
 
-/** "Pulse Readings" in Sauron and Frodo: each saved reading over time (min, average, newest) with a small chart. */
+/** "Pulse Readings" in Frodo: each saved reading over time (min, average, newest) with a small chart. */
 fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSummary>, unit: String) {
     if (readings.isEmpty()) {
         item {

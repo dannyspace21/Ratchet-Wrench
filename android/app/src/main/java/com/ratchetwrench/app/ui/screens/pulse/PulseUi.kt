@@ -272,7 +272,7 @@ fun PulseTab(nav: NavHostController, v: Vehicle) {
                 item(key = "h-$group") { Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
                 items(rows, key = { it[0].key }) { TileGrid(it, live, v.mileage_unit) }
             }
-            item { Text("The readings that move while driving refresh every second or so and the rest take turns. A reading of each is saved for Sauron as you go.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
+            item { Text("The readings that move while driving refresh every second or so and the rest take turns. A reading of each is saved for Frodo as you go.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
             if (available.any { it.code == Pids.MAKER }) item { Text("The manufacturer's own sensors come from an open list. They aren't confirmed on every model, so check one that looks wrong before acting on it.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
         }
     }
