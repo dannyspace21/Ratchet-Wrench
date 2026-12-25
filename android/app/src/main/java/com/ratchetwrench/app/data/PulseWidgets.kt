@@ -37,12 +37,12 @@ data class WidgetFace(val mode: String, val title: String = "", val sub: String 
             val name = v?.displayName().orEmpty()
             if (!ready || v == null) return WidgetFace("setup", "Set up Pulse", "Choose your OBD-II adapter")
             if (state.vehicleId != v.id) return WidgetFace("off", "Tap to connect", name, vehicleId = v.id)
-            fun text(p: Pid?, key: String) = live[key]?.let { x -> p?.let { Pids.text(it, x, v.mileage_unit) } } ?: "—"
+            fun text(p: Pid) = live[p.key]?.let { Pids.text(p, it, v.mileage_unit) } ?: "—"
             return when (state.phase) {
                 "connecting" -> WidgetFace("connecting", "Connecting…", name, vehicleId = v.id)
                 "on" -> if (light) WidgetFace("code", "Clear check engine light", code?.let { "${it.code} · ${it.description}" } ?: name, vehicleId = v.id)
-                    else WidgetFace("on", trip = text(Trips.PIDS.find { it.key == Trips.DISTANCE }, Trips.DISTANCE), average = text(Trips.PIDS.find { it.key == Trips.AVERAGE }, Trips.AVERAGE),
-                        coolant = text(Pids.byKey["coolant"], "coolant"), hot = hot, vehicleId = v.id)
+                    else WidgetFace("on", trip = text(Trips.DISTANCE), average = text(Trips.AVERAGE),
+                        coolant = text(Pids.byKey.getValue("coolant")), hot = hot, vehicleId = v.id)
                 "error" -> WidgetFace("off", "Tap to connect", if (state.carOff) "The car is off" else "Couldn't reach the adapter", vehicleId = v.id)
                 else -> WidgetFace("off", "Tap to connect", name, vehicleId = v.id)
             }
