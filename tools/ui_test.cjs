@@ -1137,6 +1137,24 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("Frodo: each saved reading has a chart with low, average and high", (await page.locator("svg.pulse-chart").count()) >= 4 && (await page.locator("main").innerText()).includes("low 750 rpm"));
     await go(page, `${BASE}/#/v/${vid}/alpha`); await page.waitForSelector(".al-tabs", { timeout: 15000 });
     check("Sauron: no Pulse data until it has been tried in Frodo", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 0 && (await page.getByRole("tab", { name: "Trouble Codes" }).count()) === 0);
+    // D190: the readings are tied to the part they say something about (a battery that rests too low), and only in Frodo.
+    const more = await page.evaluate(async (v) => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({
+        obd_snapshots: Array.from({ length: 12 }, (_, i) => ({ id: crypto.randomUUID(), vehicle_id: v, at: `2026-12-03T10:${10 + i}:00Z`, readings: "veh_km=67800.0;rpm=0.0;voltage=11.9" })) }) });
+      return r.status;
+    }, vid);
+    await go(page, `${BASE}/#/v/${vid}/frodo`); await page.reload(); await page.waitForSelector(".al-tabs", { timeout: 15000 });
+    await page.getByRole("tab", { name: "Pulse Readings" }).click();
+    check("the vehicle's mileage saved with the readings isn't listed as one", more === 200 && !(await page.locator("main").innerText()).includes("veh_km"));
+    await page.getByRole("tab", { name: "Knowledge Graph" }).click(); await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
+    await page.locator("#al-graph .al-chip", { hasText: "List" }).click();
+    const kg = await page.locator("#al-graph").textContent();
+    check("Frodo's graph ties a low resting voltage to the battery, as a sign to watch", kg.includes("Health sign to watch") && /health sign to watch: Battery, engine off 11\.9 V · healthy above 12\.2 V/.test(kg), kg.slice(0, 400));
+    await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
+    await go(page, `${BASE}/#/v/${vid}/alpha`); await page.reload(); await page.waitForSelector(".al-tabs", { timeout: 15000 });
+    await page.getByRole("tab", { name: "Knowledge Graph" }).click(); await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
+    check("Sauron's graph has no health signs", !(await page.locator("#al-graph").textContent()).includes("ealth sign"));
   });
 
   for (const [name, hash] of [["vehicle history", `#/v/${vid}/history`], ["edit vehicle", `#/v/${vid}/edit`], ["add entry", `#/v/${vid}/entry/new`],

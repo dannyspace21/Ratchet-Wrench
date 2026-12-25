@@ -21,6 +21,10 @@ const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 /** What a node is called on the picture: a record by its date (its component is the line it hangs from), everything else by its label. */
 const nameOf = (n) => (n.kind === "record" ? dateText(n.date) : n.label);
 const LEGEND = [["--acc", "Vehicle"], ["--g-sys", "System"], ["--k-maint", "Component / maintenance"], ["--k-rep", "Repair"], ["--k-insp", "Inspection"], ["--g-oem", "OEM part"], ["--g-aft", "Aftermarket part"], ["--g-brand", "Brand"], ["--g-prov", "Shop"]];
+/** Frodo only: what Pulse adds, by refKind (color, legend name, what the card calls it). */
+const PULSE = [["--acc2", "Health sign", "sign"], ["--warn", "Health sign to watch", "watch"], ["--g-aft", "Trouble code", "dtc"]];
+const pulseOf = (n) => PULSE.find((p) => p[2] === n.refKind);
+const kindOf = (n) => pulseOf(n)?.[1] ?? KIND_NAME[n.kind];
 
 export function graphSection({ catalog, v, openHref, extend = null }) {
   const unit = v.mileage_unit || "mi";
@@ -50,7 +54,8 @@ export function graphSection({ catalog, v, openHref, extend = null }) {
 
   function drawLegend() {
     const root = el.closest(".alpha") || el;
-    legend.replaceChildren(...LEGEND.map(([tok, name]) => { const i = h("i"); i.style.setProperty("background", cssVar(root, tok)); return h("span", { class: "al-lg" }, i, name); }),
+    const pulse = graph ? PULSE.filter(([, , k]) => graph.nodes.some((n) => n.refKind === k)) : [];
+    legend.replaceChildren(...[...LEGEND, ...pulse].map(([tok, name]) => { const i = h("i"); i.style.setProperty("background", cssVar(root, tok)); return h("span", { class: "al-lg" }, i, name); }),
       h("span", { class: "al-lg" }, h("i", { class: "al-dash" }), "Compatible or spec (dashed, not verified)"));
   }
 
@@ -83,7 +88,7 @@ export function graphSection({ catalog, v, openHref, extend = null }) {
     const n = byId.get(id);
     if (!n) return;   // nothing picked: nothing to say (no helper text, issue #72)
     const row = (...kids) => card.append(h("div", { class: "al-sm" }, ...kids));
-    card.append(h("h3", { class: "al-ct" }, n.kind === "record" ? `Record: ${n.label}, ${dateText(n.date)}` : `${KIND_NAME[n.kind]}: ${n.label}`));
+    card.append(h("h3", { class: "al-ct" }, n.kind === "record" ? `Record: ${n.label}, ${dateText(n.date)}` : `${kindOf(n)}: ${n.label}`));
     const outs = out.get(id) || [], ins = inn.get(id) || [];
     if (n.kind === "vehicle") row(`${graph.nodes.filter((x) => x.kind === "system").length} systems and ${graph.nodes.filter((x) => x.kind === "component").length} components in view. Tap a system to open it.`);
     if (n.kind === "system") {
@@ -103,6 +108,7 @@ export function graphSection({ catalog, v, openHref, extend = null }) {
       if (comp) row(h("b", {}, comp.verb), " ", byId.get(comp.from).label);
       const prov = outs.find((e) => e.type === "doneby"); if (prov) row("Done by ", byId.get(prov.to).label);
       for (const e of outs.filter((x) => x.type === "installed")) row("Installed ", byId.get(e.to).label);
+      for (const e of outs.filter((x) => x.type === "change")) row(h("b", {}, "Since this service: "), `${byId.get(e.to).key} ${e.verb}`);
     }
     if (n.kind === "part") {
       const b = outs.find((e) => e.type === "madeby");
@@ -118,7 +124,10 @@ export function graphSection({ catalog, v, openHref, extend = null }) {
       row("Work in: ", [...bySystem].map(([s, c]) => `${s} (${c})`).join(", "));
       card.append(h("button", { type: "button", class: "al-link", onclick: () => toggleSet(expProv, id) }, expProv.has(id) ? "Hide where this shop worked" : "Show where this shop worked"));
     }
-    if (n.kind === "ref") {
+    if (pulseOf(n)) {
+      row(n.title); row(h("span", { class: "al-dim" }, n.source));
+      for (const e of ins.filter((x) => x.type === "change")) { const r = byId.get(e.from); row(`${r.label}, `, h("a", { href: openHref(r.entryId) }, dateText(r.date)), `: ${e.verb}`); }
+    } else if (n.kind === "ref") {
       row(h("b", {}, "Compatible (not verified), not proof anything was installed."));
       row(`${n.title} · ${n.refKind === "saved" ? "saved on the Parts tab" : catalog.spec_sources?.[n.source] || n.source}`);
       if (n.matchesInstalled) row(h("span", { class: "al-ok" }, "Equals the number of an installed part."));
@@ -181,6 +190,7 @@ export function graphSection({ catalog, v, openHref, extend = null }) {
     if (n.kind === "component") return c("--k-maint");
     if (n.kind === "record") return c({ maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" }[n.rkind]);
     if (n.kind === "part") return n.origin === "oem" ? c("--g-oem") : n.origin === "aftermarket" ? c("--g-aft") : c("--ink3");
+    if (pulseOf(n)) return c(pulseOf(n)[0]);
     if (n.kind === "brand" || n.kind === "ref") return c("--g-brand");
     return c("--g-prov");
   }
@@ -225,8 +235,8 @@ export function graphSection({ catalog, v, openHref, extend = null }) {
         g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(n.id); } });
       }
       d.n = n;
-      d.g.setAttribute("aria-label", `${KIND_NAME[n.kind]}: ${nameOf(n)}. ${["system", "provider"].includes(n.kind) || (n.kind === "component" && n.records) ? "Show or hide what is under it." : "Show its details."}`);
-      d.tt.textContent = `${KIND_NAME[n.kind]}: ${n.kind === "record" ? `${n.label}, ${nameOf(n)}` : n.label}`;
+      d.g.setAttribute("aria-label", `${kindOf(n)}: ${nameOf(n)}. ${["system", "provider"].includes(n.kind) || (n.kind === "component" && n.records) ? "Show or hide what is under it." : "Show its details."}`);
+      d.tt.textContent = `${kindOf(n)}: ${n.kind === "record" ? `${n.label}, ${nameOf(n)}` : n.label}`;
       d.lab.textContent = clip(nameOf(n), 24);
     }
     const wantE = new Set(edges.map(edgeKey));
@@ -284,11 +294,11 @@ export function graphSection({ catalog, v, openHref, extend = null }) {
     }
     for (const [id, d] of nodeEls) {
       const n = d.n, p = sim.byId.get(id); if (!p) continue;
-      const r = NODE_R[n.kind], col = color(n), sel = id === selected;
+      const r = NODE_R[n.kind], col = color(n), sel = id === selected, hollow = n.kind === "ref" && !pulseOf(n);
       d.g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-      d.circle.setAttribute("r", r + (sel ? 3 : 0)); d.circle.setAttribute("fill", n.kind === "ref" ? l1 : col);
-      d.circle.setAttribute("stroke", n.kind === "ref" ? col : sel ? focus : p.pinned ? ink : l1); d.circle.setAttribute("stroke-width", n.kind === "ref" ? 2 : sel ? 3 : 2);
-      if (n.kind === "ref") d.circle.setAttribute("stroke-dasharray", "3 2");
+      d.circle.setAttribute("r", r + (sel ? 3 : 0)); d.circle.setAttribute("fill", hollow ? l1 : col);
+      d.circle.setAttribute("stroke", hollow ? col : sel ? focus : p.pinned ? ink : l1); d.circle.setAttribute("stroke-width", hollow ? 2 : sel ? 3 : 2);
+      if (hollow) d.circle.setAttribute("stroke-dasharray", "3 2");
       d.g.setAttribute("opacity", selected && !sel && !near.has(id) && !path.has(id) ? 0.45 : 1);
       const c = countOf(n); d.badge.setAttribute("y", 3.5); d.badge.textContent = c ? (isOpen(n) ? "−" : String(c)) : "";
       d.badge.setAttribute("fill", readableOn(col));

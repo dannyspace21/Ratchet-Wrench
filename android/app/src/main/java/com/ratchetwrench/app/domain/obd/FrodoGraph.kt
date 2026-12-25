@@ -1,6 +1,7 @@
-// FrodoGraph.kt — Frodo's knowledge graph (D141) = Sauron's graph, unchanged, plus what Pulse knows: a "Diagnostics" system with
-// the trouble codes and the saved readings.  A code is also tied (dashed, "may relate to") to the components it usually points at,
-// when that component is already in the graph.  Sauron never calls this.
+// FrodoGraph.kt — Frodo's knowledge graph = Sauron's graph, unchanged, plus what Pulse knows (D141, D190).  The readings themselves stay in the
+// saved history: thousands of numbers would bury the graph.  What goes in is what they mean for a part (HealthSigns): how it is now, tied to
+// the component, and what changed after a service, tied to that record.  Trouble codes are tied (dashed, "may relate to") to the components
+// they usually point at.  Sauron never calls this.
 package com.ratchetwrench.app.domain.obd
 
 import com.ratchetwrench.app.data.DiagCode
@@ -29,14 +30,40 @@ object FrodoGraph {
         }
     }
 
-    /** [readings] = key -> (latest metric value, how many saved); shown under "Saved readings". */
-    fun extend(g: KGraph, codes: List<DiagCode>, readings: Map<String, Pair<Double, Int>>, distanceUnit: String): KGraph {
-        if (codes.isEmpty() && readings.isEmpty()) return g
+    /** A catalog type that has no record yet: its name and system (null = leave it out, for example because of the System filter). */
+    class Part(val label: String, val system: String)
+
+    /**
+     * [points] = HealthSigns.points of the saved readings; [dayStart] turns a record's date into the start of that day in milliseconds.
+     * A sign hangs on the likeliest of its parts that is in the graph.  One outside its healthy range is shown even when none is.
+     */
+    fun extend(g: KGraph, codes: List<DiagCode>, points: Map<String, List<HealthPoint>>, distanceUnit: String, dayStart: (String) -> Long?, part: (String) -> Part?): KGraph {
+        val now = HealthSigns.now(points)
+        if (codes.isEmpty() && now.isEmpty()) return g
         val nodes = g.nodes.toMutableList(); val edges = g.edges.toMutableList()
-        nodes.add(GNode("sys:Diagnostics", "system", "Diagnostics (Pulse)"))
-        edges.add(GEdge("veh", "sys:Diagnostics", "contains", "contains", false))
         val ids = g.nodes.map { it.id }.toHashSet()
+        for (h in now) {
+            val key = h.rule.parts.firstOrNull { "cmp:$it" in ids } ?: h.rule.parts.first().takeIf { k ->
+                val p = if (h.healthy) null else part(k)
+                if (p != null) {
+                    if (ids.add("sys:${p.system}")) { nodes.add(GNode("sys:${p.system}", "system", p.system)); edges.add(GEdge("veh", "sys:${p.system}", "contains", "contains", false)) }
+                    ids.add("cmp:$k"); nodes.add(GNode("cmp:$k", "component", p.label, key = k, system = p.system, records = 0, parts = 0))
+                    edges.add(GEdge("sys:${p.system}", "cmp:$k", "contains", "contains", false))
+                }
+                p != null
+            } ?: continue
+            val id = "ref:sign:${h.rule.key}"
+            nodes.add(GNode(id, "ref", "${h.rule.label} ${HealthSigns.text(h.rule, h.value, distanceUnit)}", refKind = if (h.healthy) "sign" else "watch", key = h.rule.label,
+                title = HealthSigns.range(h.rule, distanceUnit), source = "Read by Pulse · newest ${HealthSigns.WINDOW_DAYS} days, ${h.count} readings"))
+            edges.add(GEdge("cmp:$key", id, "ref", if (h.healthy) "health sign" else "health sign to watch", true))
+            val services = g.edges.filter { it.from == "cmp:$key" && it.type == "record" }.mapNotNull { e -> g.nodes.firstOrNull { it.id == e.to }?.date?.let(dayStart)?.let { e.to to it } }
+            for ((rec, l) in HealthSigns.changes(key, services, points)) l.firstOrNull { it.rule.key == h.rule.key }?.let { c ->
+                edges.add(GEdge(rec, id, "change", "${HealthSigns.text(c.rule, c.before, distanceUnit)} before, ${HealthSigns.text(c.rule, c.after, distanceUnit)} after", true))
+            }
+        }
         if (codes.isNotEmpty()) {
+            nodes.add(GNode("sys:Diagnostics", "system", "Diagnostics (Pulse)"))
+            edges.add(GEdge("veh", "sys:Diagnostics", "contains", "contains", false))
             nodes.add(GNode("cmp:obd_codes", "component", "Trouble codes", key = "obd_codes", system = "Diagnostics (Pulse)", records = 0, parts = 0))
             edges.add(GEdge("sys:Diagnostics", "cmp:obd_codes", "contains", "contains", false))
             // one node per code (the newest sighting), open ones say so
@@ -48,17 +75,6 @@ object FrodoGraph {
                     source = "Read by Pulse · $state"))
                 edges.add(GEdge("cmp:obd_codes", id, "ref", if (state == "open") "open code" else "cleared code", true))
                 for (k in relatedComponents(code)) if ("cmp:$k" in ids) edges.add(GEdge("cmp:$k", id, "ref", "may relate to (not verified)", true))
-            }
-        }
-        if (readings.isNotEmpty()) {
-            nodes.add(GNode("cmp:obd_live", "component", "Saved readings", key = "obd_live", system = "Diagnostics (Pulse)", records = 0, parts = 0))
-            edges.add(GEdge("sys:Diagnostics", "cmp:obd_live", "contains", "contains", false))
-            for ((k, v) in readings) {
-                val p = Pids.byKey[k] ?: continue   // (not the manufacturer's: hundreds of nodes would bury the rest)
-                val id = "ref:obd:$k"
-                nodes.add(GNode(id, "ref", "${p.label} ${Pids.text(p, v.first, distanceUnit)}", refKind = "obd", title = "latest of ${v.second} saved",
-                    source = "Read by Pulse"))
-                edges.add(GEdge("cmp:obd_live", id, "ref", "reading", true))
             }
         }
         return KGraph(nodes, edges, g.guard)

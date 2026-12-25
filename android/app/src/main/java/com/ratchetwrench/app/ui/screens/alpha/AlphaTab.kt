@@ -221,6 +221,9 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     // Remembered: the saved readings can be thousands of rows, so the query isn't restarted on every redraw.
     val readingsFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeReadings(v.id) else kotlinx.coroutines.flow.flowOf(emptyList()) }
     val readings by readingsFlow.collectAsState(initial = emptyList())
+    // what the readings say about the parts, for the knowledge graph
+    val healthFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeHealth(v.id) else kotlinx.coroutines.flow.flowOf(emptyMap()) }
+    val health by healthFlow.collectAsState(initial = emptyMap())
     val obdData = frodo && (readings.isNotEmpty() || diagCodes.isNotEmpty() || diagEvents.isNotEmpty())
     val cur = repo.store.currency
     val today = LocalDate.now()
@@ -514,8 +517,10 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
         if (section == "parts") partsItems(nav, c, list, entryParts, savedParts, specs, catalog, system, v.mileage_unit, cur)
         if (section == "graph") graphItem(nav, c, list, entryParts, savedParts, specs, catalog, system, by, v.displayName(), v.mileage_unit, cur,
             extend = if (!frodo) null else { g ->
-                val latest = readings.associate { it.key to (it.latest to it.count) }
-                com.ratchetwrench.app.domain.obd.FrodoGraph.extend(g, diagCodes, latest, v.mileage_unit)
+                com.ratchetwrench.app.domain.obd.FrodoGraph.extend(g, diagCodes, health, v.mileage_unit,
+                    dayStart = { d -> runCatching { LocalDate.parse(d.take(10)).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull() },
+                    part = { k -> catalog.types.firstOrNull { it.key == k }?.takeIf { system.isEmpty() || it.category == system }
+                        ?.let { com.ratchetwrench.app.domain.obd.FrodoGraph.Part(it.label, it.category) } })
             })
     }
 }

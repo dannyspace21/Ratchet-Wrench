@@ -1,7 +1,7 @@
 // pulse.js — what the web shows of Pulse (issue #21, D142).  The phone reads the car through its OBD-II adapter and syncs the results
 // here: trouble codes, "Codes cleared" events and saved readings.  Connecting, live readings and Clear Codes stay on the phone (they talk
 // to the car).  Readings are stored in metric (as the phone saves them) and shown in the vehicle's own units, like the phone does
-// (android .../domain/obd/Obd.kt: Pids).  Pure functions, unit tested in web/tests/pulse.test.mjs.
+// (android .../domain/obd/Obd.kt: Pids).  Frodo's knowledge graph is in frodo-graph.js.  Pure functions, unit tested in web/tests/pulse.test.mjs.
 
 /** key, label, metric unit, decimals, measure.  Same list and order as the phone (Obd.kt: Pids), checked by catalog/pulse_tests.json. */
 export const PIDS = [
@@ -152,7 +152,8 @@ export function readingSeries(snapshots) {
   for (const s of sorted) {
     const ms = Date.parse(s.at);
     if (!Number.isFinite(ms)) continue;
-    for (const [k, v] of Object.entries(parseReadings(s.readings))) (by[k] ||= []).push([ms, v]);
+    // (veh_km is the vehicle's own mileage, saved to place the readings; it isn't one of them)
+    for (const [k, v] of Object.entries(parseReadings(s.readings))) if (k !== "veh_km") (by[k] ||= []).push([ms, v]);
   }
   const keys = [...PIDS.map((p) => p.key).filter((k) => by[k]), ...Object.keys(by).filter((k) => PID[k]?.maker).sort((a, b) => PID[a].label.localeCompare(PID[b].label)),
     ...Object.keys(by).filter((k) => !PID[k]).sort()];
@@ -180,41 +181,4 @@ export function relatedComponents(code) {
   if (inSet("P0520", "P0521", "P0522", "P0523", "P0524")) return ["oil_change"];
   if (c.startsWith("C003") || c.startsWith("C004") || c.startsWith("C005")) return ["wheel_bearings", "abs"];
   return [];
-}
-
-/** Frodo's knowledge graph: Sauron's graph plus a "Diagnostics (Pulse)" system with the codes and the latest saved readings (phone: FrodoGraph.extend). */
-export function extendGraph(g, codes, snapshots, distanceUnit) {
-  const live = (codes || []).filter((c) => !c.deleted_at);
-  const series = readingSeries(snapshots);
-  if (!live.length && !series.length) return g;
-  const nodes = [...g.nodes], edges = [...g.edges];
-  const ids = new Set(g.nodes.map((n) => n.id));
-  const edge = (from, to, type, verb, dashed) => edges.push({ from, to, type, verb, dashed });
-  nodes.push({ id: "sys:Diagnostics", kind: "system", label: "Diagnostics (Pulse)" });
-  edge("veh", "sys:Diagnostics", "contains", "contains", false);
-  if (live.length) {
-    nodes.push({ id: "cmp:obd_codes", kind: "component", label: "Trouble codes", key: "obd_codes", system: "Diagnostics (Pulse)", records: 0, parts: 0 });
-    edge("sys:Diagnostics", "cmp:obd_codes", "contains", "contains", false);
-    const by = {};
-    for (const c of live) (by[c.code] ||= []).push(c);
-    for (const [code, list] of Object.entries(by)) {
-      const newest = list.reduce((a, b) => (b.first_seen > a.first_seen ? b : a));
-      const state = list.some(isOpen) ? "open" : "cleared";
-      const id = `ref:dtc:${code}`;
-      nodes.push({ id, kind: "ref", label: code, refKind: "dtc", title: (newest.description || "") + (list.length > 1 ? ` · seen ${list.length} times` : ""), source: `Read by Pulse · ${state}` });
-      edge("cmp:obd_codes", id, "ref", state === "open" ? "open code" : "cleared code", true);
-      for (const k of relatedComponents(code)) if (ids.has(`cmp:${k}`)) edge(`cmp:${k}`, id, "ref", "may relate to (not verified)", true);
-    }
-  }
-  if (series.length) {
-    nodes.push({ id: "cmp:obd_live", kind: "component", label: "Saved readings", key: "obd_live", system: "Diagnostics (Pulse)", records: 0, parts: 0 });
-    edge("sys:Diagnostics", "cmp:obd_live", "contains", "contains", false);
-    for (const s of series) {
-      if (!PID[s.key] || PID[s.key].maker) continue;   // hundreds of nodes would bury the rest (the phone does the same)
-      const id = `ref:obd:${s.key}`;
-      nodes.push({ id, kind: "ref", label: `${s.label} ${readingText(s.key, s.latest, distanceUnit)}`, refKind: "obd", title: `latest of ${s.count} saved`, source: "Read by Pulse" });
-      edge("cmp:obd_live", id, "ref", "reading", true);
-    }
-  }
-  return { ...g, nodes, edges };
 }

@@ -40,19 +40,6 @@ test("diagnostics summary and the Garage count", () => {
   assert.equal(codesText(1), "1 pending code"); assert.equal(codesText(2), "2 pending codes");
 });
 
-test("Frodo's graph gains a Diagnostics system with codes and readings; related parts link dashed", async () => {
-  const { extendGraph } = await import("../js/pulse.js");
-  const g = { nodes: [{ id: "veh", kind: "vehicle" }, { id: "cmp:catalytic_converter", kind: "component" }], edges: [], guard: { applied: false } };
-  assert.equal(extendGraph(g, [], [], "mi"), g);
-  const x = extendGraph(g, [{ code: "P0420", first_seen: "2026-01-01", description: "Catalyst", cleared_at: null }],
-    [{ at: "2026-01-01T00:00:00Z", readings: "coolant=90" }], "mi");
-  const ids = x.nodes.map((n) => n.id);
-  assert.ok(ids.includes("sys:Diagnostics") && ids.includes("ref:dtc:P0420") && ids.includes("ref:obd:coolant"));
-  assert.equal(x.nodes.find((n) => n.id === "ref:obd:coolant").label, "Coolant 194°F");
-  assert.ok(x.edges.some((e) => e.from === "cmp:catalytic_converter" && e.to === "ref:dtc:P0420" && e.dashed));
-  assert.equal(x.guard, g.guard);
-});
-
 test("manufacturer sensors get their names from the phone's list, and states show as words (D189)", async () => {
   const { addMakerNames, PID, readingText, readingSeries } = await import("../js/pulse.js");
   const tsv = readFileSync(new URL("../obd/names.tsv", import.meta.url), "utf8");

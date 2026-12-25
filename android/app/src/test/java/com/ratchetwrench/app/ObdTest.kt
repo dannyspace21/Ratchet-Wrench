@@ -28,6 +28,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -261,19 +262,35 @@ class ObdTest {
         assertFalse(p0420.open); assertEquals("car", p0420.cleared_by)
     }
 
-    @Test fun frodoAddsCodesAndReadingsToTheGraphAndSauronsGraphIsUntouched() {
-        val g = KGraph(listOf(GNode("veh", "vehicle", "Car"), GNode("sys:Exhaust", "system", "Exhaust"),
-            GNode("cmp:catalytic_converter", "component", "Catalytic converter", records = 1)), emptyList(), GGuard(3000, 3, false))
-        assertTrue(FrodoGraph.extend(g, emptyList(), emptyMap(), "mi") === g)
-        val x = FrodoGraph.extend(g, listOf(code("P0420"), code("P0420", open = false), code("P0171", open = false)), mapOf("coolant" to (90.0 to 12)), "mi")
-        val ids = x.nodes.map { it.id }
-        assertTrue(ids.containsAll(listOf("sys:Diagnostics", "cmp:obd_codes", "ref:dtc:P0420", "ref:dtc:P0171", "cmp:obd_live", "ref:obd:coolant")))
-        assertEquals("Read by Pulse · open", x.nodes.single { it.id == "ref:dtc:P0420" }.source)
-        assertEquals("Read by Pulse · cleared", x.nodes.single { it.id == "ref:dtc:P0171" }.source)
-        assertTrue(x.nodes.single { it.id == "ref:dtc:P0420" }.title!!.contains("seen 2 times"))
-        assertTrue("tied to the catalytic converter", x.edges.any { it.from == "cmp:catalytic_converter" && it.to == "ref:dtc:P0420" && it.dashed })
-        assertEquals("Coolant 194°F", x.nodes.single { it.id == "ref:obd:coolant" }.label)
-        assertEquals(3, g.nodes.size)   // the original graph object isn't changed
+    @Test fun frodoTiesReadingsAndCodesToThePartsAndSauronsGraphIsUntouched() {
+        val g = KGraph(listOf(GNode("veh", "vehicle", "Car"), GNode("sys:Exhaust", "system", "Exhaust"), GNode("cmp:catalytic_converter", "component", "Catalytic converter", records = 1),
+            GNode("cmp:air_filter", "component", "Engine air filter", records = 1), GNode("rec:1", "record", "Engine air filter", date = "2026-01-20")),
+            listOf(com.ratchetwrench.app.domain.alpha.GEdge("cmp:air_filter", "rec:1", "record", "replaced", false)), GGuard(3000, 5, false))
+        val day = { d: String -> java.time.Instant.parse(d + "T00:00:00Z").toEpochMilli() }
+        val part = { k: String -> if (k == "battery") FrodoGraph.Part("Battery", "Electrical") else null }
+        assertTrue(FrodoGraph.extend(g, emptyList(), emptyMap(), "mi", day, part) === g)
+        fun many(from: String, v: Double) = (0 until 12).map { com.ratchetwrench.app.domain.obd.HealthPoint(day(from) + it * 60_000L, v) }
+        val x = FrodoGraph.extend(g, listOf(code("P0420"), code("P0420", open = false), code("P0171", open = false)),
+            mapOf("trim1" to many("2026-01-15", 12.0) + many("2026-02-01", 3.0), "rest" to many("2026-02-01", 11.9), "hot" to many("2026-02-01", 90.0)), "mi", day, part)
+        fun node(id: String) = x.nodes.singleOrNull { it.id == id }
+        fun edge(a: String, b: String) = x.edges.singleOrNull { it.from == a && it.to == b }
+        assertEquals("Read by Pulse · open", node("ref:dtc:P0420")!!.source)
+        assertEquals("Read by Pulse · cleared", node("ref:dtc:P0171")!!.source)
+        assertTrue(node("ref:dtc:P0420")!!.title!!.contains("seen 2 times"))
+        assertTrue("tied to the catalytic converter", edge("cmp:catalytic_converter", "ref:dtc:P0420")!!.dashed)
+        assertEquals("Long fuel trim 3.0%", node("ref:sign:trim1")!!.label); assertEquals("sign", node("ref:sign:trim1")!!.refKind)
+        assertTrue(edge("cmp:air_filter", "ref:sign:trim1")!!.dashed)
+        assertEquals("12.0% before, 3.0% after", edge("rec:1", "ref:sign:trim1")!!.verb)
+        assertEquals("watch", node("ref:sign:rest")!!.refKind)
+        assertNotNull("a part without a record joins the graph when its sign is one to watch", edge("sys:Electrical", "cmp:battery"))
+        assertNull("a healthy sign without its part stays out", node("ref:sign:hot"))
+        assertEquals(5, g.nodes.size)   // the original graph object isn't changed
+    }
+
+    @Test fun theVehiclesMileageIsSavedFirstAndIsNotAReading() {
+        val s = com.ratchetwrench.app.data.SnapshotSaver("v1").next(1000, mapOf("rpm" to 800.0), emptyMap(), 281000.0)
+        assertEquals(listOf("veh_km=281000.0;rpm=800.0"), s.map { it.readings })
+        assertEquals(listOf("rpm"), com.ratchetwrench.app.data.ReadingSummary.of(s).map { it.key })
     }
 
     @Test fun everyListedCodeIsWellFormed() {

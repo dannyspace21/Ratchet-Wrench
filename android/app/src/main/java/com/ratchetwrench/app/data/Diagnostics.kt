@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import com.ratchetwrench.app.domain.obd.HealthPoint
+import com.ratchetwrench.app.domain.obd.HealthSigns
 import com.ratchetwrench.app.domain.obd.Pid
 import com.ratchetwrench.app.domain.obd.Pids
 import java.time.Instant
@@ -128,6 +130,9 @@ data class ObdSnapshot(
             return ObdSnapshot(vehicle_id = vehicleId, at = Instant.ofEpochMilli(atMs).toString(), dirty = true, readings = s.toString())
         }
 
+        /** The vehicle's own mileage (km) when the readings were taken, first in each main snapshot: it places them, it isn't one of them (D190). */
+        const val MILEAGE = "veh_km"
+
         private const val MAX_CHARS = 1000
 
         private val KEY = Regex("[a-z0-9_]{1,16}")
@@ -142,9 +147,9 @@ class SnapshotSaver(private val vehicleId: String) {
     private val last = HashMap<String, Double>()
 
     /** The standard readings come last, so the newest snapshot is always the one with the main readings. */
-    fun next(atMs: Long, standard: Map<String, Double>, maker: Map<String, Double>): List<ObdSnapshot> {
+    fun next(atMs: Long, standard: Map<String, Double>, maker: Map<String, Double>, vehicleKm: Double? = null): List<ObdSnapshot> {
         val changed = maker.filter { (k, v) -> last.put(k, v) != v }
-        return ObdSnapshot.all(vehicleId, atMs - 1, changed) + ObdSnapshot.all(vehicleId, atMs, standard)
+        return ObdSnapshot.all(vehicleId, atMs - 1, changed) + ObdSnapshot.all(vehicleId, atMs, vehicleKm?.let { mapOf(ObdSnapshot.MILEAGE to it) + standard } ?: standard)
     }
 }
 
@@ -154,7 +159,7 @@ data class ReadingSummary(val key: String, val latest: Double, val low: Double, 
     companion object {
         private const val RECENT = 240
         /** [snapshots] oldest first. */
-        fun of(snapshots: List<ObdSnapshot>): List<ReadingSummary> = snapshots.flatMap { it.values() }.groupBy { it.key }.map { (k, r) ->
+        fun of(snapshots: List<ObdSnapshot>): List<ReadingSummary> = snapshots.flatMap { it.values() }.filter { it.key != ObdSnapshot.MILEAGE }.groupBy { it.key }.map { (k, r) ->
             val v = r.map { it.value }
             ReadingSummary(k, v.last(), v.min(), v.average(), v.max(), v.size, v.takeLast(RECENT), r.first().at, r.last().at, Pids.find(k))
         }
@@ -250,6 +255,11 @@ interface DiagDao {
     /** Every reading of a vehicle summed up (Sauron), worked out in the background: a season of driving is hundreds of thousands of values. */
     fun observeReadings(vehicleId: String): Flow<List<ReadingSummary>> =
         observeSnapshots(vehicleId).conflate().map { ReadingSummary.of(it) }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+
+    /** What the readings say about the parts (HealthSigns), worked out in the background like [observeReadings]. */
+    fun observeHealth(vehicleId: String): Flow<Map<String, List<HealthPoint>>> = observeSnapshots(vehicleId).conflate()
+        .map { l -> HealthSigns.points(l.asSequence().mapNotNull { s -> isoMillis(s.at)?.let { at -> at to s.values().associate { it.key to it.value } } }) }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     @Query("SELECT COUNT(*) FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
     suspend fun snapshotCount(vehicleId: String): Int

@@ -92,6 +92,10 @@ import kotlin.math.min
 private val KIND_NAME = mapOf("vehicle" to "Vehicle", "system" to "System", "component" to "Component", "record" to "Record", "part" to "Installed part",
     "brand" to "Brand", "provider" to "Shop", "ref" to "Compatible or reference")
 
+/** Frodo only: what Pulse adds to the graph, by refKind. */
+private val PULSE_NAME = mapOf("sign" to "Health sign", "watch" to "Health sign to watch", "dtc" to "Trouble code")
+private fun kindOf(n: GNode) = PULSE_NAME[n.refKind] ?: KIND_NAME.getValue(n.kind)
+
 private fun clip(t: String, n: Int) = if (t.length > n) t.take(n - 1) + "…" else t
 
 /** One label on the picture; labels are placed in priority order and one that would sit on an earlier label is left out. */
@@ -263,18 +267,20 @@ fun LazyListScope.graphItem(
         val brandColor = if (dark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
         val provColor = if (dark) Color(0xFF94A3B8) else Color(0xFF64748B)
         fun colorOf(n: GNode): Color = when (n.kind) {
+            "ref" -> when (n.refKind) { "sign" -> c.acc2; "watch" -> c.warn; "dtc" -> aftColor; else -> brandColor }
             "vehicle" -> c.acc; "system" -> sysColor; "component" -> c.maint
             "record" -> c.kind(n.rkind ?: "maintenance")
             "part" -> when (n.origin) { "oem" -> oemColor; "aftermarket" -> aftColor; else -> c.ink3 }
-            "brand", "ref" -> brandColor; else -> provColor
+            "brand" -> brandColor; else -> provColor
         }
 
         AlphaCard(c) {
             if (graph.nodes.size < 2) { AText("Nothing matches these filters.", c.ink2, 13.sp); return@AlphaCard }
             // the legend, like the other charts
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(c.acc to "Vehicle", sysColor to "System", c.maint to "Component / maintenance", c.repair to "Repair", c.inspect to "Inspection", oemColor to "OEM part",
-                    aftColor to "Aftermarket part", brandColor to "Brand", provColor to "Shop").forEach { (col, name) ->
+                val pulse = listOf("sign" to c.acc2, "watch" to c.warn, "dtc" to aftColor).filter { (k, _) -> graph.nodes.any { it.refKind == k } }.map { (k, col) -> col to PULSE_NAME.getValue(k) }
+                (listOf(c.acc to "Vehicle", sysColor to "System", c.maint to "Component / maintenance", c.repair to "Repair", c.inspect to "Inspection", oemColor to "OEM part",
+                    aftColor to "Aftermarket part", brandColor to "Brand", provColor to "Shop") + pulse).forEach { (col, name) ->
                     Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Box(Modifier.size(9.dp).clip(CircleShape).background(col)); AText(name, c.ink2, 11.sp)
                     }
@@ -383,7 +389,7 @@ fun LazyListScope.graphItem(
                         val col = colorOf(n); val isSel = n.id == sel
                         val center = Offset(sx(p.x), sy(p.y))
                         val faded = sel.isNotEmpty() && !isSel && n.id !in near && n.id !in trailSet
-                        if (n.kind == "ref") { drawCircle(c.l1, r, center); drawCircle(col, r, center, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))) }
+                        if (n.kind == "ref" && n.refKind !in PULSE_NAME) { drawCircle(c.l1, r, center); drawCircle(col, r, center, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))) }
                         else { drawCircle(c.l1.copy(alpha = if (faded) 0.45f else 1f), r + 2.dp.toPx(), center); drawCircle(col.copy(alpha = if (faded) 0.45f else 1f), r, center) }
                         if (p.pinned) drawCircle(c.ink, r + 2.dp.toPx(), center, style = Stroke(1.5.dp.toPx()))
                         if (isSel) drawCircle(c.acc, r + 4.dp.toPx(), center, style = Stroke(2.5.dp.toPx()))
@@ -453,7 +459,7 @@ fun LazyListScope.graphItem(
             if (n == null) AText("Pick a node to see what it is and what it is connected to.", c.ink3, 12.sp)
             else {
                 val outs = out[sel].orEmpty(); val ins = inn[sel].orEmpty()
-                AText(if (n.kind == "record") "Record: ${n.label}, ${prettyDate(n.date)}" else "${KIND_NAME.getValue(n.kind)}: ${n.label}", c.ink, 14.sp, FontWeight.Medium, AlphaFonts.head)
+                AText(if (n.kind == "record") "Record: ${n.label}, ${prettyDate(n.date)}" else "${kindOf(n)}: ${n.label}", c.ink, 14.sp, FontWeight.Medium, AlphaFonts.head)
                 when (n.kind) {
                     "vehicle" -> AText("${graph.nodes.count { it.kind == "system" }} systems and ${graph.nodes.count { it.kind == "component" }} components in view. Tap a system to open it.", c.ink2, 12.sp)
                     "system" -> AText("Components: " + outs.filter { it.type == "contains" }.joinToString(", ") { byId.getValue(it.to).let { x -> "${x.label} (${x.records})" } }, c.ink2, 12.sp)
@@ -470,6 +476,7 @@ fun LazyListScope.graphItem(
                         ins.firstOrNull { it.type == "record" }?.let { AText("${it.verb} ${byId.getValue(it.from).label}", c.ink2, 12.sp) }
                         outs.firstOrNull { it.type == "doneby" }?.let { AText("Done by ${byId.getValue(it.to).label}", c.ink2, 12.sp) }
                         outs.filter { it.type == "installed" }.forEach { AText("Installed ${byId.getValue(it.to).label}", c.ink2, 12.sp) }
+                        outs.filter { it.type == "change" }.forEach { AText("Since this service: ${byId.getValue(it.to).key} ${it.verb}", c.ink, 12.sp, FontWeight.Medium) }
                         Row(Modifier.heightIn(min = 44.dp).clickable { nav.navigate("entry/${n.entryId}") }, verticalAlignment = Alignment.CenterVertically) { AText("Open the record", c.acc, 12.5.sp) }
                     }
                     "part" -> {
@@ -484,7 +491,13 @@ fun LazyListScope.graphItem(
                         AText("Work in: " + bySystem.entries.joinToString(", ") { "${it.key} (${it.value})" }, c.ink2, 12.sp)
                         AText(if (sel in expProv) "Tap the shop again to hide where it worked." else "Tap the shop again to draw lines to every component it worked on.", c.ink3, 11.5.sp)
                     }
-                    "ref" -> {
+                    "ref" -> if (n.refKind in PULSE_NAME) {
+                        AText(n.title.orEmpty(), c.ink, 12.sp)
+                        AText(n.source.orEmpty(), c.ink3, 11.5.sp)
+                        ins.filter { it.type == "change" }.forEach { e -> val r = byId.getValue(e.from)
+                            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { nav.navigate("entry/${r.entryId}") }.semantics(mergeDescendants = true) { contentDescription = "${r.label} ${prettyDate(r.date)}: ${e.verb}. Open the record" }, verticalAlignment = Alignment.CenterVertically) {
+                                AText("${r.label}, ${prettyDate(r.date)}: ${e.verb}", c.acc, 12.sp) } }
+                    } else {
                         AText("Compatible (not verified), not proof anything was installed.", c.ink, 12.sp, FontWeight.Medium)
                         AText("${n.title} · " + (if (n.refKind == "saved") "saved on the Parts tab" else catalog.spec_sources[n.source] ?: n.source.orEmpty()), c.ink2, 12.sp)
                         if (n.matchesInstalled != null) AText("Equals the number of an installed part.", c.acc, 12.sp)

@@ -15,7 +15,7 @@ import { partsSection } from "./alpha-parts.js";
 import { graphSection } from "./alpha-graph.js";
 import { ownershipSection } from "./alpha-ownership.js";
 import { loadPulse, pulseReadingsSection, troubleCodesSection, diagMetricsCard } from "./pulse-view.js";
-import { extendGraph } from "../pulse.js";
+import { extendGraph } from "../frodo-graph.js";
 import { trends, minutesBySystem, minutesByMonth, durText } from "../jobtime.js";
 
 const KIND_COLOR = { maintenance: "--k-maint", repair: "--k-rep", inspection: "--k-insp", expense: "--k-exp" };
@@ -123,7 +123,9 @@ export async function alphaTab(body, v, { catalog, label, frodo = false }) {
 
   const maint = maintenanceSections({ root, live, reminders, catalog, v, openHref: (id) => `#/e/${id}` });
 
-  const gr = graphSection({ catalog, v, openHref: (id) => `#/e/${id}`, extend: frodo ? (g) => extendGraph(g, pulse.codes, pulse.snaps, v.mileage_unit || "mi") : null });
+  // a part with a health sign to watch but no record: its name and system, unless the System filter leaves it out
+  const partOf = (k) => { const t = catalog.types.find((x) => x.key === k); return t && (!F.system || t.category === F.system) ? { label: t.label, system: t.category } : null; };
+  const gr = graphSection({ catalog, v, openHref: (id) => `#/e/${id}`, extend: frodo ? (g) => extendGraph(g, pulse.codes, pulse.snaps, v.mileage_unit || "mi", partOf) : null });
   const ow = ownershipSection({ v, live, today: T });
   const pt = partsSection({ catalog, v, openHref: (id) => `#/e/${id}` });
   const tl = timelineSection({ root, live, catalog, label, v, openHref: (id) => `#/e/${id}` });

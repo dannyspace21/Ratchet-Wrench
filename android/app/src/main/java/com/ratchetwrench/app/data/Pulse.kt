@@ -263,7 +263,8 @@ object Pulse {
                     // The moment a warning starts is saved too, so it can be looked at afterwards.
                     if (now - lastSave >= SAVE_EVERY_MS || _alerts.value.any { it.key !in warned }) {
                         lastSave = now
-                        for (snap in saver.next(now, all - maker.keys, maker)) db.diag().putSnapshot(snap)
+                        val km = db.vehicles().get(vehicleId)?.let { v -> v.current_mileage?.let { if (v.mileage_unit == "mi") it / 0.621371 else it.toDouble() } }
+                        for (snap in saver.next(now, all - maker.keys, maker, km)) db.diag().putSnapshot(snap)
                         if (db.diag().snapshotCount(vehicleId) > KEEP_SNAPSHOTS + 100) db.diag().trimSnapshots(vehicleId, KEEP_SNAPSHOTS)
                     }
                     delay(roundMs)

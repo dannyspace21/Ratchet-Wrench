@@ -1382,3 +1382,13 @@ Daniel, after the first test in his car (2015 Lexus RC 350, 14 values): other OB
 - **Warnings while driving** (`LiveWatch.kt`): overheating, transmission fluid, oil and catalyst too hot, battery not charging, voltage too high, running lean or rich. The limit has to be passed for 10 to 60 seconds. On the Pulse tab only; notifications stay as decided in D141. The limits are general ones, to be tuned with real drives.
 - **Frodo and Sauron are the same thing** (Daniel): Frodo is the area where Pulse data is tried out in Sauron's layout. Pulse Readings, Trouble Codes and the graph additions are therefore in Frodo only, on the phone and the web, and move to Sauron when he says so. New ideas for Pulse data go in Frodo first, never in both.
 - A saved reading keeps three decimals, so a full snapshot fits the 1,000 characters a server accepts; no server change.
+
+## D190 — Pulse's readings are tied to the parts they are about (not released yet)
+Daniel asked how the car's readings connect to the history Frodo already has, and called it the most important thing. They meet at the part: every record belongs to one and has a date, every reading has a time.
+- **Not every reading goes in the knowledge graph.** Thousands of numbers would bury it. They stay in the saved history (charts); the graph gets what they mean for a part. The "Saved readings" branch, with the latest value of each reading tied to nothing, is gone.
+- **Health signs** (`HealthSigns.kt` = `web/js/health.js`): long fuel trim (air and fuel filters), battery with the engine off, charging (alternator), hottest coolant, coolant once warmed up (thermostat), hottest transmission fluid, hottest oil. Each counts only the driving it needs, over the newest two weeks and at least 10 readings, against a wide general limit. Shared cases: `catalog/health_tests.json`.
+- **Before and after a service:** the two weeks before it against the newest two weeks since, never reaching past another service of the same part, and only when the change is worth telling. The record says "Since this service: Long fuel trim 12.0% before, 3.1% after". It states the two numbers and doesn't claim the service caused it.
+- A part with no record joins the graph only when its sign is outside the healthy range.
+- The vehicle's mileage is saved with every snapshot (`veh_km`, first in the row); it isn't shown as a reading.
+- **Not yet:** the rear O2 sensor's swing. One reading a minute is too slow to judge it, so it needs a faster recording first.
+- Clear Codes stays as it is (D141). The page for one code (meaning, causes, search online with year, make, model and code) is a mock-up only.
