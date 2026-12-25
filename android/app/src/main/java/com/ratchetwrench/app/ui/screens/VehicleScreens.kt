@@ -68,6 +68,7 @@ import com.ratchetwrench.app.data.Reminder
 import com.ratchetwrench.app.data.Spec
 import com.ratchetwrench.app.data.Vehicle
 import com.ratchetwrench.app.domain.Catalog
+import com.ratchetwrench.app.domain.VehicleModels
 import com.ratchetwrench.app.report.LocalReport
 import com.ratchetwrench.app.domain.Reminders
 import com.ratchetwrench.app.domain.Vin
@@ -120,8 +121,10 @@ private fun LockedTab(nav: NavHostController, text: String) {
     }
 }
 
-private val TABS get() = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
+/** A vehicle's tabs.  Motorcycles have no Pulse and no Frodo (Pulse's test area): most have no OBD-II port (Daniel, D194). */
+private fun vehicleTabs(kind: String) = listOf("Reminders", "Parts", "History", "Metrics", "Sauron", "Pulse", "Frodo", "Specs", "Documents", "More")
     .filter { it != "Frodo" || !com.ratchetwrench.app.ui.Pro.isPlay }
+    .filter { kind != "motorcycle" || it !in setOf("Pulse", "Frodo") }
 
 /** Opens a web link in the phone's browser. */
 fun openLink(context: Context, url: String) {
@@ -166,7 +169,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var savedKind by rememberSaveable { mutableStateOf<String?>(null) }
     // After Add Service saves, show History on the kind just saved (issue #87).
-    nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = TABS.indexOf("History") }
+    nav.takeResult<String>("savedKind")?.let { savedKind = it; tab = vehicleTabs("car").indexOf("History") }
     var showMileage by remember { mutableStateOf(false) }
     var showQuick by remember { mutableStateOf(false) }
     // Scrolling down hides the header (mileage) and the Add Service button so the list gets the room; scrolling up brings them back (D143).
@@ -181,6 +184,8 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         }
     }
     val v = vehicle ?: return
+    val tabs = vehicleTabs(v.kind)
+    if (tab > tabs.lastIndex) tab = 0   // the vehicle was changed to a motorcycle: it has fewer tabs
     // The first time a vehicle is opened on a new install: the tour of its tabs (D154).  Shown once.
     androidx.compose.runtime.LaunchedEffect(v.id) {
         if (repo.store.vehicleTourPending) { repo.store.vehicleTourPending = false; nav.navigate("vehicle-tour/${v.id}") }
@@ -191,21 +196,21 @@ fun VehicleScreen(nav: NavHostController, id: String) {
     androidx.compose.runtime.LaunchedEffect(setupNoteTick) {
         if (setupNoteTick > 0) {
             val r = snack.showSnackbar(com.ratchetwrench.app.domain.Walkthrough.SETUP_NOTE, actionLabel = "Show me", duration = androidx.compose.material3.SnackbarDuration.Long)
-            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) tab = TABS.size - 1
+            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) tab = tabs.size - 1
         }
     }
     // The setup list can ask for a tab or the mileage box.
     androidx.compose.runtime.LaunchedEffect(com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab, com.ratchetwrench.app.ui.screens.VehicleTabRequest.mileage) {
-        com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab?.let { t -> TABS.indexOf(t).takeIf { it >= 0 }?.let { tab = it } }
+        com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab?.let { t -> tabs.indexOf(t).takeIf { it >= 0 }?.let { tab = it } }
         if (com.ratchetwrench.app.ui.screens.VehicleTabRequest.mileage) showMileage = true
         com.ratchetwrench.app.ui.screens.VehicleTabRequest.tab = null
         com.ratchetwrench.app.ui.screens.VehicleTabRequest.mileage = false
     }
     androidx.compose.runtime.LaunchedEffect(com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind) {
-        com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind?.let { savedKind = it; tab = TABS.indexOf("History"); headerShown = true }
+        com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind?.let { savedKind = it; tab = tabs.indexOf("History"); headerShown = true }
         com.ratchetwrench.app.ui.screens.VehicleTabRequest.kind = null
     }
-    val onPulse = TABS.getOrNull(tab) == "Pulse" && !com.ratchetwrench.app.ui.Pro.pulseSoon
+    val onPulse = tabs.getOrNull(tab) == "Pulse" && !com.ratchetwrench.app.ui.Pro.pulseSoon
     val links = Catalog.links(ctx, v.make, v.kind)
     val ownersUrl = v.owners_url.ifBlank { links.owners ?: "" }
 
@@ -213,7 +218,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         // The full vehicle as the title; editing starts from the Garage pencil (D138).
         // A soft green light at the right while the OBD-II adapter is connected to this vehicle; nothing otherwise (D141).
         topBar = { TopBar(v.fullName().ifBlank { v.displayName() }, onBack = { nav.safeBack() }) {
-            if (!com.ratchetwrench.app.ui.Pro.pulseSoon) com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
+            if ("Pulse" in tabs && !com.ratchetwrench.app.ui.Pro.pulseSoon) com.ratchetwrench.app.ui.screens.pulse.PulseLight(v.id) { showQuick = true }
         } },
         snackbarHost = { SnackbarHost(snack) },
         // Add Service at the bottom, in easy reach (D143: the vehicle has no bottom bar, it gets this button instead).
@@ -224,7 +229,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
                 // On Pulse, Clear Codes sits beside it (D191): orange when there are codes to clear, and there without any, for a clean baseline.
                 androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (onPulse) {
-                    val clear = com.ratchetwrench.app.ui.screens.pulse.rememberClearCodes(nav, v) { savedKind = "diagnostics"; tab = TABS.indexOf("History") }
+                    val clear = com.ratchetwrench.app.ui.screens.pulse.rememberClearCodes(nav, v) { savedKind = "diagnostics"; tab = tabs.indexOf("History") }
                     val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
                     val lit = codes.any { it.open }
                     val ink = if (lit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
@@ -261,14 +266,14 @@ fun VehicleScreen(nav: NavHostController, id: String) {
             }
             val locked = !com.ratchetwrench.app.ui.hasPro()
             PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = MaterialTheme.colorScheme.background) {
-                TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = {
+                tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i; headerShown = true }, text = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(t, fontWeight = FontWeight.SemiBold)
                         if (locked && (t in PRO_TABS || (t == "Pulse" && com.ratchetwrench.app.ui.Pro.pulseSoon))) com.ratchetwrench.app.ui.ProTag("PRO")
                     }
                 }) }
             }
-            when (TABS.getOrNull(tab)) {
+            when (tabs.getOrNull(tab)) {
                 "Reminders" -> RemindersTab(nav, v)
                 "Parts" -> PartsTab(v)
                 "History" -> HistoryTab(nav, v, savedKind) { savedKind = null }
@@ -285,7 +290,7 @@ fun VehicleScreen(nav: NavHostController, id: String) {
         }
     }
     if (showQuick) com.ratchetwrench.app.ui.screens.pulse.PulseQuickSheet(v,
-        onOpenPulse = { showQuick = false; tab = TABS.indexOf("Pulse") }, onOpenCodes = { showQuick = false; nav.navigate("codes/${v.id}") }, onDismiss = { showQuick = false })
+        onOpenPulse = { showQuick = false; tab = tabs.indexOf("Pulse") }, onOpenCodes = { showQuick = false; nav.navigate("codes/${v.id}") }, onDismiss = { showQuick = false })
     if (showMileage) {
         var text by remember { mutableStateOf(v.current_mileage?.toString() ?: "") }
         AlertDialog(onDismissRequest = { showMileage = false }, title = { Text("Update mileage") },
@@ -540,7 +545,7 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { PrimaryButton("Add Reminder", "plus") { creating = true } }
         // Pulse: open trouble codes, just under the button (the code and what it means; no readings).
-        if (openCodes > 0) item { com.ratchetwrench.app.ui.screens.pulse.ReminderCodesCard(nav, v) }
+        if (openCodes > 0 && v.kind != "motorcycle") item { com.ratchetwrench.app.ui.screens.pulse.ReminderCodesCard(nav, v) }
         if (rems.isEmpty()) item { Text("Example: oil change every 5,000 ${v.mileage_unit} or 6 months, whichever comes first.", color = LocalExtra.current.muted) }
         // Overdue first, then due soon, then everything in good standing.
         items(Reminders.byUrgency(rems, v.current_mileage), key = { it.id }) { r ->
@@ -881,6 +886,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
         }
     }
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
+    var modelsNote by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(id) {
@@ -902,11 +908,20 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
         repo.store.tracePhoto("camera returned ${list.size} photo(s); first exists=${list.firstOrNull()?.let { java.io.File(it).exists() }}")
         list.firstOrNull()?.let { photoPath = it }
     }
-    // Model suggestions for the chosen make (and year), straight from NHTSA.
+    // Model suggestions for the chosen make (and year): the built-in list at once, then with what NHTSA has now (D193).
     LaunchedEffect(make, year, kind) {
+        modelsNote = null
+        if (make.isBlank()) { models = emptyList(); return@LaunchedEffect }
+        val y = year.toIntOrNull()?.takeIf { it in 1900..2100 }
+        val builtIn = withContext(Dispatchers.IO) { VehicleModels.of(VehicleModels.get(ctx), make, y, kind) }
+        models = builtIn
         kotlinx.coroutines.delay(500)
-        models = if (make.isBlank()) emptyList() else withContext(Dispatchers.IO) {
-            runCatching { Nhtsa.models(make, year.toIntOrNull()?.takeIf { it in 1900..2100 }, kind) }.getOrDefault(emptyList())
+        val live = withContext(Dispatchers.IO) { runCatching { Nhtsa.models(VehicleModels.nhtsaMake(VehicleModels.get(ctx), make), y, kind) }.getOrNull() }
+        if (live != null) models = VehicleModels.join(builtIn, live)
+        modelsNote = when {
+            live == null && builtIn.isNotEmpty() -> "Couldn't check NHTSA for newer models. This is the built-in list."
+            live == null -> "Couldn't reach NHTSA for this make. Type the model."
+            else -> null
         }
     }
 
@@ -1012,7 +1027,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             Field("Year", year, { year = it.filter { c -> c.isDigit() }.take(4) }, numeric = true)
             com.ratchetwrench.app.ui.SuggestField("Make", make, { make = it }, Catalog.makeNames(ctx, kind))
             com.ratchetwrench.app.ui.SuggestField("Model", model, { model = it }, models,
-                hint = if (make.isNotBlank() && models.isEmpty()) "Type the model (suggestions need the internet)" else null)
+                hint = modelsNote)
             Field("Trim", trim, { trim = it })
             Field("Nickname", nick, { nick = it })
             Field("Current mileage", mileage, { mileage = it.filter { c -> c.isDigit() } }, numeric = true, thousands = true)

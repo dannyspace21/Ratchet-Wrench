@@ -1411,3 +1411,15 @@ Daniel turned down the first computer mock-up because it looked like a phone app
 - **Pulse tab** (`pulse-dash.js`): Metrics' time range, tiles, cards and table. Tiles for miles, fuel economy, signs to watch and codes; every health sign beside the graph of the chosen one; miles and fuel economy by week; then a table of readings, trips or codes whose rows open. Connecting and Clear Codes stay on the phone.
 - **Sauron on the computer has the Pulse data** (Pulse Readings, Trouble Codes, the graph and the Overview cards), shown only when there is some. Frodo is only on the phone, as the place to try things.
 - **Metrics has no Diagnostics card,** on the phone or the computer (Daniel: that is what Sauron is for). Don't add Pulse data there again.
+
+## D193 — Every make's models are built into the app (phone 2.5.26, Docker 2.5.30)
+Daniel: the model list only came live from NHTSA, so with no internet it was empty. "There should be a set list already built in."
+- **`catalog/vehicle_models.json`** (about 90 KB, copied to the phone's assets): every model of the makes in `MAKE_NAMES`, with its years from 1981, from NHTSA's vPIC. `tools/make_vehicle_models.py` makes it, run in GitHub by `vehicle-list.yml`, then `unpack` the log. Run it again after adding a make, and before a release now and then.
+- **The rule** (`VehicleModels.kt` = `built_in_models` in `server/app/catalog.py`, cases in `catalog/vehicle_models_tests.json`): the models of the typed year; every model of the make when the list has nothing for that year. The built-in list shows at once and NHTSA's live answer is added to it. When NHTSA can't be reached, the Model box says so.
+- NHTSA has a few makes under another name ("Zero Motorcycles"), and Scion under Toyota: both are in the tool.
+- The names are NHTSA's own (a Lexus RC 350 is "RC" there), because recalls are looked up by them.
+- The phone's Make and Model lists stopped at 40 names; now they show all. VinFast, Ineos, Plymouth, Eagle, Geo and Daewoo were added.
+- **No trims** (Daniel): NHTSA's list has none, and the free ones are partial. A VIN still fills the trim.
+
+## D194 — No Pulse on motorcycles (phone 2.5.26, Docker 2.5.30)
+Daniel: motorcycles have no standard OBD-II port, and one behaviour is simpler than a tab with a message. On a motorcycle there is no Pulse tab, no Clear Codes, no Frodo (Pulse's test area), no Pulse sections in Sauron, no OBD-II item on the setup list, and it can't be chosen for the adapter. Some newer bikes do have a standard system, and California requires one from model year 2028: look at it again after a test on a real one.

@@ -1128,6 +1128,36 @@ class ScreensTest {
         }
     }
 
+    /** A motorcycle has no Pulse and no Frodo (most have no OBD-II port); a car keeps both (D194). */
+    @Test
+    fun motorcyclesHaveNoPulse() {
+        startPhoneOnlyWithVehicle()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pulse").fetchSemanticsNodes().isNotEmpty() && rule.onAllNodesWithText("Frodo").fetchSemanticsNodes().isNotEmpty() }
+        val repo = com.ratchetwrench.app.data.Repository(ApplicationProvider.getApplicationContext())
+        kotlinx.coroutines.runBlocking { repo.saveVehicle(repo.db.vehicles().observeAll().first().first().copy(kind = "motorcycle", make = "Honda", model = "Grom")) }
+        waitForText("Honda Grom", substring = true)
+        for (t in listOf("Pulse", "Frodo")) org.junit.Assert.assertTrue("no $t on a motorcycle", rule.onAllNodesWithText(t).fetchSemanticsNodes().isEmpty())
+        waitForText("Sauron"); click("More")
+    }
+
+    /** Add vehicle has every make and that make's models with no internet (D193): the list used to stop at 40 names. */
+    @Test
+    fun makesAndModelsAreBuiltIn() {
+        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        waitForText("No vehicles yet"); click("Add vehicle"); waitForText("Save vehicle")
+        fun box(label: String) = rule.onAllNodes(hasText(label) and hasSetTextAction())[0]
+        box("Year").performScrollTo(); box("Year").performTextInput("2015")
+        box("Make").performScrollTo()
+        rule.onNodeWithContentDescription("Show Make choices").performClick(); waitForText("Acura")
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).let { it[it.fetchSemanticsNodes().size - 1] }.performScrollToNode(hasText("Volvo"))
+        rule.onNodeWithText("Volvo").performClick()
+        box("Make").performTextReplacement("Toyota")
+        box("Model").performScrollTo(); box("Model").performTextInput("Coro")
+        waitForText("Corolla")
+        rule.onNodeWithText("Corolla").performClick()
+        rule.waitUntil(15_000) { rule.onAllNodes(hasText("Corolla") and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     /** Adding a car: the purchase price always shows the $ sign and its commas (21,500), and is written with cents when left. */
     @Test
     fun purchasePriceShowsDollarSignAndCommas() {

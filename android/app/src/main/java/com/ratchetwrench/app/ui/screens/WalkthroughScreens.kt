@@ -281,7 +281,7 @@ object VehicleTabRequest {
 /** Bumped when a hand-ticked row changes, so every screen showing the progress updates. */
 private object SetupTicks { var version by mutableIntStateOf(0) }
 
-class SetupState(val done: Set<String>, val auto: Set<String>, val play: Boolean, val pro: Boolean, val toggle: (String) -> Unit) {
+class SetupState(val done: Set<String>, val auto: Set<String>, /** Leaves the OBD-II item out. */ val play: Boolean, val pro: Boolean, val toggle: (String) -> Unit) {
     val count: Int get() = Walkthrough.doneCount(done, play, pro)
     val total: Int get() = Walkthrough.counted(play, pro).size
     /** A Pro item someone without Pro sees: tagged, opens the Pro page, not counted. */
@@ -309,7 +309,8 @@ fun rememberSetupState(v: com.ratchetwrench.app.data.Vehicle): SetupState {
         if (ReminderWorker.canNotify(ctx)) add("notifications")
         if (repo.store.obdAddress.isNotEmpty()) add("obd")
     }
-    return SetupState(auto + ticks, auto, com.ratchetwrench.app.ui.Pro.isPlay, com.ratchetwrench.app.ui.hasPro()) { key ->
+    // No OBD-II adapter on the list in the Play build, or for a motorcycle (D194).
+    return SetupState(auto + ticks, auto, com.ratchetwrench.app.ui.Pro.isPlay || v.kind == "motorcycle", com.ratchetwrench.app.ui.hasPro()) { key ->
         val now = repo.store.setupTicks(v.id)
         repo.store.setSetupTicks(v.id, if (key in now) now - key else now + key)
         SetupTicks.version++

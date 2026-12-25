@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -231,7 +233,7 @@ fun SuggestField(label: String, value: String, onChange: (String) -> Unit, optio
     var open by remember { mutableStateOf(false) }
     val shown = remember(value, options) {
         val q = value.trim()
-        (if (q.isEmpty()) options else options.filter { it.contains(q, ignoreCase = true) && !it.equals(q, ignoreCase = true) }).take(40)
+        (if (q.isEmpty()) options else options.filter { it.contains(q, ignoreCase = true) && !it.equals(q, ignoreCase = true) })
     }
     Box {
         OutlinedTextField(value, { onChange(it); open = true },
@@ -245,8 +247,11 @@ fun SuggestField(label: String, value: String, onChange: (String) -> Unit, optio
         androidx.compose.material3.DropdownMenu(expanded = open && shown.isNotEmpty(), onDismissRequest = { open = false },
             properties = androidx.compose.ui.window.PopupProperties(focusable = false),
             modifier = Modifier.heightIn(max = 320.dp)) {
-            shown.forEach { option ->
-                androidx.compose.material3.DropdownMenuItem(text = { Text(option) }, onClick = { onChange(option); open = false })
+            // Every choice is there, drawn as it scrolls into view.  A lazy list inside a menu needs its size set.
+            LazyColumn(Modifier.size(280.dp, (shown.size * 48).coerceAtMost(304).dp)) {
+                items(shown) { option ->
+                    androidx.compose.material3.DropdownMenuItem(text = { Text(option) }, onClick = { onChange(option); open = false })
+                }
             }
         }
     }

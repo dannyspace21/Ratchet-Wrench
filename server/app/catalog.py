@@ -33,6 +33,33 @@ def load_catalog() -> dict:
     return json.loads(_catalog_path().read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def vehicle_models() -> dict:
+    """The built-in list {"asof", "nhtsa", "car": {make: {model: years}}, "motorcycle": ...} (D193).  Empty when the file is missing: a
+    server without it still has NHTSA's live answers."""
+    path = asset_path("catalog", "vehicle_models.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def nhtsa_make(make: str) -> str:
+    """NHTSA's name for a make ("Zero" is "Zero Motorcycles" there)."""
+    names = vehicle_models().get("nhtsa") or {}
+    return next((theirs for ours, theirs in names.items() if ours.lower() == make.strip().lower()), make)
+
+
+def _in_years(spans: str, year: int) -> bool:
+    """Whether "1996-2004,2010" covers a year."""
+    return any(int(a) <= year <= int(b or a) for a, _, b in (s.partition("-") for s in spans.split(",") if s))
+
+
+def built_in_models(make: str, year: int | None, kind: str) -> list[str]:
+    """Models of a make for a year.  A year the list has nothing for (none typed, before 1981, or newer than the list) gives every
+    model of the make.  Same rule as the phone (VehicleModels.kt); cases in catalog/vehicle_models_tests.json."""
+    makes = vehicle_models().get(kind) or {}
+    models = next((m for name, m in makes.items() if name.lower() == make.strip().lower()), {})
+    return ([m for m, spans in models.items() if _in_years(spans, year)] if year else []) or list(models)
+
+
 def type_keys() -> set[str]:
     """All valid maintenance/repair type keys."""
     return {t["key"] for t in load_catalog()["types"]}

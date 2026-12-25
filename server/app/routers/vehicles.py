@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from .. import schemas
 from ..carfax import DEFAULT_REMINDERS, parse_carfax
-from ..catalog import make_links, type_label
+from ..catalog import built_in_models, make_links, nhtsa_make, type_label
 from ..config import get_settings
 from ..database import get_db
 from ..models import Attachment, Entry, OdometerReading, Reminder, User, Vehicle, VehicleRecall, VehicleSpec, utcnow
@@ -67,17 +67,23 @@ async def vin_decode(body: schemas.VinDecodeIn, user: User = Depends(current_use
 
 
 @router.get("/vehicle-models")
-async def vehicle_models(make: str, kind: str = "car", year: int | None = None, user: User = Depends(current_user)) -> dict:
-    """Model names for a make (and year) from NHTSA, for the Add vehicle form."""
+async def vehicle_models(make: str, kind: str = "car", year: int | None = None, live: bool = True, user: User = Depends(current_user)) -> dict:
+    """Model names for a make (and year), for the Add vehicle form: the built-in list, plus what NHTSA has now.  live=false gives the
+    built-in ones at once.  "checked" is false when NHTSA wasn't asked or didn't answer."""
     if kind not in ("car", "motorcycle"):
         kind = "car"
     if year is not None and not 1900 <= year <= 2100:
         year = None
-    try:
-        models = await asyncio.to_thread(nhtsa_models, make, year, kind)
-    except RuntimeError as exc:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from None
-    return {"make": make, "year": year, "kind": kind, "models": models}
+    models, checked = {m.lower(): m for m in built_in_models(make, year, kind)}, False
+    if live:
+        try:
+            for m in await asyncio.to_thread(nhtsa_models, nhtsa_make(make), year, kind):
+                models.setdefault(m.lower(), m)
+            checked = True
+        except RuntimeError as exc:
+            if not models:
+                raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from None
+    return {"make": make, "year": year, "kind": kind, "models": [models[k] for k in sorted(models)], "checked": checked}
 
 
 # Lookup rows carry this edit time so ANY change the owner makes wins.

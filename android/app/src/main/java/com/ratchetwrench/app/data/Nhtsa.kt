@@ -125,7 +125,8 @@ object Nhtsa {
         val key = "$kind|${m.lowercase()}|${year ?: ""}"
         modelCache[key]?.let { return it }
         val types = if (kind == "motorcycle") listOf("motorcycle") else listOf("car", "mpv", "truck")
-        val names = sortedSetOf(String.CASE_INSENSITIVE_ORDER)
+        val found = LinkedHashSet<Pair<String, String>>()
+        fun plain(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
         for (t in types) {
             val url = okhttp3.HttpUrl.Builder().scheme("https").host("vpic.nhtsa.dot.gov")
                 .addPathSegments("api/vehicles/GetModelsForMakeYear/make").addPathSegment(m)
@@ -136,10 +137,13 @@ object Nhtsa {
                 res.body.string().take(1024 * 1024)
             }
             JsonFormat.parseToJsonElement(body).jsonObject["Results"]?.jsonArray?.forEach { r ->
-                r.jsonObject["Model_Name"]?.jsonPrimitive?.content?.trim()?.takeIf { it.isNotEmpty() }?.let { names.add(it) }
+                val name = r.jsonObject["Model_Name"]?.jsonPrimitive?.content?.trim().orEmpty()
+                if (name.isNotEmpty()) found.add(plain(r.jsonObject["Make_Name"]?.jsonPrimitive?.content ?: m) to name)
             }
         }
-        return names.toList().take(500).also { modelCache[key] = it }
+        // NHTSA also answers for makes that only contain the name.  Keep the make that was asked for, unless it is only part of one ("Mercedes").
+        val mine = found.filter { it.first == plain(m) }.ifEmpty { found }
+        return mine.map { it.second }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }.also { modelCache[key] = it }
     }
 
     /** One recall as NHTSA lists it (for a year/make/model, not a VIN). */

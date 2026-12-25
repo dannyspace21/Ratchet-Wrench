@@ -99,6 +99,8 @@ Run what applies before you commit. Report the counts.
 - D190 (same release): readings are tied to parts by `HealthSigns.kt` = `web/js/health.js` (cases in `catalog/health_tests.json`) and Frodo's graph by `FrodoGraph.kt` = `web/js/frodo-graph.js`; change each pair together. Raw readings never go in the graph.
 - D191 (same release): Pulse pages, trips, Clear Codes and widgets. `Trips.kt` = `web/js/trips.js` (cases in `catalog/trip_tests.json`): change both. Pulse's service, permissions and widgets go in `android/app/src/direct/AndroidManifest.xml` only, never the Play build. By-hand test builds keep the Pulse test pictures (`pulse-shots`).
 - D192 (same release): the computer's Pulse tab (`web/js/views/pulse-dash.js`) is built from Metrics' parts; Pulse data is in Sauron there, with no Frodo on the web. Nothing from Pulse goes in Metrics, on either side (Daniel).
+- D193 (2.5.26 phone / Docker 2.5.30): models are built in (`catalog/vehicle_models.json` and the phone's copy, made by `tools/make_vehicle_models.py` in GitHub, never by hand); the rule is `VehicleModels.kt` = `built_in_models` (`server/app/catalog.py`), cases in `catalog/vehicle_models_tests.json`. Run the tool again after adding a make. No trim list (Daniel).
+- D194 (same release): no Pulse, Clear Codes or Frodo on motorcycles, phone and web (Daniel).
 - D168: phone and Docker release separately (`android.yml`, `docker.yml`); Windows releases paused until Daniel says otherwise. The first Docker-only release is 2.5.17.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

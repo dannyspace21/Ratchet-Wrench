@@ -1157,6 +1157,24 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
   });
 
+  // Built-in makes and models (D193), and no Pulse on a motorcycle (D194).
+  await step("built-in models, and a motorcycle", async () => {
+    await go(page, `${BASE}/#/v/new`); await page.reload(); await page.waitForSelector("#rw-make-list option", { state: "attached" });
+    const box = (label) => page.locator("label.field", { hasText: label }).locator("input").first();
+    await box("Year").fill("2015"); await box("Make").fill("Toyota"); await box("Make").press("Tab");
+    await page.waitForSelector('#rw-model-list option[value="Corolla"]', { state: "attached", timeout: 5000 });
+    check("Add vehicle: Toyota's 2015 models are there", (await page.locator('#rw-model-list option[value="Tacoma"]').count()) === 1 && (await page.locator('#rw-model-list option[value="Celica"]').count()) === 0);
+    const bike = await page.evaluate(async () => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
+      return (await (await fetch("/api/vehicles", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ kind: "motorcycle", year: 2022, make: "Honda", model: "Grom" }) })).json()).id;
+    });
+    await go(page, `${BASE}/#/v/${bike}/pulse`); await page.waitForSelector("nav.tabs a.active");
+    check("a motorcycle has no Pulse tab, and its address opens Reminders", (await page.locator('nav.tabs a[href$="/pulse"]').count()) === 0 && /reminders$/.test(await page.locator("nav.tabs a.active").getAttribute("href")));
+    await go(page, `${BASE}/#/v/${vid}/reminders`); await page.waitForSelector("nav.tabs a.active");
+    check("a car keeps its Pulse tab", (await page.locator('nav.tabs a[href$="/pulse"]').count()) === 1);
+    await page.evaluate(async (id) => { const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || ""; await fetch(`/api/vehicles/${id}`, { method: "DELETE", headers: { "X-CSRF-Token": csrf } }); }, bike);
+  });
+
   for (const [name, hash] of [["vehicle history", `#/v/${vid}/history`], ["edit vehicle", `#/v/${vid}/edit`], ["add entry", `#/v/${vid}/entry/new`],
     ["door sticker", `#/v/${vid}/sticker`], ["Carfax import", `#/v/${vid}/carfax`], ["owner's manual", `#/v/${vid}/manual`], ["service schedule", `#/v/${vid}/schedule`],
     ["add vehicle", "#/v/new"], ["icon set", "#/icons"], ["shopping", "#/shopping"], ["settings", "#/settings"], ["garage", "#/"]]) {

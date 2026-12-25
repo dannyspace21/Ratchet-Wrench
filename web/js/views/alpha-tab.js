@@ -30,7 +30,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 /** Sauron, with what Pulse on the phone read from the car.  (Frodo, its test copy, is only on the phone.) */
 export async function alphaTab(body, v, { catalog, label }) {
-  const pulseP = loadPulse(v.id);
+  const pulseP = v.kind === "motorcycle" ? { snaps: [], codes: [], events: [] } : loadPulse(v.id);   // no Pulse on motorcycles (D194)
   const [entries, recalls, reminders, entryParts, savedParts, specs, pulse] = await Promise.all([api(`/api/entries?vehicle_id=${v.id}`), api(`/api/recalls?vehicle_id=${v.id}`).catch(() => []), api(`/api/reminders?vehicle_id=${v.id}`).catch(() => []),
     api(`/api/entry_parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/parts?vehicle_id=${v.id}`).catch(() => []), api(`/api/specs?vehicle_id=${v.id}`).catch(() => []), pulseP]);
   const live = entries.filter((e) => !e.deleted_at);

@@ -282,6 +282,11 @@ _MODEL_CACHE: dict[tuple[str, int | None, str], list[str]] = {}
 _MAKE_RE = re.compile(r"^[^\x00-\x1f\x7f]{1,60}$")
 
 
+def _plain(name: str) -> str:
+    """'GAS GAS' and 'GasGas' are the same make."""
+    return "".join(c for c in name.lower() if c.isalnum())
+
+
 def nhtsa_models(make: str, year: int | None, kind: str, timeout: float = 10.0) -> list[str]:
     """Model names NHTSA knows for a make (and model year), for cars or
     motorcycles.  Only the make name and year are sent.  Cached in memory.
@@ -297,7 +302,7 @@ def nhtsa_models(make: str, year: int | None, kind: str, timeout: float = 10.0) 
         return _MODEL_CACHE[key]
     # Cars: passenger cars, SUVs/minivans (MPV) and pickups.  Motorcycles: motorcycles.
     types = ["motorcycle"] if kind == "motorcycle" else ["car", "mpv", "truck"]
-    names: set[str] = set()
+    found: set[tuple[str, str]] = set()
     for vtype in types:
         path = f"/GetModelsForMakeYear/make/{urllib.parse.quote(make)}"
         if year:
@@ -315,8 +320,10 @@ def nhtsa_models(make: str, year: int | None, kind: str, timeout: float = 10.0) 
         for r in results:
             name = str(r.get("Model_Name") or "").strip()
             if name:
-                names.add(name)
-    models = sorted(names, key=str.lower)[:500]
+                found.add((_plain(str(r.get("Make_Name") or make)), name))
+    # NHTSA also answers for makes that only contain the name.  Keep the make that was asked for, unless it is only part of one ("Mercedes").
+    exact = {name for mk, name in found if mk == _plain(make)}
+    models = sorted(exact or {name for _, name in found}, key=str.lower)
     if len(_MODEL_CACHE) > 500:
         _MODEL_CACHE.clear()
     _MODEL_CACHE[key] = models

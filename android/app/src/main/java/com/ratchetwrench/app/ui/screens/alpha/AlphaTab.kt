@@ -358,7 +358,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
                 }
             }
         }
-        diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)
+        if (v.kind != "motorcycle") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)   // no Pulse on motorcycles (D194)
         if (frodo) insightItems(c, insight, health, diagCodes, diagEvents, services, v.mileage_unit)
         // ---- spending over time
         item {

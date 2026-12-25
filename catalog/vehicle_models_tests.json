@@ -1,0 +1,16 @@
+{
+  "_comment": "Built-in models for the Add vehicle form (D193): server/app/catalog.py built_in_models and the phone's VehicleModels.of.  A year with nothing in the list gives every model of the make.",
+  "list": {"asof": "2026-12-25", "nhtsa": {"Zero": "Zero Motorcycles"},
+    "car": {"Toyota": {"Camry": "1983-2027", "Celica": "1981-2005", "FJ Cruiser": "2007-2014", "Supra": "1981-1998,2020-2026", "T100": ""}, "Honda": {"Civic": "1981-2027"}},
+    "motorcycle": {"Honda": {"Grom": "2014-2027"}}},
+  "cases": [
+    {"kind": "car", "make": "Toyota", "year": 2010, "models": ["Camry", "FJ Cruiser"]},
+    {"kind": "car", "make": " toyota ", "year": 1998, "models": ["Camry", "Celica", "Supra"]},
+    {"kind": "car", "make": "Toyota", "year": 2027, "models": ["Camry"]},
+    {"kind": "car", "make": "Toyota", "year": 2029, "models": ["Camry", "Celica", "FJ Cruiser", "Supra", "T100"]},
+    {"kind": "car", "make": "Toyota", "year": null, "models": ["Camry", "Celica", "FJ Cruiser", "Supra", "T100"]},
+    {"kind": "motorcycle", "make": "Honda", "year": 2015, "models": ["Grom"]},
+    {"kind": "car", "make": "Honda", "year": 2015, "models": ["Civic"]},
+    {"kind": "car", "make": "Nobody", "year": 2015, "models": []}
+  ]
+}

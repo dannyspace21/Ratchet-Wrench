@@ -40,9 +40,10 @@ const SOURCE_CLASS = { vin: "src-vin", provider: "src-vin", sticker: "src-sticke
 // ===========================================================================
 export async function vehicleView(main, { params }) {
   const [id, tabParam] = params;
-  const tab = TABS.some(([k]) => k === tabParam) ? tabParam : "reminders";
   const [v, catalog, links] = await Promise.all([api(`/api/vehicles/${id}`), getCatalog(), api(`/api/vehicles/${id}/links`).catch(() => ({}))]);
   const label = Object.fromEntries(catalog.types.map((t) => [t.key, t.label]));
+  const sections = TABS.filter(([k]) => k !== "pulse" || v.kind !== "motorcycle");   // most motorcycles have no OBD-II port (D194)
+  const tab = sections.some(([k]) => k === tabParam) ? tabParam : "reminders";
 
   // At phone width the page follows the Android app (issue #85): a slim title bar (back, the full vehicle), mileage and Add Service on one
   // line, then text tabs.  Door Sticker, Carfax, the report and the manufacturer's site are tiles on the last tab, More.  Desktop keeps the card.  Controls that only
@@ -64,7 +65,7 @@ export async function vehicleView(main, { params }) {
       h("div", { class: "btn-row vhead-btns" },
         h("a", { class: "btn primary", href: `#/v/${id}/entry/new` }, icon("u-plus"), "Add Service"))));
 
-  const tabs = h("nav", { class: "tabs", "aria-label": "Vehicle sections" }, TABS.map(([key, text, ic]) =>
+  const tabs = h("nav", { class: "tabs", "aria-label": "Vehicle sections" }, sections.map(([key, text, ic]) =>
     h("a", { href: `#/v/${id}/${key}`, class: key === tab ? "active" : "", "aria-current": key === tab ? "page" : null }, icon(ic), text)));
 
   const body = h("div", { class: "veh-body" });
@@ -307,7 +308,7 @@ async function remindersTab(body, v, { catalog, label }) {
   const add = h("button", { class: "btn primary", type: "button", "data-fab": "", onclick: () => editReminder(v, null, catalog) }, icon("u-plus"), "Add Reminder");
   mount(body, h("div", { class: "stack" },
     h("div", { class: "row between rem-head" }, h("span", {}), add),
-    reminderCodesCard(v, pulse.codes),
+    v.kind === "motorcycle" ? null : reminderCodesCard(v, pulse.codes),
     rems.length ? h("div", { class: "list" }, byUrgency(rems).map((r) => {
       const item = reminderItem(r, null, label);
       item.removeAttribute("href");
@@ -522,6 +523,8 @@ export async function vehicleFormView(main, { params }) {
   const year = field("Year", { inputmode: "numeric", value: v.year ?? "", maxlength: 4 });
   const make = field("Make", { value: v.make || "", maxlength: 64, placeholder: "Pick or type, e.g. Lexus", list: "rw-make-list", autocomplete: "off" });
   const model = field("Model", { value: v.model || "", maxlength: 64, placeholder: "Pick or type, e.g. RC 350", list: "rw-model-list", autocomplete: "off" });
+  const modelNote = h("span", { class: "hint", role: "status" });
+  model.append(modelNote);
   const trim = field("Trim", { value: v.trim || "", maxlength: 64 });
   const nick = field("Nickname", { value: v.nickname || "", maxlength: 64 });
   const mileage = mileageField("Current mileage", { value: v.current_mileage ?? "" });
@@ -548,7 +551,7 @@ export async function vehicleFormView(main, { params }) {
   const photo = filePicker({ accept: "image/jpeg,image/png,image/heic,image/heif", multiple: false, label: id ? "Replace vehicle photo" : "Add a vehicle photo" });
   let decodedSpecs = draft?.specs || [];
 
-  // Model suggestions for the chosen make (and year), from NHTSA via the server.
+  // Model suggestions for the chosen make (and year): the built-in list at once, then with what NHTSA has now (D193).
   let modelsFor = "";
   async function loadModels() {
     const mk = make.input.value.trim();
@@ -556,10 +559,17 @@ export async function vehicleFormView(main, { params }) {
     const key = `${kind}|${mk.toLowerCase()}|${yr || ""}`;
     if (!mk || key === modelsFor) return;
     modelsFor = key;
+    const url = `/api/vehicle-models?make=${encodeURIComponent(mk)}&kind=${kind}${yr ? `&year=${yr}` : ""}`;
+    const show = (list) => { if (modelsFor === key) modelList.replaceChildren(...list.map((m) => h("option", { value: m }))); };
+    const say = (t) => { if (modelsFor === key) modelNote.textContent = t; };
+    modelNote.textContent = "";
+    const own = await api(`${url}&live=false`).then((r) => r.models, () => []);
+    show(own);
     try {
-      const r = await api(`/api/vehicle-models?make=${encodeURIComponent(mk)}&kind=${kind}${yr ? `&year=${yr}` : ""}`);
-      if (modelsFor === key) modelList.replaceChildren(...r.models.map((m) => h("option", { value: m })));
-    } catch { modelList.replaceChildren(); /* offline: you can still type the model */ }
+      const r = await api(url);
+      show(r.models);
+      if (!r.checked) say("Couldn't check NHTSA for newer models. This is the built-in list.");
+    } catch { say(own.length ? "Couldn't check NHTSA for newer models. This is the built-in list." : "Couldn't reach NHTSA for this make. Type the model."); }
   }
   function saveDraft() {
     try {

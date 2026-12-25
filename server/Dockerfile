@@ -55,7 +55,7 @@ RUN pip install --require-hashes --only-binary=:all: -r requirements.txt \
 # Application code and shared assets (read-only for the rw user).
 COPY server/app ./app
 COPY LICENSE /app/LICENSE
-COPY catalog/catalog.json /app/catalog/catalog.json
+COPY catalog/catalog.json catalog/vehicle_models.json /app/catalog/
 COPY icons /app/icons
 COPY brand /app/brand
 COPY web /app/web

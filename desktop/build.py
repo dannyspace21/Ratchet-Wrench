@@ -68,6 +68,7 @@ def main() -> None:
         data("icons", "icons"),
         data("brand", "brand"),
         data("catalog/catalog.json", "catalog"),
+        data("catalog/vehicle_models.json", "catalog"),
         data("server/app/static", "server/app/static"),
         data("server/app/static", "app/static"),
         data("desktop/icon.png", "desktop"),

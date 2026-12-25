@@ -264,7 +264,8 @@ fun AdapterScreen(nav: NavHostController) {
     val repo = LocalRepo.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val vehicles by repo.db.vehicles().observeAll().collectAsState(initial = emptyList())
+    val all by repo.db.vehicles().observeAll().collectAsState(initial = emptyList())
+    val vehicles = remember(all) { all.filter { it.kind != "motorcycle" } }   // no Pulse on motorcycles (D194)
     var address by remember { mutableStateOf(repo.store.obdAddress) }
     var vehicleId by remember { mutableStateOf(repo.store.obdVehicle) }
     var auto by remember { mutableStateOf(repo.store.obdAutoCheck) }
@@ -282,7 +283,7 @@ fun AdapterScreen(nav: NavHostController) {
     }
     androidx.compose.runtime.LaunchedEffect(vehicles) {
         // One vehicle: it's that one.  The vehicle was deleted: choose again.
-        if (vehicles.isNotEmpty() && vehicles.none { it.id == vehicleId }) { vehicleId = if (vehicles.size == 1) vehicles[0].id else ""; repo.store.obdVehicle = vehicleId }
+        if (all.isNotEmpty() && vehicles.none { it.id == vehicleId }) { vehicleId = if (vehicles.size == 1) vehicles[0].id else ""; repo.store.obdVehicle = vehicleId }
     }
 
     Scaffold(topBar = { TopBar("OBD-II adapter", onBack = { nav.safeBack() }) }) { pad ->
@@ -343,7 +344,7 @@ fun AdapterScreen(nav: NavHostController) {
             SectionCard {
                 Text("Vehicle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Which vehicle is the adapter plugged into?", color = LocalExtra.current.muted)
-                if (vehicles.isEmpty()) Text("Add a vehicle first.", color = LocalExtra.current.muted)
+                if (vehicles.isEmpty()) Text("Add a car first. Pulse doesn't work with motorcycles.", color = LocalExtra.current.muted)
                 vehicles.forEach { v ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(v.id == vehicleId, role = Role.RadioButton) { vehicleId = v.id; repo.store.obdVehicle = v.id },
                         verticalAlignment = Alignment.CenterVertically) {
