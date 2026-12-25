@@ -132,7 +132,7 @@ export function openByVehicle(codes) {
   return out;
 }
 
-/** Metrics' Diagnostics card: codes found, open, times cleared, last cleared, the code that came back most. */
+/** Sauron's Diagnostics card: codes found, open, times cleared, last cleared, the code that came back most. */
 export function diagSummary(codes, events) {
   const live = (codes || []).filter((c) => !c.deleted_at), ev = (events || []).filter((e) => !e.deleted_at);
   const freq = {};

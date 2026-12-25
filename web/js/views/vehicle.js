@@ -19,15 +19,16 @@ import { sortRecalls } from "../recalls.js";
 import { paintName } from "../paint.js";
 import { docName, imported, uses } from "../documents.js";
 import { alsoCard, docTiles } from "./docs-hub.js";
-import { loadPulse, pulseTab, diagHistoryList, reminderCodesCard } from "./pulse-view.js";
+import { loadPulse, diagHistoryList, reminderCodesCard } from "./pulse-view.js";
+import { pulseTab } from "./pulse-dash.js";
 
 // In the order you use them: what's due, what fits, what was done, the specs.
 // (Mileage is updated with the "Update mileage" button; no separate tab.)
 const TABS = [
   ["reminders", "Reminders", "u-bell"], ["parts", "Parts", "u-part"], ["history", "History", "u-list"],
   ["metrics", "Metrics", "u-chart"], ["alpha", "Sauron", "u-scan_eye"],
-  // Pulse (D142): what the phone's OBD-II adapter read, synced here.  Frodo is Sauron's test copy with those readings and codes added.
-  ["pulse", "Pulse", "u-pulse"], ["frodo", "Frodo", "u-scan_eye"],
+  // Pulse (D142): what the phone's OBD-II adapter read, synced here.  Frodo, Sauron's test copy, is only on the phone.
+  ["pulse", "Pulse", "u-pulse"],
   ["specs", "Specs", "u-spec"], ["docs", "Documents", "u-book"],
   // Last: the things you do now and then (issue #85).  Mileage isn't here: tap the mileage in the header.
   ["more", "More", "u-grid"],
@@ -77,7 +78,7 @@ export async function vehicleView(main, { params }) {
   // Fixed allow-list of tab screens (anything else shows Reminders).
   const renderers = new Map([["history", historyTab], ["specs", specsTab], ["reminders", remindersTab],
     ["parts", partsTab], ["metrics", metricsTab], ["alpha", alphaTab], ["docs", docsTab], ["more", moreTab],
-    ["pulse", pulseTab], ["frodo", (b, vv, ctx) => alphaTab(b, vv, { ...ctx, frodo: true })]]);
+    ["pulse", pulseTab]]);
   const renderTab = renderers.get(tab) || remindersTab;
   await renderTab(body, v, { catalog, label, links });
   // Desktop (issue #112): the section's own add buttons (marked data-fab) float at the bottom right, to the left of Add Service.

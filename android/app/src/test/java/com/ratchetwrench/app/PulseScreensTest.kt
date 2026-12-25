@@ -1,7 +1,7 @@
 // PulseScreensTest.kt — Pulse on the phone (D141), driven end to end with the built-in demo adapter: Settings > OBD-II adapter,
 // connecting from the Pulse tab, the green light and its quick look, Trouble codes (Add to History, one code's page, Clear Codes with its
-// engine-off check), Trips and Health, the widgets,,
-// History > Diagnostics, Metrics, Frodo, the Reminders code card and the Garage line.  A real adapter and car can't run here.
+// engine-off check), Trips and Health, the widgets,
+// History > Diagnostics, Frodo, the Reminders code card and the Garage line.  A real adapter and car can't run here.
 package com.ratchetwrench.app
 
 import androidx.compose.ui.test.hasClickAction
@@ -170,9 +170,10 @@ class PulseScreensTest {
         waitForText("Came back?"); waitForText("Work done since")
         snap("7b-clear")
         click("Close")
-        // Metrics and Frodo count them too
+        // Frodo counts them; Metrics has nothing from Pulse (D192)
         click("Metrics")
-        scrollTo("Times cleared")
+        waitForText("No history yet")
+        check(rule.onAllNodesWithText("Times cleared").fetchSemanticsNodes().isEmpty()) { "Metrics still shows the Diagnostics card" }
         snap("8-metrics")
         click("Frodo")
         waitForText("Will It Work, Frodo?")

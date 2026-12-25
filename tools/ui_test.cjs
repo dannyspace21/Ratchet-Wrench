@@ -1108,16 +1108,20 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await go(page, `${BASE}/#/`); await page.reload(); await page.waitForSelector(".vcard");
     check("Garage: the vehicle card shows its open codes in orange, linking to Pulse", (await page.locator(".vcard-codes").first().innerText()).includes("1 pending code")
       && /\/pulse$/.test(await page.locator(".vcard-codes").first().getAttribute("href")));
-    await go(page, `${BASE}/#/v/${vid}/pulse`); await page.waitForSelector(".pulse-tiles", { timeout: 15000 });
-    const txt = await page.locator("main").innerText();
-    check("Pulse tab: the last readings, in the vehicle's units", txt.includes("800 rpm") && txt.includes("196°F") && txt.includes("14.1 V") && txt.includes("6 mph"), txt.slice(0, 400));
-    check("Pulse tab: a manufacturer's sensor shows its name and unit (D189)", txt.includes("Front left tire pressure") && txt.includes("36 psi"), txt.slice(0, 500));
-    check("Pulse tab: the open code with its description and status", txt.includes("P0420") && txt.includes("Catalyst system efficiency") && txt.includes("Stored"));
+    await go(page, `${BASE}/#/v/${vid}/pulse`); await page.waitForSelector(".pd .mx-kpi", { timeout: 15000 });
+    const txt = await page.locator("main").innerText(), show = (name) => page.locator(".mx-drill .seg, .mx-drill [role=group]").getByRole("button", { name, exact: true }).click();
+    check("Pulse tab: laid out like Metrics, with a tile for the open code", (await page.locator(".pd .mx-kpi").count()) === 4 && (await page.locator(".pd .mx-kpi", { hasText: "P0420" }).count()) === 1, txt.slice(0, 400));
+    check("Pulse tab: open codes come first, with description and status", txt.includes("1 open code") && txt.includes("Catalyst system efficiency") && txt.includes("Stored"), txt.slice(0, 600));
     check("Pulse tab: no Connect or Clear Codes here, and no phone/adapter explanation (issue #113)", (await page.getByRole("button", { name: /Clear Codes|Connect/ }).count()) === 0
       && !txt.includes("Pulse reads the car through your phone"));
-    await page.locator("details.freeze summary").first().click();
-    check("Pulse tab: the freeze frame opens with readable values", (await page.locator("details.freeze").first().innerText()).includes("1,850 rpm"));
-    check("Pulse tab: earlier codes and 'Codes cleared' are listed", txt.includes("Earlier codes") && txt.includes("Codes cleared") && txt.includes("P0171"));
+    check("Pulse tab: cleared codes and 'Codes cleared' are listed", txt.includes("Codes cleared") && txt.includes("P0171"));
+    await page.locator(".mx-drill tbody tr", { hasText: "P0420" }).first().click();
+    check("Pulse tab: a code opens its freeze frame with readable values", (await page.locator(".mx-drill tr.more").innerText()).includes("1,850 rpm"));
+    await show("Readings");
+    const rd = await page.locator(".mx-drill").innerText();
+    check("Pulse tab: the last readings, in the vehicle's units", rd.includes("800 rpm") && rd.includes("196°F") && rd.includes("14.1 V") && rd.includes("6 mph"), rd.slice(0, 600));
+    check("Pulse tab: a manufacturer's sensor shows its name and unit (D189)", rd.includes("Front left tire pressure") && rd.includes("36 psi"), rd.slice(0, 600));
+    await show("Trouble codes");
     await page.getByRole("button", { name: "Add to History" }).click();
     await page.waitForTimeout(800);
     const inHistory = await page.evaluate(async (v) => (await (await fetch(`/api/diag_codes?vehicle_id=${v}`)).json()).filter((c) => c.in_history).length, vid);
@@ -1129,32 +1133,28 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.getByRole("button", { name: "Maintenance" }).click();
     await go(page, `${BASE}/#/v/${vid}/reminders`); await page.waitForSelector(".codes-card");
     check("Reminders: the open codes show under Add reminder", (await page.locator(".codes-card").innerText()).includes("P0420"));
-    await go(page, `${BASE}/#/v/${vid}/metrics`); await page.waitForSelector(".diag-card", { timeout: 15000 });
-    check("Metrics: a Diagnostics card counts the codes and clears", /Times cleared/.test(await page.locator(".diag-card").innerText()));
-    await go(page, `${BASE}/#/v/${vid}/frodo`); await page.waitForSelector(".al-tabs, .frodo-head", { timeout: 15000 });
-    check("Frodo: Pulse Readings and Trouble Codes sections", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 1 && (await page.getByRole("tab", { name: "Trouble Codes" }).count()) === 1);
-    await page.getByRole("tab", { name: "Pulse Readings" }).click();
-    check("Frodo: each saved reading has a chart with low, average and high", (await page.locator("svg.pulse-chart").count()) >= 4 && (await page.locator("main").innerText()).includes("low 750 rpm"));
+    await go(page, `${BASE}/#/v/${vid}/metrics`); await page.waitForSelector(".mx .mx-kpi", { timeout: 15000 });
+    check("Metrics has nothing from Pulse (D192)", (await page.locator(".diag-card").count()) === 0 && !/Times cleared|Trouble codes/i.test(await page.locator("main").innerText()));
     await go(page, `${BASE}/#/v/${vid}/alpha`); await page.waitForSelector(".al-tabs", { timeout: 15000 });
-    check("Sauron: no Pulse data until it has been tried in Frodo", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 0 && (await page.getByRole("tab", { name: "Trouble Codes" }).count()) === 0);
-    // D190: the readings are tied to the part they say something about (a battery that rests too low), and only in Frodo.
+    check("Sauron: Pulse Readings and Trouble Codes sections, and the count of codes and clears", (await page.getByRole("tab", { name: "Pulse Readings" }).count()) === 1 && (await page.getByRole("tab", { name: "Trouble Codes" }).count()) === 1
+      && /Times cleared/.test(await page.locator(".diag-card").innerText()));
+    await page.getByRole("tab", { name: "Pulse Readings" }).click();
+    check("Sauron: each saved reading shows low, average and high", (await page.locator(".pulse-charts > .al-w").count()) >= 4 && (await page.locator("main").innerText()).includes("low 750 rpm"));
+    // D190: the readings are tied to the part they say something about (a battery that rests too low).
     const more = await page.evaluate(async (v) => {
       const csrf = document.cookie.split("; ").find((c) => c.startsWith("rw_csrf="))?.split("=")[1] || "";
       const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({
         obd_snapshots: Array.from({ length: 12 }, (_, i) => ({ id: crypto.randomUUID(), vehicle_id: v, at: `2026-12-03T10:${10 + i}:00Z`, readings: "veh_km=67800.0;rpm=0.0;voltage=11.9" })) }) });
       return r.status;
     }, vid);
-    await go(page, `${BASE}/#/v/${vid}/frodo`); await page.reload(); await page.waitForSelector(".al-tabs", { timeout: 15000 });
+    await go(page, `${BASE}/#/v/${vid}/alpha`); await page.reload(); await page.waitForSelector(".al-tabs", { timeout: 15000 });
     await page.getByRole("tab", { name: "Pulse Readings" }).click();
     check("the vehicle's mileage saved with the readings isn't listed as one", more === 200 && !(await page.locator("main").innerText()).includes("veh_km"));
     await page.getByRole("tab", { name: "Knowledge Graph" }).click(); await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
     await page.locator("#al-graph .al-chip", { hasText: "List" }).click();
     const kg = await page.locator("#al-graph").textContent();
-    check("Frodo's graph ties a low resting voltage to the battery, as a sign to watch", kg.includes("Health sign to watch") && /health sign to watch: Battery, engine off 11\.9 V · healthy above 12\.2 V/.test(kg), kg.slice(0, 400));
+    check("Sauron's graph ties a low resting voltage to the battery, as a sign to watch", kg.includes("Health sign to watch") && /health sign to watch: Battery, engine off 11\.9 V · healthy above 12\.2 V/.test(kg), kg.slice(0, 400));
     await page.locator("#al-graph .al-chip", { hasText: "Picture" }).click();
-    await go(page, `${BASE}/#/v/${vid}/alpha`); await page.reload(); await page.waitForSelector(".al-tabs", { timeout: 15000 });
-    await page.getByRole("tab", { name: "Knowledge Graph" }).click(); await page.waitForSelector("#al-graph svg .al-gnode", { timeout: 10000 });
-    check("Sauron's graph has no health signs", !(await page.locator("#al-graph").textContent()).includes("ealth sign"));
   });
 
   for (const [name, hash] of [["vehicle history", `#/v/${vid}/history`], ["edit vehicle", `#/v/${vid}/edit`], ["add entry", `#/v/${vid}/entry/new`],
@@ -1195,7 +1195,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     check("phone: More shows its tiles two to a row", await page.locator(".more-tile").evaluateAll((t) => t.length >= 2 && Math.round(t[0].getBoundingClientRect().top) === Math.round(t[1].getBoundingClientRect().top) && t[0].getBoundingClientRect().width < innerWidth / 2));
     check("phone: the More tab is scrolled into view when chosen", await page.locator("nav.tabs a.active").evaluate((a) => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     const tooWide = [];
-    for (const t of ["reminders", "parts", "history", "metrics", "alpha", "pulse", "frodo", "specs", "docs", "more"]) {
+    for (const t of ["reminders", "parts", "history", "metrics", "alpha", "pulse", "specs", "docs", "more"]) {
       await go(page, `${BASE}/#/v/${vid}/${t}`); await page.waitForTimeout(800);
       const over = await wide(); if (over > 0) tooWide.push(`${t} +${over}px`);
     }

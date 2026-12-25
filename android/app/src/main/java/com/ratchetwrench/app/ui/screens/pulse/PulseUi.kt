@@ -18,15 +18,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -344,31 +341,6 @@ data class DiagSummary(val found: Int, val open: Int, val clears: Int, val lastC
 fun diagSummary(codes: List<DiagCode>, events: List<DiagEvent>): DiagSummary {
     val freq = codes.groupingBy { it.code }.eachCount().maxWithOrNull(compareBy<Map.Entry<String, Int>>({ it.value }, { it.key }))
     return DiagSummary(codes.size, codes.count { it.open }, events.size, events.maxOfOrNull { it.at }, freq?.let { it.key to it.value })
-}
-
-/** Metrics' Diagnostics card (only when there is something to count). */
-@Composable
-fun DiagnosticsMetricsCard(nav: NavHostController, v: Vehicle) {
-    val repo = LocalRepo.current
-    val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
-    val events by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
-    if (codes.isEmpty() && events.isEmpty()) return
-    val s = diagSummary(codes, events)
-    SectionCard(Modifier.clickable(onClickLabel = "Open Trouble codes") { nav.navigate("codes/${v.id}") }) {
-        Text("Diagnostics", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Codes found" to s.found.toString(), "Open" to s.open.toString(), "Times cleared" to s.clears.toString()).forEach { (l, n) ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp)
-                    .semantics(mergeDescendants = true) {}) {
-                    Text(n, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = if (l == "Open" && s.open > 0) CodeOrange else Color.Unspecified)
-                    Text(l, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                }
-            }
-        }
-        val facts = listOfNotNull(s.lastCleared?.let { "Last cleared ${prettyDay(it)}" },
-            s.mostFrequent?.takeIf { it.second > 1 }?.let { "${it.first} came back ${it.second} times" })
-        if (facts.isNotEmpty()) Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-    }
 }
 
 /** The status words and colour for a code's card. */
