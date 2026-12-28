@@ -20,11 +20,18 @@ export function recallsPanel(container, v, entries, recalls) {
   const ready = v.year && v.make && v.model;
   const status = h("p", { class: "muted small" });
   let showEmpty = null;
+  let refreshingNow = false;
   const refresh = async (quiet = false) => {
-    if (!ready) return;
+    if (!ready || refreshingNow) return;
+    refreshingNow = true;
     status.textContent = "Checking NHTSA for recalls…";
+    const controller = new AbortController();
+    // The server retries NHTSA three times (up to about 48 seconds). Bound the
+    // browser wait as well, so a stalled connection cannot leave this screen
+    // showing “Checking” forever.
+    const timeout = setTimeout(() => controller.abort(), 55_000);
     try {
-      const r = await api(`/api/vehicles/${v.id}/recalls/refresh`, { method: "POST" });
+      const r = await api(`/api/vehicles/${v.id}/recalls/refresh`, { method: "POST", signal: controller.signal });
       refreshed.add(v.id);
       if (r.added) { toast(`${r.added} new recall${r.added === 1 ? "" : "s"} found`); reload(); return; }
       status.textContent = `Checked NHTSA just now: ${r.total} recall${r.total === 1 ? "" : "s"} for the ${v.year} ${v.make} ${v.model}.`;
@@ -32,7 +39,12 @@ export function recallsPanel(container, v, entries, recalls) {
     } catch (e) {
       status.textContent = "";
       showEmpty?.("failed");
-      if (!quiet) showError(e);
+      if (e?.name === "AbortError") {
+        if (!quiet) showError(new Error("NHTSA took too long to answer. Try again in a moment."));
+      } else if (!quiet) showError(e);
+    } finally {
+      clearTimeout(timeout);
+      refreshingNow = false;
     }
   };
 
