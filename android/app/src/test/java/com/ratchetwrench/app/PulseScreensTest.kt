@@ -30,8 +30,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** The magnifying glass Android shows over held text needs a real display surface, which these tests don't have. */
+@org.robolectric.annotation.Implements(android.widget.Magnifier::class)
+class NoMagnifier {
+    @org.robolectric.annotation.Implementation fun show(x: Float, y: Float) = Unit
+    @org.robolectric.annotation.Implementation fun show(x: Float, y: Float, mx: Float, my: Float) = Unit
+    @org.robolectric.annotation.Implementation fun update() = Unit
+    @org.robolectric.annotation.Implementation fun dismiss() = Unit
+}
+
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = TestApp::class, qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [36], application = TestApp::class, qualifiers = "w411dp-h891dp-xxhdpi", shadows = [NoMagnifier::class])
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class PulseScreensTest {
     @get:Rule

@@ -25,6 +25,16 @@ tap_text "Skip"
 wait_text "No vehicles yet" 20
 check_no_crash "after start"
 
+echo "== Hold text to copy it (D202) =="
+xy="$(find_text "No vehicles yet")"; set -- $xy
+adb shell input swipe "$1" "$2" "$1" "$2" 1000; sleep 1.5
+check_no_crash "holding text"
+# the Copy button floats in a window of its own, so look through every window
+adb shell uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; adb pull /sdcard/w.xml /tmp/w.xml >/dev/null 2>&1
+grep -q 'text="Copy"' /tmp/w.xml || { echo "::error::Holding text didn't offer Copy"; grep -o 'text="[^"]\+"' /tmp/w.xml | sort -u | head -40; fail_with_log; }
+echo "Copy is offered."
+adb shell input tap 540 1500; sleep 1            # an empty spot: nothing selected any more
+
 echo "== Settings (the 1.0.47 crash) =="
 tap_text "Settings"
 wait_text "Appearance" 20
