@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.AlertDialog
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -627,7 +627,7 @@ fun ShoppingSettingsCard() {
             Text("Preferred retailer (listed first)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 (listOf<Pair<String?, String>>(null to "No preference") + retailers.map { it.key to it.name }).forEach { (key, name) ->
-                    androidx.compose.material3.FilterChip(selected = preferred == key, onClick = { preferred = key; repo.store.shoppingPreferred = key },
+                    com.ratchetwrench.app.ui.FilterChip(selected = preferred == key, onClick = { preferred = key; repo.store.shoppingPreferred = key },
                         label = { Text(name) })
                 }
             }

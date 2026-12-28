@@ -128,7 +128,7 @@ fun ProLockedCard(text: String, onSee: () -> Unit, modifier: Modifier = Modifier
             UiIcon("key", Modifier.size(20.dp), PRO_FG); ProTag("PRO")
         }
         Text(text, color = Color(0xFF431407))
-        androidx.compose.material3.TextButton(onSee, Modifier.semantics { contentDescription = Walkthrough.PRO_SEE },
+        com.ratchetwrench.app.ui.TextButton(onSee, Modifier.semantics { contentDescription = Walkthrough.PRO_SEE },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
             Text(Walkthrough.PRO_SEE, color = PRO_FG, fontWeight = FontWeight.Bold)
         }

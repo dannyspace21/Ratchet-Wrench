@@ -114,18 +114,18 @@ fun GarageScreen(nav: NavHostController) {
     // Crash details saved last time (if the app closed unexpectedly).
     var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
     crash?.let { details ->
-        androidx.compose.material3.AlertDialog(
+        com.ratchetwrench.app.ui.AlertDialog(
             onDismissRequest = { CrashLog.clear(ctx); crash = null },
             title = { Text("Ratchet Wrench closed unexpectedly") },
             text = { Text("Sorry about that. The error details were saved on this phone only. Tap “Copy details” and paste them to whoever helps you fix it.") },
             confirmButton = {
-                androidx.compose.material3.TextButton({
+                com.ratchetwrench.app.ui.TextButton({
                     val clip = ctx.getSystemService(android.content.ClipboardManager::class.java)
                     clip?.setPrimaryClip(android.content.ClipData.newPlainText("Ratchet Wrench crash", details))
                     CrashLog.clear(ctx); crash = null
                 }) { Text("Copy details") }
             },
-            dismissButton = { androidx.compose.material3.TextButton({ CrashLog.clear(ctx); crash = null }) { Text("Dismiss") } },
+            dismissButton = { com.ratchetwrench.app.ui.TextButton({ CrashLog.clear(ctx); crash = null }) { Text("Dismiss") } },
         )
     }
 
@@ -143,12 +143,12 @@ fun GarageScreen(nav: NavHostController) {
             com.ratchetwrench.app.CrashReporting.setEnabled(on)
             askCrashReports = false
         }
-        androidx.compose.material3.AlertDialog(
+        com.ratchetwrench.app.ui.AlertDialog(
             onDismissRequest = {},
             title = { Text("Send crash reports?") },
             text = { Text(com.ratchetwrench.app.ui.CRASH_REPORTS_TEXT) },
-            confirmButton = { androidx.compose.material3.TextButton({ answer(true) }) { Text("Send reports") } },
-            dismissButton = { androidx.compose.material3.TextButton({ answer(false) }) { Text("Don't send") } },
+            confirmButton = { com.ratchetwrench.app.ui.TextButton({ answer(true) }) { Text("Send reports") } },
+            dismissButton = { com.ratchetwrench.app.ui.TextButton({ answer(false) }) { Text("Don't send") } },
         )
     }
 
@@ -222,7 +222,7 @@ fun GarageScreen(nav: NavHostController) {
                                     style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.clickable { nav.openTop("settings") }.padding(vertical = 2.dp))
                             }
-                            androidx.compose.material3.TextButton({ scope.launch { refresh(); retriedAndFailed = syncError != null } },
+                            com.ratchetwrench.app.ui.TextButton({ scope.launch { refresh(); retriedAndFailed = syncError != null } },
                                 enabled = !syncing) { Text(if (syncing) "Syncing…" else "Resync") }
                             androidx.compose.material3.IconButton({ syncHidden = true }) {
                                 UiIcon("x", Modifier.size(18.dp), LocalExtra.current.muted, description = "Dismiss")
@@ -262,8 +262,8 @@ private fun DevNoteCard(onSettings: () -> Unit, onClose: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(DEV_NOTE_TEXT, style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    androidx.compose.material3.TextButton(onClose) { Text("Sounds Good") }
-                    androidx.compose.material3.TextButton(onSettings) { Text("Open Settings") }
+                    com.ratchetwrench.app.ui.TextButton(onClose) { Text("Sounds Good") }
+                    com.ratchetwrench.app.ui.TextButton(onSettings) { Text("Open Settings") }
                 }
             }
         }

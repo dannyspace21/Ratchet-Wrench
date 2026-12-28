@@ -26,18 +26,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.ratchetwrench.app.ui.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
+import com.ratchetwrench.app.ui.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
+import com.ratchetwrench.app.ui.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.ratchetwrench.app.ui.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -126,7 +126,7 @@ fun ShoppingListScreen(nav: NavHostController) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("${chosen.size} selected", color = LocalExtra.current.muted)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.Button({ scope.launch { chosen.forEach { repo.setPurchased(it.id, !allBought) }; selected.clear() } }) {
+                        com.ratchetwrench.app.ui.Button({ scope.launch { chosen.forEach { repo.setPurchased(it.id, !allBought) }; selected.clear() } }) {
                             Text(if (allBought) "Mark as Not Bought" else "Mark as Bought") }
                         OutlinedButton({ confirmRemoveSelected = true }) { Text("Remove") }
                         TextButton({ selected.clear() }) { Text("Clear Selection") }

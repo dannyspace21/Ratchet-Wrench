@@ -155,7 +155,7 @@ fun AlsoCard(nav: NavHostController, v: Vehicle, kind: String? = null) {
                 " The years and miles are in the separate booklet (PDF page ${o.named.page}).", color = LocalExtra.current.muted)
             if (kind != "warranty") SecondaryButton("Add the Booklet", "shield", Modifier.fillMaxWidth()) { nav.navigate("warranty/${v.id}") }
         }
-        androidx.compose.material3.TextButton({ DocReads.putAway(v.id) }) { Text("Not now") }
+        com.ratchetwrench.app.ui.TextButton({ DocReads.putAway(v.id) }) { Text("Not now") }
     }
 }
 

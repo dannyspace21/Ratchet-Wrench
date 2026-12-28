@@ -22,12 +22,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.ratchetwrench.app.ui.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.ratchetwrench.app.ui.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -168,7 +168,7 @@ fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Mo
     OutlinedTextField(value, change, modifier = modifier.fillMaxWidth().then(if (money == null) Modifier else Modifier.onFocusChanged { f ->
             if (f.isFocused) hadFocus = true
             else if (hadFocus) { hadFocus = false; val done = moneyFinal(value); if (done != value) onChange(done) }
-        }), label = { Text(label) }, singleLine = singleLine,
+        }), label = { com.ratchetwrench.app.ui.NoCopy { Text(label) } }, singleLine = singleLine,
         // the symbol (for a cost box) appears once something is typed, not before
         prefix = if (money == null && value.isNotEmpty()) prefix?.let { { Text(it) } } else null,
         leadingIcon = money?.let { sym -> { Text(sym, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) } },
@@ -205,8 +205,8 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
         val formatted = formatDateDigits(n.text, field.text)
         field = androidx.compose.ui.text.input.TextFieldValue(formatted, androidx.compose.ui.text.TextRange(dateCaret(n.text, n.selection.start, formatted)))
         onChange(formatted)
-    }, modifier = modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused && value.isNotEmpty()) touched = true }, label = { Text(label) }, singleLine = true,
-        placeholder = { Text("YYYY-MM-DD") },
+    }, modifier = modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused && value.isNotEmpty()) touched = true }, label = { com.ratchetwrench.app.ui.NoCopy { Text(label) } }, singleLine = true,
+        placeholder = { com.ratchetwrench.app.ui.NoCopy { Text("YYYY-MM-DD") } },
         supportingText = (shownProblem.ifEmpty { hint })?.let { { Text(it) } },
         isError = shownProblem.isNotEmpty(),
         trailingIcon = { androidx.compose.material3.IconButton({ picking = true }) { UiIcon("calendar", description = "Choose ${label.lowercase()} from a calendar") } },
@@ -214,11 +214,11 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
     if (picking) {
         val start = if (validDate(value)) java.time.LocalDate.parse(value) else java.time.LocalDate.now()
         val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = start.toEpochDay() * 86_400_000L)
-        androidx.compose.material3.DatePickerDialog(onDismissRequest = { picking = false },
-            confirmButton = { androidx.compose.material3.TextButton({
+        com.ratchetwrench.app.ui.DatePickerDialog(onDismissRequest = { picking = false },
+            confirmButton = { com.ratchetwrench.app.ui.TextButton({
                 state.selectedDateMillis?.let { onChange(java.time.LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L)).toString()) }
                 picking = false }) { Text("OK") } },
-            dismissButton = { androidx.compose.material3.TextButton({ picking = false }) { Text("Cancel") } }) {
+            dismissButton = { com.ratchetwrench.app.ui.TextButton({ picking = false }) { Text("Cancel") } }) {
             androidx.compose.material3.DatePicker(state = state)
         }
     }
@@ -238,13 +238,13 @@ fun SuggestField(label: String, value: String, onChange: (String) -> Unit, optio
     Box {
         OutlinedTextField(value, { onChange(it); open = true },
             modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) open = true },
-            label = { Text(label) }, singleLine = true, supportingText = hint?.let { { Text(it) } },
+            label = { com.ratchetwrench.app.ui.NoCopy { Text(label) } }, singleLine = true, supportingText = hint?.let { { Text(it) } },
             trailingIcon = if (options.isNotEmpty()) ({
                 androidx.compose.material3.IconButton({ open = !open }) { UiIcon("chevron_down", description = "Show $label choices") }
             }) else null,
             shape = RoundedCornerShape(14.dp))
         // Not focusable: the keyboard stays up and you can keep typing.
-        androidx.compose.material3.DropdownMenu(expanded = open && shown.isNotEmpty(), onDismissRequest = { open = false },
+        com.ratchetwrench.app.ui.DropdownMenu(expanded = open && shown.isNotEmpty(), onDismissRequest = { open = false },
             properties = androidx.compose.ui.window.PopupProperties(focusable = false),
             modifier = Modifier.heightIn(max = 320.dp)) {
             // Every choice is there, drawn as it scrolls into view.  A lazy list inside a menu needs its size set.
@@ -272,8 +272,8 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, describe: (
                 .then(if (describe != null) Modifier.semantics { contentDescription = describe(label, on) } else Modifier)
                 .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
-                Text(label, fontWeight = FontWeight.SemiBold,
-                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                NoCopy { Text(label, fontWeight = FontWeight.SemiBold,
+                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }

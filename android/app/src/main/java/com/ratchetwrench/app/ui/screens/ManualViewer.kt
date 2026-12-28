@@ -27,8 +27,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
+import com.ratchetwrench.app.ui.AlertDialog
+import com.ratchetwrench.app.ui.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,7 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -317,7 +317,7 @@ private fun PagesView(nav: NavHostController, a: Attachment, file: File, pdf: Op
                 }
             }
             if (searching) Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(query, { query = it; hits = null }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search the manual") },
+                OutlinedTextField(query, { query = it; hits = null }, Modifier.fillMaxWidth(), singleLine = true, label = { com.ratchetwrench.app.ui.NoCopy { Text("Search the manual") } },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search(query) }),
                     trailingIcon = { IconButton({ search(query) }) { UiIcon("search", description = "Search") } }, shape = RoundedCornerShape(14.dp))
                 val h = hits

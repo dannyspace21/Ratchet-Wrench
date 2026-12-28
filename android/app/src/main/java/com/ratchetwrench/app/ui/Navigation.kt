@@ -214,7 +214,7 @@ private fun androidx.navigation.NavGraphBuilder.page(nav: NavHostController, rou
     composable(route, arguments) { entry ->
         val current by nav.currentBackStackEntryAsState()
         androidx.activity.compose.BackHandler(current != null && nav.previousBackStackEntry != null) { nav.safeBack() }
-        content(entry)
+        androidx.compose.foundation.text.selection.SelectionContainer { content(entry) }   // any text can be held and copied (CopyText.kt)
     }
 }
 

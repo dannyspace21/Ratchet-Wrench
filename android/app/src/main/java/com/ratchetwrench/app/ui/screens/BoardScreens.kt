@@ -28,16 +28,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.ratchetwrench.app.ui.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.ratchetwrench.app.ui.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.ratchetwrench.app.ui.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -45,7 +45,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -403,11 +403,11 @@ fun JobAddScreen(nav: NavHostController) {
 private fun JobPicker(label: String, shown: String, options: List<Pair<String, String>>, onPick: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedTextField(shown, {}, readOnly = true, label = { Text(label) }, singleLine = true,
+        OutlinedTextField(shown, {}, readOnly = true, label = { com.ratchetwrench.app.ui.NoCopy { Text(label) } }, singleLine = true,
             trailingIcon = { UiIcon("chevron_down") }, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
         // The whole box opens the list (a read-only text box would otherwise take the tap).
         Box(Modifier.matchParentSize().clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = "Choose ${label.lowercase()}") { expanded = true })
-        androidx.compose.material3.DropdownMenu(expanded, { expanded = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+        com.ratchetwrench.app.ui.DropdownMenu(expanded, { expanded = false }, modifier = Modifier.heightIn(max = 360.dp)) {
             options.forEach { (value, text) -> DropdownMenuItem(text = { Text(text) }, onClick = { onPick(value); expanded = false }) }
         }
     }

@@ -333,6 +333,9 @@ class SecureStore(context: Context) {
     /** Pulse: the History event for the clear that happened before Pulse first saw this car, or "-" once a later clear took its place. */
     fun obdFirstClear(vehicleId: String): String = prefs.getString("obd_first_clear_$vehicleId", "") ?: ""
     fun setObdFirstClear(vehicleId: String, v: String) = prefs.edit().putString("obd_first_clear_$vehicleId", v).apply()
+    /** Pulse: the minutes a sensor moved most, one a day (SwingTrace). */
+    fun obdSwings(vehicleId: String): String = prefs.getString("obd_swing_$vehicleId", "") ?: ""
+    fun setObdSwings(vehicleId: String, v: String) = prefs.edit().putString("obd_swing_$vehicleId", v).apply()
     /** Pulse: codes were cleared here, so the car's count of the distance since then is about to start again. */
     fun obdClearedHere(vehicleId: String) = prefs.getBoolean("obd_cleared_$vehicleId", false)
     fun setObdClearedHere(vehicleId: String, v: Boolean) = prefs.edit().putBoolean("obd_cleared_$vehicleId", v).apply()

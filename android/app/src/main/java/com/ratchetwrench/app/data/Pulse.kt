@@ -25,6 +25,7 @@ import com.ratchetwrench.app.domain.obd.CodeRead
 import com.ratchetwrench.app.domain.obd.DemoLink
 import com.ratchetwrench.app.domain.obd.DtcText
 import com.ratchetwrench.app.domain.obd.Elm327
+import com.ratchetwrench.app.domain.obd.HealthSigns
 import com.ratchetwrench.app.domain.obd.LiveAlert
 import com.ratchetwrench.app.domain.obd.LiveMileage
 import com.ratchetwrench.app.domain.obd.LiveWatch
@@ -39,6 +40,7 @@ import com.ratchetwrench.app.domain.obd.Pid
 import com.ratchetwrench.app.domain.obd.Pids
 import com.ratchetwrench.app.domain.obd.SpeedMiles
 import com.ratchetwrench.app.domain.obd.StreamLink
+import com.ratchetwrench.app.domain.obd.SwingRecorder
 import com.ratchetwrench.app.domain.obd.TripMeter
 import com.ratchetwrench.app.domain.obd.Trips
 import com.ratchetwrench.app.domain.obd.VinCheck
@@ -329,6 +331,8 @@ object Pulse {
             val (fast, slow) = standard.partition { it.key in Pids.FAST }
             var turn = 1
             var lastCodes = 0L; var lastSave = 0L
+            val swings = SwingRecorder(store.obdSwings(vehicleId))
+            val rear = slow.filter { it.key in SwingRecorder.KEYS }
             val facts = about(name, e, car)
             val began = System.currentTimeMillis(); var lastNote = 0L; var lastLine = began
             metered.restart()
@@ -342,7 +346,8 @@ object Pulse {
                 if (now - lastLine >= LOG_EVERY_MS) { lastLine = now; store.logObd("Still connected: ${metered.brief()}. Mileage ${trip?.how() ?: "not followed"}") }
                 if (now - lastCodes >= CODES_EVERY_MS) { lastCodes = now; drive.busy = "reading codes"; codesLock.withLock { saveCodes(app, vehicleId, e.readCodes(), notify = true) } }
                 // Everything was read once while connecting; from then on the slower ones take turns.
-                val asked = fast + slow.drop((turn - 1) * SLOW_PER_ROUND).take(SLOW_PER_ROUND)
+                val asked = (fast + slow.drop((turn - 1) * SLOW_PER_ROUND).take(SLOW_PER_ROUND) +
+                    if (HealthSigns.cruise(_live.value)) rear else emptyList()).distinct()   // every round while cruising: how they move is what counts
                 turn = if (turn * SLOW_PER_ROUND >= slow.size) 1 else turn + 1
                 drive.busy = "reading"
                 var got = e.read(asked)
@@ -380,6 +385,7 @@ object Pulse {
                 val shown = all + if (own.isEmpty()) emptyMap() else Trips.live(counted, all, gasoline)
                 remember(now, shown)
                 _live.value = shown
+                if (address != "demo" && swings.add(now, all, got.keys)) store.setObdSwings(vehicleId, swings.save())
                 val warned = _alerts.value.map { it.key }.toSet()
                 _alerts.value = drive.watch.update(now, all)
                 if (trip != null && trip.vin.same != false) {

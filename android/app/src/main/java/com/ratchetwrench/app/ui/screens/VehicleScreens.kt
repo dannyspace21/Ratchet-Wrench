@@ -26,7 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.ratchetwrench.app.ui.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -35,7 +35,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -750,7 +750,7 @@ fun TypeDropdown(kind: String, selected: String, onSelect: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Column {
         SecondaryButton(Catalog.typeLabel(ctx, selected), "chevron_down", Modifier.fillMaxWidth()) { open = true }
-        androidx.compose.material3.DropdownMenu(open, { open = false }) {
+        com.ratchetwrench.app.ui.DropdownMenu(open, { open = false }) {
             Catalog.typesFor(ctx, kind).forEach { t ->
                 androidx.compose.material3.DropdownMenuItem(text = { Text(t.label) }, leadingIcon = { TypeBadge(t.key, "neutral", 32.dp) },
                     onClick = { onSelect(t.key); open = false })

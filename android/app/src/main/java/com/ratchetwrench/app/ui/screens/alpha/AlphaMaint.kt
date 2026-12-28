@@ -289,10 +289,10 @@ fun LazyListScope.maintenanceItems(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(winMonths, { setMonths(it.filter(Char::isDigit).take(3)) },
                     Modifier.width(110.dp).bringIntoViewRequester(monthsReq).onFocusEvent { if (it.isFocused) scope.launch { delay(300); monthsReq.bringIntoView() } },
-                    singleLine = true, label = { Text("Months") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    singleLine = true, label = { com.ratchetwrench.app.ui.NoCopy { Text("Months") } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 OutlinedTextField(winMiles, { setMiles(it.filter(Char::isDigit).take(6)) },
                     Modifier.width(140.dp).bringIntoViewRequester(milesReq).onFocusEvent { if (it.isFocused) scope.launch { delay(300); milesReq.bringIntoView() } },
-                    singleLine = true, label = { Text(unit.replaceFirstChar { it.uppercase() }) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    singleLine = true, label = { com.ratchetwrench.app.ui.NoCopy { Text(unit.replaceFirstChar { it.uppercase() }) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
             if (rows.isEmpty()) AText("No component was repaired again inside this window.", c.ink2, 13.sp)
             rows.forEach { r ->

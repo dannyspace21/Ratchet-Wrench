@@ -48,12 +48,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import com.ratchetwrench.app.ui.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -124,7 +124,7 @@ fun CameraPermissionGate(onCancel: () -> Unit, content: @Composable () -> Unit) 
  */
 @Composable
 internal fun OverlayButton(text: String, icon: String? = null, onClick: () -> Unit) {
-    androidx.compose.material3.OutlinedButton(onClick,
+    com.ratchetwrench.app.ui.OutlinedButton(onClick,
         modifier = Modifier.heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         border = androidx.compose.foundation.BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f)),
@@ -208,7 +208,7 @@ private fun CameraPreview(modifier: Modifier, analysis: ImageAnalysis? = null, c
 /** A choice on the camera screens: white outline; filled when it's the one in use. */
 @Composable
 internal fun OverlayChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    androidx.compose.material3.OutlinedButton(onClick,
+    com.ratchetwrench.app.ui.OutlinedButton(onClick,
         modifier = Modifier.heightIn(min = 40.dp),
         shape = RoundedCornerShape(20.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),

@@ -1494,3 +1494,13 @@ Daniel: the car knows how far it was driven since its codes were cleared, so why
 - **On the first connection** a "Codes cleared, outside the app" is added to History > Diagnostics, at the vehicle's mileage less the car's count. The car doesn't keep the date or the codes, so the date is the day it was noticed.
 - Its mileage is corrected when the vehicle's is (by the car's odometer or by the owner). It is added once; deleting it is final. Not added when a clear is already there at about that mileage, when the VIN is another car's, or when the count is at its highest.
 - Phone-only release.
+
+## D202 — What is behind a health sign, and text that can be copied (phone 2.5.34)
+
+Daniel: "Rear O2 sensor swing, keep an eye on it" showed a number and no history of what the sensor did or what the car was doing. And text couldn't be selected almost anywhere.
+
+- **A sign's page** (Pulse > Health) shows how many readings it is based on, the range most of them were in, a graph of the drive where they lay furthest apart, and the highest and the lowest reading with their time, speed, engine speed, load and coolant temperature. It uses the readings already saved once a minute, so drives from before this release show too.
+- **The minute a rear O2 sensor moved most** is kept from now on, reading by reading (one a day, the last 7, on the phone only). While cruising, those sensors are read every round.
+- The rule itself didn't change, so the web is unchanged.
+- **Every screen's text can be held, selected and copied.** Words on buttons, chips and menus can't: holding one is a press. A pop-up is a window of its own and must start its own selection, or Android closes the app, so pop-ups come from `ui/CopyText.kt` and a test refuses Material's own.
+- Phone-only release.

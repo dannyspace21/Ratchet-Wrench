@@ -36,7 +36,7 @@ object HealthSigns {
     private fun running(v: Map<String, Double>) = (v["rpm"] ?: 0.0) > 400
     private fun warm(v: Map<String, Double>) = running(v) && (v["coolant"] ?: 0.0) >= 70
     /** A steady cruise.  Off the pedal, or flat out, the exhaust changes and the sensor after the catalyst rightly follows it. */
-    private fun cruise(v: Map<String, Double>) = warm(v) && (v["speed"] ?: 0.0) >= 40 && (v["load"] ?: 0.0) in 15.0..70.0
+    fun cruise(v: Map<String, Double>) = warm(v) && (v["speed"] ?: 0.0) >= 40 && (v["load"] ?: 0.0) in 15.0..70.0
     private val FUEL = listOf("air_filter", "fuel_filter", "fuel_system_cleaning")
 
     // General limits, set wide: a healthy car stays inside them whatever its make.

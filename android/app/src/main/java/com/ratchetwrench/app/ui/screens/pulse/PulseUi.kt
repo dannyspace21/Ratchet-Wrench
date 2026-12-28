@@ -30,7 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.ratchetwrench.app.ui.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -232,7 +232,7 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                 }
                 if (st.odometerOn) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Mileage comes from the car's odometer", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                    androidx.compose.material3.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not right?") }
+                    com.ratchetwrench.app.ui.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not right?") }
                 }
                 search?.let { SearchLine(it) }
             }
@@ -251,7 +251,7 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                     st.phase == "error" && st.vehicleId == v.id -> Text(st.message ?: "Couldn't connect.", color = MaterialTheme.colorScheme.error)
                     else -> Text("Plug it in and turn the ignition on, then connect.", color = LocalExtra.current.muted)
                 }
-                if (st.phase == "error" && st.vehicleId == v.id) androidx.compose.material3.TextButton({ nav.navigate("obd-connection") }) { Text("Connection details") }
+                if (st.phase == "error" && st.vehicleId == v.id) com.ratchetwrench.app.ui.TextButton({ nav.navigate("obd-connection") }) { Text("Connection details") }
                 asked?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 PrimaryButton("Connect", "bluetooth", Modifier.fillMaxWidth()) {
                     if (address != "demo" && Build.VERSION.SDK_INT >= 31 && !Pulse.hasPermission(ctx)) perm.launch(Manifest.permission.BLUETOOTH_CONNECT) else go()

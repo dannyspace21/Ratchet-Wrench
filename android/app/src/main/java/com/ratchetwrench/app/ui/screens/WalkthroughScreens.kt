@@ -37,7 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -434,7 +434,7 @@ fun HelpCard(nav: NavHostController) {
         }
         message?.let { Text(it, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall) }
     }
-    if (picking) androidx.compose.material3.AlertDialog(onDismissRequest = { picking = false }, title = { Text("Which vehicle?") },
+    if (picking) com.ratchetwrench.app.ui.AlertDialog(onDismissRequest = { picking = false }, title = { Text("Which vehicle?") },
         text = { Column { vehicles.forEach { veh -> TextButton({ picking = false; nav.navigate("setup/${veh.id}") }, Modifier.fillMaxWidth()) { Text(veh.displayName()) } } } },
         confirmButton = {}, dismissButton = { TextButton({ picking = false }) { Text("Cancel") } })
 }

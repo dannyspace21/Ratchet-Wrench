@@ -3,6 +3,9 @@
 // with its graph or details.  Clear Codes sits beside Add Service (VehicleScreens.kt).
 package com.ratchetwrench.app.ui.screens.pulse
 
+import kotlinx.coroutines.flow.first
+import com.ratchetwrench.app.domain.obd.SwingRecorder
+import com.ratchetwrench.app.domain.obd.SignDetail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,9 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.ratchetwrench.app.ui.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -323,6 +326,7 @@ private fun SignSheet(v: Vehicle, h: HealthNow, points: List<HealthPoint>, onDis
             least = Math.pow(10.0, -p.decimals.toDouble()), limits = listOfNotNull(r.low, r.high).map(::show)) { "Week of ${shortDay(it)}" }
         ChartLegend(emptyList(), HealthSigns.range(r, unit))
         Text(words.text)
+        SignHistory(v, h)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PrimaryButton(if (added) "Reminder added" else "Add reminder", null, Modifier.weight(1f), enabled = !added) {
                 added = true
@@ -333,6 +337,44 @@ private fun SignSheet(v: Vehicle, h: HealthNow, points: List<HealthPoint>, onDis
         }
         if (added) Text("Due in two weeks, under Reminders.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
     }
+}
+
+/** What is behind a sign: the drive where the readings lay furthest apart, the highest and the lowest one, and the minute a sensor moved most. */
+@Composable
+private fun SignHistory(v: Vehicle, h: HealthNow) {
+    val repo = LocalRepo.current; val r = h.rule; val p = Pids.byKey.getValue(r.reading); val unit = v.mileage_unit
+    val detail by androidx.compose.runtime.produceState<SignDetail?>(null, v.id, h) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            SignDetail.of(r, repo.db.diag().observeSnapshots(v.id).first().mapNotNull { s -> com.ratchetwrench.app.data.isoMillis(s.at)?.let { at -> at to s.values().associate { it.key to it.value } } })
+        }
+    }
+    val swing = remember(v.id) { SwingRecorder.parse(repo.store.obdSwings(v.id)).filter { it.key == r.reading && it.spread > 0 }.maxByOrNull { it.spread } }
+    val d = detail ?: return
+    fun show(x: Double) = Pids.show(p, x, unit).first
+    val symbol = Pids.show(p, 0.0, unit).second
+    fun time(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm:ss a", Locale.US))
+    Text("What it is based on", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text("${d.count} readings in the last two weeks, about one a minute" + (if (r.swing) ", only while cruising with a warm engine (25 mph or more). Starting and stopping the car don't count." else ".") +
+        if (d.count < SignDetail.FEW) " That is still few, so give it some more drives." else "", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+    if (r.swing) Text("Most of them were between ${Pids.text(p, d.usual.first, unit)} and ${Pids.text(p, d.usual.second, unit)}. That range is the swing above. The most extreme readings are left out, so one spike can't cause it.")
+    if (d.drive.size > 1) {
+        Text("Drive of ${startOf(d.drive.first().at)}", fontWeight = FontWeight.Bold)
+        TrendChart(d.drive.map { it.at to show(it.value) }, "${p.label} during the drive", "Touch the graph to read a moment.", { Pids.format(p, it) + Pids.suffix(symbol) },
+            least = Math.pow(10.0, -p.decimals.toDouble()), limits = if (r.swing) emptyList() else listOfNotNull(r.low, r.high).map(::show)) { time(it) }
+    }
+    for ((title, m) in listOf("Highest" to d.high, "Lowest" to d.low)) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)) {
+        Text("$title: ${Pids.text(p, m.value, unit)}", fontWeight = FontWeight.Bold)
+        Text(startOf(m.at), style = MaterialTheme.typography.bodySmall)
+        val around = SignDetail.AROUND.filter { it != r.reading }.mapNotNull { k -> m.around[k]?.let { x -> Pids.byKey.getValue(k).let { q -> "${q.label} ${Pids.text(q, x, unit)}" } } }
+        if (around.isNotEmpty()) Text(around.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+    }
+    if (swing != null && swing.points.size > 1) {
+        Text("The minute it moved most", fontWeight = FontWeight.Bold)
+        Text("${startOf(swing.points.first().first)}, at about ${Pids.text(Pids.byKey.getValue("speed"), swing.speed, unit)}. From ${Pids.text(p, swing.points.minOf { it.second }, unit)} to ${Pids.text(p, swing.points.maxOf { it.second }, unit)}.",
+            style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+        TrendChart(swing.points.map { it.first to show(it.second) }, "${p.label}, its widest minute", "Touch the graph to read a moment.", { Pids.format(p, it) + Pids.suffix(symbol) },
+            least = Math.pow(10.0, -p.decimals.toDouble())) { time(it) }
+    } else if (r.swing) Text("From the next drive on, Pulse also keeps the minute this sensor moved most, second by second.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
 }
 
 // --------------------------------------------------------------------------------------------------------------- Trips

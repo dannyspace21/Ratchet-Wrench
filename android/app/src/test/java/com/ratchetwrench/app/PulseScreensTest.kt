@@ -13,7 +13,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.captureToImage
@@ -77,6 +80,20 @@ class PulseScreensTest {
     private fun type(label: String, text: String) {
         waitForText(label)
         rule.onAllNodes(hasText(label) and hasSetTextAction())[0].performScrollTo().performTextInput(text)
+    }
+
+    /** Hold [text], as on a phone: its first word is selected, and Copy puts it on the clipboard. */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    private fun copies(text: String, word: String) {
+        val clip = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().getSystemService(android.content.ClipboardManager::class.java)
+        clip.setPrimaryClip(android.content.ClipData.newPlainText("", ""))
+        val n = rule.onAllNodes(hasText(text), useUnmergedTree = true)[0]
+        runCatching { n.performScrollTo() }
+        n.performTouchInput { longClick(androidx.compose.ui.geometry.Offset(4f, height / 2f)) }
+        rule.waitForIdle()
+        n.performKeyInput { keyDown(androidx.compose.ui.input.key.Key.CtrlLeft); keyDown(androidx.compose.ui.input.key.Key.C); keyUp(androidx.compose.ui.input.key.Key.C); keyUp(androidx.compose.ui.input.key.Key.CtrlLeft) }
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals("holding \"$text\"", word, clip.primaryClip?.getItemAt(0)?.text?.toString())
     }
 
     private fun startWithVehicle() {
@@ -223,7 +240,12 @@ class PulseScreensTest {
         rule.onAllNodesWithText("Rear O2 sensor", substring = true)[0].performClick()
         waitForText("Add reminder")
         snap("11b-sign")
+        // what is behind it: the readings, when, and what the car was doing; and its words can be held and copied (D202)
+        waitForText("What it is based on"); waitForText("Highest:", substring = true); waitForText("Lowest: 0.1", substring = true); waitForText("Speed 56 mph", substring = true)
+        copies("What it is based on", "What")
+        runCatching { rule.onAllNodesWithText("Lowest:", substring = true)[0].performScrollTo() }; snap("11c-sign-history")
         click("Close")
+        copies("1 thing to keep an eye on", "1")          // the same on a page, after a pop-up was closed
         // a clear with nothing stored is a clean baseline
         click("Clear Codes")
         waitForText("Turn the engine off first")
