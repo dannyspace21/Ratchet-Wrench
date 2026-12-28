@@ -49,6 +49,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -465,6 +466,7 @@ object Pulse {
             if (sameCar == false) { follow("not followed, the car's VIN isn't the one saved for this vehicle"); return }
             values["clr_dist"]?.let { count = it }
             byCount(now, values)
+            values["clr_dist"]?.let { firstClear(it) }
             values["speed"]?.let { bySpeed.add(now, it) }
             if (!hasOdometer(now) && bySpeed.due) {
                 val v = repo.db.vehicles().get(vehicleId) ?: return
@@ -505,6 +507,26 @@ object Pulse {
 
         private fun keep(now: Long) { savedAt = now; repo.store.setObdSpeedMiles(vehicleId, bySpeed.toString()) }
 
+        /**
+         * The car knows how far it was driven since its codes were last cleared, so a clear from before Pulse goes in History too, at the
+         * mileage it happened.  That mileage is put right when the vehicle's own is corrected (by the odometer or the owner).
+         */
+        private suspend fun firstClear(counter: Double) {
+            val known = repo.store.obdFirstClear(vehicleId)
+            if (known == "-" || counter >= 65_535) return   // at its highest the count only says "at least"
+            val v = repo.db.vehicles().get(vehicleId) ?: return
+            val at = (v.current_mileage ?: return) - (if (v.mileage_unit == "mi") counter * 0.621371 else counter).toInt()
+            if (at < 0) return
+            if (known.isEmpty()) {
+                val id = if (repo.db.diag().observeEvents(vehicleId).first().any { e -> e.mileage?.let { kotlin.math.abs(it - at) <= 25 } == true }) "-" else newId()
+                if (id != "-") { repo.db.diag().upsertEvent(DiagEvent(id = id, vehicle_id = vehicleId, at = Instant.now().toString(), kind = "outside", codes = "", mileage = at)); syncSoon(context) }
+                repo.store.setObdFirstClear(vehicleId, id)
+                return
+            }
+            val e = repo.db.diag().event(known)?.takeIf { it.deleted_at == null } ?: return
+            if (e.mileage == null || kotlin.math.abs(e.mileage - at) > 5) { repo.db.diag().upsertEvent(e.copy(mileage = at)); syncSoon(context) }
+        }
+
         private suspend fun byCount(now: Long, values: Map<String, Double>) {
             if (bySpeed.leading) return
             val counter = values["clr_dist"] ?: return
@@ -512,6 +534,7 @@ object Pulse {
             val old = MileageAnchor.parse(repo.store.obdMileageAnchor(vehicleId))
             // The car's count since codes were cleared starts again at zero with every clear.  Not cleared here: a scan tool or a dead battery did it.
             if (old != null && counter < old.counterKm) {
+                repo.store.setObdFirstClear(vehicleId, "-")
                 if (repo.store.obdClearedHere(vehicleId)) repo.store.setObdClearedHere(vehicleId, false)
                 else if (sameCar == true) {
                     val since = if (v.mileage_unit == "mi") counter * 0.621371 else counter
@@ -577,7 +600,7 @@ object Pulse {
                 cleared.forEach { db.diag().upsertCode(it) }
                 val mileage = db.vehicles().get(vid)?.current_mileage
                 db.diag().upsertEvent(DiagEvent(vehicle_id = vid, at = now, codes = cleared.joinToString(",") { it.code }, mileage = mileage))
-                SecureStore(app).let { if (it.obdAddress != "demo") it.setObdClearedHere(vid, true) }
+                SecureStore(app).let { if (it.obdAddress != "demo") { it.setObdClearedHere(vid, true); it.setObdFirstClear(vid, "-") } }
                 val after = runCatching { e.readCodes() }.getOrNull()?.takeIf { it.answered }
                 if (after != null) saveCodes(app, vid, after, notify = false)
                 syncSoon(app)

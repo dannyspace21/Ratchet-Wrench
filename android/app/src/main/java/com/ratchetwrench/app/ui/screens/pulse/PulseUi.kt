@@ -341,7 +341,8 @@ internal fun DiagRow(nav: NavHostController, v: Vehicle, x: Any, onClear: (DiagE
             Column(Modifier.weight(1f)) {
                 Text("Codes cleared", fontWeight = FontWeight.Bold)
                 Text(clearedWhat(x))
-                Text(listOfNotNull(prettyDay(x.at), x.mileage?.let { miles(it, v.mileage_unit) }).joinToString(" · "),
+                val found = x.kind == "outside"   // when it happened isn't known, only when it was noticed
+                Text(listOfNotNull(if (found) "Noticed ${prettyDay(x.at)}" else prettyDay(x.at), x.mileage?.let { (if (found) "at about " else "") + miles(it, v.mileage_unit) }).joinToString(" · "),
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
             }
             UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)

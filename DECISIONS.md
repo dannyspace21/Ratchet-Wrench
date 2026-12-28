@@ -1486,3 +1486,11 @@ Daniel, on a drive: the mileage goes up now, but the app's number isn't the dash
 - **When the car doesn't give it:** the car's distance count and then the speed, as before (D197). The starting number is then the owner's to set. Connection details list what each request answered.
 - This changes D189's rule that an unconfirmed reading never moves the mileage: it may, once it matches or the owner says so.
 - Phone-only release.
+
+## D201 — The last clear before Pulse goes in History (phone 2.5.33)
+
+Daniel: the car knows how far it was driven since its codes were cleared, so why isn't that clear in History? Pulse only noticed a clear when the car's count went back to zero while it was already following it.
+
+- **On the first connection** a "Codes cleared, outside the app" is added to History > Diagnostics, at the vehicle's mileage less the car's count. The car doesn't keep the date or the codes, so the date is the day it was noticed.
+- Its mileage is corrected when the vehicle's is (by the car's odometer or by the owner). It is added once; deleting it is final. Not added when a clear is already there at about that mileage, when the VIN is another car's, or when the count is at its highest.
+- Phone-only release.

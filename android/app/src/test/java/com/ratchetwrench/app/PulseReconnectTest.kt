@@ -164,6 +164,25 @@ class PulseReconnectTest {
         delay(500); assertEquals(174_611, miles()); assertEquals(null, Pulse.state.value.odometerAsk)
     }
 
+    @Test fun aClearFromBeforePulseGoesInHistoryAtItsMileage() = runBlocking {
+        SecureStore(ctx).obdAddress = "00:00:00:00:00:01"
+        val db = AppDatabase.get(ctx)
+        db.vehicles().upsert(Vehicle(id = "v", make = "Lexus", model = "RC 350", year = 2015, current_mileage = 100_000, mileage_unit = "mi"))
+        val km = java.util.concurrent.atomic.AtomicInteger(4794)              // 2,978 mi
+        Pulse.openForTests = { _, _ -> Shaky().also { it.count = km; links += it } }
+        suspend fun events() = db.diag().observeEvents("v").first()
+        suspend fun reach(what: String, test: suspend () -> Boolean) = try { withTimeout(20_000) { while (!test()) delay(10) } } catch (e: Exception) { throw AssertionError("$what: ${events()}", e) }
+        Pulse.connect(ctx, "v")
+        reach("added") { events().size == 1 }
+        assertEquals("outside", events()[0].kind); assertEquals(97_022, events()[0].mileage)
+        // the mileage is corrected: so is the clear's.  Still one event after connecting again
+        db.vehicles().upsert(db.vehicles().get("v")!!.copy(current_mileage = 90_000))
+        reach("corrected") { events().single().mileage == 87_022 }
+        Pulse.connect(ctx, "v")
+        until("connects again") { links.size == 2 && Pulse.connected("v") && Pulse.live.value.isNotEmpty() }
+        delay(300); assertEquals(1, events().size)
+    }
+
     @Test fun aLexusDashGivesItsOdometerInItsOwnUnit() {
         val asks = com.ratchetwrench.app.domain.obd.MakerBook.odometers("Lexus")
         assertEquals(listOf("7E0:2128", "701:220103", "700:220103"), asks.map { it.id })

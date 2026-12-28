@@ -106,6 +106,7 @@ Run what applies before you commit. Report the counts.
 - D198 (2.5.30 phone): Connection details page (`ConnectionDetails.kt`, route `obd-connection`) with one copy button; `MeteredLink` counts the answers. When Daniel reports a Pulse problem, ask for this copy. Never put the VIN or the adapter's address in it.
 - D199 (2.5.31 phone): `VinCheck.kt` decides whether the adapter is in the right car; only a clear, valid, different VIN stops the mileage, and the owner can confirm the car (`SecureStore.obdVinOk`, `Pulse.thisIsTheCar`).
 - D200 (2.5.32 phone): the car's odometer replaces the mileage, up or down (`Odometer.kt`: `OdometerFinder`; `MakerBook.odometers` for Toyota/Lexus/Scion). Not the standard reading: used at once only when within 2% (or 200) of the app's number, otherwise the owner is asked. No odometer: count, then speed (D197).
+- D201 (2.5.33 phone): a clear from before Pulse is added to History once (`Trip.firstClear`, `SecureStore.obdFirstClear`), at the vehicle's mileage less the car's count, and follows corrections of the mileage.
 - D168: phone and Docker release separately (`android.yml`, `docker.yml`); Windows releases paused until Daniel says otherwise. The first Docker-only release is 2.5.17.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

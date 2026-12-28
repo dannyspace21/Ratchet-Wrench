@@ -330,6 +330,9 @@ class SecureStore(context: Context) {
     /** Pulse: how this vehicle's odometer is read, and whether it is trusted (OdometerFinder). */
     fun obdOdometer(vehicleId: String): String = prefs.getString("obd_odo_$vehicleId", "") ?: ""
     fun setObdOdometer(vehicleId: String, v: String) = prefs.edit().putString("obd_odo_$vehicleId", v).apply()
+    /** Pulse: the History event for the clear that happened before Pulse first saw this car, or "-" once a later clear took its place. */
+    fun obdFirstClear(vehicleId: String): String = prefs.getString("obd_first_clear_$vehicleId", "") ?: ""
+    fun setObdFirstClear(vehicleId: String, v: String) = prefs.edit().putString("obd_first_clear_$vehicleId", v).apply()
     /** Pulse: codes were cleared here, so the car's count of the distance since then is about to start again. */
     fun obdClearedHere(vehicleId: String) = prefs.getBoolean("obd_cleared_$vehicleId", false)
     fun setObdClearedHere(vehicleId: String, v: Boolean) = prefs.edit().putBoolean("obd_cleared_$vehicleId", v).apply()

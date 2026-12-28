@@ -2,6 +2,14 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.5.33",
+      "date": "2026-12-28",
+      "new": [
+        "If the car's codes were cleared before you started using Pulse, that now goes in History by itself, with the mileage it happened at."
+      ],
+      "fixed": []
+    },
+    {
       "version": "2.5.32",
       "date": "2026-12-28",
       "new": [
