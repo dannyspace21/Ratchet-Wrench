@@ -70,6 +70,7 @@ class PulseReconnectTest {
     @Test fun oneQuietMomentIsNotADrop() = runBlocking {
         Pulse.connect(ctx, "v")
         until("connects") { Pulse.connected("v") && Pulse.live.value.isNotEmpty() }
+        withTimeout(20_000) { while (AppDatabase.get(ctx).diag().openCodes("v").isEmpty()) delay(10) }
         links[0].quietFor = 40
         until("the quiet passes") { links[0].quietFor == 0 }
         delay(500)
@@ -96,7 +97,7 @@ class PulseReconnectTest {
 
     @Test fun aLateAnswerIsNotTakenForTheNextOne() = runBlocking {
         val fromAdapter = PipedInputStream(4096); val adapter = PipedOutputStream(fromAdapter)
-        val toAdapter = PipedInputStream(4096)
+        val toAdapter = PipedInputStream(4096); val fromPhone = PipedOutputStream(toAdapter)
         val t = Thread {
             val cmd = StringBuilder()
             runCatching { while (true) {
@@ -108,7 +109,7 @@ class PulseReconnectTest {
                 adapter.write("41 ${asked.substring(2)} 11\r\r>".toByteArray()); adapter.flush()
             } }
         }.apply { isDaemon = true; start() }
-        val link = StreamLink(fromAdapter, PipedOutputStream(toAdapter)) { adapter.close() }
+        val link = StreamLink(fromAdapter, fromPhone) { adapter.close() }
         assertEquals("", link.send("010C", 200))
         assertEquals("41 0D 11", link.send("010D", 1000).trim())
         assertEquals("41 05 11", link.send("0105", 1000).trim())
