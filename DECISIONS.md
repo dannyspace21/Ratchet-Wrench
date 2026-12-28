@@ -1423,3 +1423,12 @@ Daniel: the model list only came live from NHTSA, so with no internet it was emp
 
 ## D194 — No Pulse on motorcycles (phone 2.5.26, Docker 2.5.30)
 Daniel: motorcycles have no standard OBD-II port, and one behaviour is simpler than a tab with a message. On a motorcycle there is no Pulse tab, no Clear Codes, no Frodo (Pulse's test area), no Pulse sections in Sauron, no OBD-II item on the setup list, and it can't be chosen for the adapter. Some newer bikes do have a standard system, and California requires one from model year 2028: look at it again after a test on a real one.
+
+## D195 — Privacy policy and the in-app link (phone 2.5.27)
+Daniel, for the Google Play listing (PR 132).
+- **Policy:** `docs/privacy/index.html`, served by GitHub Pages at `https://dannyspace21.github.io/Ratchet-Wrench/privacy/`. It covers the Google Play app only (no GitHub updates, desktop or Docker). Contact dsm.develops@outlook.com, effective December 15, 2026. Every claim was checked against the code; keep it that way when a feature that sends data changes.
+- **In the app:** Settings > About has "Privacy policy" (`PRIVACY_POLICY_URL`). The Play build's About shows only that link (no GitHub project or SECURITY.md links, since the repository may become private) and a privacy note naming Crashlytics (if agreed) and ML Kit's counts (`aboutPrivacyText`). The direct build keeps its links. `PrivacyLinkTest`.
+- **Data safety answers:** `docs/play/DATA-SAFETY.md` (Daniel's answers: ML Kit counts declared as required Diagnostics; sync to the user's own computer is not collection; bug reports collected, not shared; NHTSA lookups not declared; encrypted in transit: yes).
+- **Before the repository goes private:** GitHub Pages needs a paid plan for a private repository, so move the page first (Daniel: later).
+- Phone-only release; the web Settings link is left out for now (release only the pipeline the problem is in).
+
