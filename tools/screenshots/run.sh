@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run.sh — regenerate the README screenshots.
 #   1. starts a throw-away server (temporary folder, sample data) on port 8099
-#   2. runs capture.cjs (Playwright) for light and dark mode
+#   2. runs capture.cjs (Playwright)
 #   3. renders the sample history report PDF to PNG (needs pdftoppm)
 # Needs: the server's Python packages, Node.js with Playwright, Tesseract.
 set -euo pipefail
