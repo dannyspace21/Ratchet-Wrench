@@ -134,6 +134,11 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// The direct and Play builds both write the database's schema file: one at a time, or one reads the other's half-written file.
+abstract class SchemaFile : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None>
+val schemaFile = gradle.sharedServices.registerIfAbsent("schemaFile", SchemaFile::class.java) { maxParallelUsages.set(1) }
+tasks.matching { it.name.startsWith("ksp") && it.name.endsWith("Kotlin") }.configureEach { usesService(schemaFile) }
+
 // Record exact versions of every library (direct and indirect).
 dependencyLocking {
     lockAllConfigurations()
