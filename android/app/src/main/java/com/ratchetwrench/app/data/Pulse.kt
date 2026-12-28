@@ -523,7 +523,7 @@ object Pulse {
                 v.current_mileage?.let { repo.store.setObdMileageAnchor(vehicleId, MileageAnchor(it, counter, it).toString()) }
                 return
             }
-            follow("from the car's count, at ${counter.toInt()} km")
+            follow("from the car's own distance count")
             val step = LiveMileage.step(old, v.current_mileage, v.mileage_unit, null, counter, sameCar)
             // Mileage first: if the app stops in between, the next connection pairs them again instead of counting twice.
             step.mileage?.let { raised += it - (v.current_mileage ?: it); repo.pulseMileage(vehicleId, it, entryId); bySpeed.restart(it) }
