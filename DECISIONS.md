@@ -1432,3 +1432,16 @@ Daniel, for the Google Play listing (PR 132).
 - **Before the repository goes private:** GitHub Pages needs a paid plan for a private repository, so move the page first (Daniel: later).
 - Phone-only release; the web Settings link is left out for now (release only the pipeline the problem is in).
 
+
+## D196 — Pulse holds its connection during a drive (phone 2.5.28)
+
+Daniel: the adapter kept disconnecting on a 20-minute drive. There was no record of why, so every fault found in the code that could cause it was fixed, and Pulse now keeps a record.
+
+- **A missed answer isn't the ignition being off.** A quiet car is asked five more times over about ten seconds, with the adapter put back to normal each time.
+- **It reconnects by itself** for about ten minutes, waiting longer each time (fewer tries when the car itself is silent). It stays the same trip and the same odometer entry. A first connection that fails still says so at once. Clear Codes tries again every second or so while its sheet is open.
+- **Screen off:** the phone's processor stays awake while Pulse records, and is let go when it stops.
+- **Late answers** are waited out before the next request, so an answer is never taken for another request's.
+- **After a drop**, no new manufacturer sensors are looked for and computers with unusual addresses are left alone for the rest of that drive.
+- **An unanswered code read** no longer closes the open codes as "cleared by the car".
+- **Connection log** (last 60 lines: connected, dropped, why, what was being asked, screen on or off) on the OBD-II adapter screen with Copy, and in a bug report's details. It never holds the VIN.
+- Phone-only release.

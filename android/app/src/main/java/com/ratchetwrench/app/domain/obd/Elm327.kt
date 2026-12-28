@@ -15,7 +15,8 @@ interface ObdLink {
 class ObdException(message: String, val carOff: Boolean = false) : Exception(message)
 
 /** The codes and freeze frames from one full read. */
-data class CodeRead(val codes: List<FoundCode>, val freeze: Map<String, Map<String, Double>>, val milOn: Boolean?)
+data class CodeRead(val codes: List<FoundCode>, val freeze: Map<String, Map<String, Double>>, val milOn: Boolean?,
+                    /** False when the car said nothing at all: no codes were read, which isn't the same as no codes. */ val answered: Boolean = true)
 
 class Elm327(private val link: ObdLink) {
     private val lock = Mutex()   // one command at a time: live readings and a code read never talk over each other
@@ -113,14 +114,15 @@ class Elm327(private val link: ObdLink) {
     }
 
     private suspend fun settle() {
-        for (c in listOf("ATD", "ATE0", "ATL0", "ATS0", "ATH0", "ATTP$bus")) link.send(c)
+        for (c in listOf("ATD", "ATE0", "ATL0", "ATS0", "ATH0", if (canAddress) "ATTP$bus" else "ATSP0")) link.send(c)
         special = false; at = null; extended = false; otherBus = false
         if (canAddress && setHeader(everyone.send)) at = everyone
     }
 
     /** The car went quiet: put the adapter back to normal.  If a special address was in use just before, special addresses aren't used again. */
-    suspend fun recover() = lock.withLock { usualOnly = usualOnly || recentlySpecial; recentlySpecial = false; settle() }
-    private var usualOnly = false
+    suspend fun recover() = lock.withLock { usualOnly = usualOnly || recentlySpecial; recentlySpecial = false; batchFailures = 0; settle() }
+    /** Only ask computers every scan tool asks (set after a special address left the car quiet, or the connection dropped). */
+    var usualOnly = false
     private var recentlySpecial = false
 
     /** Ask a manufacturer's request.  The adapter's reply, or null when that computer can't be addressed. */
@@ -183,8 +185,12 @@ class Elm327(private val link: ObdLink) {
         address(everyone)
         val found = LinkedHashMap<String, String>()
         // permanent first, then pending, then stored, so a code in several lists ends up with the most telling one
+        var answered = false
         for ((cmd, mode, status) in listOf(Triple("0A", 0x4A, "permanent"), Triple("07", 0x47, "pending"), Triple("03", 0x43, "stored")))
-            for (c in ObdParse.codes(link.send(cmd, 6000), mode)) if (c !in found || status == "stored") found[c] = status
+            link.send(cmd, 6000).let { reply ->
+                if (mode == 0x43 && ObdParse.payloads(reply).any { it.firstOrNull() == mode }) answered = true
+                for (c in ObdParse.codes(reply, mode)) if (c !in found || status == "stored") found[c] = status
+            }
         val mil = ObdParse.monitorStatus(link.send("0101"))?.first
         val freeze = HashMap<String, Map<String, Double>>()
         ObdParse.freezeCode(link.send("020200"))?.let { code ->
@@ -192,7 +198,7 @@ class Elm327(private val link: ObdLink) {
             for (p in Pids.SHOWN.filter { it.key in FREEZE && it.code in supported }) ObdParse.freezeReading(p, link.send(String.format(java.util.Locale.US, "02%02X00", p.code)))?.let { vals[p.key] = it }
             freeze[code] = vals
         }
-        CodeRead(found.map { (c, s) -> FoundCode(c, s) }, freeze, mil)
+        CodeRead(found.map { (c, s) -> FoundCode(c, s) }, freeze, mil, answered || mil != null || found.isNotEmpty())
     }
 
     /** The engine speed right now, asked again just before clearing codes.  Null when the car doesn't say. */

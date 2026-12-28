@@ -1,0 +1,117 @@
+// PulseReconnectTest.kt — a connection that drops on the road comes back by itself, and one missed answer isn't a drop (D196).  The
+// adapter is the demo one, made to misbehave; a real adapter and car can't run here.
+package com.ratchetwrench.app
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.ratchetwrench.app.data.AppDatabase
+import com.ratchetwrench.app.data.Pulse
+import com.ratchetwrench.app.data.SecureStore
+import com.ratchetwrench.app.data.Vehicle
+import com.ratchetwrench.app.domain.obd.DemoLink
+import com.ratchetwrench.app.domain.obd.Elm327
+import com.ratchetwrench.app.domain.obd.ObdException
+import com.ratchetwrench.app.domain.obd.ObdLink
+import com.ratchetwrench.app.domain.obd.StreamLink
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.PipedInputStream
+import java.io.PipedOutputStream
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = TestApp::class)
+class PulseReconnectTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    /** The demo adapter that loses its connection, or goes quiet, when told to. */
+    private class Shaky : ObdLink {
+        val demo = DemoLink()
+        @Volatile var gone = false
+        @Volatile var quietFor = 0
+        override suspend fun send(cmd: String, timeoutMs: Long): String {
+            if (gone) throw ObdException("The adapter stopped answering.")
+            if (quietFor > 0 && !cmd.startsWith("AT")) { quietFor--; return "NO DATA\r\r>" }
+            return demo.send(cmd, timeoutMs)
+        }
+        override fun close() = demo.close()
+    }
+    private val links = java.util.Collections.synchronizedList(ArrayList<Shaky>())
+    private val waits = Pulse.RECONNECT_MS
+
+    @Before fun start() {
+        Pulse.roundMs = 20; Pulse.RECONNECT_MS = longArrayOf(50, 50, 50)
+        Pulse.openForTests = { _, _ -> Shaky().also { links += it } }
+        SecureStore(ctx).obdAddress = "demo"
+        runBlocking { AppDatabase.get(ctx).vehicles().upsert(Vehicle(id = "v", make = "Lexus", model = "RC 350")) }
+    }
+    @After fun stop() { Pulse.disconnect(); Pulse.openForTests = null; Pulse.roundMs = 200; Pulse.RECONNECT_MS = waits }
+
+    private suspend fun until(what: String, test: () -> Boolean) =
+        try { withTimeout(20_000) { while (!test()) delay(10) } } catch (e: Exception) { throw AssertionError("$what: ${Pulse.state.value}\n${SecureStore(ctx).obdLog}", e) }
+
+    @Test fun aDropComesBackByItself() = runBlocking {
+        Pulse.connect(ctx, "v")
+        until("connects") { Pulse.connected("v") && Pulse.live.value.isNotEmpty() }
+        links[0].gone = true
+        until("connects again") { links.size == 2 && Pulse.connected("v") && Pulse.live.value.isNotEmpty() }
+        val log = SecureStore(ctx).obdLog
+        assertTrue(log, log.contains("Dropped after") && log.contains("The adapter stopped answering"))
+    }
+
+    @Test fun oneQuietMomentIsNotADrop() = runBlocking {
+        Pulse.connect(ctx, "v")
+        until("connects") { Pulse.connected("v") && Pulse.live.value.isNotEmpty() }
+        links[0].quietFor = 40
+        until("the quiet passes") { links[0].quietFor == 0 }
+        delay(500)
+        assertTrue(Pulse.state.value.toString(), Pulse.connected("v"))
+        assertEquals("the same connection", 1, links.size)
+        assertTrue("codes the car didn't get to answer for aren't closed", AppDatabase.get(ctx).diag().openCodes("v").isNotEmpty())
+    }
+
+    @Test fun noAnswerToACodeReadIsNotTheSameAsNoCodes() = runBlocking {
+        val link = Shaky(); val e = Elm327(link); e.start("Lexus")
+        assertTrue(e.readCodes().answered)
+        link.demo.codesStored.clear(); link.demo.codesPending.clear()
+        assertTrue("no codes is an answer", e.readCodes().answered)
+        link.quietFor = 1_000
+        assertFalse(e.readCodes().answered)
+    }
+
+    @Test fun aFirstTryThatFailsSaysSoAtOnce() = runBlocking {
+        Pulse.openForTests = { _, _ -> throw ObdException("Couldn't reach the adapter.") }
+        Pulse.connect(ctx, "v")
+        until("says so") { Pulse.state.value.phase == "error" }
+        assertEquals("Couldn't reach the adapter.", Pulse.state.value.message)
+    }
+
+    @Test fun aLateAnswerIsNotTakenForTheNextOne() = runBlocking {
+        val fromAdapter = PipedInputStream(4096); val adapter = PipedOutputStream(fromAdapter)
+        val toAdapter = PipedInputStream(4096)
+        val t = Thread {
+            val cmd = StringBuilder()
+            runCatching { while (true) {
+                val c = toAdapter.read().toChar()
+                if (c == ' ') continue
+                if (c != '\r') { cmd.append(c); continue }
+                val asked = cmd.toString(); cmd.clear()
+                if (asked == "010C") Thread.sleep(400)   // slower than the 200 ms it is given
+                adapter.write("41 ${asked.substring(2)} 11\r\r>".toByteArray()); adapter.flush()
+            } }
+        }.apply { isDaemon = true; start() }
+        val link = StreamLink(fromAdapter, PipedOutputStream(toAdapter)) { adapter.close() }
+        assertEquals("", link.send("010C", 200))
+        assertEquals("41 0D 11", link.send("010D", 1000).trim())
+        assertEquals("41 05 11", link.send("0105", 1000).trim())
+        link.close(); t.interrupt()
+    }
+}

@@ -363,6 +363,14 @@ fun AdapterScreen(nav: NavHostController) {
                     Switch(auto, { auto = it; repo.store.obdAutoCheck = it; PulseCheckWorker.schedule(ctx) })
                 }
             }
+            val log = remember(Pulse.state.collectAsState().value.phase) { repo.store.obdLog }
+            if (log.isNotEmpty()) SectionCard {
+                Text("Connection log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(log.lines().takeLast(8).joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                SecondaryButton("Copy log", null, Modifier.fillMaxWidth()) {
+                    ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Pulse connection log", log))
+                }
+            }
         }
     }
 }

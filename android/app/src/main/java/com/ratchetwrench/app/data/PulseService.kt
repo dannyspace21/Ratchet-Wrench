@@ -1,7 +1,8 @@
 // PulseService.kt — keeps Pulse recording with the app closed (D191).
 //
 //  * While the adapter is connected, Android wants a notification to keep the app running; it is silent and has one button, Stop.
-//  * A connection lost on the road (not the ignition turned off) is tried again a few times, then left alone.
+//  * It keeps the phone's processor awake meanwhile: with the screen off it would doze between two readings (D196).
+//  * Connecting again after a drop is Pulse's own job; the notification follows along.
 //  * Only in the direct build: the service isn't in the Google Play build's manifest, where Pulse is "coming soon".
 //  * Never started for the demo adapter: nothing is being recorded.
 package com.ratchetwrench.app.data
@@ -15,6 +16,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.ratchetwrench.app.MainActivity
@@ -34,6 +36,7 @@ import kotlinx.coroutines.withContext
 class PulseService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var following = false
+    private var awake: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -43,6 +46,7 @@ class PulseService : Service() {
         try { startForeground(NOTIFICATION, notification("Connecting…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) }
         catch (e: RuntimeException) { stopSelf(); return START_NOT_STICKY }   // Nearby devices was taken away
         running = true
+        if (awake == null) awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RatchetWrench:pulse").apply { setReferenceCounted(false); acquire(AWAKE_MS) }
         val vehicle = intent?.getStringExtra(CONNECT)
         if (vehicle != null && Pulse.state.value.phase !in listOf("on", "connecting")) Pulse.connect(this, vehicle)
         follow()
@@ -53,17 +57,13 @@ class PulseService : Service() {
         if (following) return
         following = true
         scope.launch {
-            var tries = 0; var wasOn = false
-            Pulse.state.map { Triple(it.phase, it.vehicleId, it.carOff) }.distinctUntilChanged().collectLatest { (phase, vehicle, carOff) ->
+            var wasOn = false
+            Pulse.state.map { it.phase to it.vehicleId }.distinctUntilChanged().collectLatest { (phase, vehicle) ->
                 when (phase) {
-                    "connecting" -> show("Connecting…")
-                    "on" -> { wasOn = true; show("Recording ${name(vehicle)}"); delay(60_000); tries = 0 }
+                    "connecting" -> show(if (wasOn) "Reconnecting…" else "Connecting…")
+                    "on" -> { wasOn = true; show("Recording ${name(vehicle)}") }
                     // connecting again passes through "off" for a moment
-                    "off" -> { delay(1_500); stopSelf() }
-                    else -> {
-                        if (wasOn && !carOff && vehicle != null && tries < RETRY_MS.size) { show("Reconnecting…"); delay(RETRY_MS[tries]); tries++; Pulse.connect(this@PulseService, vehicle) }
-                        else { delay(1_500); stopSelf() }
-                    }
+                    else -> { delay(1_500); stopSelf() }
                 }
             }
         }
@@ -80,13 +80,13 @@ class PulseService : Service() {
             .addAction(R.drawable.ic_ui_stop, "Stop", PulseWidgets.stop(this)).build()
     }
 
-    override fun onDestroy() { running = false; scope.cancel(); super.onDestroy() }
+    override fun onDestroy() { running = false; awake?.let { if (it.isHeld) it.release() }; scope.cancel(); super.onDestroy() }
 
     companion object {
         const val CHANNEL = "pulse_recording"
         const val CONNECT = "connect"
         private const val NOTIFICATION = 7191
-        private val RETRY_MS = longArrayOf(5_000, 15_000, 30_000)
+        private const val AWAKE_MS = 12 * 3_600_000L   // longer than any drive; let go as soon as the recording stops
         @Volatile private var running = false
 
         fun createChannel(context: Context) {

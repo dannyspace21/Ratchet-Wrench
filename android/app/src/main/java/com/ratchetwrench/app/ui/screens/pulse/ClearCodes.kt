@@ -39,6 +39,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -113,6 +114,7 @@ fun ClearCodesSheet(v: Vehicle, onHistory: () -> Unit, onDismiss: () -> Unit) {
     val check = ClearCheck.of(st.phase == "on" && mine, live)
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { stage != "run" })
 
+    DisposableEffect(Unit) { Pulse.hurry = true; onDispose { Pulse.hurry = false } }
     // Not connected, or the ignition was turned off on the way: connect again until the car answers.
     LaunchedEffect(st.phase, mine, stage) {
         if (stage != "ask" || (mine && (st.phase == "on" || st.phase == "connecting"))) return@LaunchedEffect

@@ -286,6 +286,16 @@ class SecureStore(context: Context) {
         photoTrace = ((photoTrace?.lines() ?: emptyList()) + line).takeLast(12).joinToString("\n")
     }
 
+    /** Pulse's connection log (D196): when it connected, dropped and why, newest last.  On the phone, and in a bug report's details. */
+    var obdLog: String
+        get() = prefs.getString("obd_log", "") ?: ""
+        set(v) = prefs.edit().putString("obd_log", v).apply()
+
+    fun logObd(msg: String) {
+        val line = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss", java.util.Locale.US)) + " " + msg
+        obdLog = (obdLog.lines().filter { it.isNotEmpty() } + line).takeLast(60).joinToString("\n")
+    }
+
     /** Pulse (D141): the OBD-II adapter this phone uses ("demo" = the built-in demo adapter), which vehicle it is plugged into, and the quiet code check. */
     /** Ratchet Wrench Pro bought on this phone (Google Play build; set by the purchase check once Play Billing is in). */
     var proUnlocked: Boolean
