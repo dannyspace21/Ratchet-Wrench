@@ -1504,3 +1504,13 @@ Daniel: "Rear O2 sensor swing, keep an eye on it" showed a number and no history
 - The rule itself didn't change, so the web is unchanged.
 - **Every screen's text can be held, selected and copied.** Words on buttons, chips and menus can't: holding one is a press. A pop-up is a window of its own and must start its own selection, or Android closes the app, so pop-ups come from `ui/CopyText.kt` and a test refuses Material's own.
 - Phone-only release.
+
+## D203 — Frodo's graphs open (phone 2.5.35)
+
+Daniel: tapping a line graph in Frodo did nothing, and digging into the values is the whole purpose of Frodo.
+
+- **Tapping a reading** in Pulse Readings, or "See every reading" on an overview card, opens its own page.
+- **One drive:** the graph, high, low and average with their times, and every saved value as a list. Touching the graph or a value shows everything the car said at that moment, with the mileage. Another reading (speed, engine speed, load ...) can be put under it on the same times. Arrows go to the drive before and after.
+- **All drives:** the average of each drive on one graph, and a list with each drive's low, average and high; tapping one opens it.
+- Readings are saved about once a minute, so faster changes between two of them don't show.
+- Frodo only, on the phone; Sauron and Metrics are unchanged. Phone-only release.

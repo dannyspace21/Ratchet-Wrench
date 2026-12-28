@@ -38,6 +38,22 @@ class SignDetailTest {
         assertTrue(SwingRecorder.parse("nonsense\n;;;").isEmpty())
     }
 
+    /** Frodo's page of one reading (D203). */
+    @Test fun aReadingIsSplitInDrivesWithTheWholeCarAtEachMoment() {
+        val t = 1_800_000_000_000L; val min = 60_000L
+        val first = (0..4).map { t + it * min to mapOf("voltage" to 14.0 + it * 0.1, "speed" to it * 10.0) }
+        val second = (0..2).map { t + 3_600_000 + it * min to mapOf("voltage" to 13.0, "speed" to 50.0) }
+        val maker = listOf(t + 2 * min - 1 to mapOf("tx_atf" to 80.0))          // saved when it changes, just before the others
+        val drives = com.ratchetwrench.app.domain.obd.ReadingHistory.of("voltage", second + maker + first)
+        assertEquals(listOf(5, 3), drives.map { it.points.size })
+        val d = drives[0]
+        assertEquals(14.4, d.high.value, 1e-9); assertEquals(t + 4 * min, d.high.at); assertEquals(14.2, d.average, 1e-9)
+        assertEquals(null, d.around(t + min)["tx_atf"]); assertEquals(80.0, d.around(t + 3 * min)["tx_atf"]!!, 0.0); assertEquals(30.0, d.around(t + 3 * min)["speed"]!!, 0.0)
+        assertEquals(listOf("speed"), d.others("voltage")); assertEquals(5, d.other("speed").size)
+        assertEquals(1, com.ratchetwrench.app.domain.obd.ReadingHistory.of("tx_atf", first + maker).single().points.size)
+        assertTrue(com.ratchetwrench.app.domain.obd.ReadingHistory.of("rpm", first).isEmpty())
+    }
+
     /** Selecting text across two windows closes the app, so every pop-up must come from CopyText.kt, which starts its own area. */
     @Test fun everyPopUpStartsItsOwnSelection() {
         val direct = Regex("androidx\\.compose\\.material3\\.(AlertDialog|BasicAlertDialog|ModalBottomSheet|DropdownMenu|ExposedDropdownMenu\\w*|DatePickerDialog|TooltipBox|\\*)(?!\\w)|androidx\\.compose\\.ui\\.window\\.(Popup|Dialog)(?!\\w)")

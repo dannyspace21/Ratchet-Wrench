@@ -93,7 +93,7 @@ private fun num(v: Double, decimals: Int) = String.format(Locale.US, "%,.${decim
 private fun distance(km: Double, unit: String) = "${num(if (unit == "mi") km / Trips.KM_PER_MILE else km, 1)} $unit"
 private fun fuel(l: Double, unit: String) = if (unit == "mi") "${num(l / Trips.L_PER_GAL, 2)} gal" else "${num(l, 2)} L"
 private fun economy(v: Double?, unit: String) = v?.let { "${num(it, 1)} ${Trips.economyUnit(unit)}" }
-private fun startOf(ms: Long): String {
+internal fun startOf(ms: Long): String {
     val t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()); val time = t.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
     return when (t.toLocalDate()) { LocalDate.now() -> "Today, $time"; LocalDate.now().minusDays(1) -> "Yesterday, $time"; else -> t.format(DateTimeFormatter.ofPattern(if (t.year == LocalDate.now().year) "MMM d" else "MMM d, yyyy", Locale.US)) + ", $time" }
 }

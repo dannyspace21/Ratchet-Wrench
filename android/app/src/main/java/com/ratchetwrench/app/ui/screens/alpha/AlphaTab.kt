@@ -220,7 +220,8 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     val diagEvents by repo.db.diag().observeEvents(v.id).collectAsState(initial = emptyList())
     // Remembered: the saved readings can be thousands of rows, so the query isn't restarted on every redraw.
     val readingsFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeReadings(v.id) else kotlinx.coroutines.flow.flowOf(emptyList()) }
-    val readings by readingsFlow.collectAsState(initial = emptyList())
+    val loadedReadings by readingsFlow.collectAsState(initial = null)
+    val readings = loadedReadings ?: emptyList()
     // what the readings say about the parts, for the knowledge graph
     val healthFlow = remember(v.id, frodo) { if (frodo) repo.db.diag().observeHealth(v.id) else kotlinx.coroutines.flow.flowOf(emptyMap()) }
     val health by healthFlow.collectAsState(initial = emptyMap())
@@ -256,7 +257,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     fun nameOf(e: Entry) = e.custom_type.ifBlank { Catalog.typeLabel(ctx, e.type_key) }
     fun resetAll() { range = "all"; system = ""; by = "all"; kMaint = true; kRepair = true; kInspect = true; kExpense = false }
 
-    if (loaded == null) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(c.l0)); return }
+    if (loaded == null || loadedReadings == null) { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(c.l0)); return }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(c.l0).imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // ---- the sections: a sub-menu directly under the Alpha tab (the filters below stay for every one of them)
         if (frodo) frodoHeader(c)
@@ -272,7 +273,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
                     describe = { name, on -> "Section $name, ${if (on) "selected" else "not selected"}" }) { section = it }
             }
         }
-        if (frodo && section == "pulse") { pulseReadingsItems(c, readings, v.mileage_unit); return@LazyColumn }
+        if (frodo && section == "pulse") { pulseReadingsItems(c, readings, v.mileage_unit) { nav.navigate("frodo-reading/${v.id}/$it") }; return@LazyColumn }
         if (frodo && section == "codes") { troubleCodesItems(nav, c, v.id, diagCodes, diagEvents, v.mileage_unit, v.current_mileage, services, recordingSince) { clearShown = it }; return@LazyColumn }
         if (entries.isEmpty()) {
             if (obdData && section == "overview") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)
@@ -359,7 +360,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
             }
         }
         if (v.kind != "motorcycle") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)   // no Pulse on motorcycles (D194)
-        if (frodo) insightItems(c, insight, health, diagCodes, diagEvents, services, v.mileage_unit)
+        if (frodo) insightItems(c, insight, health, diagCodes, diagEvents, services, v.mileage_unit) { nav.navigate("frodo-reading/${v.id}/$it") }
         // ---- spending over time
         item {
             val buckets = AlphaCalc.quarters(list, range, today)

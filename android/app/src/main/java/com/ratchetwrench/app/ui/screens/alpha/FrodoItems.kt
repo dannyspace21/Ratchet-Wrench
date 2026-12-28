@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
@@ -104,7 +105,7 @@ fun insights(points: Map<String, List<HealthPoint>>, services: List<Pair<String,
 }
 
 /** Those cards, each with the reading's weekly graph and what happened to its part marked on it. */
-fun LazyListScope.insightItems(c: AlphaColors, cards: List<Insight>, points: Map<String, List<HealthPoint>>, codes: List<DiagCode>, events: List<DiagEvent>, services: List<Pair<String, Entry>>, unit: String) {
+fun LazyListScope.insightItems(c: AlphaColors, cards: List<Insight>, points: Map<String, List<HealthPoint>>, codes: List<DiagCode>, events: List<DiagEvent>, services: List<Pair<String, Entry>>, unit: String, onOpen: (String) -> Unit) {
     for ((i, card) in cards.withIndex()) item(key = "insight-$i-${card.rule.key}") {
         val r = card.rule; val p = Pids.byKey.getValue(r.reading); val symbol = Pids.show(p, 0.0, unit).second
         val weekly = remember(points) { HealthSigns.weekly(r, points[r.key].orEmpty()) }
@@ -121,12 +122,13 @@ fun LazyListScope.insightItems(c: AlphaColors, cards: List<Insight>, points: Map
                 limits = listOfNotNull(r.low, r.high).map { Pids.show(p, it, unit).first }) { "Week of ${shortDay(it)}" }
             ChartLegend(marks.map { it.copy(name = "${it.name}, ${shortDay(it.at)}") }, HealthSigns.range(r, unit))
             AText(card.text, c.ink2, 12.5.sp)
+            AText("See every reading ›", c.acc, 13.sp, FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().clickable { onOpen(r.reading) }.heightIn(min = 44.dp).padding(vertical = 12.dp))
         }
     }
 }
 
 /** "Pulse Readings" in Frodo: each saved reading over time (min, average, newest) with a small chart. */
-fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSummary>, unit: String) {
+fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSummary>, unit: String, onOpen: (String) -> Unit) {
     if (readings.isEmpty()) {
         item {
             AlphaCard(c) {
@@ -139,7 +141,7 @@ fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSumma
     val byKey = readings.associateBy { it.key }
     val first = readings.minOf { it.firstAt }; val last = readings.maxOf { it.lastAt }
     item {
-        AText("${readings.sumOf { it.count }} readings saved · ${prettyDate(java.time.Instant.ofEpochMilli(first).toString().take(10))} to ${prettyDate(java.time.Instant.ofEpochMilli(last).toString().take(10))}", c.ink3, 11.sp)
+        AText("${readings.sumOf { it.count }} readings saved · ${prettyDate(java.time.Instant.ofEpochMilli(first).toString().take(10))} to ${prettyDate(java.time.Instant.ofEpochMilli(last).toString().take(10))}. Tap a reading to open it.", c.ink3, 11.sp)
     }
     // the standard readings in their usual order, then the manufacturer's by name, all under the Pulse tab's headings
     val shown = Pids.SHOWN.filter { it.key in byKey } + readings.mapNotNull { it.pid }.filter { it.key !in Pids.byKey }.sortedBy { it.label.lowercase() }
@@ -149,10 +151,10 @@ fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSumma
         item(key = "pr-${p.key}") {
             val state = p.measure.startsWith("pick:")    // on/off, a gear: an average means nothing
             fun f(x: Double) = Pids.text(p, x, unit)
-            AlphaCard(c) {
+            AlphaCard(c, Modifier.clickable(onClickLabel = "Open ${p.label}") { onOpen(p.key) }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     AText(p.label, c.ink, 15.sp, FontWeight.Medium, AlphaFonts.head, Modifier.weight(1f))
-                    AText(f(r.latest), c.ink, 15.sp, FontWeight.SemiBold)
+                    AText(f(r.latest) + "  ›", c.ink, 15.sp, FontWeight.SemiBold)
                 }
                 AText(if (state) "${r.count} saved" else "low ${f(r.low)} · average ${f(r.average)} · high ${f(r.high)} · ${r.count} saved", c.ink3, 11.sp)
                 // Sparkline takes whole numbers: stretch the range to 1000 steps so a sensor that moves by hundredths still draws its shape.

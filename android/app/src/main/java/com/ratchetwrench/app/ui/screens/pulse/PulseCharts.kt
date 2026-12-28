@@ -75,14 +75,17 @@ internal fun shortDay(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId
 /**
  * One line over time, touch or drag to read it.  [points] = (milliseconds, value), oldest first; [text] writes a value; [suffix] follows the
  * scale's numbers ("°", "%"); [limits] are dashed when they are near the line; [least] is the smallest step of the scale; [read] names a
- * moment in the line under the graph.
+ * moment in the line under the graph.  With [onPick] the screen keeps the [picked] moment (two graphs of one drive share it).
  */
 @Composable
 fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: String, text: (Double) -> String, modifier: Modifier = Modifier, suffix: String = "", least: Double = 0.0,
-               zero: Boolean = false, limits: List<Double> = emptyList(), marks: List<Mark> = emptyList(), ends: Pair<String, String>? = null, read: (Long) -> String) {
+               zero: Boolean = false, limits: List<Double> = emptyList(), marks: List<Mark> = emptyList(), ends: Pair<String, String>? = null,
+               picked: Long? = null, onPick: ((Long) -> Unit)? = null, read: (Long) -> String) {
     if (points.size < 2) return
     val c = alphaColors()
-    var picked by remember(points.size, description) { mutableStateOf<Int?>(null) }
+    var own by remember(points.size, description) { mutableStateOf<Int?>(null) }
+    val shown = if (onPick == null) own else picked?.let { p -> points.indices.minBy { kotlin.math.abs(points[it].first - p) } }
+    fun pick(i: Int) { own = i; onPick?.invoke(points[i].first) }
     val values = points.map { it.second }
     val margin = (values.max() - values.min()).takeIf { it > 0 } ?: (kotlin.math.abs(values.max()) * 0.1).coerceAtLeast(1.0)
     val near = limits.filter { it > values.min() - margin && it < values.max() + margin }
@@ -94,8 +97,8 @@ fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: Stri
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.fillMaxWidth().height(200.dp).semantics { contentDescription = "$description. ${text(values.first())} at first, ${text(values.last())} last." }
-            .pointerInput(points) { detectTapGestures { picked = at(it.x, 44.dp.toPx(), size.width - 8.dp.toPx()) } }
-            .pointerInput(points) { detectHorizontalDragGestures(onDragStart = { picked = at(it.x, 44.dp.toPx(), size.width - 8.dp.toPx()) }) { ch, _ -> picked = at(ch.position.x, 44.dp.toPx(), size.width - 8.dp.toPx()) } }) {
+            .pointerInput(points) { detectTapGestures { pick(at(it.x, 44.dp.toPx(), size.width - 8.dp.toPx())) } }
+            .pointerInput(points) { detectHorizontalDragGestures(onDragStart = { pick(at(it.x, 44.dp.toPx(), size.width - 8.dp.toPx())) }) { ch, _ -> pick(at(ch.position.x, 44.dp.toPx(), size.width - 8.dp.toPx())) } }) {
             val l = 44.dp.toPx(); val r = size.width - 8.dp.toPx(); val t = (if (marks.isEmpty()) 10 else 26).dp.toPx(); val b = size.height - 22.dp.toPx()
             fun x(ms: Long) = l + ((ms - t0).toDouble() / (t1 - t0)).toFloat() * (r - l)
             fun y(v: Double) = b - ((v - scale.from) / (4 * scale.step)).toFloat() * (b - t)
@@ -120,12 +123,12 @@ fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: Stri
                 drawLine(c.ink3.copy(alpha = 0.5f), Offset(o.x, o.y + 6.dp.toPx()), Offset(o.x, b), strokeWidth = 1f)
                 if (m.hollow) drawCircle(m.color, 5.dp.toPx(), o, style = Stroke(2.5.dp.toPx())) else drawCircle(m.color, 6.dp.toPx(), o)
             }
-            picked?.takeIf { it in points.indices }?.let { i ->
+            shown?.takeIf { it in points.indices }?.let { i ->
                 drawLine(c.ink3, Offset(xs[i], t), Offset(xs[i], b), strokeWidth = 1.dp.toPx())
                 drawCircle(c.l1, 6.dp.toPx(), Offset(xs[i], ys[i])); drawCircle(c.acc, 4.dp.toPx(), Offset(xs[i], ys[i]))
             }
         }
-        val p = picked?.let { points.getOrNull(it) }
+        val p = shown?.let { points.getOrNull(it) }
         AText(if (p == null) rest else "${read(p.first)} · ${text(p.second)}", c.ink2, 12.sp)
     }
 }

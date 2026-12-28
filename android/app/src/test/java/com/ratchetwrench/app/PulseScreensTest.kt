@@ -255,6 +255,20 @@ class PulseScreensTest {
         runCatching { rule.onAllNodesWithText("Lowest:", substring = true)[0].performScrollTo() }; snap("11c-sign-history")
         click("Close")
         copies("1 thing to keep an eye on", "1")          // the same on a page, after a pop-up was closed
+        // Frodo: a reading opens to its drives, its values and the whole car at one moment (D203)
+        click("Frodo"); click("Pulse Readings")
+        waitForText("Tap a reading to open it.", substring = true)
+        scrollTo("O2 bank 1 sensor 2"); click("O2 bank 1 sensor 2")
+        waitForText("Drive of", substring = true); waitForText("Beside it"); snap("12-frodo-reading")
+        click("High", substring = true)
+        scrollTo("The car at", substring = true); waitForText("Engine speed"); snap("12b-frodo-moment")
+        scrollTo("Every reading of this drive")
+        scrollTo("All drives (2)"); click("All drives (2)"); waitForText("Average of each drive"); waitForText("Every drive"); snap("12c-frodo-drives")
+        rule.onAllNodesWithText("low 0.62", substring = true)[0].performClick(); rule.waitForIdle()
+        waitForText("Drive of", substring = true); org.junit.Assert.assertTrue(rule.onAllNodesWithContentDescription("Later drive").fetchSemanticsNodes().isNotEmpty())
+        rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
+        waitForText("O2 bank 1 sensor 2")                 // back where it was in the list
+        click("Pulse"); click("Health"); waitForText("1 thing to keep an eye on")
         // a clear with nothing stored is a clean baseline
         click("Clear Codes")
         waitForText("Turn the engine off first")
