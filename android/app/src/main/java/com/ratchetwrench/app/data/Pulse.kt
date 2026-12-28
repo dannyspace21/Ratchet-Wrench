@@ -331,6 +331,8 @@ object Pulse {
             val (fast, slow) = standard.partition { it.key in Pids.FAST }
             var turn = 1
             var lastCodes = 0L; var lastSave = 0L
+            // the drives before this one get their summary, so nothing is lost when their snapshots go (D205)
+            launch(Dispatchers.Default) { try { db.diag().summarizeDrives(vehicleId) } catch (c: kotlinx.coroutines.CancellationException) { throw c } catch (x: Exception) { store.logObd("Drives not summed up: ${x.javaClass.simpleName}") } }
             val swings = SwingRecorder(store.obdSwings(vehicleId))
             val rear = slow.filter { it.key in SwingRecorder.KEYS }
             val facts = about(name, e, car)

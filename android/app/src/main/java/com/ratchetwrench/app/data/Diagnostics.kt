@@ -12,6 +12,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
 import androidx.room.migration.Migration
+import com.ratchetwrench.app.domain.obd.DriveStat
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -153,6 +154,24 @@ class SnapshotSaver(private val vehicleId: String) {
     }
 }
 
+/** One drive in short, kept for good while its snapshots go one day (D205).  On the phone only: the computer keeps every snapshot. */
+@Entity(tableName = "drive_stats", indices = [Index(value = ["vehicle_id", "start"])])
+data class SavedDrive(@PrimaryKey val id: String = newId(), val vehicle_id: String, val start: Long, val finish: Long, val vehicle_km: Double?, val trip_km: Double?, val readings: String) {
+    fun stat() = DriveStat(start, finish, vehicle_km, trip_km, DriveStat.decode(readings))
+}
+
+/** Version 12 (D205): the drive summaries, exactly as Room would create the table. */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `drive_stats` (`id` TEXT NOT NULL, `vehicle_id` TEXT NOT NULL, `start` INTEGER NOT NULL, `finish` INTEGER NOT NULL, " +
+            "`vehicle_km` REAL, `trip_km` REAL, `readings` TEXT NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_drive_stats_vehicle_id_start` ON `drive_stats` (`vehicle_id`, `start`)")
+    }
+}
+
+/** (time, values) of each snapshot. */
+fun List<ObdSnapshot>.moments(): List<Pair<Long, Map<String, Double>>> = mapNotNull { s -> isoMillis(s.at)?.let { at -> at to s.values().associate { it.key to it.value } } }
+
 /** One reading over all its saved snapshots (metric), ready to draw: [recent] is the newest [RECENT] values, oldest first. */
 data class ReadingSummary(val key: String, val latest: Double, val low: Double, val average: Double, val high: Double, val count: Int, val recent: List<Double>,
                           val firstAt: Long, val lastAt: Long, val pid: Pid? = null) {
@@ -272,6 +291,18 @@ interface DiagDao {
 
     @Query("SELECT COUNT(*) FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL")
     suspend fun snapshotCount(vehicleId: String): Int
+
+    @Query("SELECT * FROM obd_snapshots WHERE vehicle_id = :vehicleId AND deleted_at IS NULL ORDER BY at") suspend fun snapshots(vehicleId: String): List<ObdSnapshot>
+    @Query("SELECT * FROM drive_stats WHERE vehicle_id = :vehicleId ORDER BY start") suspend fun savedDrives(vehicleId: String): List<SavedDrive>
+    @Query("SELECT * FROM drive_stats WHERE vehicle_id = :vehicleId ORDER BY start") fun observeSavedDrives(vehicleId: String): Flow<List<SavedDrive>>
+    @Upsert suspend fun putDrives(l: List<SavedDrive>)
+
+    /** Sums up every finished drive that has no summary yet. */
+    suspend fun summarizeDrives(vehicleId: String, now: Long = System.currentTimeMillis()) {
+        val drives = com.ratchetwrench.app.domain.obd.ReadingHistory.split(snapshots(vehicleId).moments()).map { DriveStat.of(it) }
+        val new = DriveStat.missing(savedDrives(vehicleId).map { it.stat() }, drives, now)
+        if (new.isNotEmpty()) putDrives(new.map { SavedDrive(vehicle_id = vehicleId, start = it.from, finish = it.to, vehicle_km = it.vehicleKm, trip_km = it.tripKm, readings = it.encode()) })
+    }
 
     /** Keep the newest [keep] snapshots of a vehicle on the phone (the computer keeps every one it was sent). */
     @Query("DELETE FROM obd_snapshots WHERE vehicle_id = :vehicleId AND id NOT IN (SELECT id FROM obd_snapshots WHERE vehicle_id = :vehicleId ORDER BY at DESC LIMIT :keep)")

@@ -1523,3 +1523,13 @@ Daniel: a car gives so many readings that the list meant scrolling all the way d
 - A search box stays at the top; every word counts, in any order, in the name or the group.
 - Pinned readings come first. They are the same pins as on Pulse's Live page.
 - Every group starts folded, with how many readings it has. Each reading is one line: name, small graph, newest value, star. Low, average and high are on its own page.
+
+## D205 — How long Pulse's readings are kept (phone 2.5.36)
+
+Daniel asked for the sweet spot between storage and comparing with 1,000 miles ago.
+
+- **Every value, once a minute:** the newest 10,000 saves of each car, as before (about 2,000 to 5,000 miles, at most about 14 MB). The computer keeps all of them when syncing.
+- **A summary of every drive, kept for good:** low, average, high and count of each reading, with the mileage (about 3 KB a drive). Made when Pulse connects, for every finished drive. On the phone only, and part of its backup.
+- **Now and before**, on a reading's All drives page: the last 100 miles next to about 500, 1,000, 5,000, 10,000, 25,000 and 50,000 miles ago, each within a quarter of that distance. Only those with readings show. It gives numbers and never says why they changed.
+- A corrected mileage doesn't count as distance: a step no car could have driven in that time is replaced by the drive's own length.
+- Phone-only release.

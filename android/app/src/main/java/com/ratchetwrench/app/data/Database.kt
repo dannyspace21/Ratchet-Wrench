@@ -381,13 +381,14 @@ interface ScheduleDao {
 // Version 10 (D143): the Service Board's jobs table, entries.minutes and shopping_items.job_id — additions only (automatic).
 // Version 11 (D146): the warranty_items table — an addition only, written by hand (MIGRATION_10_11) because version 10's
 // schema file was never exported, which an automatic migration needs.
+// Version 12 (D205): the drive_stats table — an addition only (MIGRATION_11_12, by hand like 11).
 // Version 9 (D142): Pulse data syncs — sync columns on diag_codes/diag_events, readings move to obd_snapshots (MIGRATION_8_9, by hand
 // because the readings are regrouped).
 @Database(
     entities = [Vehicle::class, Spec::class, Entry::class, Attachment::class, Reminder::class, OdometerReading::class, Part::class,
         ShoppingItem::class, VehicleRecall::class, EntryPart::class, ScheduleDoc::class, ScheduleItem::class, ScheduleSetting::class,
-        DiagCode::class, DiagEvent::class, ObdSnapshot::class, Job::class, WarrantyItem::class],
-    version = 11,
+        DiagCode::class, DiagEvent::class, ObdSnapshot::class, Job::class, WarrantyItem::class, SavedDrive::class],
+    version = 12,
     exportSchema = true,
     // Each version only ADDED a table (2: shopping list, 3: recalls), so the
     // automatic migrations never touch existing data.
@@ -441,11 +442,11 @@ abstract class AppDatabase : RoomDatabase() {
 
         /** Every table whose records belong to a vehicle (a new one must be added here; SyncCompatTest checks). */
         val VEHICLE_TABLES = listOf("specs", "entries", "entry_parts", "attachments", "reminders", "odometer", "parts", "shopping_items",
-            "vehicle_recalls", "schedule_docs", "schedule_items", "schedule_settings", "diag_codes", "diag_events", "obd_snapshots", "jobs", "warranty_items")
+            "vehicle_recalls", "schedule_docs", "schedule_items", "schedule_settings", "diag_codes", "diag_events", "obd_snapshots", "drive_stats", "jobs", "warranty_items")
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "ratchet-wrench.db")
-                .addMigrations(MIGRATION_8_9, MIGRATION_10_11)
+                .addMigrations(MIGRATION_8_9, MIGRATION_10_11, MIGRATION_11_12)
                 .build().also { instance = it }
         }
 

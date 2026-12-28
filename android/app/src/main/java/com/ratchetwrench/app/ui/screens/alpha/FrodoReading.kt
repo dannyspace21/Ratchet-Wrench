@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ratchetwrench.app.data.ObdSnapshot
-import com.ratchetwrench.app.data.isoMillis
+import com.ratchetwrench.app.data.moments
+import com.ratchetwrench.app.domain.obd.Compare
+import com.ratchetwrench.app.domain.obd.DriveStat
 import com.ratchetwrench.app.domain.obd.Pid
 import com.ratchetwrench.app.domain.obd.Pids
 import com.ratchetwrench.app.domain.obd.ReadingDrive
@@ -45,6 +47,7 @@ import com.ratchetwrench.app.ui.safeBack
 import com.ratchetwrench.app.ui.screens.pulse.TrendChart
 import com.ratchetwrench.app.ui.screens.pulse.startOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -58,16 +61,17 @@ private fun clock(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefau
 private fun lasted(d: ReadingDrive) = ((d.to - d.from) / 60_000).let { if (it < 1) "under a minute" else "$it min" }
 
 /** The drives with this reading, and every reading's name (the manufacturer's list is long, so it is looked up off the screen's thread). */
-private class History(val pid: Pid?, val drives: List<ReadingDrive>, val names: Map<String, Pid>)
+private class History(val pid: Pid?, val drives: List<ReadingDrive>, val names: Map<String, Pid>, val stats: List<DriveStat>)
 
 @Composable
 fun FrodoReadingScreen(nav: NavHostController, vehicleId: String, key: String) {
     val repo = LocalRepo.current; val c = alphaColors()
     val vehicle by repo.db.vehicles().observe(vehicleId).collectAsState(initial = null)
     val history by remember(vehicleId, key) {
-        repo.db.diag().observeSnapshots(vehicleId).conflate().map { l ->
-            val moments = l.mapNotNull { s -> isoMillis(s.at)?.let { at -> at to s.values().associate { it.key to it.value } } }
-            History(Pids.find(key), ReadingHistory.of(key, moments), moments.flatMapTo(HashSet()) { it.second.keys }.mapNotNull { k -> Pids.find(k)?.let { k to it } }.toMap())
+        combine(repo.db.diag().observeSnapshots(vehicleId), repo.db.diag().observeSavedDrives(vehicleId)) { l, kept -> l to kept }.conflate().map { (l, kept) ->
+            val moments = l.moments(); val split = ReadingHistory.split(moments)
+            History(Pids.find(key), ReadingHistory.inDrives(key, split), moments.flatMapTo(HashSet()) { it.second.keys }.mapNotNull { k -> Pids.find(k)?.let { k to it } }.toMap(),
+                DriveStat.join(kept.map { it.stat() }, split.map { DriveStat.of(it) }))
         }.flowOn(Dispatchers.Default)
     }.collectAsState(initial = null)
     var all by rememberSaveable { mutableStateOf(false) }
@@ -89,11 +93,33 @@ fun FrodoReadingScreen(nav: NavHostController, vehicleId: String, key: String) {
             val d = h.drives[at]
             fun open(x: ReadingDrive) { start = x.from; picked = null; all = false }
             item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Chip(c, "One drive", !all) { all = false }; Chip(c, "All drives (${h.drives.size})", all) { all = true } } }
+            if (all && !state) item(key = "compare") {
+                // distances in the owner's unit
+                val per = if (unit == "mi") Trips.KM_PER_MILE else 1.0
+                val pairs = remember(h, per) { Compare.of(key, h.stats, listOf(500, 1_000, 5_000, 10_000, 25_000, 50_000).map { it * per }) }
+                AlphaCard(c) {
+                    AText("Now and before", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                    if (pairs.isEmpty()) {
+                        val reach = Math.round(Compare.reach(h.stats) / per).toInt()
+                        AText("Your readings go back about ${miles(reach, unit)}. From about ${miles(400, unit)} on, this compares now with 500 $unit ago, then with 1,000, 5,000 and more.", c.ink2, 13.sp)
+                    } else {
+                        val now = pairs.first().now
+                        for ((title, s) in listOf("Now" to now) + pairs.map { "About ${miles(Math.round(it.ago / per).toInt(), unit)} ago" to it.then }) Column(Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth()) {
+                                AText(title, c.ink2, 13.sp, modifier = Modifier.weight(1f)); AText(text(s.average), c.ink, 15.sp, FontWeight.SemiBold)
+                            }
+                            AText("low ${text(s.low)} · high ${text(s.high)}", c.ink3, 11.sp)
+                        }
+                        AText("The big number is the average. Weather and the kind of driving change these too, so look for a difference that stays.", c.ink3, 11.sp)
+                    }
+                }
+            }
             if (all) {
-                if (h.drives.size > 1 && !state) item {
+                val series = h.stats.mapNotNull { s -> s.readings[key]?.let { s.from to it } }
+                if (series.size > 1 && !state) item {
                     AlphaCard(c) {
                         AText("Average of each drive", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
-                        TrendChart(h.drives.map { it.from to show(it.average) }, "${p.label}, the average of each drive", "Hold or slide on the graph to read a drive.", { graph(p, unit, it) },
+                        TrendChart(series.map { (t, s) -> t to show(s.average) }, "${p.label}, the average of each drive", "Hold or slide on the graph to read a drive.", { graph(p, unit, it) },
                             axes = sides(p, unit, "date"), least = Math.pow(10.0, -p.decimals.toDouble())) { startOf(it) }
                     }
                 }
@@ -101,6 +127,8 @@ fun FrodoReadingScreen(nav: NavHostController, vehicleId: String, key: String) {
                     AlphaCard(c) {
                         AText("Every drive", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
                         AText("Tap one to open it.", c.ink3, 11.sp)
+                        val older = series.count { (t, _) -> t < h.drives.first().from }
+                        if (older > 0 && !state) AText("$older older drives are kept as a summary: they are in the graph above.", c.ink3, 11.sp)
                         h.drives.reversed().take(200).forEach { x ->
                             Column(Modifier.fillMaxWidth().clickable { open(x) }.heightIn(min = 48.dp).padding(vertical = 4.dp)) {
                                 AText("${startOf(x.from)} · ${lasted(x)}", c.acc, 13.sp)

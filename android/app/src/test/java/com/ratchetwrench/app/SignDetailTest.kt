@@ -54,6 +54,29 @@ class SignDetailTest {
         assertTrue(com.ratchetwrench.app.domain.obd.ReadingHistory.of("rpm", first).isEmpty())
     }
 
+    /** Drive summaries and a reading many miles ago (D205). */
+    @Test fun aReadingNowNextToAThousandMilesAgo() {
+        val day = 86_400_000L; val t = 1_800_000_000_000L; val mile = 1.609344
+        fun drive(i: Int, coolant: Double, odometer: Double) = (0..9).map { m -> t + i * day + m * 60_000L to mapOf("veh_km" to odometer, "trip_km" to m * 5.0, "coolant" to coolant + m % 2) }
+        // 60 days, 30 miles a day; the coolant slowly gets hotter
+        val moments = (0..60).flatMap { drive(it, 85.0 + it * 0.1, (40_000 + it * 30) * mile) }
+        val stats = com.ratchetwrench.app.domain.obd.ReadingHistory.split(moments).map { com.ratchetwrench.app.domain.obd.DriveStat.of(it) }
+        assertEquals(61, stats.size)
+        val back = stats.map { it.copy(readings = com.ratchetwrench.app.domain.obd.DriveStat.decode(it.encode())) }
+        assertEquals(stats[3].readings.keys, back[3].readings.keys); assertEquals(stats[3].readings["coolant"]!!.average, back[3].readings["coolant"]!!.average, 0.001)
+        val c = com.ratchetwrench.app.domain.obd.Compare.of("coolant", back, listOf(500 * mile, 1_000 * mile, 5_000 * mile))
+        assertEquals(listOf(500.0, 1_000.0), c.map { Math.round(it.ago / mile).toDouble() })
+        assertTrue(c[1].now.average - c[1].then.average in 2.5..4.0)
+        // the old drives' snapshots are gone: their summaries stand in, each drive once
+        val joined = com.ratchetwrench.app.domain.obd.DriveStat.join(back, stats.takeLast(20))
+        assertEquals(61, joined.size)
+        assertTrue(com.ratchetwrench.app.domain.obd.DriveStat.missing(back, stats, t + 90 * day).isEmpty())
+        assertEquals("the drive under way waits", 60, com.ratchetwrench.app.domain.obd.DriveStat.missing(emptyList(), stats, stats.last().to + 60_000).size)
+        // a corrected mileage isn't distance
+        val jump = listOf(stats[0], stats[1].copy(vehicleKm = stats[0].vehicleKm!! + 9_000), stats[2].copy(vehicleKm = stats[0].vehicleKm!! + 9_040))
+        assertEquals(45.0 + 40.0, com.ratchetwrench.app.domain.obd.Compare.reach(jump), 0.01)
+    }
+
     @Test fun searchingReadingsTakesEveryWordInAnyOrder() {
         val all = com.ratchetwrench.app.domain.obd.Pids.SHOWN
         fun find(q: String) = com.ratchetwrench.app.ui.screens.alpha.searchReadings(all, q).map { it.key }

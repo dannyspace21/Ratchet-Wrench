@@ -29,13 +29,19 @@ class ReadingDrive(val points: List<ReadingAt>, private val moments: List<Pair<L
 }
 
 object ReadingHistory {
-    /** [moments] (time, values) in any order.  A pause of [Trips.GAP_MS] begins a new drive.  Oldest drive first; drives without the reading are left out. */
-    fun of(key: String, moments: List<Pair<Long, Map<String, Double>>>): List<ReadingDrive> {
+    /** [moments] (time, values) in any order.  Oldest drive first; drives without the reading are left out. */
+    fun of(key: String, moments: List<Pair<Long, Map<String, Double>>>): List<ReadingDrive> = inDrives(key, split(moments))
+
+    fun inDrives(key: String, drives: List<List<Pair<Long, Map<String, Double>>>>): List<ReadingDrive> =
+        drives.mapNotNull { d -> d.mapNotNull { (t, v) -> v[key]?.let { ReadingAt(t, it) } }.takeIf { it.isNotEmpty() }?.let { ReadingDrive(it, d) } }
+
+    /** [moments] as drives, oldest first.  A pause of [Trips.GAP_MS] begins a new one. */
+    fun split(moments: List<Pair<Long, Map<String, Double>>>): List<List<Pair<Long, Map<String, Double>>>> {
         val all = ArrayList<Pair<Long, Map<String, Double>>>()
         // the manufacturer's readings are saved a millisecond before the others: the same moment
         for (m in moments.sortedBy { it.first }) if (all.isNotEmpty() && m.first - all.last().first <= 1) all[all.size - 1] = m.first to all.last().second + m.second else all.add(m)
         val drives = ArrayList<MutableList<Pair<Long, Map<String, Double>>>>()
         for (m in all) if (drives.isEmpty() || m.first - drives.last().last().first > Trips.GAP_MS) drives.add(mutableListOf(m)) else drives.last().add(m)
-        return drives.mapNotNull { d -> d.mapNotNull { (t, v) -> v[key]?.let { ReadingAt(t, it) } }.takeIf { it.isNotEmpty() }?.let { ReadingDrive(it, d) } }
+        return drives
     }
 }

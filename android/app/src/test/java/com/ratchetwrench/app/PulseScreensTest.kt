@@ -274,7 +274,7 @@ class PulseScreensTest {
         click("High", substring = true)
         scrollTo("The car at", substring = true); waitForText("Engine speed"); snap("12b-frodo-moment")
         scrollTo("Every reading of this drive")
-        scrollTo("All drives (2)"); click("All drives (2)"); waitForText("Average of each drive"); waitForText("Every drive"); snap("12c-frodo-drives")
+        scrollTo("All drives (2)"); click("All drives (2)"); waitForText("Average of each drive"); waitForText("Now and before"); waitForText("Every drive"); snap("12c-frodo-drives")
         rule.onAllNodesWithText("low 0.62", substring = true)[0].performClick(); rule.waitForIdle()
         waitForText("Drive of", substring = true); org.junit.Assert.assertTrue(rule.onAllNodesWithContentDescription("Later drive").fetchSemanticsNodes().isNotEmpty())
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
