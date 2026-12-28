@@ -183,7 +183,7 @@ private fun SearchLine(s: Pulse.Search) {
         Box(Modifier.fillMaxWidth().heightIn(min = 6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(s.checked.toFloat() / s.total).heightIn(min = 6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
         }
-        Text(if (s.paused) "Paused while you drive. It goes on at the next stop." else "It goes on whenever the car is standing still.", style = MaterialTheme.typography.bodySmall, color = muted)
+        Text(if (s.stopped) "Paused for this drive, because the connection dropped." else if (s.paused) "Paused while you drive. It goes on at the next stop." else "It goes on whenever the car is standing still.", style = MaterialTheme.typography.bodySmall, color = muted)
     }
 }
 
@@ -216,6 +216,7 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                     }
                     SecondaryButton("Stop", null) { Pulse.disconnect() }
                 }
+                st.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 search?.let { SearchLine(it) }
             }
             st.phase == "connecting" && st.vehicleId == v.id -> {

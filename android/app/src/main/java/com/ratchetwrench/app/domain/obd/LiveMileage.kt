@@ -38,3 +38,43 @@ object LiveMileage {
         return if (now > current) Step(anchor.copy(set = now), now) else Step(anchor, null)
     }
 }
+
+/**
+ * The distance worked out from the speed, for a car whose own count is missing or stands still (D197).  [km] = driven since the mileage
+ * last went up, [seen] = the mileage then.  While the car's count works it moves the mileage first and this starts again at zero.
+ */
+class SpeedMiles(var km: Double = 0.0, var seen: Int? = null) {
+    /** The car's own count said nothing for [PATIENCE_KM], so from now on every whole mile (or km) counts. */
+    var leading = false; private set
+    private var last: Pair<Long, Double>? = null
+
+    fun add(now: Long, speed: Double) {
+        last?.let { (at, before) -> if (now - at in 1..MAX_STEP_MS) km += (before + speed) / 2 * (now - at) / 3_600_000.0 }
+        last = now to speed
+    }
+
+    /** Enough driven to be worth looking at the mileage. */
+    val due get() = km >= if (leading) KM_PER_MILE / 2 else PATIENCE_KM
+
+    /** The new mileage, or null.  A mileage changed by someone else starts the count again. */
+    fun next(current: Int, unit: String): Int? {
+        if (seen != null && seen != current) { restart(current); return null }
+        seen = current
+        if (!due) return null
+        val each = if (unit == "mi") KM_PER_MILE else 1.0
+        val whole = (km / each).toInt()
+        if (whole < 1) return null
+        km -= whole * each; seen = current + whole; leading = true
+        return current + whole
+    }
+
+    fun restart(mileage: Int) { km = 0.0; seen = mileage }
+
+    override fun toString() = "$km;${seen ?: ""}"
+    companion object {
+        const val PATIENCE_KM = 5.0
+        private const val KM_PER_MILE = 1.609344
+        private const val MAX_STEP_MS = 15_000L
+        fun parse(s: String) = s.split(';').let { SpeedMiles(it[0].toDoubleOrNull() ?: 0.0, it.getOrNull(1)?.toIntOrNull()) }
+    }
+}

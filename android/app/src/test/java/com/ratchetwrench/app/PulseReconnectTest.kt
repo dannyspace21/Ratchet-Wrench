@@ -14,6 +14,7 @@ import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
 import com.ratchetwrench.app.domain.obd.StreamLink
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -37,9 +38,12 @@ class PulseReconnectTest {
         val demo = DemoLink()
         @Volatile var gone = false
         @Volatile var quietFor = 0
+        /** The car's count of the distance driven, when a test moves it. */
+        var count: java.util.concurrent.atomic.AtomicInteger? = null
         override suspend fun send(cmd: String, timeoutMs: Long): String {
             if (gone) throw ObdException("The adapter stopped answering.")
             if (quietFor > 0 && !cmd.startsWith("AT")) { quietFor--; return "NO DATA\r\r>" }
+            count?.let { if (cmd == "0131") return "41 31 %04X\r\r>".format(it.get()); if (cmd.startsWith("01") && cmd.length > 4) return "NO DATA\r\r>" }
             return demo.send(cmd, timeoutMs)
         }
         override fun close() = demo.close()
@@ -77,6 +81,21 @@ class PulseReconnectTest {
         assertTrue(Pulse.state.value.toString(), Pulse.connected("v"))
         assertEquals("the same connection", 1, links.size)
         assertTrue("codes the car didn't get to answer for aren't closed", AppDatabase.get(ctx).diag().openCodes("v").isNotEmpty())
+    }
+
+    @Test fun theMileageGoesUpWhileDrivingAndAfterADrop() = runBlocking {
+        SecureStore(ctx).obdAddress = "00:00:00:00:00:01"   // not the demo, which never moves a mileage
+        AppDatabase.get(ctx).vehicles().upsert(Vehicle(id = "v", make = "Lexus", model = "RC 350", current_mileage = 174_611, mileage_unit = "mi"))
+        val km = java.util.concurrent.atomic.AtomicInteger(4741)
+        Pulse.openForTests = { _, _ -> Shaky().also { it.count = km; links += it } }
+        suspend fun miles(atLeast: Int) = withTimeout(30_000) { while ((AppDatabase.get(ctx).vehicles().get("v")?.current_mileage ?: 0) < atLeast) delay(10) }
+        Pulse.connect(ctx, "v")
+        until("paired") { SecureStore(ctx).obdMileageAnchor("v").isNotEmpty() }
+        km.addAndGet(10); miles(174_617)
+        links[0].gone = true
+        until("connects again") { links.size == 2 && Pulse.connected("v") }
+        km.addAndGet(10); miles(174_623)
+        assertEquals("one odometer entry for the drive", 1, AppDatabase.get(ctx).odometer().observeFor("v").first().size)
     }
 
     @Test fun noAnswerToACodeReadIsNotTheSameAsNoCodes() = runBlocking {

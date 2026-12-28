@@ -35,6 +35,7 @@ import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
 import com.ratchetwrench.app.domain.obd.Pid
 import com.ratchetwrench.app.domain.obd.Pids
+import com.ratchetwrench.app.domain.obd.SpeedMiles
 import com.ratchetwrench.app.domain.obd.StreamLink
 import com.ratchetwrench.app.domain.obd.TripMeter
 import com.ratchetwrench.app.domain.obd.Trips
@@ -120,7 +121,9 @@ object Pulse {
     /** off | connecting | on | error.  [message] says what went wrong (error) or what is happening (connecting). */
     data class State(val phase: String = "off", val vehicleId: String? = null, val adapter: String = "", val message: String? = null, val values: Int = 0,
                      /** The adapter answers but the car doesn't: its ignition is off (error only). */
-                     val carOff: Boolean = false)
+                     val carOff: Boolean = false,
+                     /** Something the owner should know about this connection. */
+                     val note: String? = null)
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
@@ -148,7 +151,7 @@ object Pulse {
     private var meter: Triple<String, TripMeter, Boolean>? = null
 
     /** The look for the manufacturer's own sensors: how many of the list were tried, and how many readings answered. */
-    data class Search(val checked: Int, val total: Int, val found: Int, val paused: Boolean) { val done get() = checked >= total }
+    data class Search(val checked: Int, val total: Int, val found: Int, val paused: Boolean, val stopped: Boolean = false) { val done get() = checked >= total }
     private val _search = MutableStateFlow<Search?>(null)
     /** Null when there is no list for this car. */
     val search: StateFlow<Search?> = _search
@@ -281,6 +284,7 @@ object Pulse {
             // The demo car isn't anyone's, so it never moves a vehicle's mileage.
             if (drive.trip == null && address != "demo") drive.trip = Trip(app, vehicleId, sameCar(car?.vin.orEmpty(), runCatching { e.vin() }.getOrNull()))
             val trip = drive.trip
+            if (trip?.otherCar == true) _state.value = _state.value.copy(note = "This car's VIN isn't the one saved for this vehicle, so its mileage isn't updated.")
             val gasoline = db.specs().find(vehicleId, "fuel_type")?.value?.contains("diesel", true) != true
             val counter = meter?.takeIf { it.first == vehicleId && it.third == gasoline }?.second ?: TripMeter(gasoline).also { meter = Triple(vehicleId, it, gasoline) }
             // Fuel economy needs the fuel rate or the air flow; the trip's distance needs only the speed.
@@ -318,7 +322,7 @@ object Pulse {
                     if (gen != generation) break
                     val now2 = scan.save()
                     if (now2 != remembered) { remembered = now2; store.setObdFound(vehicleId, now2) }
-                    _search.value = Search(scan.checked, scan.total, scan.pids.size, !still || drive.calm)
+                    _search.value = Search(scan.checked, scan.total, scan.pids.size, !still, drive.calm)
                     if (standard.size + own.size + scan.pids.size != _available.value.size) {
                         _available.value = standard + own + scan.pids
                         _state.value = _state.value.copy(values = standard.size + scan.pids.size)
@@ -334,7 +338,9 @@ object Pulse {
                 _live.value = shown
                 val warned = _alerts.value.map { it.key }.toSet()
                 _alerts.value = drive.watch.update(now, all)
-                trip?.update(got + maker.filterKeys { it in Trip.USES })
+                try { trip?.update(now, got + maker.filterKeys { it in Trip.USES }) }
+                catch (c: kotlinx.coroutines.CancellationException) { throw c }
+                catch (x: Exception) { store.logObd("Mileage not saved: ${x.message ?: x.javaClass.simpleName}") }   // never a reason to let go of the car
                 // The moment a warning starts is saved too, so it can be looked at afterwards.
                 if (now - lastSave >= SAVE_EVERY_MS || _alerts.value.any { it.key !in warned }) {
                     lastSave = now
@@ -366,9 +372,37 @@ object Pulse {
     private class Trip(private val context: Context, private val vehicleId: String, private val sameCar: Boolean?) {
         private val repo = Repository(context)
         private val entryId = newId()
-        companion object { val USES = setOf("odometer", "clr_dist") }
+        private val bySpeed = SpeedMiles.parse(repo.store.obdSpeedMiles(vehicleId))
+        private var savedAt = 0L
+        private var reads = ""      // how the mileage is followed, as last written in the connection log
+        private var hasOdometer = false
+        val otherCar get() = sameCar == false
+        companion object { val USES = setOf("odometer", "clr_dist", "speed") }
 
-        suspend fun update(values: Map<String, Double>) {
+        private fun follow(how: String) { if (reads != how) { reads = how; repo.store.logObd("Mileage: $how") } }
+
+        suspend fun update(now: Long, values: Map<String, Double>) {
+            if (sameCar == false) { follow("not followed, the car's VIN isn't the one saved for this vehicle"); return }
+            byCount(values)
+            values["speed"]?.let { bySpeed.add(now, it) }
+            if (!hasOdometer && bySpeed.due) {
+                val v = repo.db.vehicles().get(vehicleId) ?: return
+                val current = v.current_mileage ?: return follow("not followed, this vehicle has no mileage yet")
+                bySpeed.next(current, v.mileage_unit)?.let {
+                    follow("from the speed, the car's own count isn't moving")
+                    repo.pulseMileage(vehicleId, it, entryId)
+                    // The two would count the same miles twice: they are paired again once the car's count is used again.
+                    repo.store.setObdMileageAnchor(vehicleId, "")
+                    keep(now)
+                }
+            }
+            if (now - savedAt >= 30_000) keep(now)
+        }
+
+        private fun keep(now: Long) { savedAt = now; repo.store.setObdSpeedMiles(vehicleId, bySpeed.toString()) }
+
+        private suspend fun byCount(values: Map<String, Double>) {
+            if (bySpeed.leading) return
             val counter = values["clr_dist"]; val odometer = values["odometer"]
             if (counter == null && odometer == null) return
             val v = repo.db.vehicles().get(vehicleId) ?: return
@@ -381,9 +415,10 @@ object Pulse {
                     repo.db.diag().upsertEvent(DiagEvent(vehicle_id = vehicleId, at = Instant.now().toString(), kind = "outside", codes = "", mileage = v.current_mileage?.let { maxOf(0, it - since.toInt()) }))
                 }
             }
+            if (odometer != null && odometer > 0) { hasOdometer = true; follow("from the car's odometer") } else if (counter != null) follow("from the car's count, at ${counter.toInt()} km")
             val step = LiveMileage.step(old, v.current_mileage, v.mileage_unit, odometer, counter, sameCar)
             // Mileage first: if the app stops in between, the next connection pairs them again instead of counting twice.
-            step.mileage?.let { repo.pulseMileage(vehicleId, it, entryId) }
+            step.mileage?.let { repo.pulseMileage(vehicleId, it, entryId); bySpeed.restart(it) }
             if (step.anchor != null && step.anchor != old) repo.store.setObdMileageAnchor(vehicleId, step.anchor.toString())
         }
     }

@@ -17,6 +17,7 @@ import com.ratchetwrench.app.domain.obd.LiveMileage
 import com.ratchetwrench.app.domain.obd.LiveWatch
 import com.ratchetwrench.app.domain.obd.MakerPids
 import com.ratchetwrench.app.domain.obd.MileageAnchor
+import com.ratchetwrench.app.domain.obd.SpeedMiles
 import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
 import com.ratchetwrench.app.domain.obd.ObdParse
@@ -201,6 +202,20 @@ class ObdTest {
         // a car that reports its odometer: used as it is, and never lowers the mileage
         assertEquals(100100, LiveMileage.step(null, 100000, "km", 100100.4, null, null).mileage)
         assertNull(LiveMileage.step(null, 100000, "km", 99000.0, null, true).mileage)
+    }
+
+    @Test fun mileageFollowsTheSpeedWhenTheCarsCountStandsStill() {
+        val s = SpeedMiles(); var miles = 174611; var t = 0L
+        fun drive(seconds: Int, kmh: Double) { repeat(seconds) { t += 1000; s.add(t, kmh); if (s.due) s.next(miles, "mi")?.let { miles = it } } }
+        drive(120, 100.0); assertEquals("the car's own count goes first", 174611, miles)
+        drive(1080, 100.0)   // 33.3 km = 20.7 miles in all
+        assertEquals(174611 + 20, miles)
+        // the part of a mile is kept for the next drive
+        val next = SpeedMiles.parse(s.toString()); assertEquals(s.km, next.km, 1e-9); assertEquals(174631, next.seen)
+        // a long gap isn't counted, and a mileage the owner changed starts it again
+        val before = s.km; t += 60_000; s.add(t, 100.0); assertEquals(before, s.km, 1e-9)
+        val fixed = SpeedMiles(6.0, 174631); assertNull(fixed.next(170000, "mi")); assertEquals(0.0, fixed.km, 0.0)
+        assertEquals(100006, SpeedMiles(6.2, null).next(100000, "km"))
     }
 
     @Test fun warningsNeedALimitPassedForAWhile() {

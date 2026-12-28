@@ -313,6 +313,9 @@ class SecureStore(context: Context) {
     /** Pulse: the mileage and the car's own distance counter at the same moment (MileageAnchor), one per vehicle. */
     fun obdMileageAnchor(vehicleId: String): String = prefs.getString("obd_miles_$vehicleId", "") ?: ""
     fun setObdMileageAnchor(vehicleId: String, v: String) = prefs.edit().putString("obd_miles_$vehicleId", v).apply()
+    /** Pulse: the distance driven, from the speed, since the mileage last went up (SpeedMiles). */
+    fun obdSpeedMiles(vehicleId: String): String = prefs.getString("obd_driven_$vehicleId", "") ?: ""
+    fun setObdSpeedMiles(vehicleId: String, v: String) = prefs.edit().putString("obd_driven_$vehicleId", v).apply()
     /** Pulse: which of the manufacturer's sensors this vehicle answered (MakerScan). */
     fun obdFound(vehicleId: String): String = prefs.getString("obd_found_$vehicleId", "") ?: ""
     fun setObdFound(vehicleId: String, v: String) = prefs.edit().putString("obd_found_$vehicleId", v).apply()

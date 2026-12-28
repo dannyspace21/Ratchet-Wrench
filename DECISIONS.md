@@ -1445,3 +1445,14 @@ Daniel: the adapter kept disconnecting on a 20-minute drive. There was no record
 - **An unanswered code read** no longer closes the open codes as "cleared by the car".
 - **Connection log** (last 60 lines: connected, dropped, why, what was being asked, screen on or off) on the OBD-II adapter screen with Copy, and in a bug report's details. It never holds the VIN.
 - Phone-only release.
+
+## D197 — Mileage goes up while driving, whatever the car reports (phone 2.5.29)
+
+Daniel: the mileage didn't change as he drove. It depended entirely on the car's count of the distance since codes were cleared (or its odometer), and nothing said when that didn't work.
+
+- **From the speed when needed:** when the car's own count is missing or hasn't moved the mileage for 5 km, the distance is worked out from the speed for the rest of the drive. The part of a mile left over is kept for the next drive. The car's count stays first choice, because it also covers miles driven without the app.
+- A car that reports its odometer is still taken at its word: a mileage in the app above the car's odometer isn't raised.
+- **VIN mismatch:** the mileage still isn't touched, and Pulse now says so.
+- A problem while saving the mileage is written in the connection log and no longer ends the connection.
+- The connection log says how the mileage is followed (odometer, count, speed or not at all).
+- Phone-only release.
