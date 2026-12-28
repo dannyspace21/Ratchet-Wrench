@@ -40,6 +40,7 @@ import com.ratchetwrench.app.domain.obd.SpeedMiles
 import com.ratchetwrench.app.domain.obd.StreamLink
 import com.ratchetwrench.app.domain.obd.TripMeter
 import com.ratchetwrench.app.domain.obd.Trips
+import com.ratchetwrench.app.domain.obd.VinCheck
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -123,8 +124,8 @@ object Pulse {
     data class State(val phase: String = "off", val vehicleId: String? = null, val adapter: String = "", val message: String? = null, val values: Int = 0,
                      /** The adapter answers but the car doesn't: its ignition is off (error only). */
                      val carOff: Boolean = false,
-                     /** Something the owner should know about this connection. */
-                     val note: String? = null)
+                     /** The VIN the car gives when it isn't the vehicle's: the owner is asked whether this is the right car. */
+                     val otherVin: String? = null)
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
@@ -249,11 +250,11 @@ object Pulse {
         }
     }
 
-    private suspend fun about(name: String, e: Elm327, car: Vehicle?, vin: String): List<Pair<String, String>> {
+    private suspend fun about(name: String, e: Elm327, car: Vehicle?): List<Pair<String, String>> {
         suspend fun ask(cmd: String) = e.adapter(cmd).take(60)
         return listOf("Adapter" to "$name, ${e.adapterId.take(40)}", "Voltage at the port" to ask("ATRV"), "Car's connection" to ask("ATDP")) +
             listOfNotNull(car?.let { "Vehicle" to listOfNotNull(it.year?.toString(), it.make, it.model).joinToString(" ") }) +
-            listOf("VIN check" to vin, "Readings" to "${e.available().size} live",
+            listOf("Readings" to "${e.available().size} live",
                 "Car's list" to e.supported.sorted().joinToString(" ") { String.format(java.util.Locale.US, "%02X", it) },
                 "Listed but not given" to e.notGiven.joinToString().ifEmpty { "none" })
     }
@@ -299,9 +300,17 @@ object Pulse {
                 .takeIf { it.total > 0 }
             var remembered = store.obdFound(vehicleId)
             // The demo car isn't anyone's, so it never moves a vehicle's mileage.
-            if (drive.trip == null && address != "demo") drive.trip = Trip(app, vehicleId, sameCar(car?.vin.orEmpty(), runCatching { e.vin() }.getOrNull()))
+            if (drive.trip == null && address != "demo") drive.trip = Trip(app, vehicleId)
             val trip = drive.trip
-            if (trip?.otherCar == true) _state.value = _state.value.copy(note = "This car's VIN isn't the one saved for this vehicle, so its mileage isn't updated.")
+            if (trip != null) {
+                fun look() { trip.vin = VinCheck.of(car?.vin.orEmpty(), trip.read, store.obdVinOk(vehicleId)) }
+                if (trip.read == null) trip.read = e.vin()
+                look()
+                if (trip.vin.same == false) { trip.read = e.vin() ?: trip.read; look() }   // once more, before telling the owner it's another car
+                if (gen != generation) return@coroutineScope
+                tripNow = trip
+                if (trip.vin.same == false) _state.value = _state.value.copy(otherVin = trip.read)
+            }
             val gasoline = db.specs().find(vehicleId, "fuel_type")?.value?.contains("diesel", true) != true
             val counter = meter?.takeIf { it.first == vehicleId && it.third == gasoline }?.second ?: TripMeter(gasoline).also { meter = Triple(vehicleId, it, gasoline) }
             // Fuel economy needs the fuel rate or the air flow; the trip's distance needs only the speed.
@@ -311,14 +320,14 @@ object Pulse {
             val (fast, slow) = standard.partition { it.key in Pids.FAST }
             var turn = 1
             var lastCodes = 0L; var lastSave = 0L
-            val facts = about(name, e, car, trip?.vinSays ?: "not checked (demo)")
+            val facts = about(name, e, car)
             val began = System.currentTimeMillis(); var lastNote = 0L; var lastLine = began
             metered.restart()
             while (isActive) {
                 val now = System.currentTimeMillis()
                 if (now - lastNote >= DETAILS_EVERY_MS) {
                     lastNote = now
-                    store.obdDetails = lines(facts + ("Connected for" to "${(now - began) / 60_000} min, ${drive.drops} drops this drive") + metered.lines() +
+                    store.obdDetails = lines(facts + ("VIN check" to (trip?.vin?.says ?: "not checked (demo)")) + ("Connected for" to "${(now - began) / 60_000} min, ${drive.drops} drops this drive") + metered.lines() +
                         ("Mileage" to (trip?.how() ?: "not followed (demo)")) + ("Updated" to java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ')))
                 }
                 if (now - lastLine >= LOG_EVERY_MS) { lastLine = now; store.logObd("Still connected: ${metered.brief()}. Mileage ${trip?.how() ?: "not followed"}") }
@@ -391,11 +400,22 @@ object Pulse {
         _state.value = State()
     }
 
-    /** Is this the vehicle the app thinks it is?  Null when either VIN isn't known. */
-    private fun sameCar(saved: String, read: String?): Boolean? = if (read == null || saved.trim().length != 17) null else saved.trim().equals(read, ignoreCase = true)
+    @Volatile private var tripNow: Trip? = null
+
+    /** The owner says the car the adapter is in is this vehicle, although its VIN isn't the saved one: remembered, and counted from now on. */
+    fun thisIsTheCar(context: Context) {
+        val s = _state.value; val read = s.otherVin ?: return; val id = s.vehicleId ?: return
+        SecureStore(context).run { setObdVinOk(id, read); logObd("VIN confirmed by the owner") }
+        tripNow?.let { it.vin = VinCheck(true, "confirmed by you") }
+        _state.value = _state.value.copy(otherVin = null)
+    }
 
     /** One connection's mileage: raises the vehicle's mileage as it is driven, with one odometer entry for the whole trip. */
-    private class Trip(private val context: Context, private val vehicleId: String, private val sameCar: Boolean?) {
+    private class Trip(private val context: Context, private val vehicleId: String) {
+        /** The VIN the car gives, and whether that is this vehicle. */
+        var read: String? = null
+        @Volatile var vin = VinCheck(null, "not checked yet")
+        private val sameCar get() = vin.same
         private val repo = Repository(context)
         private val entryId = newId()
         private val bySpeed = SpeedMiles.parse(repo.store.obdSpeedMiles(vehicleId))
@@ -404,8 +424,6 @@ object Pulse {
         private var hasOdometer = false
         private var count: Double? = null
         private var raised = 0
-        val otherCar get() = sameCar == false
-        val vinSays get() = when (sameCar) { true -> "matches this vehicle"; false -> "another car's"; null -> "can't be checked" }
         /** For Connection details: how the mileage is followed, and what it did. */
         fun how() = "${reads.ifEmpty { "waiting for the first reading" }}; went up $raised this drive; car's count ${count?.let { "${it.toInt()} km" } ?: "not given"}; " +
             "${String.format(java.util.Locale.US, "%.1f", bySpeed.km)} km by speed since"
@@ -465,7 +483,7 @@ object Pulse {
             val store = SecureStore(context)
             val meter = MeteredLink(openLink(context.applicationContext, address)); link = meter
             val e = Elm327(meter); e.start(); e.learn()
-            store.obdDetails = lines(about(store.obdName.ifBlank { "Adapter" }, e, null, "not checked") + meter.lines() + ("Updated" to java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ') + " (Check adapter)"))
+            store.obdDetails = lines(about(store.obdName.ifBlank { "Adapter" }, e, null) + meter.lines() + ("Updated" to java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ') + " (Check adapter)"))
             "Adapter answered · ${e.available().size} values this car reports"
         } catch (e: ObdException) { e.message ?: "The adapter didn't answer." }
         catch (e: Exception) { "The adapter didn't answer: ${e.message ?: "unknown problem"}." }

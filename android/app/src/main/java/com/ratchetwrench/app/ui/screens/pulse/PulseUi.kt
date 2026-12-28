@@ -216,7 +216,12 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                     }
                     SecondaryButton("Stop", null) { Pulse.disconnect() }
                 }
-                st.note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                st.otherVin?.let { read ->
+                    Text("Is this the right car?", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    Text("The car's VIN: $read\nSaved here: ${v.vin}")
+                    Text("The mileage isn't updated until you confirm. If the saved VIN has a typo, correct it in Edit vehicle.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                    PrimaryButton("Yes, this is the car", "check", Modifier.fillMaxWidth()) { Pulse.thisIsTheCar(ctx) }
+                }
                 search?.let { SearchLine(it) }
             }
             st.phase == "connecting" && st.vehicleId == v.id -> {

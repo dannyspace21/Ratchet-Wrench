@@ -2,6 +2,16 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.5.31",
+      "date": "2026-12-28",
+      "new": [
+        "When the car gives a different VIN than the one saved, Pulse shows both and asks if it's the right car. Tap \"Yes, this is the car\" once and the mileage follows from then on."
+      ],
+      "fixed": [
+        "Pulse no longer stops updating the mileage because the car's VIN was read badly or the saved VIN has a typo."
+      ]
+    },
+    {
       "version": "2.5.30",
       "date": "2026-12-28",
       "new": [

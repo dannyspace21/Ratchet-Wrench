@@ -178,7 +178,11 @@ class Elm327(private val link: ObdLink) {
     private suspend fun readMaker(m: MakerRead): Map<String, Double> = if (!address(Route(m.computer))) emptyMap() else m.decode(link.send(m.request))
 
     /** The car's VIN (mode 09), or null when it doesn't say.  Used to be sure the adapter is in the right car. */
-    suspend fun vin(): String? = lock.withLock { address(everyone); ObdParse.vin(link.send("0902", 6000)) }
+    suspend fun vin(): String? = lock.withLock {
+        // The engine computer alone first: when several answer at once their pieces get mixed up.
+        val own = if (engine.isNotEmpty() && address(engineRoute)) ObdParse.vin(link.send("0902", 6000)) else null
+        own ?: run { address(everyone); ObdParse.vin(link.send("0902", 6000)) }
+    }
 
     /** Stored, pending and permanent codes, and each code's freeze frame where the car kept one. */
     suspend fun readCodes(): CodeRead = lock.withLock {

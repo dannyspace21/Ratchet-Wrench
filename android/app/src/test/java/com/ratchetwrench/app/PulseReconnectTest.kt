@@ -39,15 +39,18 @@ class PulseReconnectTest {
         @Volatile var gone = false
         @Volatile var quietFor = 0
         /** The car's count of the distance driven, when a test moves it. */
+        var vin: String? = null
         var count: java.util.concurrent.atomic.AtomicInteger? = null
         override suspend fun send(cmd: String, timeoutMs: Long): String {
             if (gone) throw ObdException("The adapter stopped answering.")
             if (quietFor > 0 && !cmd.startsWith("AT")) { quietFor--; return "NO DATA\r\r>" }
+            vin?.let { if (cmd == "0902") return "014\r0:490201" + it.take(3).hex() + "\r1:" + it.substring(3, 10).hex() + "\r2:" + it.substring(10).hex() + "\r\r>" }
             count?.let { if (cmd == "0131") return "41 31 %04X\r\r>".format(it.get()); if (cmd.startsWith("01") && cmd.length > 4) return "NO DATA\r\r>" }
             return demo.send(cmd, timeoutMs)
         }
         override fun close() = demo.close()
     }
+    private companion object { fun String.hex() = map { "%02X".format(it.code) }.joinToString("") }
     private val links = java.util.Collections.synchronizedList(ArrayList<Shaky>())
     private val waits = Pulse.RECONNECT_MS
 
@@ -115,7 +118,35 @@ class PulseReconnectTest {
         Pulse.connect(ctx, "v")
         until("details") { SecureStore(ctx).obdDetails.contains("Answer speed") }
         val text = com.ratchetwrench.app.ui.screens.pulse.ConnectionReport.of(ctx).text()
-        for (want in listOf("App: Ratchet Wrench", "Adapter: ", "Car's connection: ", "Vehicle: Lexus RC 350", "Missed answers: ", "Mileage: ", "LOG", "Connected:")) assertTrue(want + "\n" + text, text.contains(want))
+        for (want in listOf("VIN check: ", "App: Ratchet Wrench", "Adapter: ", "Car's connection: ", "Vehicle: Lexus RC 350", "Missed answers: ", "Mileage: ", "LOG", "Connected:")) assertTrue(want + "\n" + text, text.contains(want))
+    }
+
+    @Test fun anotherVinAsksTheOwnerAndTheAnswerIsRemembered() = runBlocking {
+        SecureStore(ctx).obdAddress = "00:00:00:00:00:01"
+        AppDatabase.get(ctx).vehicles().upsert(Vehicle(id = "v", make = "Honda", model = "Accord", vin = "1HGCM82633A004352", current_mileage = 1000, mileage_unit = "mi"))
+        val km = java.util.concurrent.atomic.AtomicInteger(500)
+        Pulse.openForTests = { _, _ -> Shaky().also { it.count = km; it.vin = "11111111111111111"; links += it } }
+        Pulse.connect(ctx, "v")
+        until("asks") { Pulse.state.value.otherVin == "11111111111111111" }
+        km.addAndGet(50); delay(500)
+        assertEquals(1000, AppDatabase.get(ctx).vehicles().get("v")?.current_mileage)
+        Pulse.thisIsTheCar(ctx)
+        until("paired") { SecureStore(ctx).obdMileageAnchor("v").isNotEmpty() }
+        km.addAndGet(50)
+        withTimeout(30_000) { while ((AppDatabase.get(ctx).vehicles().get("v")?.current_mileage ?: 0) < 1031) delay(10) }
+        Pulse.connect(ctx, "v")
+        until("connects again") { links.size == 2 && Pulse.connected("v") && SecureStore(ctx).obdDetails.contains("confirmed by you") }
+        assertEquals(null, Pulse.state.value.otherVin)
+    }
+
+    @Test fun onlyAClearNoIsAnotherCar() {
+        val mine = "1HGCM82633A004352"
+        fun same(saved: String, read: String?, ok: String = "") = com.ratchetwrench.app.domain.obd.VinCheck.of(saved, read, ok).same
+        assertEquals(true, same(" 1hgcm82633a004352 ", mine))
+        assertEquals(null, same(mine, null)); assertEquals(null, same("", mine))
+        assertEquals("a garbled reading", null, same(mine, "1HGCM82633A004353"))
+        assertEquals("a typo in the saved one", true, same("1HGCM82633A004353", mine))
+        assertEquals(false, same("11111111111111111", mine)); assertEquals(true, same("11111111111111111", mine, mine))
     }
 
     @Test fun noAnswerToACodeReadIsNotTheSameAsNoCodes() = runBlocking {

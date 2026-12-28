@@ -1466,3 +1466,12 @@ Daniel: the connection log held nothing useful; he wants connection information 
 - Kept after the drive, and filled by "Check adapter" too, so there is always something to copy.
 - **Log:** 200 lines (was 60), a line every five minutes while connected, and the last six requests before a drop. The VIN and the adapter's address are never in it.
 - Phone-only release.
+
+## D199 — "Is this the right car?" instead of a silent stop (phone 2.5.31)
+
+Daniel's mileage stood still because Pulse decided the car's VIN wasn't the saved one, and he was sure it was his car.
+
+- **Both VINs are shown** on the Pulse tab, with "Yes, this is the car". The answer is remembered for that vehicle and the VIN the car gave, and the mileage follows at once. The saved VIN isn't changed.
+- **Fewer wrong alarms:** the VIN is asked of the engine computer alone, and asked twice before Pulse says it is another car. A reading whose check digit is wrong counts as not read. A saved VIN with a wrong check digit that differs in at most three characters is taken as a typo.
+- Connection details say how many characters differ, never the VIN.
+- Phone-only release.
