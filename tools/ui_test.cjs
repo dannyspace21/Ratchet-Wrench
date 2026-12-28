@@ -788,6 +788,12 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
     await page.waitForSelector("text=Check for New", { timeout: 10000 }).catch(() => {});
     const rc = await page.locator("main").innerText();
     check("Recalls has the new wording and a 'Check for New' button (issue #69)", rc.includes("Check for New") && rc.includes("These recalls may affect your vehicle.") && !rc.includes("NHTSA lists recalls for every car") && !rc.includes("to look up recalls."), rc.slice(0, 500));
+    // The automatic lookup must settle into a result or an explicit failure; it must never spin forever.
+    await page.waitForFunction(() => ![...document.querySelectorAll("main p")].some((p) => p.textContent.includes("Checking NHTSA for recalls…")),
+      { timeout: 65_000 }).catch(() => {});
+    const settled = await page.locator("main").innerText();
+    check("Recalls lookup leaves Loading and reports success or failure", !settled.includes("Checking NHTSA for recalls…")
+      && (!settled.includes("Checking for recalls…") || settled.includes("Couldn't check recalls")), settled.slice(0, 500));
     await go(page, `${BASE}/#/v/${vid}/specs`); await page.reload();
     await page.waitForSelector("text=/\\d+ of \\d+ fields filled/", { timeout: 15000 }).catch(() => {});
     const specs = await page.locator("main").innerText();
