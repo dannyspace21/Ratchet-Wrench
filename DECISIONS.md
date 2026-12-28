@@ -1475,3 +1475,14 @@ Daniel's mileage stood still because Pulse decided the car's VIN wasn't the save
 - **Fewer wrong alarms:** the VIN is asked of the engine computer alone, and asked twice before Pulse says it is another car. A reading whose check digit is wrong counts as not read. A saved VIN with a wrong check digit that differs in at most three characters is taken as a typo.
 - Connection details say how many characters differ, never the VIN.
 - Phone-only release.
+
+## D200 — The car's odometer wins (phone 2.5.32)
+
+Daniel, on a drive: the mileage goes up now, but the app's number isn't the dash's. When the car's odometer can be read, it should overwrite what is in the app.
+
+- **It replaces the mileage, up or down**, about every 30 seconds, and again after someone types another number.
+- **How it is read:** the standard reading (cars from about 2019) first, then the manufacturer's requests from OBDb. Toyota, Lexus and Scion: the engine computer's copy, then the dash's own, which says whether it counts miles or km. (Toyota's dash reading was shown as km even on a car that counts miles; fixed.)
+- **Safeguard:** a manufacturer's request isn't certain for every model, so the value has to be read twice, and it is used without asking only when it is within 2% (or 200) of the app's mileage. Otherwise Pulse shows both numbers and asks once: "Use the car's mileage" or "That's not what the dash shows". The answer is remembered; "Not right?" undoes it.
+- **When the car doesn't give it:** the car's distance count and then the speed, as before (D197). The starting number is then the owner's to set. Connection details list what each request answered.
+- This changes D189's rule that an unconfirmed reading never moves the mileage: it may, once it matches or the owner says so.
+- Phone-only release.

@@ -11,7 +11,8 @@ data class Route(val send: String, val receive: String = "", val ext: String = "
 
 /** One value inside an answer: [bit] and [length] say where, the rest how to read it. */
 class MakerSensor(val pid: Pid, val same: String, private val bit: Int, private val length: Int, private val signed: Boolean, private val lowFirst: Boolean,
-                  private val scale: Double, private val add: Double, private val min: Double?, private val max: Double?, private val emptyLow: Double?, private val emptyHigh: Double?) {
+                  private val scale: Double, private val add: Double, private val min: Double?, private val max: Double?, private val emptyLow: Double?, private val emptyHigh: Double?,
+                  /** The first byte says the unit: 1 = km, 2 = miles (Toyota's dash). */ private val unitFirst: Boolean = false) {
     /** The value in [data] (the bytes after the request's own echo), or null when it isn't there, is the car's "no value", or can't be true. */
     fun read(data: IntArray): Double? {
         if (length !in 1..32 || bit + length > data.size * 8) return null
@@ -25,7 +26,7 @@ class MakerSensor(val pid: Pid, val same: String, private val bit: Int, private 
         // Every bit set is how most computers say "no value"; a percentage or a small number may really be full.
         if (length >= 16 && !signed && raw == (1L shl length) - 1) return null
         if (signed && raw and (1L shl (length - 1)) != 0L) raw -= 1L shl length
-        val v = raw * scale + add
+        val v = (raw * scale + add) * if (!unitFirst) 1.0 else when (data[0]) { 1 -> 1.0; 2 -> 1.609344; else -> return null }
         if (emptyLow != null && v <= emptyLow + NEAR || emptyHigh != null && v >= emptyHigh - NEAR) return null
         if (min != null && v < min - NEAR || max != null && v > max + NEAR) return null
         if (pid.measure == "temp" && v <= -40) return null    // -40 is a sensor that isn't there
@@ -92,6 +93,18 @@ object MakerBook {
     private fun inYears(ranges: String, year: Int?) = ranges.isEmpty() || year == null ||
         ranges.split('.').any { r -> val (a, b) = r.split('-').let { it[0].toInt() to it.last().toInt() }; year in a..b }
 
+    /**
+     * Ways to ask for the odometer that go before the lists.  Toyota, Lexus and Scion (OBDb): the engine computer keeps a copy, in km, and
+     * the dash gives its own in the unit it shows.
+     */
+    fun odometers(make: String): List<MakerAsk> {
+        if (plain(make) !in setOf("toyota", "lexus", "scion")) return emptyList()
+        val pid = Pids.byKey.getValue("odometer").copy(code = Pids.MAKER)
+        fun one(send: String, back: String, request: String, bit: Int) = MakerAsk("$send:$request", Route(send, back), request,
+            listOf(MakerSensor(pid, "odometer", bit, 24, false, false, 1.0, 0.0, 0.0, 16777214.0, null, null, unitFirst = bit == 8)), false)
+        return listOf(one("7E0", "7E8", "2128", 0), one("701", "709", "220103", 8), one("700", "708", "220103", 8))
+    }
+
     /** Everything worth asking this vehicle, the confirmed ones first, then the engine and gearbox computers, one computer after another. */
     fun asks(make: String, model: String, year: Int?): List<MakerAsk> {
         class Line(val name: String, val from: Int?, val to: Int?, val list: String)
@@ -123,7 +136,8 @@ object MakerBook {
         val sensors = list.split(',').mapNotNull { s ->
             val f = s.split(':'); val (pid, same) = book[f[0]] ?: return@mapNotNull null
             MakerSensor(pid, same, f[1].toInt(), f[2].toInt(), 's' in f[3], 'l' in f[3], f[4].toDouble(), f.getOrNull(5)?.toDoubleOrNull() ?: 0.0,
-                f.getOrNull(6)?.toDoubleOrNull(), f.getOrNull(7)?.toDoubleOrNull(), f.getOrNull(8)?.toDoubleOrNull(), f.getOrNull(9)?.toDoubleOrNull())
+                f.getOrNull(6)?.toDoubleOrNull(), f.getOrNull(7)?.toDoubleOrNull(), f.getOrNull(8)?.toDoubleOrNull(), f.getOrNull(9)?.toDoubleOrNull(),
+                unitFirst = same == "odometer" && request == "220103" && f[1] == "8" && f[2] == "24")
         }
         return if (sensors.isEmpty()) null else MakerAsk("${route.send}${route.ext}:$request", route, request, sensors, sure)
     }

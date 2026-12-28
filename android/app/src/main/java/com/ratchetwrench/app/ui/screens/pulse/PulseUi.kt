@@ -222,6 +222,18 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                     Text("The mileage isn't updated until you confirm. If the saved VIN has a typo, correct it in Edit vehicle.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                     PrimaryButton("Yes, this is the car", "check", Modifier.fillMaxWidth()) { Pulse.thisIsTheCar(ctx) }
                 }
+                st.odometerAsk?.let { car ->
+                    val unit = v.mileage_unit
+                    Text("Use the car's odometer?", fontWeight = FontWeight.Bold)
+                    Text("The car says ${"%,d".format(car)} $unit." + (v.current_mileage?.let { " The app has ${"%,d".format(it)} $unit." } ?: ""))
+                    Text("If the first number is what your dash shows, the mileage follows it from now on.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                    PrimaryButton("Use the car's mileage", "check", Modifier.fillMaxWidth()) { Pulse.odometerIs(ctx, true) }
+                    SecondaryButton("That's not what the dash shows", null, Modifier.fillMaxWidth()) { Pulse.odometerIs(ctx, false) }
+                }
+                if (st.odometerOn) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Mileage comes from the car's odometer", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                    androidx.compose.material3.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not right?") }
+                }
                 search?.let { SearchLine(it) }
             }
             st.phase == "connecting" && st.vehicleId == v.id -> {

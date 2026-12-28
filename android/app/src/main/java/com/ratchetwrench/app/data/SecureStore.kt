@@ -327,6 +327,9 @@ class SecureStore(context: Context) {
     /** Pulse: the VIN the car gives, once the owner said it is this vehicle although the saved one differs. */
     fun obdVinOk(vehicleId: String): String = prefs.getString("obd_vin_ok_$vehicleId", "") ?: ""
     fun setObdVinOk(vehicleId: String, v: String) = prefs.edit().putString("obd_vin_ok_$vehicleId", v).apply()
+    /** Pulse: how this vehicle's odometer is read, and whether it is trusted (OdometerFinder). */
+    fun obdOdometer(vehicleId: String): String = prefs.getString("obd_odo_$vehicleId", "") ?: ""
+    fun setObdOdometer(vehicleId: String, v: String) = prefs.edit().putString("obd_odo_$vehicleId", v).apply()
     /** Pulse: codes were cleared here, so the car's count of the distance since then is about to start again. */
     fun obdClearedHere(vehicleId: String) = prefs.getBoolean("obd_cleared_$vehicleId", false)
     fun setObdClearedHere(vehicleId: String, v: Boolean) = prefs.edit().putBoolean("obd_cleared_$vehicleId", v).apply()

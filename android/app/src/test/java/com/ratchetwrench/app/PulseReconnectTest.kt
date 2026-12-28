@@ -40,10 +40,13 @@ class PulseReconnectTest {
         @Volatile var quietFor = 0
         /** The car's count of the distance driven, when a test moves it. */
         var vin: String? = null
+        /** The odometer in km, as a Lexus engine computer gives it. */
+        var odometer: java.util.concurrent.atomic.AtomicInteger? = null
         var count: java.util.concurrent.atomic.AtomicInteger? = null
         override suspend fun send(cmd: String, timeoutMs: Long): String {
             if (gone) throw ObdException("The adapter stopped answering.")
             if (quietFor > 0 && !cmd.startsWith("AT")) { quietFor--; return "NO DATA\r\r>" }
+            odometer?.let { if (cmd == "2128") return "61 28 %06X\r\r>".format(it.get()) }
             vin?.let { if (cmd == "0902") return "014\r0:490201" + it.take(3).hex() + "\r1:" + it.substring(3, 10).hex() + "\r2:" + it.substring(10).hex() + "\r\r>" }
             count?.let { if (cmd == "0131") return "41 31 %04X\r\r>".format(it.get()); if (cmd.startsWith("01") && cmd.length > 4) return "NO DATA\r\r>" }
             return demo.send(cmd, timeoutMs)
@@ -137,6 +140,39 @@ class PulseReconnectTest {
         Pulse.connect(ctx, "v")
         until("connects again") { links.size == 2 && Pulse.connected("v") && SecureStore(ctx).obdDetails.contains("confirmed by you") }
         assertEquals(null, Pulse.state.value.otherVin)
+    }
+
+    @Test fun theCarsOdometerReplacesTheMileage() = runBlocking {
+        SecureStore(ctx).obdAddress = "00:00:00:00:00:01"
+        suspend fun miles() = AppDatabase.get(ctx).vehicles().get("v")?.current_mileage
+        suspend fun reach(want: Int) = try { withTimeout(20_000) { while (miles() != want) delay(10) } } catch (e: Exception) { throw AssertionError("wanted $want, has ${miles()}: ${Pulse.state.value}\n${SecureStore(ctx).obdLog}", e) }
+        AppDatabase.get(ctx).vehicles().upsert(Vehicle(id = "v", make = "Lexus", model = "RC 350", year = 2015, current_mileage = 90_000, mileage_unit = "mi"))
+        val odo = java.util.concurrent.atomic.AtomicInteger(281_000)          // 174,605 mi
+        Pulse.openForTests = { _, _ -> Shaky().also { it.odometer = odo; links += it } }
+        // far from the app's number: the owner is asked, and nothing changes until then
+        Pulse.connect(ctx, "v")
+        until("asks") { Pulse.state.value.odometerAsk == 174_605 }
+        assertEquals(90_000, miles())
+        Pulse.odometerIs(ctx, true); reach(174_605)
+        // from then on it wins without asking, also over a higher number typed in the app
+        AppDatabase.get(ctx).vehicles().upsert(AppDatabase.get(ctx).vehicles().get("v")!!.copy(current_mileage = 180_000))
+        odo.addAndGet(10); Pulse.connect(ctx, "v")
+        reach(174_611); until("says so") { Pulse.state.value.odometerOn }
+        // refused: not used again
+        Pulse.odometerIs(ctx, false); odo.addAndGet(100); Pulse.connect(ctx, "v")
+        until("connected") { links.size == 3 && Pulse.connected("v") && Pulse.live.value.isNotEmpty() }
+        delay(500); assertEquals(174_611, miles()); assertEquals(null, Pulse.state.value.odometerAsk)
+    }
+
+    @Test fun aLexusDashGivesItsOdometerInItsOwnUnit() {
+        val asks = com.ratchetwrench.app.domain.obd.MakerBook.odometers("Lexus")
+        assertEquals(listOf("7E0:2128", "701:220103", "700:220103"), asks.map { it.id })
+        fun shown(i: Int, reply: String) = asks[i].data(reply)?.let { asks[i].sensors[0].read(it) }?.let { com.ratchetwrench.app.domain.obd.OdometerFinder.shown(it, "mi") }
+        assertEquals("miles", 174_611, shown(1, "62 01 03 02 02 AA 13"))
+        assertEquals("km", 174_611, shown(1, "62 01 03 01 04 49 B2"))
+        assertEquals(174_611, shown(0, "61 28 04 49 B2"))
+        assertEquals(null, shown(1, "62 01 03 00 02 AA 13")); assertEquals(null, shown(0, "61 28 FF FF FF")); assertEquals(null, shown(0, "7F 21 12"))
+        assertTrue(com.ratchetwrench.app.domain.obd.MakerBook.odometers("Ford").isEmpty())
     }
 
     @Test fun onlyAClearNoIsAnotherCar() {

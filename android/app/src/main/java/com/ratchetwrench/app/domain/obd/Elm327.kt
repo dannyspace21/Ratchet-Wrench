@@ -95,6 +95,9 @@ class Elm327(private val link: ObdLink) {
 
     private suspend fun said(cmd: String) = link.send(cmd).contains("OK", true)
 
+    /** [r] can be asked without setting the adapter up specially. */
+    fun reachesEasily(r: Route) = canAddress && usual(r)
+
     /** The computers every scan tool asks, whose answers the adapter lets through by itself. */
     private fun usual(r: Route) = r.wide == wideBus && r.ext.isEmpty() &&
         if (r.wide) r.send.startsWith("18DA") && r.send.endsWith("F1") && (r.receive.isEmpty() || r.receive == "18DAF1" + r.send.substring(4, 6)) || r == everyone
