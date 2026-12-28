@@ -332,6 +332,11 @@ fun AdapterScreen(nav: NavHostController) {
                 }
             }
             SectionCard {
+                Text("Connection details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("How the adapter and the car answer, and why a connection dropped. One tap copies it all.", color = LocalExtra.current.muted)
+                SecondaryButton("Open connection details", null, Modifier.fillMaxWidth()) { nav.navigate("obd-connection") }
+            }
+            SectionCard {
                 Text("Home screen widgets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("One tap connects and starts recording.", color = LocalExtra.current.muted)
                 var cant by remember { mutableStateOf(false) }
@@ -361,14 +366,6 @@ fun AdapterScreen(nav: NavHostController) {
                             style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                     }
                     Switch(auto, { auto = it; repo.store.obdAutoCheck = it; PulseCheckWorker.schedule(ctx) })
-                }
-            }
-            val log = remember(Pulse.state.collectAsState().value.phase) { repo.store.obdLog }
-            if (log.isNotEmpty()) SectionCard {
-                Text("Connection log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(log.lines().takeLast(8).joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                SecondaryButton("Copy log", null, Modifier.fillMaxWidth()) {
-                    ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Pulse connection log", log))
                 }
             }
         }

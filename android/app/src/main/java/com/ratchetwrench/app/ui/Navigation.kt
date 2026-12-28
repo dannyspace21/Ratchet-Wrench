@@ -186,6 +186,7 @@ fun AppRoot() {
                 page(nav, "restore") { com.ratchetwrench.app.ui.screens.RestoreScreen(nav) }
                 page(nav, "erase") { com.ratchetwrench.app.ui.screens.EraseScreen(nav) }
                 page(nav, "obd-adapter") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.AdapterScreen(nav) } }
+                page(nav, "obd-connection") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.ConnectionDetailsScreen(nav) } }
                 page(nav, "settings") {
                     SettingsScreen(nav, onSignedOut = { nav.navigate("welcome") { popUpTo(0) } })
                 }

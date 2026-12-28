@@ -291,9 +291,14 @@ class SecureStore(context: Context) {
         get() = prefs.getString("obd_log", "") ?: ""
         set(v) = prefs.edit().putString("obd_log", v).apply()
 
+    /** Pulse's last connection in numbers, one "Label: value" a line (Connection details). */
+    var obdDetails: String
+        get() = prefs.getString("obd_details", "") ?: ""
+        set(v) = prefs.edit().putString("obd_details", v).apply()
+
     fun logObd(msg: String) {
         val line = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss", java.util.Locale.US)) + " " + msg
-        obdLog = (obdLog.lines().filter { it.isNotEmpty() } + line).takeLast(60).joinToString("\n")
+        obdLog = (obdLog.lines().filter { it.isNotEmpty() } + line).takeLast(200).joinToString("\n")
     }
 
     /** Pulse (D141): the OBD-II adapter this phone uses ("demo" = the built-in demo adapter), which vehicle it is plugged into, and the quiet code check. */

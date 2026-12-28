@@ -30,6 +30,7 @@ import com.ratchetwrench.app.domain.obd.LiveMileage
 import com.ratchetwrench.app.domain.obd.LiveWatch
 import com.ratchetwrench.app.domain.obd.MakerBook
 import com.ratchetwrench.app.domain.obd.MakerScan
+import com.ratchetwrench.app.domain.obd.MeteredLink
 import com.ratchetwrench.app.domain.obd.MileageAnchor
 import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
@@ -187,6 +188,8 @@ object Pulse {
     var RECONNECT_MS = longArrayOf(1_000, 3_000, 5_000, 10_000, 20_000, 30_000, 60_000, 60_000, 120_000, 120_000, 120_000)
     private const val TRIES_CAR_OFF = 5
     private const val STEADY_MS = 60_000L
+    private const val DETAILS_EVERY_MS = 10_000L
+    private const val LOG_EVERY_MS = 5 * 60_000L
 
     const val SAVE_EVERY_MS = 60_000L
     const val CODES_EVERY_MS = 60_000L
@@ -229,7 +232,8 @@ object Pulse {
                 val awake = app.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
                 store.logObd((if (on > 0) "Dropped after ${(System.currentTimeMillis() - on) / 1000} s" else "No connection after ${(System.currentTimeMillis() - began) / 1000} s") +
                     ": ${lost.message}${if (drive.busy.isEmpty()) "" else " While ${drive.busy}."} Screen ${if (awake) "on" else "off"}.")
-                if (on > 0) { drive.wasOn = true; drive.calm = true }
+                if (on > 0) { drive.wasOn = true; drive.calm = true; drive.drops++ }
+                drive.meter?.last()?.takeIf { it.isNotEmpty() }?.let { store.logObd("Last requests: $it") }
                 if (on > 0 && System.currentTimeMillis() - on >= STEADY_MS) tries = 0
                 // Never connected: say why.  Dropped on the road: connect again, a little later each time.  A car that is off answers nothing: fewer tries.
                 if (!drive.wasOn || tries >= (if (lost.carOff) TRIES_CAR_OFF else RECONNECT_MS.size)) {
@@ -245,6 +249,16 @@ object Pulse {
         }
     }
 
+    private suspend fun about(name: String, e: Elm327, car: Vehicle?, vin: String): List<Pair<String, String>> {
+        suspend fun ask(cmd: String) = e.adapter(cmd).take(60)
+        return listOf("Adapter" to "$name, ${e.adapterId.take(40)}", "Voltage at the port" to ask("ATRV"), "Car's connection" to ask("ATDP")) +
+            listOfNotNull(car?.let { "Vehicle" to listOfNotNull(it.year?.toString(), it.make, it.model).joinToString(" ") }) +
+            listOf("VIN check" to vin, "Readings" to "${e.available().size} live",
+                "Car's list" to e.supported.sorted().joinToString(" ") { String.format(java.util.Locale.US, "%02X", it) },
+                "Listed but not given" to e.notGiven.joinToString().ifEmpty { "none" })
+    }
+    private fun lines(l: List<Pair<String, String>>) = l.joinToString("\n") { "${it.first}: ${it.second}" }
+
     /** What stays the same when the connection drops and comes back: one drive, one trip, one odometer entry. */
     private class Drive(val vehicleId: String) {
         val saver = SnapshotSaver(vehicleId)
@@ -255,6 +269,8 @@ object Pulse {
         var calm = false
         /** What was being asked, for the connection log. */
         var busy = ""
+        var drops = 0
+        var meter: MeteredLink? = null
     }
 
     /** One connection: reads until it is lost (throws) or [disconnect] ends it.  [onReady] is called once readings come in. */
@@ -264,7 +280,8 @@ object Pulse {
         var mine: Elm327? = null
         drive.busy = "connecting"
         try {
-            link = openLink(app, address)
+            drive.meter = null
+            val metered = MeteredLink(openLink(app, address)); link = metered; drive.meter = metered
             if (gen != generation) return@coroutineScope
             _state.value = State("connecting", vehicleId, name, if (drive.wasOn) "The connection dropped. Reconnecting…" else "Finding the car's language… (up to 15 seconds)")
             val db = AppDatabase.get(app)
@@ -294,8 +311,17 @@ object Pulse {
             val (fast, slow) = standard.partition { it.key in Pids.FAST }
             var turn = 1
             var lastCodes = 0L; var lastSave = 0L
+            val facts = about(name, e, car, trip?.vinSays ?: "not checked (demo)")
+            val began = System.currentTimeMillis(); var lastNote = 0L; var lastLine = began
+            metered.restart()
             while (isActive) {
                 val now = System.currentTimeMillis()
+                if (now - lastNote >= DETAILS_EVERY_MS) {
+                    lastNote = now
+                    store.obdDetails = lines(facts + ("Connected for" to "${(now - began) / 60_000} min, ${drive.drops} drops this drive") + metered.lines() +
+                        ("Mileage" to (trip?.how() ?: "not followed (demo)")) + ("Updated" to java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ')))
+                }
+                if (now - lastLine >= LOG_EVERY_MS) { lastLine = now; store.logObd("Still connected: ${metered.brief()}. Mileage ${trip?.how() ?: "not followed"}") }
                 if (now - lastCodes >= CODES_EVERY_MS) { lastCodes = now; drive.busy = "reading codes"; codesLock.withLock { saveCodes(app, vehicleId, e.readCodes(), notify = true) } }
                 // Everything was read once while connecting; from then on the slower ones take turns.
                 val asked = fast + slow.drop((turn - 1) * SLOW_PER_ROUND).take(SLOW_PER_ROUND)
@@ -376,13 +402,20 @@ object Pulse {
         private var savedAt = 0L
         private var reads = ""      // how the mileage is followed, as last written in the connection log
         private var hasOdometer = false
+        private var count: Double? = null
+        private var raised = 0
         val otherCar get() = sameCar == false
+        val vinSays get() = when (sameCar) { true -> "matches this vehicle"; false -> "another car's"; null -> "can't be checked" }
+        /** For Connection details: how the mileage is followed, and what it did. */
+        fun how() = "${reads.ifEmpty { "waiting for the first reading" }}; went up $raised this drive; car's count ${count?.let { "${it.toInt()} km" } ?: "not given"}; " +
+            "${String.format(java.util.Locale.US, "%.1f", bySpeed.km)} km by speed since"
         companion object { val USES = setOf("odometer", "clr_dist", "speed") }
 
         private fun follow(how: String) { if (reads != how) { reads = how; repo.store.logObd("Mileage: $how") } }
 
         suspend fun update(now: Long, values: Map<String, Double>) {
             if (sameCar == false) { follow("not followed, the car's VIN isn't the one saved for this vehicle"); return }
+            values["clr_dist"]?.let { count = it }
             byCount(values)
             values["speed"]?.let { bySpeed.add(now, it) }
             if (!hasOdometer && bySpeed.due) {
@@ -390,6 +423,7 @@ object Pulse {
                 val current = v.current_mileage ?: return follow("not followed, this vehicle has no mileage yet")
                 bySpeed.next(current, v.mileage_unit)?.let {
                     follow("from the speed, the car's own count isn't moving")
+                    raised += it - current
                     repo.pulseMileage(vehicleId, it, entryId)
                     // The two would count the same miles twice: they are paired again once the car's count is used again.
                     repo.store.setObdMileageAnchor(vehicleId, "")
@@ -418,7 +452,7 @@ object Pulse {
             if (odometer != null && odometer > 0) { hasOdometer = true; follow("from the car's odometer") } else if (counter != null) follow("from the car's count, at ${counter.toInt()} km")
             val step = LiveMileage.step(old, v.current_mileage, v.mileage_unit, odometer, counter, sameCar)
             // Mileage first: if the app stops in between, the next connection pairs them again instead of counting twice.
-            step.mileage?.let { repo.pulseMileage(vehicleId, it, entryId); bySpeed.restart(it) }
+            step.mileage?.let { raised += it - (v.current_mileage ?: it); repo.pulseMileage(vehicleId, it, entryId); bySpeed.restart(it) }
             if (step.anchor != null && step.anchor != old) repo.store.setObdMileageAnchor(vehicleId, step.anchor.toString())
         }
     }
@@ -428,8 +462,10 @@ object Pulse {
         elm?.let { return@withContext "Adapter answered · ${it.available().size} values this car reports" }
         var link: ObdLink? = null
         try {
-            link = openLink(context.applicationContext, address)
-            val e = Elm327(link); e.start(); e.learn()
+            val store = SecureStore(context)
+            val meter = MeteredLink(openLink(context.applicationContext, address)); link = meter
+            val e = Elm327(meter); e.start(); e.learn()
+            store.obdDetails = lines(about(store.obdName.ifBlank { "Adapter" }, e, null, "not checked") + meter.lines() + ("Updated" to java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ') + " (Check adapter)"))
             "Adapter answered · ${e.available().size} values this car reports"
         } catch (e: ObdException) { e.message ?: "The adapter didn't answer." }
         catch (e: Exception) { "The adapter didn't answer: ${e.message ?: "unknown problem"}." }

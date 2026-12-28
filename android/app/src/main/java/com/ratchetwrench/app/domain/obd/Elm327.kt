@@ -207,6 +207,11 @@ class Elm327(private val link: ObdLink) {
     /** Mode 04: clears stored and pending codes and turns the check engine light off.  True when the car confirmed it. */
     suspend fun clearCodes(): Boolean = lock.withLock { address(everyone); ObdParse.lines(link.send("04", 8000))?.any { it.firstOrNull() == 0x44 } == true }
 
+    /** Ask the adapter itself something (its voltage, the car's protocol). */
+    suspend fun adapter(cmd: String): String = lock.withLock { link.send(cmd) }.lines().map { it.trim().trimEnd('>').trim() }.firstOrNull { it.isNotEmpty() && it != "?" && it != cmd } ?: "not given"
+    /** Listed by the car, but never given a value. */
+    val notGiven: Set<String> get() = silent
+
     fun close() = link.close()
 
     companion object {

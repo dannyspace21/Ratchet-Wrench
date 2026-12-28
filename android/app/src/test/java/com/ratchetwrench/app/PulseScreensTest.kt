@@ -102,6 +102,11 @@ class PulseScreensTest {
         click("Check adapter")
         waitForText("Adapter answered · 21 values this car reports")
         snap("1-adapter")
+        click("Open connection details")
+        waitForText("Copy all details"); waitForText("Last connection"); waitForText("Answer speed"); snap("1b-connection-details")
+        click("Copy all details"); waitForText("Copied")
+        rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
+        waitForText("Plug in once")
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
         waitForText("Demo adapter")                       // Settings now names the adapter
         click("Garage"); rule.waitForIdle()               // Settings is a main screen: the bottom bar goes back to the Garage (D143)

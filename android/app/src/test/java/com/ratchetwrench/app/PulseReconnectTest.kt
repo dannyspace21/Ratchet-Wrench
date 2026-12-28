@@ -98,6 +98,26 @@ class PulseReconnectTest {
         assertEquals("one odometer entry for the drive", 1, AppDatabase.get(ctx).odometer().observeFor("v").first().size)
     }
 
+    @Test fun theDetailsSayHowTheConnectionIsDoingAndNeverTheVin() = runBlocking {
+        val fake = object : ObdLink {
+            override suspend fun send(cmd: String, timeoutMs: Long) = when (cmd) {
+                "010C" -> "41 0C 0B E0\r\r>"; "0131" -> "NO DATA\r\r>"; "0902" -> "49 02 01 4A 54 48\r\r>"; "010D" -> "CAN ERROR\r\r>"; "ATRV" -> "12.6V\r\r>"; else -> "" }
+            override fun close() {}
+        }
+        var t = 0L
+        val m = com.ratchetwrench.app.domain.obd.MeteredLink(fake) { t += 25; t }
+        for (c in listOf("ATRV", "010C", "0131", "0902", "010D", "0105")) m.send(c, 100)
+        val l = m.lines().toMap()
+        assertEquals("5 asked, 3 answered", l["Requests"]); assertEquals("25 ms on average, 25 ms at most", l["Answer speed"])
+        assertEquals("1", l["Missed answers"]); assertEquals("1", l["Not available in the car"]); assertEquals("CAN ERROR 1", l["Adapter errors"])
+        assertTrue(m.last(), m.last().contains("0902 = (hidden)") && m.last().contains("0105 = nothing") && !m.last().contains("4A 54"))
+
+        Pulse.connect(ctx, "v")
+        until("details") { SecureStore(ctx).obdDetails.contains("Answer speed") }
+        val text = com.ratchetwrench.app.ui.screens.pulse.ConnectionReport.of(ctx).text()
+        for (want in listOf("App: Ratchet Wrench", "Adapter: ", "Car's connection: ", "Vehicle: Lexus RC 350", "Missed answers: ", "Mileage: ", "LOG", "Connected:")) assertTrue(want + "\n" + text, text.contains(want))
+    }
+
     @Test fun noAnswerToACodeReadIsNotTheSameAsNoCodes() = runBlocking {
         val link = Shaky(); val e = Elm327(link); e.start("Lexus")
         assertTrue(e.readCodes().answered)

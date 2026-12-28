@@ -588,6 +588,7 @@ fun bugDetails(context: android.content.Context): String {
         appendLine("Mode: " + when (store.mode) { "server" -> "connected to a computer/server"; "local" -> "this phone only"; else -> "not set up" })
         store.lastSyncError?.let { appendLine("Last sync problem: $it") }
         store.photoTrace?.let { appendLine("Vehicle photo steps:"); appendLine(it) }
+        store.obdDetails.takeIf { it.isNotEmpty() }?.let { appendLine("Pulse's last connection:"); appendLine(it) }
         store.obdLog.takeIf { it.isNotEmpty() }?.let { appendLine("Pulse connection log:"); appendLine(it.lines().takeLast(20).joinToString("\n")) }
         com.ratchetwrench.app.CrashLog.read(context)?.let { appendLine("Last crash (first lines):"); appendLine(it.take(1500)) }
     }.trim()

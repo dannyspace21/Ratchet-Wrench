@@ -103,6 +103,7 @@ Run what applies before you commit. Report the counts.
 - D194 (same release): no Pulse, Clear Codes or Frodo on motorcycles, phone and web (Daniel).
 - D196 (2.5.28 phone): Pulse reconnects by itself inside `Pulse.connect` (not in the service); one quiet round is never "ignition off". `StreamLink.kt` lines answers up again after a late one. After a drop in a drive: no looking for new sensors, no special addresses. `SecureStore.logObd` keeps the connection log (adapter screen, bug reports): ask Daniel for it before guessing at another drop. Never log the VIN.
 - D197 (2.5.29 phone): the mileage follows the car's own count first; `SpeedMiles` (LiveMileage.kt) works it out from the speed when that count is missing or hasn't moved for 5 km. A failed mileage save never ends the connection. How it is followed is in the connection log.
+- D198 (2.5.30 phone): Connection details page (`ConnectionDetails.kt`, route `obd-connection`) with one copy button; `MeteredLink` counts the answers. When Daniel reports a Pulse problem, ask for this copy. Never put the VIN or the adapter's address in it.
 - D168: phone and Docker release separately (`android.yml`, `docker.yml`); Windows releases paused until Daniel says otherwise. The first Docker-only release is 2.5.17.
 - Issue #91: service schedule reads should also fill specs. Owner's manual wins over a service guide; ask Daniel on a real conflict.
 - The spec reader misses some values from owner's manuals. Ask Daniel for the vehicle, manual and missing values before changing it.

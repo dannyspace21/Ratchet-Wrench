@@ -1456,3 +1456,13 @@ Daniel: the mileage didn't change as he drove. It depended entirely on the car's
 - A problem while saving the mileage is written in the connection log and no longer ends the connection.
 - The connection log says how the mileage is followed (odometer, count, speed or not at all).
 - Phone-only release.
+
+## D198 — Connection details page (phone 2.5.30)
+
+Daniel: the connection log held nothing useful; he wants connection information he can copy and paste.
+
+- **Settings > OBD-II adapter > Connection details** replaces the Connection log card. It is also linked from the Pulse tab when a connection fails.
+- **"Copy all details"** copies everything: app and phone version, permissions and battery setting; adapter, voltage at its port, the car's connection type, VIN check (only whether it matches), readings the car lists and doesn't give; requests, answer speed, missed answers, adapter errors, drops this drive; how the mileage is followed; and the log.
+- Kept after the drive, and filled by "Check adapter" too, so there is always something to copy.
+- **Log:** 200 lines (was 60), a line every five minutes while connected, and the last six requests before a drop. The VIN and the adapter's address are never in it.
+- Phone-only release.

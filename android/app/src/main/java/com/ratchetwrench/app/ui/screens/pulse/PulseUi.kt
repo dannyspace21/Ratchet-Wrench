@@ -234,6 +234,7 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                     st.phase == "error" && st.vehicleId == v.id -> Text(st.message ?: "Couldn't connect.", color = MaterialTheme.colorScheme.error)
                     else -> Text("Plug it in and turn the ignition on, then connect.", color = LocalExtra.current.muted)
                 }
+                if (st.phase == "error" && st.vehicleId == v.id) androidx.compose.material3.TextButton({ nav.navigate("obd-connection") }) { Text("Connection details") }
                 asked?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 PrimaryButton("Connect", "bluetooth", Modifier.fillMaxWidth()) {
                     if (address != "demo" && Build.VERSION.SDK_INT >= 31 && !Pulse.hasPermission(ctx)) perm.launch(Manifest.permission.BLUETOOTH_CONNECT) else go()
