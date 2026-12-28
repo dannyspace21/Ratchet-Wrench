@@ -45,7 +45,7 @@ export function noteServerWeb(tag) {
 /** True when the server runs a newer web app than this page. */
 export function pageIsStale() { return stale; }
 
-export async function api(path, { method = "GET", body, raw = false } = {}) {
+export async function api(path, { method = "GET", body, raw = false, signal } = {}) {
   const headers = {};
   let payload;
   if (body instanceof FormData) {
@@ -55,7 +55,7 @@ export async function api(path, { method = "GET", body, raw = false } = {}) {
     payload = JSON.stringify(body);
   }
   if (method !== "GET") headers["X-CSRF-Token"] = cookie("rw_csrf");
-  const res = await fetch(path, { method, headers, body: payload, credentials: "same-origin" });
+  const res = await fetch(path, { method, headers, body: payload, credentials: "same-origin", signal });
   noteServerWeb(res.headers.get("X-RW-Web"));
   if (res.status === 401 && !path.startsWith("/api/auth/login")) {
     const here = location.hash || "#/";
