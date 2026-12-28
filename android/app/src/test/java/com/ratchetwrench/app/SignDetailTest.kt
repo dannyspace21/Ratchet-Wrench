@@ -54,6 +54,13 @@ class SignDetailTest {
         assertTrue(com.ratchetwrench.app.domain.obd.ReadingHistory.of("rpm", first).isEmpty())
     }
 
+    @Test fun searchingReadingsTakesEveryWordInAnyOrder() {
+        val all = com.ratchetwrench.app.domain.obd.Pids.SHOWN
+        fun find(q: String) = com.ratchetwrench.app.ui.screens.alpha.searchReadings(all, q).map { it.key }
+        assertTrue("o2b1s2_v" in find("sensor 2 O2")); assertTrue("coolant_s1" in find("temperatures coolant")); assertTrue(find("nothing like it").isEmpty())
+        assertEquals(all.size, find("  ").size)
+    }
+
     /** Selecting text across two windows closes the app, so every pop-up must come from CopyText.kt, which starts its own area. */
     @Test fun everyPopUpStartsItsOwnSelection() {
         val direct = Regex("androidx\\.compose\\.material3\\.(AlertDialog|BasicAlertDialog|ModalBottomSheet|DropdownMenu|ExposedDropdownMenu\\w*|DatePickerDialog|TooltipBox|\\*)(?!\\w)|androidx\\.compose\\.ui\\.window\\.(Popup|Dialog)(?!\\w)")

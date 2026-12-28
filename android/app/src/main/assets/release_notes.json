@@ -5,7 +5,9 @@
       "version": "2.5.35",
       "date": "2026-12-28",
       "new": [
-        "Frodo's graphs open now. Tap a reading to see every saved value of each drive, touch the graph to see everything the car said at that moment, put another reading beside it, and compare all your drives."
+        "Frodo's graphs open now. Tap a reading to see every saved value of each drive, touch the graph to see everything the car said at that moment, put another reading beside it, and compare all your drives.",
+        "Hold or slide on any Pulse graph to see the value and the time right there.",
+        "Pulse Readings in Frodo is short now: search for a reading, pin the ones you use, and unfold a group to see the rest."
       ],
       "fixed": []
     },

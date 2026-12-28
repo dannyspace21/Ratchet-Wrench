@@ -247,6 +247,13 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
     val hidden = remember { mutableStateListOf<String>() }
     var picked by remember { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
+    // Pulse Readings (D204): kept while a reading is open, so Back returns to the same place
+    var find by rememberSaveable { mutableStateOf("") }
+    var openGroups by rememberSaveable { mutableStateOf("") }
+    var pins by remember { mutableStateOf(repo.store.obdPins) }
+    fun flip(l: List<String>, x: String) = if (x in l) l - x else l + x
+    val readingsView = ReadingsView(find, { find = it }, openGroups.split(',').toSet(), { openGroups = flip(openGroups.split(',').filter { g -> g.isNotEmpty() }, it).joinToString(",") },
+        pins, { pins = flip(pins, it); repo.store.obdPins = pins })
     val scope = rememberCoroutineScope()
 
     fun fmt(cents: Long) = money(cents.toInt(), cur)
@@ -273,7 +280,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
                     describe = { name, on -> "Section $name, ${if (on) "selected" else "not selected"}" }) { section = it }
             }
         }
-        if (frodo && section == "pulse") { pulseReadingsItems(c, readings, v.mileage_unit) { nav.navigate("frodo-reading/${v.id}/$it") }; return@LazyColumn }
+        if (frodo && section == "pulse") { pulseReadingsItems(c, readings, v.mileage_unit, readingsView) { nav.navigate("frodo-reading/${v.id}/$it") }; return@LazyColumn }
         if (frodo && section == "codes") { troubleCodesItems(nav, c, v.id, diagCodes, diagEvents, v.mileage_unit, v.current_mileage, services, recordingSince) { clearShown = it }; return@LazyColumn }
         if (entries.isEmpty()) {
             if (obdData && section == "overview") diagnosticsCard(nav, c, v.id, diagCodes, diagEvents)

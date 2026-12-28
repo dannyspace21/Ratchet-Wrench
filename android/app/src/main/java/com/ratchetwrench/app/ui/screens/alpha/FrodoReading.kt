@@ -93,8 +93,8 @@ fun FrodoReadingScreen(nav: NavHostController, vehicleId: String, key: String) {
                 if (h.drives.size > 1 && !state) item {
                     AlphaCard(c) {
                         AText("Average of each drive", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
-                        TrendChart(h.drives.map { it.from to show(it.average) }, "${p.label}, the average of each drive", "Touch the graph to read a drive.", { graph(p, unit, it) },
-                            least = Math.pow(10.0, -p.decimals.toDouble())) { startOf(it) }
+                        TrendChart(h.drives.map { it.from to show(it.average) }, "${p.label}, the average of each drive", "Hold or slide on the graph to read a drive.", { graph(p, unit, it) },
+                            axes = sides(p, unit, "date"), least = Math.pow(10.0, -p.decimals.toDouble())) { startOf(it) }
                     }
                 }
                 item {
@@ -121,24 +121,14 @@ fun FrodoReadingScreen(nav: NavHostController, vehicleId: String, key: String) {
                         if (at > 0) Chip(c, "‹", false, desc = "Earlier drive") { open(h.drives[at - 1]) }
                         if (at < h.drives.lastIndex) Chip(c, "›", false, desc = "Later drive") { open(h.drives[at + 1]) }
                     }
-                    if (d.points.size > 1) TrendChart(d.points.map { it.at to show(it.value) }, "${p.label} in this drive", "Touch the graph to see that moment.", { graph(p, unit, it) },
-                        least = Math.pow(10.0, -p.decimals.toDouble()), ends = clock(d.points.first().at) to clock(d.points.last().at), picked = picked, onPick = { picked = it }) { clock(it) }
+                    if (d.points.size > 1) TrendChart(d.points.map { it.at to show(it.value) }, "${p.label} in this drive", "Hold or slide on the graph to see that moment.", { graph(p, unit, it) },
+                        least = Math.pow(10.0, -p.decimals.toDouble()), ends = clock(d.points.first().at) to clock(d.points.last().at),
+                        mid = clock((d.points.first().at + d.points.last().at) / 2), axes = sides(p, unit, "time of day"), picked = picked, onPick = { picked = it }) { clock(it) }
                     else AText("${text(d.points[0].value)} at ${clock(d.points[0].at)}", c.ink, 15.sp)
                     if (!state) for ((name, x) in listOf("High" to d.high, "Low" to d.low)) Row(Modifier.fillMaxWidth().clickable { picked = x.at }.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                         AText("$name ${text(x.value)}", c.ink, 13.sp, FontWeight.SemiBold, modifier = Modifier.weight(1f)); AText(clock(x.at), c.acc, 12.sp)
                     }
                     if (!state) AText("Average ${text(d.average)}", c.ink2, 12.5.sp)
-                }
-            }
-            val others = d.others(key)
-            val other = beside?.takeIf { it in others } ?: others.firstOrNull()
-            if (other != null && d.points.size > 1) item {
-                val q = Pids.byKey.getValue(other)
-                AlphaCard(c) {
-                    AText("Beside it", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { others.forEach { k -> Chip(c, Pids.byKey.getValue(k).label, k == other) { beside = k } } }
-                    TrendChart(d.other(other).map { it.at to Pids.show(q, it.value, unit).first }, "${q.label} in this drive", "The same drive and the same moment as above.", { graph(q, unit, it) },
-                        least = Math.pow(10.0, -q.decimals.toDouble()), ends = clock(d.from) to clock(d.to), picked = picked, onPick = { t -> picked = d.points.minBy { kotlin.math.abs(it.at - t) }.at }) { clock(it) }
                 }
             }
             picked?.takeIf { it in d.from..d.to }?.let { t ->
@@ -157,6 +147,18 @@ fun FrodoReadingScreen(nav: NavHostController, vehicleId: String, key: String) {
                     }
                 }
             }
+            val others = d.others(key)
+            val other = beside?.takeIf { it in others } ?: others.firstOrNull()
+            if (other != null && d.points.size > 1) item {
+                val q = Pids.byKey.getValue(other)
+                AlphaCard(c) {
+                    AText("Beside it", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { others.forEach { k -> Chip(c, Pids.byKey.getValue(k).label, k == other) { beside = k } } }
+                    TrendChart(d.other(other).map { it.at to Pids.show(q, it.value, unit).first }, "${q.label} in this drive", "The same drive and the same moment as above.", { graph(q, unit, it) },
+                        least = Math.pow(10.0, -q.decimals.toDouble()), ends = clock(d.other(other).first().at) to clock(d.other(other).last().at),
+                        mid = clock((d.other(other).first().at + d.other(other).last().at) / 2), axes = sides(q, unit, "time of day"), picked = picked, onPick = { t -> picked = d.points.minBy { kotlin.math.abs(it.at - t) }.at }) { clock(it) }
+                }
+            }
             item(key = "every") { AText("Every reading of this drive", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head) }
             itemsIndexed(d.points, key = { i, _ -> "r$i" }) { _, x ->
                 Row(Modifier.fillMaxWidth().clickable { picked = x.at }.heightIn(min = 44.dp).semantics(mergeDescendants = true) { contentDescription = "${clock(x.at)}, ${text(x.value)}" }, verticalAlignment = Alignment.CenterVertically) {
@@ -169,3 +171,9 @@ fun FrodoReadingScreen(nav: NavHostController, vehicleId: String, key: String) {
 
 /** A value already in the owner's unit. */
 private fun graph(p: Pid, unit: String, shown: Double) = if (p.measure.startsWith("pick:")) Pids.text(p, shown, unit) else Pids.format(p, shown) + Pids.suffix(Pids.show(p, 0.0, unit).second)
+
+/** What a graph's two sides are. */
+private fun sides(p: Pid, unit: String, across: String): String {
+    val u = Pids.show(p, 0.0, unit).second
+    return "Up the side: ${p.label}" + (if (u.isEmpty() || p.measure.startsWith("pick:")) "" else " in $u") + ". Along the bottom: $across."
+}

@@ -257,9 +257,20 @@ class PulseScreensTest {
         copies("1 thing to keep an eye on", "1")          // the same on a page, after a pop-up was closed
         // Frodo: a reading opens to its drives, its values and the whole car at one moment (D203)
         click("Frodo"); click("Pulse Readings")
-        waitForText("Tap a reading to open it.", substring = true)
-        scrollTo("O2 bank 1 sensor 2"); click("O2 bank 1 sensor 2")
-        waitForText("Drive of", substring = true); waitForText("Beside it"); snap("12-frodo-reading")
+        // the list folds into groups; searching finds a reading in any of them, and a star keeps it on top (D204)
+        waitForText("Search", substring = true); waitForText("Voltages and oxygen sensors")
+        org.junit.Assert.assertTrue("groups start folded", rule.onAllNodesWithContentDescription("Pin O2 bank 1 sensor 2").fetchSemanticsNodes().isEmpty())
+        snap("12-frodo-list")
+        click("Voltages and oxygen sensors"); rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Pin O2 bank 1 sensor 2").fetchSemanticsNodes().isNotEmpty() }; snap("12a-frodo-open"); click("Voltages and oxygen sensors")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("o2 sensor 2")
+        waitForText("1 found"); click("Pin O2 bank 1 sensor 2");
+        click("Clear search"); waitForText("Pinned")
+        click("O2 bank 1 sensor 2")
+        waitForText("Drive of", substring = true); waitForText("Up the side: O2 bank 1 sensor 2 in V", substring = true); waitForText("Beside it")
+        // holding the graph reads the moment under the finger, and the rest of the car with it
+        rule.onAllNodesWithContentDescription("in this drive", substring = true)[0].performTouchInput { longClick(androidx.compose.ui.geometry.Offset(width / 2f, height / 2f)) }
+        rule.waitForIdle(); snap("12-frodo-reading")
+        scrollTo("The car at", substring = true); scrollTo("One drive")
         click("High", substring = true)
         scrollTo("The car at", substring = true); waitForText("Engine speed"); snap("12b-frodo-moment")
         scrollTo("Every reading of this drive")

@@ -1514,3 +1514,12 @@ Daniel: tapping a line graph in Frodo did nothing, and digging into the values i
 - **All drives:** the average of each drive on one graph, and a list with each drive's low, average and high; tapping one opens it.
 - Readings are saved about once a minute, so faster changes between two of them don't show.
 - Frodo only, on the phone; Sauron and Metrics are unchanged. Phone-only release.
+- **Graphs say what they show:** the unit up the side and the time along the bottom are named, and holding or sliding on any Pulse graph shows the value and its moment in a bubble (Daniel).
+
+## D204 — Finding a reading in Frodo (phone 2.5.35)
+
+Daniel: a car gives so many readings that the list meant scrolling all the way down. Daniel picked "A. Groups that fold" from three examples.
+
+- A search box stays at the top; every word counts, in any order, in the name or the group.
+- Pinned readings come first. They are the same pins as on Pulse's Live page.
+- Every group starts folded, with how many readings it has. Each reading is one line: name, small graph, newest value, star. Low, average and high are on its own page.

@@ -3,6 +3,18 @@
 // Sauron itself only gains the Diagnostics card on its overview (codes found, open, times cleared), because History feeds it.
 package com.ratchetwrench.app.ui.screens.alpha
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.stateDescription
+import com.ratchetwrench.app.domain.obd.Pid
+import com.ratchetwrench.app.ui.NoCopy
+import com.ratchetwrench.app.ui.UiIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -127,8 +139,19 @@ fun LazyListScope.insightItems(c: AlphaColors, cards: List<Insight>, points: Map
     }
 }
 
-/** "Pulse Readings" in Frodo: each saved reading over time (min, average, newest) with a small chart. */
-fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSummary>, unit: String, onOpen: (String) -> Unit) {
+/** What Pulse Readings shows: the words searched for, the open groups and the pinned readings (the same pins as Pulse's Live page). */
+class ReadingsView(val query: String, val onQuery: (String) -> Unit, val open: Set<String>, val onToggle: (String) -> Unit, val pins: List<String>, val onPin: (String) -> Unit)
+
+/** The readings whose name or heading has every word of [query]. */
+fun searchReadings(shown: List<Pid>, query: String): List<Pid> {
+    val titles = Pids.GROUPS.toMap(); val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+    return shown.filter { p -> val name = "${p.label} ${titles[p.group].orEmpty()}".lowercase(); words.all { it in name } }
+}
+
+/** "Pulse Readings" in Frodo (D204): a search box that stays at the top, the pinned readings, then a group for each part of the car that folds.
+ *  Tapping a reading opens it (FrodoReading.kt). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSummary>, unit: String, view: ReadingsView, onOpen: (String) -> Unit) {
     if (readings.isEmpty()) {
         item {
             AlphaCard(c) {
@@ -140,27 +163,62 @@ fun LazyListScope.pulseReadingsItems(c: AlphaColors, readings: List<ReadingSumma
     }
     val byKey = readings.associateBy { it.key }
     val first = readings.minOf { it.firstAt }; val last = readings.maxOf { it.lastAt }
-    item {
-        AText("${readings.sumOf { it.count }} readings saved · ${prettyDate(java.time.Instant.ofEpochMilli(first).toString().take(10))} to ${prettyDate(java.time.Instant.ofEpochMilli(last).toString().take(10))}. Tap a reading to open it.", c.ink3, 11.sp)
-    }
     // the standard readings in their usual order, then the manufacturer's by name, all under the Pulse tab's headings
     val shown = Pids.SHOWN.filter { it.key in byKey } + readings.mapNotNull { it.pid }.filter { it.key !in Pids.byKey }.sortedBy { it.label.lowercase() }
-    for ((group, title) in Pids.GROUPS) for ((i, p) in shown.filter { it.group == group }.withIndex()) {
-        val r = byKey.getValue(p.key)
-        if (i == 0) item(key = "pg-$group") { AText(title, c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head) }
-        item(key = "pr-${p.key}") {
-            val state = p.measure.startsWith("pick:")    // on/off, a gear: an average means nothing
-            fun f(x: Double) = Pids.text(p, x, unit)
-            AlphaCard(c, Modifier.clickable(onClickLabel = "Open ${p.label}") { onOpen(p.key) }) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    AText(p.label, c.ink, 15.sp, FontWeight.Medium, AlphaFonts.head, Modifier.weight(1f))
-                    AText(f(r.latest) + "  ›", c.ink, 15.sp, FontWeight.SemiBold)
+    stickyHeader(key = "find") {
+        Box(Modifier.fillMaxWidth().background(c.l0).padding(vertical = 4.dp)) {
+            OutlinedTextField(view.query, view.onQuery, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(12.dp),
+                label = { NoCopy { Text("Search ${shown.size} readings") } }, leadingIcon = { UiIcon("search") },
+                trailingIcon = if (view.query.isEmpty()) null else ({ IconButton({ view.onQuery("") }) { UiIcon("x", description = "Clear search") } }))
+        }
+    }
+    fun rows(at: String, l: List<Pid>) { for (p in l) item(key = "$at-${p.key}") { ReadingRow(c, p, byKey.getValue(p.key), unit, p.key in view.pins, { view.onPin(p.key) }) { onOpen(p.key) } } }
+    if (view.query.isNotBlank()) {
+        val found = searchReadings(shown, view.query)
+        item(key = "found") { AText(if (found.isEmpty()) "No reading has that name." else "${found.size} found", c.ink3, 12.sp) }
+        rows("f", found)
+        return
+    }
+    val pinned = view.pins.mapNotNull { k -> shown.firstOrNull { it.key == k } }
+    if (pinned.isNotEmpty()) { item(key = "pinned") { AText("Pinned", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head) }; rows("p", pinned) }
+    item(key = "all") {
+        Column {
+            AText("All ${shown.size} readings", c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+            AText("${readings.sumOf { it.count }} values saved · ${prettyDate(java.time.Instant.ofEpochMilli(first).toString().take(10))} to ${prettyDate(java.time.Instant.ofEpochMilli(last).toString().take(10))}", c.ink3, 11.sp)
+        }
+    }
+    for ((group, title) in Pids.GROUPS) {
+        val l = shown.filter { it.group == group }
+        if (l.isEmpty()) continue
+        val on = group in view.open
+        item(key = "pg-$group") {
+            AlphaCard(c, Modifier.clickable(onClickLabel = if (on) "Fold" else "Unfold") { view.onToggle(group) }.semantics(mergeDescendants = true) { stateDescription = if (on) "Open" else "Folded" }) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        AText(title, c.ink, 16.sp, FontWeight.Medium, AlphaFonts.head)
+                        AText(l.take(3).joinToString(", ") { it.label } + if (l.size > 3) " …" else "", c.ink3, 11.sp, maxLines = 1)
+                    }
+                    AText(l.size.toString(), c.ink2, 13.sp)
+                    val turn by animateFloatAsState(if (on) 180f else 0f, label = "fold")
+                    Box(Modifier.rotate(turn)) { UiIcon("chevron_down") }
                 }
-                AText(if (state) "${r.count} saved" else "low ${f(r.low)} · average ${f(r.average)} · high ${f(r.high)} · ${r.count} saved", c.ink3, 11.sp)
-                // Sparkline takes whole numbers: stretch the range to 1000 steps so a sensor that moves by hundredths still draws its shape.
-                val lo = r.recent.min(); val span = (r.recent.max() - lo).takeIf { it > 0 } ?: 1.0
-                Sparkline(r.recent.map { Math.round((it - lo) / span * 1000 + 1) }, c)
             }
+        }
+        if (on) rows("g", l)
+    }
+}
+
+/** One reading on one line: its name, the shape of its newest values, the last one, and a star that pins it. */
+@Composable
+private fun ReadingRow(c: AlphaColors, p: Pid, r: ReadingSummary, unit: String, pinned: Boolean, onPin: () -> Unit, onOpen: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${p.label}", onClick = onOpen).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AText(p.label, c.ink, 14.sp, modifier = Modifier.weight(1f), maxLines = 2)
+        // Sparkline takes whole numbers: stretch the range to 1000 steps so a sensor that moves by hundredths still draws its shape.
+        val lo = r.recent.min(); val span = (r.recent.max() - lo).takeIf { it > 0 } ?: 1.0
+        Box(Modifier.width(62.dp)) { Sparkline(r.recent.map { Math.round((it - lo) / span * 1000 + 1) }, c) }
+        AText(Pids.text(p, r.latest, unit), c.ink, 14.sp, FontWeight.SemiBold, maxLines = 1)
+        Box(Modifier.size(44.dp).clickable(onClickLabel = if (pinned) "Unpin" else "Pin", onClick = onPin).semantics { contentDescription = if (pinned) "Unpin ${p.label}" else "Pin ${p.label}" }, contentAlignment = Alignment.Center) {
+            AText(if (pinned) "★" else "☆", if (pinned) c.acc else c.ink3, 18.sp)
         }
     }
 }

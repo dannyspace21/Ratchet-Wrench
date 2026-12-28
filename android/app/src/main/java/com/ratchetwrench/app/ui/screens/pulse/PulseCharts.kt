@@ -73,14 +73,14 @@ private val DAY = DateTimeFormatter.ofPattern("MMM d", Locale.US)
 internal fun shortDay(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DAY)
 
 /**
- * One line over time, touch or drag to read it.  [points] = (milliseconds, value), oldest first; [text] writes a value; [suffix] follows the
+ * One line over time: hold, touch or drag to read it, and the value and its moment show in a bubble right there.  [points] = (milliseconds, value), oldest first; [text] writes a value; [suffix] follows the
  * scale's numbers ("°", "%"); [limits] are dashed when they are near the line; [least] is the smallest step of the scale; [read] names a
- * moment in the line under the graph.  With [onPick] the screen keeps the [picked] moment (two graphs of one drive share it).
+ * moment in the line under the graph.  [axes] says what the two sides are.  With [onPick] the screen keeps the [picked] moment (two graphs of one drive share it).
  */
 @Composable
 fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: String, text: (Double) -> String, modifier: Modifier = Modifier, suffix: String = "", least: Double = 0.0,
                zero: Boolean = false, limits: List<Double> = emptyList(), marks: List<Mark> = emptyList(), ends: Pair<String, String>? = null,
-               picked: Long? = null, onPick: ((Long) -> Unit)? = null, read: (Long) -> String) {
+               mid: String? = null, axes: String? = null, picked: Long? = null, onPick: ((Long) -> Unit)? = null, read: (Long) -> String) {
     if (points.size < 2) return
     val c = alphaColors()
     var own by remember(points.size, description) { mutableStateOf<Int?>(null) }
@@ -96,8 +96,9 @@ fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: Stri
         return points.indices.minBy { kotlin.math.abs(points[it].first - t) }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (axes != null) AText(axes, c.ink3, 11.sp)
         Canvas(Modifier.fillMaxWidth().height(200.dp).semantics { contentDescription = "$description. ${text(values.first())} at first, ${text(values.last())} last." }
-            .pointerInput(points) { detectTapGestures { pick(at(it.x, 44.dp.toPx(), size.width - 8.dp.toPx())) } }
+            .pointerInput(points) { detectTapGestures(onLongPress = { }, onPress = { pick(at(it.x, 44.dp.toPx(), size.width - 8.dp.toPx())) }) }
             .pointerInput(points) { detectHorizontalDragGestures(onDragStart = { pick(at(it.x, 44.dp.toPx(), size.width - 8.dp.toPx())) }) { ch, _ -> pick(at(ch.position.x, 44.dp.toPx(), size.width - 8.dp.toPx())) } }) {
             val l = 44.dp.toPx(); val r = size.width - 8.dp.toPx(); val t = (if (marks.isEmpty()) 10 else 26).dp.toPx(); val b = size.height - 22.dp.toPx()
             fun x(ms: Long) = l + ((ms - t0).toDouble() / (t1 - t0)).toFloat() * (r - l)
@@ -111,7 +112,7 @@ fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: Stri
             }
             words(ends?.first ?: shortDay(t0), l, size.height - 4.dp.toPx(), android.graphics.Paint.Align.LEFT)
             words(ends?.second ?: shortDay(t1), r, size.height - 4.dp.toPx(), android.graphics.Paint.Align.RIGHT)
-            if (ends == null) words(shortDay((t0 + t1) / 2), (l + r) / 2, size.height - 4.dp.toPx(), android.graphics.Paint.Align.CENTER)
+            if (ends == null || mid != null) words(mid ?: shortDay((t0 + t1) / 2), (l + r) / 2, size.height - 4.dp.toPx(), android.graphics.Paint.Align.CENTER)
             val xs = FloatArray(points.size) { x(points[it].first) }; val ys = FloatArray(points.size) { y(points[it].second) }
             val line = Path().apply { moveTo(xs[0], ys[0]); AlphaCurves.monotone(xs, ys).forEach { cubicTo(it.c1x, it.c1y, it.c2x, it.c2y, it.x, it.y) } }
             drawPath(Path().apply { addPath(line); lineTo(xs.last(), b); lineTo(xs[0], b); close() }, Brush.verticalGradient(listOf(c.acc.copy(alpha = c.fade0), c.acc.copy(alpha = c.fade1)), startY = t, endY = b))
@@ -126,6 +127,17 @@ fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: Stri
             shown?.takeIf { it in points.indices }?.let { i ->
                 drawLine(c.ink3, Offset(xs[i], t), Offset(xs[i], b), strokeWidth = 1.dp.toPx())
                 drawCircle(c.l1, 6.dp.toPx(), Offset(xs[i], ys[i])); drawCircle(c.acc, 4.dp.toPx(), Offset(xs[i], ys[i]))
+                // the bubble: beside the finger's line, on the side with room, away from the dot
+                val value = text(points[i].second); val moment = read(points[i].first)
+                val bold = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = c.ink.toArgb(); textSize = 15.sp.toPx(); isFakeBoldText = true }
+                val small = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = c.ink2.toArgb(); textSize = 11.sp.toPx() }
+                val wide = maxOf(bold.measureText(value), small.measureText(moment)) + 20.dp.toPx(); val high = 44.dp.toPx(); val gap = 12.dp.toPx()
+                val left = if (xs[i] + gap + wide <= size.width) xs[i] + gap else (xs[i] - gap - wide).coerceAtLeast(0f)
+                val top = if (ys[i] - t > (b - t) / 2) t else b - high - 4.dp.toPx()
+                val round = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx())
+                drawRoundRect(c.l1, Offset(left, top), androidx.compose.ui.geometry.Size(wide, high), round)
+                drawRoundRect(c.acc, Offset(left, top), androidx.compose.ui.geometry.Size(wide, high), round, style = Stroke(1.dp.toPx()))
+                drawIntoCanvas { cv -> cv.nativeCanvas.drawText(value, left + 10.dp.toPx(), top + 19.dp.toPx(), bold); cv.nativeCanvas.drawText(moment, left + 10.dp.toPx(), top + 35.dp.toPx(), small) }
             }
         }
         val p = shown?.let { points.getOrNull(it) }
