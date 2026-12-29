@@ -181,6 +181,7 @@ fun AppRoot() {
                 page(nav, "codes/{vehicleId}?clear={clear}", arguments = listOf(androidx.navigation.navArgument("clear") { type = androidx.navigation.NavType.LongType; defaultValue = 0L })) {
                     PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.TroubleCodesScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments?.getLong("clear") ?: 0L) } }
                 page(nav, "code/{vehicleId}/{code}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.CodeScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("code")!!) } }
+                page(nav, "leak/{vehicleId}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.pulse.LeakTestScreen(nav, it.arguments!!.getString("vehicleId")!!) } }
                 page(nav, "frodo-reading/{vehicleId}/{key}") { PulseSoonGate(nav) { com.ratchetwrench.app.ui.screens.alpha.FrodoReadingScreen(nav, it.arguments!!.getString("vehicleId")!!, it.arguments!!.getString("key")!!) } }
                 // Backup and restore (D158): Back up, Restore, Erase everything.
                 page(nav, "backup") { com.ratchetwrench.app.ui.screens.BackupScreen(nav) }

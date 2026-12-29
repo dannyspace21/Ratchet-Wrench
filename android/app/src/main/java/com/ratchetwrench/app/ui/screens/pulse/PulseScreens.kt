@@ -222,6 +222,10 @@ fun CodeScreen(nav: NavHostController, vehicleId: String, code: String) {
                 Text("Can I keep driving?", fontWeight = FontWeight.Bold)
                 Text(help.driving)
             }
+            if (code in LEAN) SectionCard {
+                Column { Text("Find the cause", fontWeight = FontWeight.Bold); Text("A one-minute test tells an air leak from a fuel problem.", color = muted) }
+                PrimaryButton("Test for an air leak", null, Modifier.fillMaxWidth()) { nav.navigate("leak/${v.id}") }
+            }
             if (help.causes.isNotEmpty()) SectionCard {
                 Column { Text("Common causes", fontWeight = FontWeight.Bold); Text("Checked against your service history", style = MaterialTheme.typography.bodySmall, color = muted) }
                 help.causes.forEach { cause ->

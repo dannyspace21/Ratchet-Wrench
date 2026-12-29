@@ -33,9 +33,11 @@ import com.ratchetwrench.app.domain.obd.MakerBook
 import com.ratchetwrench.app.domain.obd.MakerScan
 import com.ratchetwrench.app.domain.obd.MeteredLink
 import com.ratchetwrench.app.domain.obd.MileageAnchor
+import com.ratchetwrench.app.domain.obd.Misfires
 import com.ratchetwrench.app.domain.obd.ObdException
 import com.ratchetwrench.app.domain.obd.ObdLink
 import com.ratchetwrench.app.domain.obd.OdometerFinder
+import com.ratchetwrench.app.domain.obd.OutsideNow
 import com.ratchetwrench.app.domain.obd.Pid
 import com.ratchetwrench.app.domain.obd.Pids
 import com.ratchetwrench.app.domain.obd.SpeedMiles
@@ -150,10 +152,30 @@ object Pulse {
     /** The check engine light is on, by the car's own word at the last look at its codes. */
     val light: StateFlow<Boolean> = _light
 
+    private val _outside = MutableStateFlow<Set<String>>(emptySet())
+    /** Readings outside their normal range for what the engine is doing (LiveRange). */
+    val outside: StateFlow<Set<String>> = _outside
+    private val _sure = MutableStateFlow<Set<String>>(emptySet())
+    /** The manufacturer's sensors that are confirmed for this model and year. */
+    val sure: StateFlow<Set<String>> = _sure
+    private val _misfires = MutableStateFlow<Map<Int, Int>?>(null)
+    /** Misfires this drive by cylinder; null when the car doesn't count them (or hasn't said yet). */
+    val misfires: StateFlow<Map<Int, Int>?> = _misfires
+    /** The lowest and highest of a reading since connecting (metric). */
+    fun range(key: String): Pair<Double, Double>? = synchronized(minute) { peaks[key] }
+    private val peaks = HashMap<String, Pair<Double, Double>>()
+    /** The demo car's pedal, so the leak test can be tried without a car.  Nothing on a real one. */
+    fun demoPedal(rpm: Double?) { lastDemo?.pedal = rpm }
+    private fun forget() {
+        _live.value = emptyMap(); _alerts.value = emptyList(); _search.value = null; _light.value = false; _outside.value = emptySet(); _sure.value = emptySet(); _misfires.value = null
+        synchronized(minute) { minute.clear(); peaks.clear() }
+    }
+
     /** The last minute of a reading (milliseconds, metric), oldest first, for its live graph. */
     fun recent(key: String): List<Pair<Long, Double>> = synchronized(minute) { minute[key]?.toList().orEmpty() }
     private val minute = HashMap<String, ArrayDeque<Pair<Long, Double>>>()
     private fun remember(now: Long, values: Map<String, Double>) = synchronized(minute) {
+        for ((k, v) in values) peaks[k] = peaks[k]?.let { (lo, hi) -> minOf(lo, v) to maxOf(hi, v) } ?: (v to v)
         for ((k, v) in values) minute.getOrPut(k) { ArrayDeque() }.let { q -> q.addLast(now to v); while (q.first().first < now - 60_000) q.removeFirst() }
     }
 
@@ -196,6 +218,8 @@ object Pulse {
     @androidx.annotation.VisibleForTesting
     var RECONNECT_MS = longArrayOf(1_000, 3_000, 5_000, 10_000, 20_000, 30_000, 60_000, 60_000, 120_000, 120_000, 120_000)
     private const val TRIES_CAR_OFF = 5
+    @androidx.annotation.VisibleForTesting
+    var MISFIRE_EVERY_MS = 4_000L
     private const val STEADY_MS = 60_000L
     private const val DETAILS_EVERY_MS = 10_000L
     private const val LOG_EVERY_MS = 5 * 60_000L
@@ -279,6 +303,9 @@ object Pulse {
         /** What was being asked, for the connection log. */
         var busy = ""
         var drops = 0
+        /** The cylinders the car counts misfires for (null = not asked yet), and the last count of each. */
+        var cylinders: List<Int>? = null
+        val misfires = sortedMapOf<Int, Int>()
         var meter: MeteredLink? = null
     }
 
@@ -337,6 +364,7 @@ object Pulse {
             val rear = slow.filter { it.key in SwingRecorder.KEYS }
             val facts = about(name, e, car)
             val began = System.currentTimeMillis(); var lastNote = 0L; var lastLine = began
+            val odd = OutsideNow(); var lastCount = 0L; var cylinder = 0; var silent = 0
             metered.restart()
             while (isActive) {
                 val now = System.currentTimeMillis()
@@ -386,7 +414,20 @@ object Pulse {
                 val counted = counter.update(now, all)
                 val shown = all + if (own.isEmpty()) emptyMap() else Trips.live(counted, all, gasoline)
                 remember(now, shown)
+                _outside.value = odd.update(now, shown)
+                scan?.let { _sure.value = it.sure }
                 _live.value = shown
+                // The car's own misfire counts, one cylinder at a time.  Like everything extra, not after the connection dropped.
+                if (!drive.calm && (all["rpm"] ?: 0.0) > 400 && now - lastCount >= MISFIRE_EVERY_MS) {
+                    lastCount = now; drive.busy = "reading the misfire counts"
+                    val list = drive.cylinders ?: e.misfireCylinders().also { drive.cylinders = it; store.logObd(if (it.isEmpty()) "Misfires: this car doesn't count them" else "Misfires: counted for ${it.size} cylinders") }
+                    if (list.isNotEmpty() && silent < list.size) {
+                        val n = list[cylinder++ % list.size]; val count = e.misfires(n)
+                        if (gen != generation) break
+                        if (count == null) silent++ else { silent = 0; drive.misfires[n] = count }
+                    }
+                }
+                if (drive.misfires.isNotEmpty()) _misfires.value = drive.misfires.toMap()
                 if (address != "demo" && swings.add(now, all, got.keys)) store.setObdSwings(vehicleId, swings.save())
                 val warned = _alerts.value.map { it.key }.toSet()
                 _alerts.value = drive.watch.update(now, all)
@@ -407,13 +448,13 @@ object Pulse {
                 if (now - lastSave >= SAVE_EVERY_MS || _alerts.value.any { it.key !in warned }) {
                     lastSave = now
                     val km = db.vehicles().get(vehicleId)?.let { v -> v.current_mileage?.let { if (v.mileage_unit == "mi") it / 0.621371 else it.toDouble() } }
-                    for (snap in drive.saver.next(now, all - maker.keys, maker, km, counted)) db.diag().putSnapshot(snap)
+                    for (snap in drive.saver.next(now, all - maker.keys, maker, km, counted + drive.misfires.entries.associate { Misfires.key(it.key) to it.value.toDouble() })) db.diag().putSnapshot(snap)
                     if (db.diag().snapshotCount(vehicleId) > KEEP_SNAPSHOTS + 100) db.diag().trimSnapshots(vehicleId, KEEP_SNAPSHOTS)
                 }
                 delay(roundMs)
             }
         } finally {
-            if (gen == generation) { if (elm === mine) elm = null; _live.value = emptyMap(); _alerts.value = emptyList(); _search.value = null; _light.value = false; synchronized(minute) { minute.clear() } }
+            if (gen == generation) { if (elm === mine) elm = null; forget() }
             runCatching { link?.close() }
         }
     }
@@ -422,8 +463,7 @@ object Pulse {
         generation++
         job?.cancel(); job = null
         elm?.close(); elm = null
-        _live.value = emptyMap(); _alerts.value = emptyList(); _available.value = emptyList(); _search.value = null; _light.value = false
-        synchronized(minute) { minute.clear() }
+        _available.value = emptyList(); forget()
         _state.value = State()
     }
 

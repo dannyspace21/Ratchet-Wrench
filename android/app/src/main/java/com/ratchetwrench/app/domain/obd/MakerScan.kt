@@ -31,6 +31,9 @@ class MakerScan(private val asks: List<MakerAsk>, private val standard: Set<Stri
     /** The readings that have given a value since connecting, under their headings' order. */
     val pids: List<Pid> get() = found.flatMap { f -> f.gives.map { it.first } }.filter { it.key in seen }
 
+    /** Of those, the ones OBDb confirmed on this model and year. */
+    val sure: Set<String> get() = found.filter { it.ask.sure }.flatMap { f -> f.gives.map { it.first.key } }.filter { it in seen }.toSet()
+
     /** What to remember: which list this was, how far it got, what answered, and what to ask again. */
     fun save() = listOf(stamp, next, found.joinToString(",") { asks.indexOf(it.ask).toString(36) }, later.joinToString(",") { it.toString(36) }).joinToString(";")
 

@@ -336,6 +336,19 @@ class SecureStore(context: Context) {
     /** Pulse: the minutes a sensor moved most, one a day (SwingTrace). */
     fun obdSwings(vehicleId: String): String = prefs.getString("obd_swing_$vehicleId", "") ?: ""
     fun setObdSwings(vehicleId: String, v: String) = prefs.edit().putString("obd_swing_$vehicleId", v).apply()
+    /** Pulse > Live > Tires (TireSetup): which sensor sits where, whether the owner checked them, and what was measured by hand. */
+    fun obdTires(vehicleId: String): String = prefs.getString("obd_tires_$vehicleId", "") ?: ""
+    fun setObdTires(vehicleId: String, v: String) = prefs.edit().putString("obd_tires_$vehicleId", v).apply()
+    /** Pulse: the engine's layout ("V6") when the owner had to pick it (EngineShape). */
+    fun obdEngine(vehicleId: String): String = prefs.getString("obd_engine_$vehicleId", "") ?: ""
+    fun setObdEngine(vehicleId: String, v: String) = prefs.edit().putString("obd_engine_$vehicleId", v).apply()
+    /** Pulse: the saved leak tests, newest first (LeakResult). */
+    fun obdLeaks(vehicleId: String): String = prefs.getString("obd_leaks_$vehicleId", "") ?: ""
+    fun setObdLeaks(vehicleId: String, v: String) = prefs.edit().putString("obd_leaks_$vehicleId", v).apply()
+    /** Pulse > Trips: what a gallon or a litre of fuel costs, as typed; empty = not given, and no costs are shown. */
+    var fuelPrice: String
+        get() = prefs.getString("fuel_price", "") ?: ""
+        set(v) = prefs.edit().putString("fuel_price", v).apply()
     /** Pulse: codes were cleared here, so the car's count of the distance since then is about to start again. */
     fun obdClearedHere(vehicleId: String) = prefs.getBoolean("obd_cleared_$vehicleId", false)
     fun setObdClearedHere(vehicleId: String, v: Boolean) = prefs.edit().putBoolean("obd_cleared_$vehicleId", v).apply()

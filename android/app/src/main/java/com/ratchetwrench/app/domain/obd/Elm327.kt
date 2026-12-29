@@ -187,6 +187,11 @@ class Elm327(private val link: ObdLink) {
         own ?: run { address(everyone); ObdParse.vin(link.send("0902", 6000)) }
     }
 
+    /** The cylinders the car counts misfires for (its own test results, service 06); none on a car that doesn't. */
+    suspend fun misfireCylinders(): List<Int> = lock.withLock { if (engine.isEmpty() || !address(engineRoute)) emptyList() else Misfires.listed(link.send(Misfires.LIST)) }
+    /** Cylinder [n]'s misfires this drive, or null when the car didn't say. */
+    suspend fun misfires(n: Int): Int? = lock.withLock { if (!address(engineRoute)) null else Misfires.count(n, link.send(Misfires.request(n))) }
+
     /** Stored, pending and permanent codes, and each code's freeze frame where the car kept one. */
     suspend fun readCodes(): CodeRead = lock.withLock {
         address(everyone)
@@ -230,7 +235,8 @@ class Elm327(private val link: ObdLink) {
 
 /**
  * A pretend adapter on a pretend running car, so Pulse can be tried (and tested) without one.  Readings drift like an idling engine;
- * it has one stored code (P0420) with a freeze frame and one pending (P0171) until they are cleared.
+ * it has one stored code (P0420) with a freeze frame and one pending (P0171) until they are cleared.  Its fuel trim is a little high at idle
+ * and not at higher engine speeds, like a small air leak.
  */
 class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdLink {
     var codesStored = mutableListOf("0420")
@@ -238,6 +244,12 @@ class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdL
     var carOn = true
     var engineOn = true
     var refusesToClear = false
+    /** The engine speed someone holds with the pedal; null = idling. */
+    @Volatile var pedal: Double? = null
+    /** Misfires this drive, cylinder 1 first. */
+    var misfires = listOf(0, 1, 0, 2, 0, 0)
+    /** Tests: more answers, by request (a manufacturer's sensors, say). */
+    var extra: Map<String, String> = emptyMap()
     var closed = false; private set
     private var searched = false
 
@@ -253,6 +265,9 @@ class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdL
             c == "ATDPN" -> "A6"
             c.startsWith("AT") -> "OK"
             !carOn -> if (!searched) "SEARCHING...\nUNABLE TO CONNECT" else "NO DATA"
+            c in extra -> extra.getValue(c)
+            c == "06A0" -> "46 A0 " + ((1..misfires.size).fold(1L shl 31) { b, n -> b or (1L shl (31 - n)) }).let { b -> (3 downTo 0).joinToString(" ") { hx((b shr (it * 8) and 255).toInt()) } }
+            c.length == 4 && c.startsWith("06") -> misfires.getOrNull(c.drop(2).toInt(16) - 0xA2)?.let { "46 ${c.drop(2)} 0C 24 ${hx(it shr 8)} ${hx(it and 255)} 00 00 FF FF" } ?: "NO DATA"
             c == "0100" -> { searched = true; "41 00 BE 3F B8 13" }        // 01, 03-07, 0B-11, 13, 15, 1C, 1F, 20
             c == "0120" -> "41 20 80 02 80 05"                              // 21, 2F, 31, 3E, 40
             c == "0140" -> "41 40 44 00 00 10"                              // 42, 46, 5C
@@ -267,13 +282,13 @@ class DemoLink(private val clock: () -> Long = System::currentTimeMillis) : ObdL
                     all.drop(6).chunked(7).mapIndexed { i, l -> "\n${(i + 1) % 16}: " + l.joinToString(" ") }.joinToString("")
             }
             c == "0101" -> "41 01 ${hx(codesStored.size + if (codesStored.isEmpty()) 0 else 0x80)} 07 65 00"
-            c == "010C" -> { val r = if (engineOn) (wave(760.0, 40.0) * 4).toInt() else 0; "41 0C ${hx(r shr 8)} ${hx(r and 255)}" }
+            c == "010C" -> { val r = if (engineOn) ((pedal ?: wave(760.0, 40.0)) * 4).toInt() else 0; "41 0C ${hx(r shr 8)} ${hx(r and 255)}" }
             c == "0105" -> "41 05 ${hx((wave(91.0, 2.0) + 40).toInt())}"
             c == "0142" -> { val mv = if (engineOn) wave(14100.0, 120.0).toInt() else 12400; "41 42 ${hx(mv shr 8)} ${hx(mv and 255)}" }
             c == "010D" -> "41 0D 00"
             c == "0104" -> "41 04 ${hx((wave(22.0, 3.0) * 255 / 100).toInt())}"
             c == "010F" -> "41 0F ${hx(68)}"
-            c == "0106" -> "41 06 ${hx((128 + wave(2.0, 3.0) * 128 / 100).toInt())}"
+            c == "0106" -> "41 06 ${hx((128 + wave(if (pedal == null) 8.0 else -4.0, 2.0) * 128 / 100).toInt())}"
             c == "0107" -> "41 07 ${hx(128 + 9)}"
             c == "0111" -> "41 11 ${hx(36)}"
             c == "010B" -> "41 0B ${hx(32)}"

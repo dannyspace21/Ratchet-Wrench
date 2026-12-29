@@ -76,11 +76,12 @@ internal fun shortDay(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId
  * One line over time: hold, touch or drag to read it, and the value and its moment show in a bubble right there.  [points] = (milliseconds, value), oldest first; [text] writes a value; [suffix] follows the
  * scale's numbers ("°", "%"); [limits] are dashed when they are near the line; [least] is the smallest step of the scale; [read] names a
  * moment in the line under the graph.  [axes] says what the two sides are.  With [onPick] the screen keeps the [picked] moment (two graphs of one drive share it).
+ * [others] are thin lines to compare with (the other three tires, say).
  */
 @Composable
 fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: String, text: (Double) -> String, modifier: Modifier = Modifier, suffix: String = "", least: Double = 0.0,
                zero: Boolean = false, limits: List<Double> = emptyList(), marks: List<Mark> = emptyList(), ends: Pair<String, String>? = null,
-               mid: String? = null, axes: String? = null, picked: Long? = null, onPick: ((Long) -> Unit)? = null, read: (Long) -> String) {
+               mid: String? = null, axes: String? = null, picked: Long? = null, onPick: ((Long) -> Unit)? = null, others: List<List<Pair<Long, Double>>> = emptyList(), read: (Long) -> String) {
     if (points.size < 2) return
     val c = alphaColors()
     var own by remember(points.size, description) { mutableStateOf<Int?>(null) }
@@ -89,7 +90,7 @@ fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: Stri
     val values = points.map { it.second }
     val margin = (values.max() - values.min()).takeIf { it > 0 } ?: (kotlin.math.abs(values.max()) * 0.1).coerceAtLeast(1.0)
     val near = limits.filter { it > values.min() - margin && it < values.max() + margin }
-    val scale = niceScale(values + near + if (zero) listOf(0.0) else emptyList(), least)
+    val scale = niceScale(values + near + others.flatMap { l -> l.map { it.second } } + if (zero) listOf(0.0) else emptyList(), least)
     val t0 = points.first().first; val t1 = maxOf(points.last().first, t0 + 1)
     fun at(x: Float, left: Float, right: Float): Int {
         val t = t0 + ((x - left) / (right - left)).coerceIn(0f, 1f) * (t1 - t0).toDouble()
@@ -116,6 +117,7 @@ fun TrendChart(points: List<Pair<Long, Double>>, description: String, rest: Stri
             val xs = FloatArray(points.size) { x(points[it].first) }; val ys = FloatArray(points.size) { y(points[it].second) }
             val line = Path().apply { moveTo(xs[0], ys[0]); AlphaCurves.monotone(xs, ys).forEach { cubicTo(it.c1x, it.c1y, it.c2x, it.c2y, it.x, it.y) } }
             drawPath(Path().apply { addPath(line); lineTo(xs.last(), b); lineTo(xs[0], b); close() }, Brush.verticalGradient(listOf(c.acc.copy(alpha = c.fade0), c.acc.copy(alpha = c.fade1)), startY = t, endY = b))
+            for (o in others) if (o.size > 1) drawPath(Path().apply { o.forEachIndexed { i, (ms, v) -> val px = x(ms.coerceIn(t0, t1)); if (i == 0) moveTo(px, y(v)) else lineTo(px, y(v)) } }, c.ink3.copy(alpha = 0.55f), style = Stroke(1.2.dp.toPx()))
             drawPath(line, c.acc, style = Stroke(1.8.dp.toPx()))
             val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
             for (v in near) drawLine(c.warn, Offset(l, y(v)), Offset(r, y(v)), strokeWidth = 1.2.dp.toPx(), pathEffect = dash)

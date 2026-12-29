@@ -1,4 +1,4 @@
-// PulsePages.kt — the Pulse tab (D141, D191): Live (the readings now, with the ones you pin at the top), Health (early signs of a part wearing
+// PulsePages.kt — the Pulse tab (D141, D191): Live (PulseLive.kt), Health (early signs of a part wearing
 // out), Trips (each drive, with fuel economy) and Codes (what was found and cleared).  Tapping a reading, sign, trip or clear opens a sheet
 // with its graph or details.  Clear Codes sits beside Add Service (VehicleScreens.kt).
 package com.ratchetwrench.app.ui.screens.pulse
@@ -30,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import com.ratchetwrench.app.ui.ModalBottomSheet
 import androidx.compose.material3.Text
-import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -62,10 +61,10 @@ import com.ratchetwrench.app.domain.obd.HealthNow
 import com.ratchetwrench.app.domain.obd.HealthPoint
 import com.ratchetwrench.app.domain.obd.HealthSigns
 import com.ratchetwrench.app.domain.obd.HealthWords
-import com.ratchetwrench.app.domain.obd.Pid
+import com.ratchetwrench.app.domain.obd.LeakResult
 import com.ratchetwrench.app.domain.obd.Pids
+import com.ratchetwrench.app.domain.obd.Tires
 import com.ratchetwrench.app.domain.obd.Trips
-import com.ratchetwrench.app.ui.Field
 import com.ratchetwrench.app.ui.LocalExtra
 import com.ratchetwrench.app.ui.LocalRepo
 import com.ratchetwrench.app.ui.PageTransition
@@ -91,7 +90,7 @@ private val PAGES = listOf("live" to "Live", "health" to "Health", "trips" to "T
 
 private fun num(v: Double, decimals: Int) = String.format(Locale.US, "%,.${decimals}f", v)
 private fun distance(km: Double, unit: String) = "${num(if (unit == "mi") km / Trips.KM_PER_MILE else km, 1)} $unit"
-private fun fuel(l: Double, unit: String) = if (unit == "mi") "${num(l / Trips.L_PER_GAL, 2)} gal" else "${num(l, 2)} L"
+internal fun fuel(l: Double, unit: String) = if (unit == "mi") "${num(l / Trips.L_PER_GAL, 2)} gal" else "${num(l, 2)} L"
 private fun economy(v: Double?, unit: String) = v?.let { "${num(it, 1)} ${Trips.economyUnit(unit)}" }
 internal fun startOf(ms: Long): String {
     val t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()); val time = t.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))
@@ -105,11 +104,17 @@ fun PulseTab(nav: NavHostController, v: Vehicle) {
     val trips by remember(v.id) { repo.db.diag().observeTrips(v.id) }.collectAsState(initial = null)
     val points by remember(v.id) { repo.db.diag().observeHealth(v.id) }.collectAsState(initial = null)
     val now = remember(points) { points?.let { HealthSigns.now(it) } }
+    val st by Pulse.state.collectAsState(); val on = st.phase == "on" && st.vehicleId == v.id
+    val (tires, saveTires) = rememberTires(v, on); val misfires = rememberMisfires(v, on, trips)
+    var sub by rememberSaveable { mutableStateOf("all") }
+    // from the leak test: the engine, with the spot marked
+    androidx.compose.runtime.LaunchedEffect(PulseJump.to) { if (PulseJump.to.isNotEmpty()) { page = "live"; sub = PulseJump.to; PulseJump.to = "" } }
     var pins by remember { mutableStateOf(repo.store.obdPins) }
     fun pin(k: String) { pins = if (k in pins) pins - k else pins + k; repo.store.obdPins = pins }
-    var reading by remember { mutableStateOf<Pid?>(null) }
     var sign by remember { mutableStateOf<HealthNow?>(null) }
     var trip by remember { mutableStateOf<DriveTrip?>(null) }
+    var cylinder by remember { mutableStateOf<Int?>(null) }
+    var leak by remember { mutableStateOf<LeakResult?>(null) }
     var clear by remember { mutableStateOf<DiagEvent?>(null) }
     Column {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
@@ -117,27 +122,28 @@ fun PulseTab(nav: NavHostController, v: Vehicle) {
         }
         PageTransition(page, { p -> PAGES.indexOfFirst { it.first == p } }) { shown ->
             when (shown) {
-                "health" -> PageList { health(v, points, now) { sign = it } }
+                "health" -> PageList { health(nav, v, points, now, urgentLooks(v, tires, misfires, { cylinder = it }) { page = "live"; sub = "tires" }) { sign = it } }
                 "trips" -> PageList { trips(v, trips) { trip = it } }
-                "codes" -> PageList { item { CodesPage(nav, v) { clear = it } } }
-                else -> LivePage(nav, v, now, pins, ::pin, onHealth = { page = "health" }) { reading = it }
+                "codes" -> PageList { item { CodesPage(nav, v, { leak = it }) { clear = it } } }
+                else -> LivePage(nav, v, now, trips, tires, saveTires, misfires, pins, ::pin, sub, { sub = it }, PulseJump.leak?.takeIf { it.first == v.id }?.second.orEmpty()) { page = "health" }
             }
         }
     }
-    reading?.let { p -> ReadingSheet(p, v.mileage_unit, p.key in pins, { pin(p.key) }) { reading = null } }
-    sign?.let { SignSheet(v, it, points.orEmpty()[it.rule.key].orEmpty()) { sign = null } }
+    cylinder?.let { CylinderSheet(it, engineOf(v), misfires, trips.orEmpty()) { cylinder = null } }
+    leak?.let { LeakSheet(it) { leak = null } }
+    sign?.let { SignSheet(nav, v, it, points.orEmpty()[it.rule.key].orEmpty()) { sign = null } }
     trip?.let { TripSheet(v, it, Trips.average(trips.orEmpty(), v.mileage_unit)) { trip = null } }
     clear?.let { ClearDetails(v, it) { clear = null } }
 }
 
 /** One page's list, with room at the end for the two buttons over it. */
 @Composable
-private fun PageList(content: LazyListScope.() -> Unit) =
+internal fun PageList(content: LazyListScope.() -> Unit) =
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
     }
@@ -145,7 +151,7 @@ private fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
 
 /** Small facts, three to a row. */
 @Composable
-private fun FactTiles(facts: List<Pair<String, String>>) {
+internal fun FactTiles(facts: List<Pair<String, String>>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         facts.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -164,7 +170,7 @@ private fun FactTiles(facts: List<Pair<String, String>>) {
 // ---------------------------------------------------------------------------------------------------------------- Live
 
 @Composable
-private fun CodesCard(open: List<DiagCode>, checked: String?, onClick: () -> Unit) {
+internal fun CodesCard(open: List<DiagCode>, checked: String?, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (open.isEmpty()) MaterialTheme.colorScheme.surface else CodeOrange.copy(alpha = 0.10f))
         .border(1.dp, if (open.isEmpty()) MaterialTheme.colorScheme.outline else CodeOrange.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
         .clickable(onClickLabel = "Open Trouble codes", onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -177,112 +183,29 @@ private fun CodesCard(open: List<DiagCode>, checked: String?, onClick: () -> Uni
     }
 }
 
-@Composable
-private fun LivePage(nav: NavHostController, v: Vehicle, now: List<HealthNow>?, pins: List<String>, onPin: (String) -> Unit, onHealth: () -> Unit, onOpen: (Pid) -> Unit) {
-    val repo = LocalRepo.current
-    val st by Pulse.state.collectAsState()
-    val live by Pulse.live.collectAsState()
-    val available by Pulse.available.collectAsState()
-    val alerts by Pulse.alerts.collectAsState()
-    val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
-    val open = codes.filter { it.open }
-    val on = st.phase == "on" && st.vehicleId == v.id
-    var find by rememberSaveable { mutableStateOf("") }
-    var group by rememberSaveable { mutableStateOf("") }
-    val hot = if (on) alerts.filter { it.high }.map { it.reading }.toSet() else emptySet()
-    val watch = now.orEmpty().filter { !it.healthy }
-    val tile: @Composable (Pid, Modifier) -> Unit = { p, m -> ReadingTile(p, live[p.key], v.mileage_unit, m, p.key in hot, p.key in pins, { onPin(p.key) }) { onOpen(p) } }
-    PageList {
-        if (on) items(alerts, key = { "alert-${it.key}" }) { AlertCard(it, live, v.mileage_unit) }
-        item(key = "connection") { ConnectionCard(nav, v) }
-        if (on || codes.isNotEmpty()) item(key = "codes") {
-            CodesCard(open, if (on) "Checked in the last minute" else codes.maxOfOrNull { it.last_seen }?.let { "Checked ${prettyDay(it)}" }) { nav.navigate("codes/${v.id}") }
-        }
-        if (watch.isNotEmpty()) item(key = "health") {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-                .clickable(onClickLabel = "Open Health", onClick = onHealth).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(toWatch(watch.size), fontWeight = FontWeight.Bold, color = LocalExtra.current.warn)
-                    Text(watch.take(3).joinToString(" · ") { it.rule.label }, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                }
-                UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
-            }
-        }
-        if (!on) return@PageList
-        item(key = "main") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("LIVE READINGS", style = MaterialTheme.typography.labelMedium, color = LocalExtra.current.muted, modifier = Modifier.padding(top = 4.dp))
-                TileGrid(available.filter { it.group == "main" }) { p, m -> ReadingTile(p, live[p.key], v.mileage_unit, m, p.key in hot) { onOpen(p) } }
-            }
-        }
-        item(key = "pinned") {
-            val byKey = available.associateBy { it.key }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Pinned", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                TileGrid(pins.mapNotNull { byKey[it] }.filter { it.group != "main" }, tile)
-                Text("Tap a star on any reading to add or remove it here.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-            }
-        }
-        item(key = "find") { Field("Find a reading", find, { find = it }) }
-        val groups = Pids.GROUPS.filter { (g, _) -> g != "main" && available.any { it.group == g } }
-        item(key = "groups") { Row(Modifier.horizontalScroll(rememberScrollState())) { Segmented(listOf("" to "All") + groups, group) { group = it } } }
-        val hits = available.filter { it.group != "main" && (group.isEmpty() || it.group == group) && it.label.contains(find.trim(), ignoreCase = true) }
-        if (hits.isEmpty()) item(key = "none") { Text("No reading matches.", color = LocalExtra.current.muted) }
-        for ((g, title) in groups) {
-            val rows = hits.filter { it.group == g }.chunked(2)
-            if (rows.isEmpty()) continue
-            item(key = "h-$g") { Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp)) }
-            items(rows, key = { it[0].key }) { TileGrid(it, tile) }
-        }
-        if (available.any { it.code == Pids.MAKER && !Trips.isOwn(it.key) }) item(key = "note") {
-            Text("The manufacturer's own sensors come from an open list. They aren't confirmed on every model, so check one that looks wrong before acting on it.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-        }
-    }
-}
-
-/** A reading's last minute, live, and pinning it. */
-@Composable
-private fun ReadingSheet(p: Pid, unit: String, pinned: Boolean, onPin: () -> Unit, onDismiss: () -> Unit) {
-    val live by Pulse.live.collectAsState()
-    val state = p.measure.startsWith("pick:")   // on/off, a gear: nothing to draw
-    val minute = remember(live) { Pulse.recent(p.key) }.map { it.first to Pids.show(p, it.second, unit).first }
-    fun text(x: Double) = Pids.format(p, x) + Pids.suffix(Pids.show(p, 0.0, unit).second)
-    Sheet(onDismiss) {
-        Column {
-            Text(p.label, color = LocalExtra.current.muted)
-            Text(live[p.key]?.let { Pids.text(p, it, unit) } ?: "—", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        }
-        if (minute.size > 1 && !state) {
-            val last = minute.last().first; val v = minute.map { it.second }
-            TrendChart(minute, "${p.label}, the last minute", "The last minute, live.", ::text, least = Math.pow(10.0, -p.decimals.toDouble()),
-                ends = "${(last - minute.first().first) / 1000} s ago" to "now") { "${(last - it) / 1000} seconds ago" }
-            FactTiles(listOf("Low" to text(v.min()), "Average" to text(v.average()), "High" to text(v.max())))
-        }
-        if (p.group == "main") SecondaryButton("Close", null, Modifier.fillMaxWidth(), onClick = onDismiss)
-        else PrimaryButton(if (pinned) "Remove from the top" else "Pin to the top", null, Modifier.fillMaxWidth()) {
-            onPin(); onDismiss()
-        }
-    }
-}
-
 // -------------------------------------------------------------------------------------------------------------- Health
 
-private fun toWatch(n: Int) = if (n == 1) "1 thing to keep an eye on" else "$n things to keep an eye on"
+internal fun toWatch(n: Int) = if (n == 1) "1 thing to keep an eye on" else "$n things to keep an eye on"
 
 @Composable
 private fun HealthPill(ok: Boolean) = if (ok) Pill("Good", LocalExtra.current.okSoft, LocalExtra.current.ok) else Pill("Keep an eye on it", LocalExtra.current.warnSoft, LocalExtra.current.warn)
 
-private fun LazyListScope.health(v: Vehicle, points: Map<String, List<HealthPoint>>?, now: List<HealthNow>?, onOpen: (HealthNow) -> Unit) {
+/** A misfiring cylinder and a low tire, for the top of Health. */
+private fun urgentLooks(v: Vehicle, tires: TireState?, misfires: MisfireState, onCylinder: (Int) -> Unit, onTires: () -> Unit): List<Look> =
+    misfires.bad.sorted().map { n -> Look(true, "Cylinder $n", "Cylinder $n is misfiring", misfires.says(n)) { onCylinder(n) } } +
+        listOfNotNull(tires?.low?.let { w -> Look(true, "Tire", "${Tires.WHEELS[w]} tire is low", tireLine(tires, w, v.mileage_unit), onTires) })
+
+private fun LazyListScope.health(nav: NavHostController, v: Vehicle, points: Map<String, List<HealthPoint>>?, now: List<HealthNow>?, looks: List<Look>, onOpen: (HealthNow) -> Unit) {
     if (now == null || points == null) return
-    if (now.isEmpty()) { item { SectionCard { Text("Not enough readings yet", fontWeight = FontWeight.Bold); Text("The health signs show after a few drives with the adapter connected.", color = LocalExtra.current.muted) } }; return }
+    if (now.isEmpty()) { items(looks) { LookCard(it) }; item { SectionCard { Text("Not enough readings yet", fontWeight = FontWeight.Bold); Text("The health signs show after a few drives with the adapter connected.", color = LocalExtra.current.muted) } }; return }
     val watch = now.filter { !it.healthy }
     item {
         val live by Pulse.alerts.collectAsState(); val st by Pulse.state.collectAsState()
         val urgent = if (st.vehicleId == v.id) live.filter { it.high } else emptyList()
         SectionCard {
-            Text(urgent.firstOrNull()?.title ?: if (watch.isEmpty()) "Everything looks healthy" else toWatch(watch.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(urgent.firstOrNull()?.title ?: if (looks.isNotEmpty()) (if (looks.size == 1) "1 thing to fix now" else "${looks.size} things to fix now") else if (watch.isEmpty()) "Everything looks healthy" else toWatch(watch.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Triple("Good", now.size - watch.size, LocalExtra.current.ok), Triple("Keep an eye on", watch.size, LocalExtra.current.warn), Triple("Act now", urgent.size, MaterialTheme.colorScheme.error)).forEach { (l, n, col) ->
+                listOf(Triple("Good", now.size - watch.size, LocalExtra.current.ok), Triple("Keep an eye on", watch.size, LocalExtra.current.warn), Triple("Act now", urgent.size + looks.size, MaterialTheme.colorScheme.error)).forEach { (l, n, col) ->
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                         Text(n.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (n > 0) col else LocalExtra.current.muted)
                         Text(l, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
@@ -291,6 +214,7 @@ private fun LazyListScope.health(v: Vehicle, points: Map<String, List<HealthPoin
             }
         }
     }
+    items(looks, key = { it.title }) { LookCard(it) }
     items(watch + now.filter { it.healthy }, key = { it.rule.key }) { h ->
         val unit = v.mileage_unit; val weekly = remember(points) { HealthSigns.weekly(h.rule, points[h.rule.key].orEmpty()) }
         SectionCard(Modifier.clickable(onClickLabel = "Show its graph") { onOpen(h) }) {
@@ -302,13 +226,14 @@ private fun LazyListScope.health(v: Vehicle, points: Map<String, List<HealthPoin
             if (weekly.size > 1) { val lo = weekly.minOf { it.value }; val span = (weekly.maxOf { it.value } - lo).takeIf { it > 0 } ?: 1.0
                 Sparkline(weekly.map { Math.round((it.value - lo) / span * 1000 + 1) }, alphaColors()) }
             if (!h.healthy) Text(HealthWords.of(h.rule.key).text, style = MaterialTheme.typography.bodySmall)
+            if (h.rule.key.startsWith("trim") && h.value >= 10) PrimaryButton("Test for an air leak", null, Modifier.fillMaxWidth()) { nav.navigate("leak/${v.id}") }
         }
     }
     item { Text("Early signs, not a diagnosis. The ranges are general limits, set wide.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
 }
 
 @Composable
-private fun SignSheet(v: Vehicle, h: HealthNow, points: List<HealthPoint>, onDismiss: () -> Unit) {
+private fun SignSheet(nav: NavHostController, v: Vehicle, h: HealthNow, points: List<HealthPoint>, onDismiss: () -> Unit) {
     val repo = LocalRepo.current; val scope = rememberCoroutineScope()
     val unit = v.mileage_unit; val r = h.rule; val p = Pids.byKey.getValue(r.reading); val words = HealthWords.of(r.key)
     // a spread or a swing in volts converts the same way as a reading; only temperatures have an offset, and none of those is a swing
@@ -326,6 +251,7 @@ private fun SignSheet(v: Vehicle, h: HealthNow, points: List<HealthPoint>, onDis
             least = Math.pow(10.0, -p.decimals.toDouble()), limits = listOfNotNull(r.low, r.high).map(::show)) { "Week of ${shortDay(it)}" }
         ChartLegend(emptyList(), HealthSigns.range(r, unit))
         Text(words.text)
+        if (h.rule.key.startsWith("trim") && h.value >= 10) PrimaryButton("Test for an air leak", null, Modifier.fillMaxWidth()) { onDismiss(); nav.navigate("leak/${v.id}") }
         SignHistory(v, h)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PrimaryButton(if (added) "Reminder added" else "Add reminder", null, Modifier.weight(1f), enabled = !added) {
@@ -395,6 +321,7 @@ private fun LazyListScope.trips(v: Vehicle, list: List<DriveTrip>?, onOpen: (Dri
                 }
             }
             Text(spent(t), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+            FuelBar(t)
         }
     }
     val eco = weeks.mapNotNull { w -> Trips.economy(w.fuelKm, w.litres, unit)?.let { w.week to it } }
@@ -440,6 +367,7 @@ private fun TripSheet(v: Vehicle, t: DriveTrip, average: Double?, onDismiss: () 
             Text(distance(t.km, unit), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("${startOf(t.start)} · ${t.minutes} min", color = LocalExtra.current.muted)
         }
+        FuelBreakdown(t, unit)
         FactTiles(listOfNotNull(economy(Trips.economy(t.km, t.litres, unit), unit)?.let { "Fuel economy" to it }, economy(average, unit)?.let { "Your average" to it }, t.litres?.let { "Fuel used" to fuel(it, unit) },
             t.idle?.let { "Idling" to "$it min" }, read("speed", t.top)?.let { "Top speed" to it }, read("coolant", t.hot)?.let { "Hottest coolant" to it }, read("atf_pan", t.atf)?.let { "Hottest trans." to it },
             read("voltage", t.charge)?.let { "Lowest charge" to it }, "Codes found" to if (found.isEmpty()) "None" else found.joinToString(", ")))
@@ -456,7 +384,7 @@ private fun TripSheet(v: Vehicle, t: DriveTrip, average: Double?, onDismiss: () 
 // --------------------------------------------------------------------------------------------------------------- Codes
 
 @Composable
-private fun CodesPage(nav: NavHostController, v: Vehicle, onClear: (DiagEvent) -> Unit) {
+private fun CodesPage(nav: NavHostController, v: Vehicle, onLeak: (LeakResult) -> Unit, onClear: (DiagEvent) -> Unit) {
     val repo = LocalRepo.current
     val st by Pulse.state.collectAsState()
     val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
@@ -464,11 +392,29 @@ private fun CodesPage(nav: NavHostController, v: Vehicle, onClear: (DiagEvent) -
     val on = st.phase == "on" && st.vehicleId == v.id
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CodesCard(codes.filter { it.open }, if (on) "Checked in the last minute" else codes.maxOfOrNull { it.last_seen }?.let { "Checked ${prettyDay(it)}" } ?: "Connect the adapter to read the car's codes") { nav.navigate("codes/${v.id}") }
-        val rows = (codes.map { it.first_seen to (it as Any) } + events.map { it.at to it }).sortedByDescending { it.first }
+        val rows = (codes.map { it.first_seen to (it as Any) } + events.map { it.at to it }).map { (isoMillis(it.first) ?: 0L) to it.second }
+            .plus(LeakResult.list(repo.store.obdLeaks(v.id)).map { it.at to (it as Any) }).sortedByDescending { it.first }
         if (rows.isEmpty()) return@Column
         Text("Since recording began", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        rows.forEach { (_, x) -> DiagRow(nav, v, x, onClear) }
+        rows.forEach { (_, x) -> if (x is LeakResult) LeakRow(x) { onLeak(x) } else DiagRow(nav, v, x, onClear) }
     }
+}
+
+/** A saved air leak test among the codes. */
+@Composable
+private fun LeakRow(r: LeakResult, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)).clickable(onClickLabel = "Open the test", onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) { Text("Leak test: ${r.title.replaceFirstChar { it.lowercase() }}", fontWeight = FontWeight.Bold); Text(startOf(r.at), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
+        UiIcon("chevron_right", Modifier.size(18.dp), LocalExtra.current.muted)
+    }
+}
+
+@Composable
+private fun LeakSheet(r: LeakResult, onDismiss: () -> Unit) = Sheet(onDismiss) {
+    Column { Text(r.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Text("Air leak test, ${startOf(r.at)}", color = LocalExtra.current.muted) }
+    Text(r.text); LeakTable(r.idle, r.fast, r.twoBanks)
+    SecondaryButton("Close", null, Modifier.fillMaxWidth(), onClick = onDismiss)
 }
 
 /** History > Diagnostics opens the same sheet for a clear. */

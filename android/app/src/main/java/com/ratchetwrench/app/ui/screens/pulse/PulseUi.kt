@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -98,31 +97,15 @@ fun PulseLight(vehicleId: String, onClick: () -> Unit) {
     }
 }
 
-/** One live value in a small tile.  Tap = its graph; the star pins it to the top (both only on the Live page).  [hot] = past a safe limit. */
+/** One live value in a small tile. */
 @Composable
-fun ReadingTile(p: Pid, value: Double?, unit: String, modifier: Modifier = Modifier, hot: Boolean = false, pinned: Boolean? = null, onPin: () -> Unit = {}, onClick: (() -> Unit)? = null) {
+fun ReadingTile(p: Pid, value: Double?, unit: String, modifier: Modifier = Modifier) {
     val text = value?.let { Pids.text(p, it, unit) } ?: "—"
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).then(if (onClick != null) Modifier.clickable(onClickLabel = "Show its graph", onClick = onClick) else Modifier)) {
-        Column(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = if (pinned == null) 12.dp else 38.dp)
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 12.dp)
             .semantics(mergeDescendants = true) { contentDescription = "${p.label}: $text" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(p.label, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, color = if (hot) MaterialTheme.colorScheme.error else Color.Unspecified)
-        }
-        if (pinned != null) Box(Modifier.align(Alignment.TopEnd).size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onPin)
-            .semantics { contentDescription = if (pinned) "Unpin ${p.label}" else "Pin ${p.label}" }, contentAlignment = Alignment.Center) { Star(pinned) }
-    }
-}
-
-private const val STAR = "m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"
-/** Filled when pinned. */
-@Composable
-private fun Star(on: Boolean) {
-    val path = remember { androidx.compose.ui.graphics.vector.PathParser().parsePathString(STAR).toPath() }
-    val color = if (on) MaterialTheme.colorScheme.primary else LocalExtra.current.muted
-    androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
-        scale(size.width / 24, size.height / 24, androidx.compose.ui.geometry.Offset.Zero) {
-            if (on) drawPath(path, color)
-            drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -149,6 +132,7 @@ fun PulseQuickSheet(v: Vehicle, onOpenPulse: () -> Unit, onOpenCodes: () -> Unit
     val live by Pulse.live.collectAsState()
     val codes by repo.db.diag().observeCodes(v.id).collectAsState(initial = emptyList())
     val open = codes.count { it.open }
+    val search by Pulse.search.collectAsState(); val ctx = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -157,6 +141,11 @@ fun PulseQuickSheet(v: Vehicle, onOpenPulse: () -> Unit, onOpenCodes: () -> Unit
                     Text("Connected · ${st.adapter}", fontWeight = FontWeight.Bold)
                     Text("${st.values} values this car reports", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
                 }
+            }
+            search?.let { SearchLine(it) }
+            if (st.odometerOn) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mileage comes from the car's odometer", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                com.ratchetwrench.app.ui.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not right?") }
             }
             TileGrid(Pids.QUICK.mapNotNull { Pids.byKey[it] }) { p, m -> ReadingTile(p, live[p.key], v.mileage_unit, m) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpenCodes).padding(vertical = 8.dp),
