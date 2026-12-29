@@ -148,7 +148,7 @@ internal fun LivePage(nav: NavHostController, v: Vehicle, now: List<HealthNow>?,
         else if (on) item(key = "codes") { Text("No trouble codes, checked in the last minute", Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Open Trouble codes") { nav.navigate("codes/${v.id}") }.padding(vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.ok, fontWeight = FontWeight.SemiBold) }
     }
     Column {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
             Segmented(LIVE, sub, fill = true, describe = { l, x -> "$l, ${if (x) "selected" else "not selected"}" }, onSelect = onSub)
         }
         PageTransition(sub, { p -> LIVE.indexOfFirst { it.first == p } }) { shown ->
