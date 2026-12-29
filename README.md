@@ -48,7 +48,7 @@ These are from the web app on a home server, with made-up sample vehicles.
 
 ## Pulse: your car's OBD2 port
 
-Pulse reads your car through a Bluetooth OBD2 (OBD-II) adapter plugged into its diagnostic port. Pair the adapter once in Android's Bluetooth settings, then choose it in **Settings → OBD-II adapter**.
+Pulse reads your car through a Bluetooth OBD2 (OBD-II) adapter plugged into its diagnostic port. Pair the adapter once in Android's Bluetooth settings, then choose it in **Settings → OBD-II Settings**.
 
 - **Live:** temperatures, battery voltage, fuel trims and more, with a warning when something looks wrong, such as overheating. What shows depends on what your car reports.
 - **Health:** signs to keep an eye on, such as a weak battery or a rising fuel trim, tied to your service history.

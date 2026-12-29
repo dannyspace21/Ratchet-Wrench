@@ -65,7 +65,7 @@ window.WORDS = {
       ] },
       { title: "Finish it off", sub: "Optional, but worth it", items: [
         { title: "Turn on reminder notifications", sub: "Get told when service is due", more: "Allow notifications so the phone can tell you when something comes due, even if the app is closed.", where: "Settings › Allow notifications" },
-        { title: "Connect an OBD-II adapter (optional)", sub: "Reads trouble codes", more: "If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History.", where: "Settings › OBD-II adapter" }
+        { title: "Connect an OBD-II adapter (optional)", sub: "Reads trouble codes", more: "If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History.", where: "Settings › OBD-II Settings" }
       ] }
     ]
   }
