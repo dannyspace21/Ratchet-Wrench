@@ -324,6 +324,8 @@ class PulseScreensTest {
         waitForText("Which engine does it have?"); snap("21-ask-engine"); click("V6")
         waitForText("Misfires this drive")
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Cylinder 3: 46").fetchSemanticsNodes().isNotEmpty() }
+        // cylinders are read one at a time: wait for all six
+        rule.waitUntil(60_000) { (1..6).all { n -> rule.onAllNodesWithContentDescription("Cylinder $n, ", substring = true).fetchSemanticsNodes().isNotEmpty() } }
         org.junit.Assert.assertEquals("V6", store.obdEngine(v.id))
         org.junit.Assert.assertTrue("a part the car has no sensor for isn't drawn", rule.onAllNodesWithContentDescription("bank 2 sensor", substring = true).fetchSemanticsNodes().isEmpty())
         snap("22-engine-map")
@@ -342,7 +344,8 @@ class PulseScreensTest {
         rule.onAllNodesWithContentDescription("Front right: 26 Low")[0].performScrollTo().performClick(); waitForText("It should be 35 psi, measured cold."); snap("26b-wheel"); click("Close")
         // the leak test
         click("Trips"); waitForText("Where the fuel went"); snap("27-trips-fuel")
-        click("Last trip"); waitForText("Stop and go", substring = true); type("Fuel price per gallon", "3.29"); waitForText("$", substring = true); snap("27b-trip-fuel"); click("Close")
+        // the demo drive counts as a trip of its own once it is long enough
+        click(if (rule.onAllNodesWithText("Last trip").fetchSemanticsNodes().isNotEmpty()) "Last trip" else "This trip"); waitForText("Stop and go", substring = true); type("Fuel price per gallon", "3.29"); waitForText("$", substring = true); snap("27b-trip-fuel"); click("Close")
         click("Health"); waitForText("Cylinder 3 is misfiring"); waitForText("2 things to fix now"); snap("28-health")
         scrollTo("Test for an air leak"); click("Test for an air leak")
         val t0 = System.currentTimeMillis(); com.ratchetwrench.app.ui.screens.pulse.leakClock = { t0 + (System.currentTimeMillis() - t0) * 15 }
