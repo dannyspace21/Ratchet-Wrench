@@ -698,7 +698,7 @@ class ScreensTest {
         click("History")
         click("Recalls (1)")
         waitForText("Fuel System, Gasoline:Delivery:Fuel Pump", substring = true)
-        waitForText("Done Mar 1, 2019 — see the history record")   // matched by the carmaker's number SC158
+        waitForText("Done Mar 1, 2019 — See the History Record")   // matched by the carmaker's number SC158
         click("Mark as Done")
         waitForText("Mark recall as done")
         type("Dealer / shop", "Lexus of Town")
