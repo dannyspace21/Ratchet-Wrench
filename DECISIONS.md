@@ -1548,7 +1548,7 @@ Daniel picked the parts from HTML mockups, asked that Live not mean a lot of scr
 - **Health** and **Codes** keep everything too; a misfire or a low tire shows on top of Health.
 - Not tried on a real car yet. Nothing about inspections in Pulse, nothing from Pulse in Metrics, no Pulse on motorcycles. Phone-only release.
 
-## D207 — Kia's books are read (next phone and Docker releases)
+## D207 — Kia's books are read (phone 2.6.1, Docker 2.5.31)
 
 Daniel sent three 2014 Forte books (owner's manual, warranty booklet, Features & Functions Guide) that gave little or wrong data. The rules go by layout, not by the name Kia, except the ones for its specification pages.
 

@@ -2,6 +2,15 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.6.1",
+      "date": "2026-12-28",
+      "new": [],
+      "fixed": [
+        "Kia owner's manuals now give their full service schedule, including severe use and turbo engines, and many more specs. The one-page maintenance chart in Kia's Features & Functions Guide is read too.",
+        "Kia warranty booklets now give every coverage with the right length. Import your Kia documents again to see the difference."
+      ]
+    },
+    {
       "version": "2.6.0",
       "date": "2026-12-28",
       "new": [
