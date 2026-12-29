@@ -387,6 +387,7 @@ a.item:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border))
 .login .card { width: 100%; max-width: 420px; padding: 34px; }
 .login .logo { display: grid; justify-items: center; gap: 14px; margin-bottom: 26px; text-align: center; }
 .login .logo img { width: 84px; height: 84px; border-radius: 20px; }
+.login .login-copyright { display: block; margin-top: 22px; text-align: center; }
 
 /* Modal */
 .modal-back { position: fixed; inset: 0; background: rgba(5, 10, 20, .55); display: grid; place-items: center; padding: 16px; z-index: 40; }

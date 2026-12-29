@@ -62,6 +62,7 @@ const check = (name, ok, detail = "") => { results.push([!!ok, name]); console.l
 
   await step("sign in", async () => {
     await go(page, BASE + "/#/login");
+    check("sign-in page shows the copyright line", (await page.locator(".login-copyright").innerText()).includes("\u00A9 2026 DSM Labs. All rights reserved."));
     await page.fill("input[name=username]", USER); await page.fill("input[name=password]", PASS);
     await page.click("button[type=submit]");
     await page.waitForSelector(".vcard, .empty, .stats", { timeout: 15000 });

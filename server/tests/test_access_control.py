@@ -65,3 +65,12 @@ def test_cannot_move_record_to_another_vehicle(client, admin):
 def test_invalid_ids_rejected(client, admin):
     assert client.get("/api/entries?vehicle_id=../../etc", headers=admin).status_code == 422
     assert client.get("/api/vehicles/not-a-uuid", headers=admin).status_code == 404
+
+
+def test_api_docs_carry_the_copyright_line():
+    """D162/D163: the Docker server shows the copyright in its API description too."""
+    from app.main import create_app
+
+    schema = create_app().openapi()
+    assert "© 2026 DSM Labs. All rights reserved." in schema["info"]["description"]
+    assert "Proprietary" in schema["info"]["license"]["name"]

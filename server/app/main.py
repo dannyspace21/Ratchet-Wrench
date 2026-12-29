@@ -110,6 +110,7 @@ def bootstrap() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Runs once at start-up (and clean-up at shutdown)."""
+    log.info("Ratchet Wrench. \u00A9 2026 DSM Labs. All rights reserved.")
     bootstrap()
     task = None
     if get_settings().ntfy_url:
@@ -172,7 +173,9 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Ratchet Wrench API",
         version="1.0.0",
-        description="Self-hosted vehicle maintenance & repair tracker. Log in on the web app first to use 'Try it out'.",
+        description="Self-hosted vehicle maintenance & repair tracker. Log in on the web app first to use 'Try it out'.\n\n"
+        "\u00A9 2026 DSM Labs. All rights reserved.",
+        license_info={"name": "Proprietary. All rights reserved (DSM Labs)."},
         lifespan=lifespan,
         docs_url=None,  # replaced by the login-protected /api/docs below
         redoc_url=None,
