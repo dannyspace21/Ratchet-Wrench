@@ -124,8 +124,8 @@ CONDITION_HEAD = [
 
 # The app service a line counts as, so history can be matched (checked in order).
 TYPE_KEYS = [
-    (r"engine oil filter|^replace oil filter$", "oil_filter"), (r"engine oil|oil and filter", "oil_change"), (r"oil filter", "oil_filter"),
-    (r"cabin air filter|in-cabin microfilter|passenger compartment air filter|dust and pollen filter|pollen filter", "cabin_filter"),
+    (r"engine oil and engine oil filter", "oil_change"), (r"engine oil filter|^replace oil filter$", "oil_filter"), (r"engine oil|oil and filter", "oil_change"), (r"oil filter", "oil_filter"),
+    (r"cabin air filter|climate control air filter|in-cabin microfilter|passenger compartment air filter|dust and pollen filter|pollen filter", "cabin_filter"),
     (r"engine air filter|air cleaner|air filter", "air_filter"), (r"fuel filter", "fuel_filter"),
     (r"spark plug", "spark_plugs"), (r"coolant|engine cooling system", "coolant"), (r"brake fluid", "brake_fluid"),
     (r"transfer case", "transfer_case_fluid"), (r"transmission fluid|cvt fluid|transaxle (?:oil|fluid)", "transmission_fluid"),
@@ -202,14 +202,18 @@ def page_labels(pages: list[str], numbers: list[int] | None = None) -> list[str]
 # ---------------------------------------------------------------------------
 # 1. What the document is
 # ---------------------------------------------------------------------------
+BOOKLET_TITLE = r"warranty\s+(?:and|&)\s+consumer\s+information(?:\s+manual)?"
 TITLES = [
     (r"warranty\s+and\s+services?\s+guide", "maintenance_guide"),
     (r"limited\s+warranty\s+and\s+owner\s+assistance\s+information", "other"),
+    (BOOKLET_TITLE, "other"),
+    (r"features\s*&\s*functions\s+guide", "other"),
     (r"scheduled\s+maintenance\s+guide|maintenance\s+guide", "maintenance_guide"),
     (r"owner'?s\s+manual\s+supplement", "supplement"),
     (r"service\s+book(?:let)?", "service_book"),
     (r"owner'?s\s+manual|owners?\s+manual", "owners_manual"),
 ]
+OTHER_BOOK_RE = re.compile(r"\b(?:check|see|consult|refer\s+to|read)\s+(?:the|your)\s+$", re.I)
 SMALL = {"and", "or", "of", "the", "for", "to"}
 
 
@@ -226,8 +230,11 @@ def identify(pages: list[str], numbers: list[int] | None = None) -> dict:
     early = [_clean(p) for k, p in enumerate(pages) if (numbers[k] if numbers else k + 1) <= 6]
     for scope in ([cover], early):
         for pat, kind in TITLES:
+            if scope is early and pat == BOOKLET_TITLE:
+                continue      # an owner's manual names its warranty booklet on its first pages
             for text in scope:
-                m = re.search(pat, text, re.I)
+                # "Always check the Owner's Manual for ..." on a cover names another book.
+                m = next((x for x in re.finditer(pat, text, re.I) if not OTHER_BOOK_RE.search(text[:x.start()])), None)
                 if m:
                     title, doc_type = _printed_title(m.group(0)), kind
                     break
@@ -238,7 +245,7 @@ def identify(pages: list[str], numbers: list[int] | None = None) -> dict:
     # A line printed on most pages (Ford: "F-150 (TFC) Canada/United States of America, enUSA, Edition date: ...").
     common: Counter = Counter()
     for t in pages:
-        for line in {x.strip() for x in (t or "").splitlines()}:
+        for line in dict.fromkeys(x.strip() for x in (t or "").splitlines()):      # in the printed order: a tie always goes the same way
             if len(line) > 15:
                 common[line] += 1
     running = ""
@@ -260,6 +267,13 @@ def identify(pages: list[str], numbers: list[int] | None = None) -> dict:
                     years = line
                     models = ", ".join(x.strip() for x in re.split(r"\s{2,}", _raw_line(pages[0], nxt)) if x.strip())
                     break
+    if not models and doc_type == "other":
+        # "2014 Warranty and Consumer Information Manual"; "Forte Features & Functions Guide" at the foot of a page.
+        m = re.search(r"\b((?:19|20)\d\d)\s+" + re.escape(title), cover, re.I)
+        years = m.group(1) if m else years
+        m = next((x for x in (re.match(r"^([A-Z][\w-]+(?: [A-Z][\w-]+)?) " + re.escape(title) + "$", _clean(line), re.I)
+                              for t in pages for line in (t or "").splitlines()) if x and x.group(1).lower() not in ("this", "the", "your")), None)
+        models = (_printed_title(m.group(1)) if m.group(1).isupper() else m.group(1)) if m else models
     if not models:
         m = re.match(r"^([A-Z0-9]+(?:_[A-Za-z0-9]+)*?)_OM_", (pages[0] or "").strip() if pages else "")
         if m:
@@ -922,6 +936,304 @@ def read_points(pages: list[str], labels: list[str]) -> tuple[list[dict], list[i
     return out, before + region
 
 
+# Kia and Hyundai: "7,500 miles (12,000 km) or 6 months" heads the jobs due then, one box each.  A job can print its own
+# interval, one for each engine ("Replace engine oil and filter - MPI/GDI Engine : Every 7,500 miles or 12 months - Turbo GDI
+# Engine : At first, replace at 3,000 miles or 6 months, after that, every 5,000 miles or 6 months").  A list that runs into the
+# next column or page ends with "(Continued)", and so does the place it goes on from.
+LIST_RE = re.compile(r"^([\d,]{4,7})\s*(miles|km)\s*\([\d,]+\s*(?:km|miles)\)\s*or\s*(\d{1,3})\s+months$", re.I)
+_PAIR = NUM + r"\s*" + UNIT + r"(?:\s*\([^)]*\))?\s*(?:or|/)\s*(\d{1,3})\s*months?"
+OWN_FIRST_RE = re.compile(r"\bfirst\b[^\d]{0,60}" + _PAIR + r"\.?,?\s*after(?:\s+that)?,?\s*every\s+" + _PAIR, re.I)
+OWN_EVERY_RE = re.compile(r"\bevery\s+" + _PAIR, re.I)
+ENGINE_WORD_RE = re.compile(r"\b(?:T-?GDI|GDI|MPI|turbo|engine|hybrid|diesel|gasoline|V6|V8|\d\.\d\s?L?)\b", re.I)
+TURBO_RE = re.compile(r"\bturbo|\bT-?GDI\b", re.I)
+JOB_BOX_RE = re.compile(r"^[❑❒❏□☐•]\s*(?=[A-Za-z])")
+SEVERE_PAGE_RE = re.compile(r"\bsevere\s+(?:usage|driving)\s+conditions?\b", re.I)
+SEVERE_ROW_RE = re.compile(r"\s([RI])\s+((?i:more\s+frequently|every\s+[\d,]+\s*(?:miles|km)(?:\s*\([^)]*\))?(?:\s*or\s*\d+\s*months)?))\s+([A-Z](?:\s*,\s*[A-Z])*)(?![A-Za-z])")
+SEVERE_EVERY_RE = re.compile(r"every\s+" + NUM + r"\s*" + UNIT + r"(?:\s*\([^)]*\))?(?:\s*or\s*(\d+)\s*months)?", re.I)
+CONDITION_LINE_RE = re.compile(r"^([A-Z])\s?[-:]\s?(\S.*)$")
+
+
+def _whole(note: str) -> str:
+    """A long footnote's first whole sentences."""
+    return note if len(note) <= 300 else note[:max(note.rfind(". ", 0, 300) + 1, 0)] or note[:300]
+
+
+def _own_rule(text: str) -> dict | None:
+    """The interval a job prints for itself."""
+    m = OWN_FIRST_RE.search(text)
+    if m:
+        r = {"t": "every", "d": _n(m.group(4)), "m": int(m.group(6)), "u": _unit(m.group(5))}
+        if (_n(m.group(1)), int(m.group(3))) != (r["d"], r["m"]):
+            r.update(fd=_n(m.group(1)), fm=int(m.group(3)))
+        return r
+    m = OWN_EVERY_RE.search(text)
+    return {"t": "every", "d": _n(m.group(1)), "m": int(m.group(3)), "u": _unit(m.group(2))} if m else None
+
+
+class _Jobs:
+    """The jobs of a list or chart, each with the points it is due at or the interval it prints."""
+
+    def __init__(self) -> None:
+        self.found: dict[tuple[str, str], dict] = {}
+
+    def add(self, name: str, engine: str, points: list[tuple[int, int]], rule: dict | None, page: str, quote: str, note: str) -> None:
+        if re.search(r"\(if equipped\)|\*\*", name, re.I):
+            note = f"{note} If equipped.".strip()
+        name = _clean(re.sub(r"\s*\((?:if equipped|for [^)]*)\)|\*+", "", name, flags=re.I)).rstrip(" .,;")
+        f = self.found.setdefault((_norm(name), engine), {"name": name, "engine": engine, "points": [], "rule": None, "page": page, "quote": quote, "note": note})
+        f["points"] += points
+        f["rule"] = f["rule"] or rule
+
+    def items(self, unit: str, severe: list[dict]) -> list[dict]:
+        out = []
+        turbo = {k for k, engine in self.found if TURBO_RE.search(engine)}
+
+        def one(f: dict, rule: dict, duty: str = "", page: str = "", quote: str = "", notes: str = "") -> dict:
+            name, applies = f["name"], {}
+            if TURBO_RE.search(f["engine"]):
+                applies["turbo"] = "yes"
+            elif f["engine"] and _norm(name) in turbo:
+                applies["turbo"] = "no"
+            elif f["engine"]:
+                name = f"{name} ({f['engine']})"
+            return _item(name, rule, page or f["page"], quote or f["quote"], duty=duty, applies=applies, notes=notes or f["note"])
+
+        # The same job for two engines that count as one here ("MPI/GDI" with its own interval, "GDI" at one point of it).
+        merged: dict[tuple[str, str], dict] = {}
+        for (key, engine), f in self.found.items():
+            side = ("no" if not TURBO_RE.search(engine) else "yes") if engine and key in turbo else engine
+            have = merged.get((key, side))
+            if have:
+                have["points"] += f["points"]
+                have["rule"] = have["rule"] or f["rule"]
+            else:
+                merged[(key, side)] = f
+        for f in merged.values():
+            f["rule"] = f["rule"] or _points_rule(f["points"], unit)
+            out.append(one(f, f["rule"]))
+        for s in severe:
+            like = [f for (key, _), f in merged.items() if key.startswith(_norm(s["name"]))]
+            if s["engine"]:
+                like = [f for f in like if bool(TURBO_RE.search(f["engine"])) == bool(TURBO_RE.search(s["engine"]))]
+            if s["rule"]:
+                f = {**like[0]} if like else {"name": s["name"], "engine": s["engine"]}
+                out.append(one(f, s["rule"], "severe", s["page"], s["quote"], s["note"]))
+                continue
+            # "More frequently": the everyday interval stays, with what the book says about it.
+            for f in like or [{"name": s["name"], "engine": s["engine"]}]:
+                out.append(one(f, f.get("rule") or {"t": "note"}, "severe", s["page"], s["quote"], s["note"]))
+        return out
+
+
+def _points_rule(points: list[tuple[int, int]], unit: str) -> dict:
+    """(months, distance) points as a rule; months are 0 when the chart gives none."""
+    if any(p[0] for p in points):
+        return _rule_from_points(points, unit)
+    ds = sorted({p[1] for p in points})
+    steps = {b - a for a, b in zip([0, *ds], ds, strict=False)}
+    return {"t": "every", "d": ds[0], "u": unit} if len(ds) > 1 and len(steps) == 1 else {"t": "points", "d": ds, "m": [], "u": unit}
+
+
+def _severe_table(pages: list[str], labels: list[str], near: range, none_due: list[str]) -> tuple[list[dict], list[int]]:
+    """"ENGINE OIL AND FILTER (Turbo GDI)  R  EVERY 3,000 MILES (5,000 KM) OR 3 MONTHS  A, B, C": what severe use changes."""
+    rows: list[tuple] = []
+    used: list[int] = []
+    letters: dict[str, str] = {}
+    for i in near:
+        if i >= len(pages) or not SEVERE_PAGE_RE.search(_clean(pages[i])):
+            continue
+        cur = ""
+        for line in (_clean(x) for x in pages[i].splitlines()):
+            m = CONDITION_LINE_RE.match(line)
+            if m:
+                cur = m.group(1)
+                letters[cur] = m.group(2)
+            elif re.match(r"^maintenance\s+item\b", line, re.I) or not line:
+                cur = ""
+            elif cur:
+                letters[cur] = letters[cur][:-1] + line if re.search(r"[a-z]-$", letters[cur]) else f"{letters[cur]} {line}"
+        text = _join_lines(pages[i])
+        at = 0
+        for m in SEVERE_ROW_RE.finditer(text):
+            name = re.split(r"\bcondition\s|\(continued\)", text[at:m.start()], flags=re.I)[-1].strip()
+            at = m.end()
+            if 3 <= len(name) <= 120:
+                rows.append((name, m, i))
+                if i not in used:
+                    used.append(i)
+    out = []
+    for name, m, i in rows:
+        engine = next((x.group(1) for x in re.finditer(r"\s*\(([^)]*)\)", name) if ENGINE_WORD_RE.search(x.group(1))), "")
+        name = re.sub(r"\s*\([^)]*\)", "", name)
+        if name.isupper():
+            name = name.lower()
+        e = SEVERE_EVERY_RE.match(m.group(2))
+        rule = {"t": "every", "d": _n(e.group(1)), "u": _unit(e.group(2)), **({"m": int(e.group(3))} if e.group(3) else {})} if e else None
+        which = re.findall(r"[A-Z]", m.group(3))
+        said = "; ".join(letters[x] for x in which if x in letters)
+        when = f"Severe use {', '.join(which)}" + (f": {said}." if said and len(said) <= 160 else f" (listed on {labels[used[-1]]}).")
+        note = when if rule else f"More often than this in severe use; the manual gives no interval. {when}"
+        if any(_norm(name) == _norm(x) for x in none_due):
+            note += " In normal use: no check or service required."
+        verb = "Replace" if m.group(1) == "R" else "Inspect"
+        out.append({"name": f"{verb} {name[:1].lower()}{name[1:]}", "engine": engine, "rule": rule, "page": labels[i],
+                    "quote": f"{name}: {m.group(0).strip()}", "note": note})
+    return out, used
+
+
+def read_lists(pages: list[str], labels: list[str]) -> tuple[list[dict], list[int]]:
+    """Maintenance printed as one list of boxed jobs per "N miles (N km) or N months".  Only when at least three such headings are found."""
+    heads: set[int] = set()
+    region: list[int] = []
+    raw: list[dict] = []          # {"text", "at": (months, distance), "page", "title"}
+    notes: dict[str, str] = {}
+    none_due: list[str] = []
+    unit = "mi"
+    cur: dict | None = None       # the list being read
+    waiting: dict | None = None   # a list that said "(Continued)" and hasn't gone on yet
+    for i, t in enumerate(pages):
+        lines = [x for x in (_clean(x) for x in (t or "").splitlines()) if x]
+        starts = any(LIST_RE.match(x) for x in lines)
+        if not starts and not (region and i <= region[-1] + 1 and waiting):
+            cur = None
+            if not re.search(r"\bmaintenance schedule\b", " ".join(lines[:6]), re.I):
+                continue
+        job: dict | None = None
+        note = ""
+        for line in lines:
+            m = LIST_RE.match(line)
+            if m:
+                cur, job, note = {"at": (int(m.group(3)), _n(m.group(1))), "title": line}, None, ""
+                unit = _unit(m.group(2))
+                heads.add(_n(m.group(1)))
+                if i not in region:
+                    region.append(i)
+            elif re.match(r"^\(continued\)$", line, re.I):
+                if waiting:
+                    cur, waiting = waiting, None
+                else:
+                    waiting = cur
+                job, note = None, ""
+                if i not in region:
+                    region.append(i)
+            elif re.match(r"^no check,? no service required", line, re.I):
+                cur, job, note = {"at": None}, None, ""
+            elif re.match(r"^\*\s?(\d)\s?[:.]", line):
+                job, note = None, re.sub(r"\D", "", line[:3])
+                notes[note] = re.sub(r"^\*\s?\d\s?[:.]\s*", "", line)
+            elif JOB_BOX_RE.match(line):
+                note, job = "", None
+                body = JOB_BOX_RE.sub("", line)
+                if cur and cur["at"] is None:
+                    none_due.append(re.sub(r"\s*\([^)]*\)", "", body))
+                elif cur:
+                    job = {"text": body, "at": cur["at"], "title": cur["title"], "page": labels[i]}
+                    raw.append(job)
+            elif re.match(r"^[❈※]", line) or re.search(r"\bmaintenance schedule\b", line, re.I):
+                job, note = None, ""
+            elif job and len(job["text"]) < 600:
+                job["text"] = job["text"][:-1] + line if re.search(r"[a-z]-$", job["text"]) else f"{job['text']} {line}"
+            elif note and len(notes[note]) < 900:
+                notes[note] = notes[note][:-1] + line if re.search(r"[a-z]-$", notes[note]) else f"{notes[note]} {line}"
+    if len(heads) < 3:
+        return [], []
+    jobs = _Jobs()
+    for j in raw:
+        marks = re.findall(r"\*\s?(\d)", j["text"])
+        parts = re.split(r"\s+-\s+", _clean(re.sub(r"\*\s?\d", " ", j["text"])))
+        name = re.sub(r"\s*\((?:every|first)\b.*$", "", parts[0], flags=re.I)
+        engines = [p for p in parts[1:] if ENGINE_WORD_RE.search(p)]
+        if len(engines) != len(parts) - 1:
+            name, engines = re.sub(r"\s*\((?:every|first)\b.*$", "", " - ".join(parts), flags=re.I), []
+        note = " ".join(_whole(notes[x]) for x in marks if x in notes)
+        quote = f"{j['title']}: {j['text']}"
+        for p in engines or [""]:
+            engine = re.sub(r"\s+engines?$", "", re.split(r"\s*[:(]", p)[0].strip(), flags=re.I)
+            jobs.add(name, engine, [j["at"]], _own_rule(p or parts[0]), j["page"], quote, note)
+    severe, more = _severe_table(pages, labels, range(region[0], region[-1] + 4), none_due)
+    before = [i for i in range(max(0, region[0] - 2), region[0]) if re.search(r"maintenance\s+(?:under|schedule|service)", _join_lines(pages[i]), re.I)]
+    return jobs.items(unit, severe), before + region + [i for i in more if i not in region]
+
+
+# A chart of letters: "15,000 miles A B C D" on each row, and what each letter stands for ("D Replace — Climate control air filter**").
+LETTER_ROW_RE = re.compile(r"^([\d,]{4,7})\s*(miles|km)((?:\s+[A-Z])+)$", re.I)
+LETTER_JOB_RE = re.compile(r"^(?:([A-Z])\s+)?(Inspect|Replace|Perform|Check|Clean|Lubricate|Adjust|Change|Rotate)\s?\*?\s*(?:[-—]\s*(.*))?$")
+GLUED_MARK_RE = re.compile(r"(?<=[a-z)*])(\d(?:,\d)*)(?=[\s,;)(]|$)")
+
+
+def read_letters(pages: list[str], labels: list[str]) -> tuple[list[dict], list[int]]:
+    """Maintenance printed as a chart with letters for the jobs.  Only when at least four rows and what their letters mean are found."""
+    for i, t in enumerate(pages):
+        lines = [x for x in (_clean(x) for x in (t or "").splitlines()) if x]
+        rows = [m for m in map(LETTER_ROW_RE.match, lines) if m]
+        if len(rows) < 4:
+            continue
+        due: dict[str, list[tuple[int, int]]] = {}
+        for m in rows:
+            for letter in m.group(3).split():
+                due.setdefault(letter, []).append((0, _n(m.group(1))))
+        unit = _unit(rows[0].group(2))
+        legend: list[list[str]] = []      # [letter, verb, text]
+        notes: dict[str, str] = {}
+        extra: list[dict] = []
+        letter, open_, note = "", False, ""
+        for line in lines:
+            m = LETTER_JOB_RE.match(line)
+            if m and (m.group(1) or letter):
+                letter = m.group(1) or letter
+                legend.append([letter, m.group(2), m.group(3) or ""])
+                open_, note = True, ""
+                continue
+            n = re.match(r"^(\d)\s+(\S.*)$", line)
+            monthly = re.match(r"^((?:check|inspect)\s.{3,60}?)\s+once\s+a\s+month\b", line, re.I)
+            if LETTER_ROW_RE.match(line) or line.startswith("* ") or line.startswith("** "):
+                letter, open_, note = "", False, ""
+            elif monthly:
+                extra.append(_item(monthly.group(1), {"t": "every", "m": 1}, labels[i], line))
+                letter, open_, note = "", False, ""
+            elif n and not open_ or n and n.group(1) == "1":
+                letter, open_, note = "", False, n.group(1)
+                notes[note] = n.group(2)
+            elif open_:
+                legend[-1][2] = f"{legend[-1][2]} {re.sub(r'^[-—]\s*', '', line)}".strip()
+            elif note and not (notes[note].endswith(".") and re.match(r"^(?:See|Warranty|Call|©)", line)):
+                notes[note] += " " + line
+        if not set(due) & {x[0] for x in legend}:
+            continue
+        jobs = _Jobs()
+        for letter, verb, text in legend:
+            if letter not in due:
+                continue
+            rule = _own_rule(text)
+            body = re.sub(r"\s*\((?:first|every)\b.*$", "", text, flags=re.I)
+            engine = ""
+            m = re.search(r"\s*\(([^)]*)\)([\d,]*)$", body)
+            if m and ENGINE_WORD_RE.search(m.group(1)):
+                engine, body = m.group(1), body[:m.start()] + ("*" + m.group(2) if m.group(2) else "")
+            pieces = []
+            for piece in re.split(r"\s*;\s*", body):
+                small = re.split(r",\s+", piece)
+                pieces += small if len(small) >= 4 else [piece]
+            for piece in pieces:
+                marks = list(dict.fromkeys(",".join(GLUED_MARK_RE.findall(piece)).split(",")))
+                plain = GLUED_MARK_RE.sub("", piece).strip()
+                if not plain.strip("*"):
+                    continue
+                name = plain[:1].upper() + plain[1:] if ACTION_RE.match(plain) else f"{verb} {plain[:1].lower()}{plain[1:]}"
+                quote = f"{letter} {verb} - {text}"
+                said = [_whole(notes[x]) for x in marks if x in notes]
+                # A note can give another engine its own interval: "1.6L TGDI - At first replace engine oil ... every 5,000 miles".
+                other = [(x.split(" - ")[0], _own_rule(x), x) for x in said if ENGINE_WORD_RE.search(x.split(" - ")[0][:20]) and _own_rule(x)]
+                said = [x for x in said if x not in [o[2] for o in other]]
+                jobs.add(name, engine, due[letter], rule, labels[i], quote, " ".join(said))
+                for label, own, whole in other:
+                    jobs.add(name, label, [], own, labels[i], whole, "")
+        items = jobs.items(unit, []) + extra
+        if len(items) >= 3:
+            return items, [i]
+    return [], []
+
+
 def _cont(lines: list[str]):
     for y in lines:
         if re.match(r"^[a-z(]", y) and not re.match(r"^(?:or|as required)\b", y):
@@ -1094,7 +1406,10 @@ def read_document(pages: list[str], numbers: list[int] | None = None, grids: dic
     region: list[int] = drawn_region
     headed, headed_region = ([], []) if items else read_headed(pages, labels)
     if not items and not headed:
-        headed, headed_region = read_points(pages, labels)
+        for reader in (read_points, read_lists, read_letters):
+            headed, headed_region = reader(pages, labels)
+            if headed:
+                break
     if headed:
         items, region = headed, headed_region
     elif not items:

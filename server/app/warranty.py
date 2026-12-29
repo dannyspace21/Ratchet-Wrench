@@ -149,6 +149,8 @@ def find_warranty(pages: list[str]) -> list[dict]:
     california = False
     pages = repair(pages)
     booklet = _booklet(pages)
+    if booklet and (sections := _read_sections(pages)):
+        return sections
     for p, page in enumerate(pages, start=1):
         lines = _lines(page)
         about = booklet or bool(_ABOUT.search(page or "") and not _SCHEDULE_PAGE.search(page or ""))
@@ -199,9 +201,161 @@ def find_warranty(pages: list[str]) -> list[dict]:
     return list(found.values())
 
 
+# --- A booklet in sections ----------------------------------------------------
+# Kia and Hyundai print one section per warranty, with its name at the edge of each page ("Federal / Emission Control
+# Warranty 18"), and inside it a sentence per coverage under a bullet ("• Paint": "... covered for the first 36 Months/36,000
+# miles").  Which coverage a term is for comes from the section and the bullet, not from the lines just above it.
+_SECTIONS = [
+    ("corrosion", re.compile(r"perforation|corrosion|rust", re.I)), ("california", re.compile(r"california\s+emission", re.I)),
+    ("federal", re.compile(r"emissions?\b", re.I)), ("parts", re.compile(r"replacement\s+parts", re.I)),
+    ("roadside", re.compile(r"roadside", re.I)), ("vehicle", re.compile(r"new\s+vehicle|vehicle\s+limited|basic", re.I)),
+]
+_VEHICLE_KINDS = [
+    ("powertrain", "Powertrain", re.compile(r"power\s*train", re.I)),
+    ("adjustments", "Service adjustments", re.compile(r"adjustments?\s+(?:coverage|are\s+covered)", re.I)),
+    ("ac_refrigerant", "A/C refrigerant", re.compile(r"refrigerant", re.I)),
+    ("audio", "Audio and entertainment", re.compile(r"audio|entertainment|navigation|\bradio\b", re.I)),
+    ("brake_linings", "Brake and clutch linings", re.compile(r"\b(?:brake|clutch)\b.{0,20}\blinings?\b", re.I)),
+    ("battery", "Original battery", re.compile(r"\bbattery\b", re.I)),
+    ("paint", "Paint", re.compile(r"\bpaint\b", re.I)),
+    ("restraints", "Seat belts and airbags", re.compile(r"seat\s*belts?|air\s*bags?|restraint", re.I)),
+    ("basic", "Basic (bumper to bumper)", re.compile(r"\bbasic\b|\ball\s+components\b", re.I)),
+]
+_COVER_RE = re.compile(r"\bcover(?:s|ed|age)?\b|warrant|\bperiod\b|\beffective\b|\bprovided\s+on\b|^for\b", re.I)
+_SECTION_TERM = re.compile(_TIME + r"[^.\n]{0,90}?(?:" + _DIST + r"|(" + _UNLIMITED + r"))|" + _DIST + r"[^.\n]{0,25}?" + _TIME, re.I)
+_NOT_YET_RE = re.compile(r"(?:expiration\s+of(?:\s+the)?|more\s+than|less\s+than|except\s+the|last)\s+$", re.I)
+_PARTS_LIST_RE = re.compile(r"^[^.]{0,40}\bparts\s+list\b", re.I)
+_LATER_OWNER_RE = re.compile(r"\bsubsequent\s+owners?(?:\s*\(s\))?\s+(?=\d)", re.I)
+_UNIT_START_RE = re.compile(r"^(?:[•●▪■◆-]\s|\d{1,2}\.\s|\([a-z]\)\s|NOTE\s+\d)", re.I)
+_PERFORMANCE_RE = re.compile(r"^emissions?\s+performance\s+warranty$", re.I)
+
+
+def _edge(line: str) -> str:
+    return re.sub(r"^\d{1,3}\s+|\s*\d{1,3}$", "", line).strip()
+
+
+def _find_sections(pages: list[list[str]]) -> tuple[list[str], set[str]]:
+    """The section each page is in, from the title printed at its edge ("" when it has none), and every line printed at the edge of two pages."""
+    edges = [[_edge(x) for x in [*lines[:4], *lines[4:][-3:]]] for lines in pages]
+    seen: dict[str, int] = {}
+    for es in edges:
+        for e in set(es):
+            seen[e] = seen.get(e, 0) + 1
+    out = []
+    for es in edges:
+        title = " ".join(dict.fromkeys(e for e in es if len(e) > 3 and seen[e] >= 2 and e[:1].isupper() and not re.search(r"[.,:;]", e)))
+        about = re.search(r"\bwarranty\b|\broadside\s+assistance\b", title, re.I)
+        out.append(next((k for k, rx in _SECTIONS if rx.search(title)), "") if about else "")
+    return out, {e for e, n in seen.items() if n >= 2}
+
+
+def _terms(sentence: str) -> list[tuple[dict, str]]:
+    """Every coverage term in a sentence, with the part of a long sentence it is printed in."""
+    out = []
+    for m in _SECTION_TERM.finditer(sentence):
+        if _NOT_YET_RE.search(sentence[:m.start()]) or _PARTS_LIST_RE.match(sentence[m.end():]):
+            continue
+        if m.group(1):
+            t = {"months": _months(m.group(1), m.group(2)), "distance": None, "unit": ""}
+            if m.group(3):
+                t["distance"], t["unit"] = _dist(m.group(3), m.group(4))
+        else:
+            t = {"months": _months(m.group(8), m.group(9)), "distance": None, "unit": ""}
+            t["distance"], t["unit"] = _dist(m.group(6), m.group(7))
+        if 1 <= t["months"] <= 600:
+            cut = 0 if len(sentence) <= 300 or m.start() < 150 else sentence.rfind(" ", 0, m.start() - 100) + 1
+            out.append((t, ("… " if cut else "") + sentence[cut:]))
+    return out
+
+
+def _read_sections(pages: list[str]) -> list[dict]:
+    """The coverages of a booklet printed in sections; [] when it isn't one (at least the vehicle's own and two others)."""
+    tidy = [_lines(p) for p in pages]
+    sections, titles = _find_sections(tidy)
+    if "vehicle" not in sections or len(set(sections) - {""}) < 3:
+        return []
+    found: dict[str, dict] = {}
+
+    def keep(key: str, name: str, term: dict, page: int, quote: str) -> None:
+        found.setdefault(key, {"key": key, "name": name, **term, "page": str(page), "quote": quote[:300]})
+
+    # One unit per bullet, numbered paragraph or start of a section: [section, performance?, heading, text, [(where a page starts, page)]]
+    units: list[list] = []
+    performance, last = False, ""
+    for p, lines in enumerate(tidy, start=1):
+        sec = sections[p - 1]
+        heads = any(_PERFORMANCE_RE.match(x) for x in lines)
+        if sec != last or heads and not performance:
+            performance, last = heads, sec
+            units.append([sec, performance, "", "", []])
+        if not sec:
+            continue
+        units[-1][4].append((len(units[-1][3]), p))
+        for k, line in enumerate(lines):
+            if (k < 4 or k >= len(lines) - 3) and (not _edge(line) or _edge(line) in titles) or _PERFORMANCE_RE.match(line):
+                continue
+            start = _UNIT_START_RE.match(line)
+            if start:
+                line = line[start.end():].strip()
+                units.append([sec, performance, line if len(line) <= 60 and not re.search(r"[.,]", line) else "", line, [(0, p)]])
+            else:
+                units[-1][3] = f"{units[-1][3]} {line}".strip()
+    for sec, perf, head, text, starts in units:
+        at = 0
+        for sentence in re.split(r"(?<=[.:])\s+(?=[A-Z(\d])", text) if sec else []:
+            page = [n for begin, n in starts if begin <= text.index(sentence, at)][-1]
+            at = text.index(sentence, at) + len(sentence)
+            terms = _terms(sentence) if _COVER_RE.search(sentence) else []
+            if not terms:
+                continue
+            term, quote = terms[0]
+            if sec == "vehicle":
+                kind = next((x for x in _VEHICLE_KINDS if x[2].search(head)), None) or next((x for x in _VEHICLE_KINDS if x[2].search(sentence)), None)
+                if kind is None:
+                    continue
+                name = kind[1]
+                state = re.search(r"\bsold\s+in\s+the\s+State\s+of\s+([A-Z][a-z]+)", sentence)
+                if state:
+                    name = f"{name.split(' and ')[0]} (sold in {state.group(1)} only)"
+                if kind[0] == "powertrain" and re.search(r"\boriginal\s+owner", sentence, re.I):
+                    name += " (original owner)"
+                keep(kind[0], name, term, page, quote)
+            elif sec == "corrosion":
+                keep("corrosion", "Corrosion (rust-through)", term, page, quote)
+            elif sec == "parts":
+                keep("parts", "Replacement parts and accessories", term, page, quote)
+            elif sec == "roadside":
+                if re.search(r"roadside", sentence, re.I):
+                    keep("roadside", "Roadside assistance", term, page, quote)
+            elif sec == "california" and re.search(r"\bSULEV\b|\bPZEV\b", sentence):
+                keep("emissions_california_sulev", "Emissions: California, SULEV/PZEV cars only", terms[-1][0], page, terms[-1][1])
+            else:
+                # The first term is for any emission part; a longer one is for the parts the booklet lists.
+                base, more = {"california": (("emissions_california", "Emissions: California"),
+                                             ("emissions_california_long", "Emissions: California, high-cost parts"))}.get(
+                    sec, (("emissions_performance", "Emissions: performance"), ("emissions_performance_major", "Emissions: performance, major components"))
+                    if perf else (("emissions", "Emissions: defects"), ("emissions_major", "Emissions: major components")))
+                for t, quote in terms:
+                    if base[0] not in found:
+                        keep(*base, t, page, quote)
+                    elif t["months"] > found[base[0]]["months"]:
+                        keep(*more, t, page, quote)
+    if "powertrain" in found:
+        for p, lines in enumerate(tidy, start=1):
+            for line in lines:
+                m = _LATER_OWNER_RE.search(line)
+                t = _terms(line[m.end():]) if m else []
+                if t:
+                    keep("powertrain_later_owner", "Powertrain (second or later owner)", t[0][0], p, line)
+    order = list(found)
+    if "powertrain_later_owner" in order:
+        order.insert(order.index("powertrain") + 1, order.pop())
+    return [found[k] for k in order]
+
+
 # "• Motorcycle Limited Warranty" in a list, and the page that sends the owner to a separate booklet.
 _NAMED = re.compile(r"[•●▪■◆]\s*((?:[A-Z][\w-]*\s+){1,9}Warranty)\b")
-_BOOKLET_RE = re.compile(r"warrant(?:y|ies)\s+(?:policy\s+|information\s+)?booklet", re.I)
+_BOOKLET_RE = re.compile(r"warrant(?:y|ies)\s+(?:policy\s+|information\s+)?booklet|warranty\s*(?:and|&)\s*consumer\s+information\s+(?:manual|booklet)", re.I)
 
 
 def named_only(pages: list[str]) -> dict:

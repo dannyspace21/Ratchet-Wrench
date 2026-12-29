@@ -1547,3 +1547,14 @@ Daniel picked the parts from HTML mockups, asked that Live not mean a lot of scr
 - **Trips** keep everything they had. Where the fuel went is worked out from the saved minutes, so it is close, not exact. Costs show once a fuel price is entered.
 - **Health** and **Codes** keep everything too; a misfire or a low tire shows on top of Health.
 - Not tried on a real car yet. Nothing about inspections in Pulse, nothing from Pulse in Metrics, no Pulse on motorcycles. Phone-only release.
+
+## D207 — Kia's books are read (next phone and Docker releases)
+
+Daniel sent three 2014 Forte books (owner's manual, warranty booklet, Features & Functions Guide) that gave little or wrong data. The rules go by layout, not by the name Kia, except the ones for its specification pages.
+
+- **Checkbox lists by mileage** (owner's manual): a job is due where it is listed, unless it prints its own interval, which wins. Turbo and non-turbo jobs are separate lines. "(Continued)" lists are followed to the next column or page.
+- **Severe use table:** a printed interval replaces the everyday one. Where the book only says "more frequently", the everyday interval stays with a note; the app never makes up a number.
+- **Letter chart** (Features guide): the letters are matched to their key. The guide gives mostly miles only, so no months are added. The owner's manual is the fuller source.
+- **Warranty booklets in sections:** a length belongs to the section and bullet it is printed under. Coverages for a second owner, for one state, or for some California cars say so in their name, and the owner removes what doesn't apply.
+- **Specs** are read for each engine size; the vehicle's engine decides which comes first. Pump octane ("87") is used, not the research number (91).
+- The phone and the server give the same result on all three whole books. Shared cases: `kia_forte_2014`, `kia_forte_guide_2014`, and the Kia cases in `warranty_tests.json` and `manual_tests.json`.

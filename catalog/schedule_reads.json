@@ -1973,7 +1973,7 @@
    "years": "",
    "market": "",
    "edition": "",
-   "identity": "As you read this manual, you will ﬁnd Information that is preceded by a symbol . This information is intended to help you avoid damage to your vehicle, other property, or the environment. Symbols or on labels attached to your vehicle are to remind you to read this owner's manual for proper and safe operation of your vehicle. or is colour-coded to indicate “danger” (red), “warning” (amber), or “caution” (amber). 2 Safety Labels (P91) A Few Words About Safety Your safety, and the safety of others, is very important. And operating this vehicle safely is an important responsibility. To help you make informed decisions about safety, we have provided operating procedures and other information on labels and in this manual. This information alerts you to potential hazards that could hurt you or others. Of course, it is not practical or possible to warn you about all the hazards associated with operating or maintaining your vehicle. You must use your own good judgement. NOTICE You will ﬁnd this important safety information in a variety of forms, including: ● Safety Labels - on the vehicle. ● Safety Messages - preceded by a safety alert symbol 33 and one of three signal words: DANGER, WARNING, or CAUTION. These signal words mean: ● Safety Headings - such as Important Safety Precautions. ● Safety Section - such as Safe Driving. ● Instructions - how to use this vehicle correctly and safely. This entire book is ﬁlled with important safety information - please read it carefully. 3DANGER Yo ",
+   "identity": "As you read this manual, you will find Information that is preceded by a symbol . This information is intended to help you avoid damage to your vehicle, other property, or the environment. Symbols or on labels attached to your vehicle are to remind you to read this owner's manual for proper and safe operation of your vehicle. or is colour-coded to indicate “danger” (red), “warning” (amber), or “caution” (amber). 2 Safety Labels (P91) A Few Words About Safety Your safety, and the safety of others, is very important. And operating this vehicle safely is an important responsibility. To help you make informed decisions about safety, we have provided operating procedures and other information on labels and in this manual. This information alerts you to potential hazards that could hurt you or others. Of course, it is not practical or possible to warn you about all the hazards associated with operating or maintaining your vehicle. You must use your own good judgement. NOTICE You will find this important safety information in a variety of forms, including: ● Safety Labels - on the vehicle. ● Safety Messages - preceded by a safety alert symbol 33 and one of three signal words: DANGER, WARNING, or CAUTION. These signal words mean: ● Safety Headings - such as Important Safety Precautions. ● Safety Section - such as Safe Driving. ● Instructions - how to use this vehicle correctly and safely. This entire book is filled with important safety information - please read it carefully. 3DANGER ",
    "pages": 8,
    "state": "partial",
    "state_page": "p. 610",
@@ -4531,6 +4531,1435 @@
      "type_key": null,
      "notes": "",
      "sort": 35
+    }
+   ]
+  },
+  "kia_forte_2014": {
+   "title": "Owner's Manual",
+   "doc_type": "owners_manual",
+   "models": "",
+   "years": "",
+   "market": "",
+   "edition": "",
+   "identity": "Kia, THE COMPANY Thank you for becoming the owner of a new Kia vehicle. As a global car manufacturer focused on building high-quality vehi- cles with exceptional value, Kia Motors is dedicated to providing you with a customer service experience that exceeds your expectations. All information contained in this Owner's Manual is accurate at the time of publication. However, Kia reserves the right to make changes at any time so that our policy of continual product improvement can be carried out. This manual applies to all models of this vehicle and includes descrip- tions and explanations of optional as well as standard equipment. As a result, you may encounter material in this manual that is not applica- ble to your specific Kia vehicle. Drive safely and enjoy your Kia! : Every 7,500 miles or 12 months",
+   "pages": 19,
+   "state": "included",
+   "state_page": "PDF p. 375",
+   "state_quote": "Maintenance intervals listed from PDF p. 375 (MAINTENANCE SCHEDULE)",
+   "points_to": "",
+   "conditions": "towing,idling,dusty,severe",
+   "markets": "",
+   "items": [
+    {
+     "name": "Inspect air cleaner filter",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       22500,
+       37500,
+       45000,
+       52500,
+       67500,
+       75000,
+       82500,
+       97500,
+       105000,
+       112500,
+       127500,
+       135000,
+       142500
+      ],
+      "m": [
+       6,
+       12,
+       18,
+       30,
+       36,
+       42,
+       54,
+       60,
+       66,
+       78,
+       84,
+       90,
+       102,
+       108,
+       114
+      ],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Inspect air cleaner filter",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 0
+    },
+    {
+     "name": "Inspect battery condition",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Inspect battery condition",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 1
+    },
+    {
+     "name": "Inspect vacuum hose",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 6,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Inspect vacuum hose",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 2
+    },
+    {
+     "name": "Rotate tires",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Rotate tires (every 7,500 miles or 12 months)",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 3
+    },
+    {
+     "name": "Inspect intercooler, in/out hose, air intake hose",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "turbo=yes",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Inspect intercooler, in/out hose, air intake hose - Turbo GDI (Every 7,500 miles or 12 months)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 4
+    },
+    {
+     "name": "Replace engine oil and filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "turbo=no",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Replace engine oil and filter - MPI/GDI Engine : Every 7,500 miles or 12 months - Turbo GDI Engine : At first, replace at 3,000 miles or 6 months, after that, every 5,000 miles or 6 months",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 5
+    },
+    {
+     "name": "Replace engine oil and filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi",
+      "fd": 3000,
+      "fm": 6
+     },
+     "duty": "",
+     "applies": "turbo=yes",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Replace engine oil and filter - MPI/GDI Engine : Every 7,500 miles or 12 months - Turbo GDI Engine : At first, replace at 3,000 miles or 6 months, after that, every 5,000 miles or 6 months",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 6
+    },
+    {
+     "name": "Add fuel additive",
+     "action": "add",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "7,500 miles (12,000 km) or 6 months: Add fuel additive *2 (Every 7,500 miles or 12 months)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If TOP TIER Detergent Gasoline is not available, one bottle of additive is recommended. Additives are available from your authorized Kia dealer along with information on how to use them. Do not mix other additives.",
+     "sort": 7
+    },
+    {
+     "name": "Inspect air conditioning refrigerant",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect air conditioning refrigerant",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 8
+    },
+    {
+     "name": "Inspect brake hoses and lines",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect brake hoses and lines",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 9
+    },
+    {
+     "name": "Inspect drive shafts and boots",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect drive shafts and boots",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 10
+    },
+    {
+     "name": "Inspect exhaust pipe and muffler",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect exhaust pipe and muffler",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 11
+    },
+    {
+     "name": "Inspect front disc brake/pads, calipers and rotors",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect front disc brake/pads, calipers and rotors",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 12
+    },
+    {
+     "name": "Inspect steering gear box, linkage & boots/lower arm ball joint, upper arm ball joint",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect steering gear box, linkage & boots/lower arm ball joint, upper arm ball joint",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 13
+    },
+    {
+     "name": "Inspect suspension mounting bolts",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect suspension mounting bolts",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 14
+    },
+    {
+     "name": "Replace climate control air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Replace climate control air filter (for evaporator and blower unit)",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "",
+     "sort": 15
+    },
+    {
+     "name": "Inspect rear disc brake/pads, parking brake",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 375",
+     "quote": "15,000 miles (24,000 km) or 12 months: Inspect rear disc brake/pads, parking brake",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 16
+    },
+    {
+     "name": "Inspect brake/clutch fluid",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 376",
+     "quote": "30,000 miles (48,000 km) or 24 months: Inspect brake/clutch (if equipped) fluid",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If equipped.",
+     "sort": 17
+    },
+    {
+     "name": "Inspect fuel filter",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 376",
+     "quote": "30,000 miles (48,000 km) or 24 months: Inspect fuel filter *1",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "Fuel filter & Fuel tank air filter are considered to be maintenance free but periodic inspection is recommended for this maintenance schedule depends on fuel quality. If there are some important safety matters like fuel flow restriction, surging, loss of",
+     "sort": 18
+    },
+    {
+     "name": "Inspect fuel lines, fuel hoses and connections",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 376",
+     "quote": "30,000 miles (48,000 km) or 24 months: Inspect fuel lines, fuel hoses and connections",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 19
+    },
+    {
+     "name": "Inspect fuel tank air filter",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 376",
+     "quote": "30,000 miles (48,000 km) or 24 months: Inspect fuel tank air filter (if equipped) * 1",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "Fuel filter & Fuel tank air filter are considered to be maintenance free but periodic inspection is recommended for this maintenance schedule depends on fuel quality. If there are some important safety matters like fuel flow restriction, surging, loss of If equipped.",
+     "sort": 20
+    },
+    {
+     "name": "Inspect vapor hose and fuel filler cap, fuel tank",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 376",
+     "quote": "30,000 miles (48,000 km) or 24 months: Inspect vapor hose and fuel filler cap, fuel tank",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 21
+    },
+    {
+     "name": "Replace air cleaner filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 376",
+     "quote": "30,000 miles (48,000 km) or 24 months: Replace air cleaner filter",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 22
+    },
+    {
+     "name": "Inspect manual transaxle fluid",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 37500,
+      "m": 30,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 377",
+     "quote": "37,500 miles (60,000 km) or 30 months: Inspect manual transaxle fluid (if equipped)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If equipped.",
+     "sort": 23
+    },
+    {
+     "name": "Replace spark plugs (iridium coated)",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 45000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "turbo=yes",
+     "page": "PDF p. 377",
+     "quote": "45,000 miles (72,000 km) or 36 months: Replace spark plugs (iridium coated) - Turbo GDI",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 24
+    },
+    {
+     "name": "Inspect drive belt",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 24,
+      "u": "mi",
+      "fd": 60000,
+      "fm": 72
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 378",
+     "quote": "60,000 miles (96,000 km) or 48 months: Inspect drive belt *3 (First, 60,000 miles or 72 months after every 15,000 miles or 24 months)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "The drive belt should be replaced when cracks occur or tension is reduced excessively.",
+     "sort": 25
+    },
+    {
+     "name": "Replace spark plugs (iridium coated)",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 105000,
+      "m": 84,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "turbo=no",
+     "page": "PDF p. 382",
+     "quote": "105,000 miles (168,000 km) or 84 months: Replace spark plugs (iridium coated) - MPI/GDI Engine (First, 105,000 miles or 84 months after every 105,000 miles or 84 months)",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 26
+    },
+    {
+     "name": "Replace coolant",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi",
+      "fd": 120000,
+      "fm": 120
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 384",
+     "quote": "120,000 miles (192,000 km) or 96 months: Replace coolant (First, 120,000 miles (192,000 km) or 120 months after every 30,000 miles (48,000 km) or 24 months)",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "",
+     "sort": 27
+    },
+    {
+     "name": "Replace engine oil and filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 3750,
+      "u": "mi",
+      "m": 6
+     },
+     "duty": "severe",
+     "applies": "turbo=no",
+     "page": "PDF p. 388",
+     "quote": "engine oil and filter: R EVERY 3,750 MILES (6,000 KM) OR 6 MONTHS A, B, C, D, E, F, G, H, I, J, K",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "Severe use A, B, C, D, E, F, G, H, I, J, K (listed on PDF p. 389).",
+     "sort": 28
+    },
+    {
+     "name": "Replace engine oil and filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 3000,
+      "u": "mi",
+      "m": 3
+     },
+     "duty": "severe",
+     "applies": "turbo=yes",
+     "page": "PDF p. 388",
+     "quote": "engine oil and filter: R EVERY 3,000 MILES (5,000 KM) OR 3 MONTHS A, B, C, D, E, F, G, H, I, K",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "Severe use A, B, C, D, E, F, G, H, I, K (listed on PDF p. 389).",
+     "sort": 29
+    },
+    {
+     "name": "Replace air cleaner filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "m": 24,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 388",
+     "quote": "air cleaner filter: R MORE FREQUENTLY C, E",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "More often than this in severe use; the manual gives no interval. Severe use C, E: Driving on rough, dusty, muddy, unpaved, graveled or saltspread roads; Driving in sandy areas.",
+     "sort": 30
+    },
+    {
+     "name": "Replace spark plugs (iridium coated)",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 45000,
+      "m": 36,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "turbo=yes",
+     "page": "PDF p. 388",
+     "quote": "spark plugs: R MORE FREQUENTLY B, H",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "More often than this in severe use; the manual gives no interval. Severe use B, H: Extensive engine idling or low speed driving for long distances; Towing a Trailer, or using a camper, or roof rack.",
+     "sort": 31
+    },
+    {
+     "name": "Replace spark plugs (iridium coated)",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 105000,
+      "m": 84,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "turbo=no",
+     "page": "PDF p. 388",
+     "quote": "spark plugs: R MORE FREQUENTLY B, H",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "More often than this in severe use; the manual gives no interval. Severe use B, H: Extensive engine idling or low speed driving for long distances; Towing a Trailer, or using a camper, or roof rack.",
+     "sort": 32
+    },
+    {
+     "name": "Replace automatic transaxle fluid",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 60000,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 388",
+     "quote": "automatic transaxle fluid: R EVERY 60,000 MILES (96,000 KM) A, C, E, F, G, I",
+     "confidence": "stated",
+     "type_key": "transmission_fluid",
+     "notes": "Severe use A, C, E, F, G, I (listed on PDF p. 389). In normal use: no check or service required.",
+     "sort": 33
+    },
+    {
+     "name": "Replace manual transaxle fluid",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 75000,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 388",
+     "quote": "manual transaxle fluid: R EVERY 75,000 MILES (120,000 KM) A, C, E, F, G, I",
+     "confidence": "stated",
+     "type_key": "transmission_fluid",
+     "notes": "Severe use A, C, E, F, G, I (listed on PDF p. 389).",
+     "sort": 34
+    },
+    {
+     "name": "Inspect front disc brake/pads, calipers and rotors",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 389",
+     "quote": "front disc brake/pads, calipers and rotors: I MORE FREQUENTLY C, D, G, H",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "More often than this in severe use; the manual gives no interval. Severe use C, D, G, H (listed on PDF p. 389).",
+     "sort": 35
+    },
+    {
+     "name": "Inspect rear disc brake/pads, parking brake",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 389",
+     "quote": "rear disc brake/pads, parking brake: I MORE FREQUENTLY C, D, G, H",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "More often than this in severe use; the manual gives no interval. Severe use C, D, G, H (listed on PDF p. 389).",
+     "sort": 36
+    },
+    {
+     "name": "Inspect steering gear box, linkage & boots/lower arm ball joint, upper arm ball joint",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 389",
+     "quote": "steering gear box, linkage & boots/lower arm ball joint, upper arm ball joint: I MORE FREQUENTLY C, D, E, F, G, H, I",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "More often than this in severe use; the manual gives no interval. Severe use C, D, E, F, G, H, I (listed on PDF p. 389).",
+     "sort": 37
+    },
+    {
+     "name": "Inspect drive shafts and boots",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi",
+      "m": 6
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 389",
+     "quote": "drive shafts and boots: I EVERY 7,500 MILES (12,000 KM) OR 6 MONTHS C, D, E, F, G, H, I, J",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "Severe use C, D, E, F, G, H, I, J (listed on PDF p. 389).",
+     "sort": 38
+    },
+    {
+     "name": "Replace climate control air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 12,
+      "u": "mi"
+     },
+     "duty": "severe",
+     "applies": "",
+     "page": "PDF p. 389",
+     "quote": "climate control air filter: R MORE FREQUENTLY C, E",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "More often than this in severe use; the manual gives no interval. Severe use C, E: Driving on rough, dusty, muddy, unpaved, graveled or saltspread roads; Driving in sandy areas.",
+     "sort": 39
+    }
+   ]
+  },
+  "kia_forte_guide_2014": {
+   "title": "Features & Functions Guide",
+   "doc_type": "other",
+   "models": "Forte",
+   "years": "",
+   "market": "",
+   "edition": "",
+   "identity": "www.kia.com Consumer - Roadside Assistance 1-800-333-4KIA (4542) See Back Cover for Vehicle Maintenance Schedule Always check the Owner's Manual for complete operating information and safety warnings. FEATURES & FUNCTIONS GUIDE ",
+   "pages": 3,
+   "state": "included",
+   "state_page": "PDF p. 36",
+   "state_quote": "Maintenance intervals listed from PDF p. 36 (MAINTENANCE SCHEDULE)",
+   "points_to": "",
+   "conditions": "",
+   "markets": "",
+   "items": [
+    {
+     "name": "Inspect intercooler, in/out hose and air intake hose",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "turbo=yes",
+     "page": "PDF p. 36",
+     "quote": "A Inspect - Intercooler, in/out hose and air intake hose (1.6L TGDI)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 0
+    },
+    {
+     "name": "Replace engine oil and engine oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "turbo=no",
+     "page": "PDF p. 36",
+     "quote": "A Replace - Engine oil and engine oil filter (1.8L MPI/2.0L GDI)1",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 1
+    },
+    {
+     "name": "Replace engine oil and engine oil filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 5000,
+      "m": 6,
+      "u": "mi",
+      "fd": 3000,
+      "fm": 6
+     },
+     "duty": "",
+     "applies": "turbo=yes",
+     "page": "PDF p. 36",
+     "quote": "1.6L TGDI - At first replace engine oil and oil filter at 3,000 miles or 6 months, after that, every 5,000 miles or 6 months.",
+     "confidence": "stated",
+     "type_key": "oil_change",
+     "notes": "",
+     "sort": 2
+    },
+    {
+     "name": "Rotate tires",
+     "action": "rotate",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "A Perform - Rotate tires; add fuel additive2",
+     "confidence": "stated",
+     "type_key": "tire_rotation",
+     "notes": "",
+     "sort": 3
+    },
+    {
+     "name": "Add fuel additive",
+     "action": "add",
+     "rule": {
+      "t": "every",
+      "d": 7500,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "A Perform - Rotate tires; add fuel additive2",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If TOP TIER Detergent Gasoline is not available, one bottle of additive is recommended. Additives are available from your authorized Kia dealer along with information on how to use them. Do not mix other additives.",
+     "sort": 4
+    },
+    {
+     "name": "Inspect air conditioning compressor",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 5
+    },
+    {
+     "name": "Inspect air conditioner refrigerant and performance",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If equipped.",
+     "sort": 6
+    },
+    {
+     "name": "Inspect cooling system",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "Inspect “Water Pump” when replacing the drive belt or timing belt.",
+     "sort": 7
+    },
+    {
+     "name": "Inspect battery condition",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 8
+    },
+    {
+     "name": "Inspect brake fluid/clutch fluid",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If equipped.",
+     "sort": 9
+    },
+    {
+     "name": "Inspect brake lines, hoses and connections",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 10
+    },
+    {
+     "name": "Inspect brake pedal and operation",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 11
+    },
+    {
+     "name": "Inspect chassis/body nuts and bolts",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 12
+    },
+    {
+     "name": "Inspect drum brake and linings",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If equipped.",
+     "sort": 13
+    },
+    {
+     "name": "Inspect disc brakes and pads",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If equipped.",
+     "sort": 14
+    },
+    {
+     "name": "Inspect exhaust pipe and muffler",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 15
+    },
+    {
+     "name": "Inspect front suspension ball joints",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 16
+    },
+    {
+     "name": "Inspect parking brakes, steering operation and linkage and suspension mounting bolts",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       30000,
+       45000,
+       60000,
+       75000,
+       90000,
+       105000,
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "B Inspect - Air conditioning compressor, air conditioner refrigerant and performance**, cooling system3, battery condition, brake fluid/clutch** fluid; brake lines, hoses and connections; brake pedal and operation, chassis/body nuts and bolts, drum brake and linings**, disc brakes and pads**, exhaus",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 17
+    },
+    {
+     "name": "Inspect air cleaner element",
+     "action": "inspect",
+     "rule": {
+      "t": "points",
+      "d": [
+       7500,
+       15000,
+       45000,
+       75000,
+       105000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "C Inspect - Air cleaner element",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 18
+    },
+    {
+     "name": "Replace climate control air filter",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "D Replace - Climate control air filter**",
+     "confidence": "stated",
+     "type_key": "cabin_filter",
+     "notes": "If equipped.",
+     "sort": 19
+    },
+    {
+     "name": "Inspect fuel filter and fuel tank air filter",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "E Inspect - Fuel filter4 and fuel tank air filter4; vapor hose and fuel filler cap",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "Fuel filter & fuel tank air filter are considered to be maintenance free but periodic inspection is recommended for this maintenance schedule depends on fuel quality.",
+     "sort": 20
+    },
+    {
+     "name": "Inspect vapor hose and fuel filler cap",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "E Inspect - Fuel filter4 and fuel tank air filter4; vapor hose and fuel filler cap",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 21
+    },
+    {
+     "name": "Replace air cleaner element",
+     "action": "replace",
+     "rule": {
+      "t": "every",
+      "d": 30000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "E Replace - Air cleaner element",
+     "confidence": "stated",
+     "type_key": "air_filter",
+     "notes": "",
+     "sort": 22
+    },
+    {
+     "name": "Inspect manual transaxle fluid",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 40000,
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "F Inspect - Manual transaxle fluid**",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "If equipped.",
+     "sort": 23
+    },
+    {
+     "name": "Inspect drive belt",
+     "action": "inspect",
+     "rule": {
+      "t": "every",
+      "d": 15000,
+      "m": 24,
+      "u": "mi",
+      "fd": 60000,
+      "fm": 72
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "G Inspect - Drive belt5 (First 60,000 miles / 72months. After, every 15,000 miles / 24 months)",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "The drive belt should be replaced when cracks occur or tension is reduced excessively.",
+     "sort": 24
+    },
+    {
+     "name": "Replace spark plugs",
+     "action": "replace",
+     "rule": {
+      "t": "points",
+      "d": [
+       105000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "H Replace - Spark plugs",
+     "confidence": "stated",
+     "type_key": "spark_plugs",
+     "notes": "",
+     "sort": 25
+    },
+    {
+     "name": "Replace engine coolant",
+     "action": "replace",
+     "rule": {
+      "t": "points",
+      "d": [
+       120000
+      ],
+      "m": [],
+      "u": "mi"
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "I Replace - Engine coolant6,7",
+     "confidence": "stated",
+     "type_key": "coolant",
+     "notes": "When replacing coolant, use only deionized water or soft water for your vehicle and never mix hard water in the coolant filled at the factory. An improper coolant mixture can result in serious malfunction or engine damage. For your convenience, it can be replaced prior to it's interval when you do maintenance of other items.",
+     "sort": 26
+    },
+    {
+     "name": "Check tire pressure",
+     "action": "check",
+     "rule": {
+      "t": "every",
+      "m": 1
+     },
+     "duty": "",
+     "applies": "",
+     "page": "PDF p. 36",
+     "quote": "Check tire pressure once a month or more.",
+     "confidence": "stated",
+     "type_key": null,
+     "notes": "",
+     "sort": 27
     }
    ]
   }

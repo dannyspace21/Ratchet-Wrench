@@ -42,9 +42,15 @@ SPLIT_SURE_RE = re.compile(r"^[A-Z][a-z]\n(?=[a-z])", re.M)
 # "See Exterior Care 3 404.": the arrow before a page number comes out of GM's PDFs as a "3".
 ARROW_REF_RE = re.compile(r"(?<=[A-Za-z)”\"])[ ]{1,2}3[ ]{1,2}\d{1,3}(?=[\s.,;)]|$)|^3[ ]{1,2}\d{2,3}(?=[\s.,;)]|$)", re.M)
 
+# "ﬁlter" in one letter, and the mark a phone's PDF reader leaves where a word was split at the end of a line.
+LIGATURES = {"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl", "\ufffe": ""}
+LIGATURE_RE = re.compile("[\ufb00-\ufb04\ufffe]")
+
 
 def repair(pages: list[str]) -> list[str]:
-    """Undo two faults some PDFs have on every page; a document without them is left exactly as it is."""
+    """Undo faults some PDFs have on every page; a document without them is left exactly as it is."""
+    if any(LIGATURE_RE.search(t) for t in pages if t):
+        pages = [LIGATURE_RE.sub(lambda m: LIGATURES[m.group(0)], t) if t else t for t in pages]
     need = max(2, len(pages) // 20)
     if sum(1 for t in pages if t and SPLIT_SURE_RE.search(t)) >= need:
         pages = [SPLIT_START_RE.sub(r"\1", t) if t else t for t in pages]
@@ -125,6 +131,36 @@ NUT_TORQUE_RE = re.compile(r"\bWheel\s+nut\s+tightening\s+torque\s*:?\s*(\d{2,3}
 CHART_LOAD_RE = re.compile(r"\bMaximum\s+(Towing\s+Capacity|Tongue\s+Load)(?:\s?\*\d)?\s+([\d,]{3,6})\s*lb\b", I)
 TREAD_FRACTION_RE = re.compile(r"\btread\s+is\s+worn\s+down\s+to\s+(1/16)\s+inch\s+\((1\.\d)\s*mm\)", I)
 WEIGHED_EXAMPLE_RE = re.compile(r"\bcertifica-?\s*tion\s+label\s*-\s*[\d,]|[−]\s*[\d,]+\s*lb", I)
+
+# --- Kia and Hyundai's specification pages --------------------------------------
+KIA_ENGINES_RE = re.compile(r"^Item\s+((?:\d\.\d\s?L?\s+(?:T-?GDI|(?:Turbo\s+)?GDI|MPI)\s*){1,6})$", I)
+KIA_ENGINE_RE = re.compile(r"(\d\.\d)\s?L?\s+(T-?GDI|(?:Turbo\s+)?GDI|MPI)", I)
+KIA_FLUIDS_RE = re.compile(r"\bLubricant\s+Volume\s+Classification\b", I)
+KIA_FLUID_RE = re.compile(
+    r"(?P<item>\bEngine\s+oil\b(?=[^.]{0,60}(?:drain|refill|\d\s*US))|\bManual\s+transaxle\s+fluid|\bAutomatic\s+transaxle\s+fluid|\bCoolant\b(?=\s+(?:MPI|GDI|Turbo|\d|M/T|A/T))"
+    r"|\bBrake\s?/\s?clutch\s+fluid|\bFuel\b(?=\s+\d)|\bRear\s+differential\s+oil|\bTransfer\s+case\s+oil)"
+    r"|(?P<engine>(?<![\w/])(?:\d\.\d\s?L?\s+)?(?:MPI\s?/\s?GDI|Turbo\s+GDI|T-?GDI|MPI|GDI))\s+engine\b|(?<![\w/])(?P<gears>[MA]/T)(?![\w/])"
+    r"|(?P<low>\d{1,2}(?:\.\d{1,2})?)(?:\s?~\s?(?P<high>\d{1,2}(?:\.\d{1,2})?))?\s*US\s*(?P<unit>qt|gal)\.?\s*\(\s*(?P<litres>\d{1,3}(?:\.\d{1,2})?(?:\s?~\s?\d{1,2}(?:\.\d{1,2})?)?)\s*l", I)
+KIA_FLUID_OF = [
+    ("oil_capacity", re.compile(r"^engine", I)), ("manual_transmission_oil_capacity", re.compile(r"^manual", I)),
+    ("transmission_fluid_capacity", re.compile(r"^automatic", I)), ("coolant_capacity", re.compile(r"^coolant", I)),
+    ("fuel_capacity", re.compile(r"^fuel", I)), ("transfer_case_fluid_capacity", re.compile(r"^transfer", I)),
+]
+KIA_GEAR_OIL_RE = re.compile(r"\bAPI\s+(GL-[3-5])[^.]{0,20}?SAE\s+(\d{2}W)\s?[/-]\s?(\d{2,3})\b", I)
+KIA_COOLANT_RE = re.compile(r"\b(Ethylene[\s-]+glycol\s+based?\s+coolant(?:\s+for\s+alumini?um\s+radiators?)?)", I)
+KIA_OIL_FOR_RE = re.compile(r"\bEngine\s+Oil\s*\(([^)]{2,24})\)\s*\*(\d)", I)
+KIA_OIL_RE = re.compile(r"\*(\d)\s*\.?\s*For\s+better\s+fuel\s+economy[^.]{0,80}?viscosity\s+grade\s+(?:SAE\s+)?(\d{1,2}W)-?(\d{2})\s*(?:\((API\s+S[A-Z])?)?", I)
+KIA_SIZE_RE = re.compile(r"^(Overall\s+(?:length|width|height)|Wheelbase)(?:\s+(\d{2,3}\.\d)\s*\([\d,]+\))?$", I)
+KIA_BODY_ROW_RE = re.compile(r"^(\D{0,3}\d\s*Door|Sedan|Hatchback|Coupe|Wagon|Koup)\s+(\d{2,3}\.\d)\s*\([\d,]+\)$", I)
+KIA_BODY_RE = re.compile(r"\d\s*Door|Sedan|Hatchback|Coupe|Wagon|Koup", I)
+KIA_WEIGHT_RE = re.compile(r"^([MA]/T)((?:\s+\d,\d{3}\s*\(\d,\d{3}\))+)$")
+KIA_TIRE_RE = re.compile(r"^P?(\d{3}/\d{2})\s?R(\d{2})(\s\d{2,3}[A-Z])?\s+(\d{1,2}(?:\.\d)?)\s?(J{1,2})\s?[x×]\s?(\d{2})\b", I)
+KIA_SPARE_RE = re.compile(r"\b(T\d{3}/\d{2}\s?[DR]\s?\d{2}(?:\s\d{2,3}[A-Z])?)\s+\d(?:\.\d)?\s?T\s?[x×]\s?\d{2}\s+\d{3}\s*\((\d{2})\)", I)
+KIA_PRESSURE_RE = re.compile(r"(?:^|\s)\d{3}\s*\((\d{2})\)\s+\d{3}\s*\((\d{2})\)\s+\d{3}\s*\(\d{2}\)\s+\d{3}\s*\(\d{2}\)")
+KIA_NUT_RE = re.compile(r"\bwheel\s+nut\s+tightening\s+torque\b[^•]{0,60}?(\d{2,3})\s?~\s?(\d{2,3})\s*lb\W{0,2}ft\b", I)
+KIA_BULB_RE = re.compile(r"^(.*?[A-Za-z)].*?)\s*\*?\s+(?:\d{1,3}(?:/\d{1,2})?|LED)\s+([A-Z]{1,3}\d{1,2}(?:[A-Z]{1,2})?(?:/\d{1,2}W?)?|LED)$")
+KIA_BULB_OF = [("bulb_low_beam", re.compile(r"headlamps?\s*\(low", I)), ("bulb_high_beam", re.compile(r"headlamps?\s*\(high", I)), *BULB_OF[2:]]
+PUMP_OCTANE_RE = re.compile(r"\bpump\s+octane\s+(?:number|rating)[^.;]{0,24}?\bof\s+(\d{2})\b", I)
 
 # --- BMW's tire table --------------------------------------------------------
 BAR_PSI_RE = re.compile(r"^(-|\d\.\d\s*/\s*\d{2})\s+(-|\d\.\d\s*/\s*\d{2})$")
@@ -414,6 +450,125 @@ def _nissan(lines: list[str], page: int, found: _Found) -> None:
         found.add("tread_depth_min", f"{m.group(2)} mm ({m.group(1)} in)", page, _around(text, m))
 
 
+def _kia_engine(raw: str, engines: dict[str, list[str]]) -> str:
+    """"MPI/GDI" -> "1.8L MPI, 2.0L GDI": the book's name for an engine, with the sizes its own table gives."""
+    def key(s: str) -> str:
+        return re.sub(r"^T-?GDI$", "TURBO GDI", re.sub(r"\s+", " ", s.strip().upper()))
+    names = [n for part in re.split(r"\s?/\s?", raw) for n in engines.get(key(part), [])]
+    return ", ".join(names) or re.sub(r"\s+", " ", raw.strip())
+
+
+def _kia_engines(pages: list[list[str]]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for lines in pages:
+        for line in lines:
+            m = KIA_ENGINES_RE.match(line)
+            for e in KIA_ENGINE_RE.finditer(m.group(1)) if m else []:
+                kind = re.sub(r"^T-?GDI$", "Turbo GDI", re.sub(r"\s+", " ", e.group(2)), flags=I)
+                name = f"{e.group(1)}L {kind}"
+                if name not in out.setdefault(kind.upper(), []):
+                    out[kind.upper()].append(name)
+    return out
+
+
+def _kia(lines: list[str], page: int, engines: dict[str, list[str]], found: _Found) -> None:
+    text = _join(lines)
+    gearbox = {"M/T": "manual transmission", "A/T": "automatic transmission"}
+    if KIA_FLUIDS_RE.search(text):
+        item, key, engine, gears = "", None, "", ""
+        for m in KIA_FLUID_RE.finditer(text):
+            if m.group("item"):
+                item, engine, gears = m.group("item"), "", ""
+                key = next((k for k, rx in KIA_FLUID_OF if rx.search(item)), None)
+                after = text[m.end():m.end() + 260]
+                g = KIA_GEAR_OIL_RE.search(after) if key == "manual_transmission_oil_capacity" else None
+                if g:
+                    found.add("manual_transmission_oil_type", f"{g.group(2).upper()}-{g.group(3)} {g.group(1).upper()}", page, _around(text, m))
+                if item.lower().startswith("brake"):
+                    for d in re.finditer(r"\bDOT[\s-]?(3|4)\b", after[:80]):
+                        found.add("brake_fluid_type", f"DOT {d.group(1)}", page, _around(text, m))
+            elif m.group("engine"):
+                engine, gears = _kia_engine(m.group("engine"), engines), ""
+            elif m.group("gears"):
+                gears = gearbox[m.group("gears").upper()]
+            elif key:
+                us = m.group("low") + (f"–{m.group('high')}" if m.group("high") else "")
+                litres = re.sub(r"\s?~\s?", "–", m.group("litres"))
+                found.add(key, f"{us} {m.group('unit').lower()} ({litres} L)", page, _around(text, m), "; ".join(x for x in (engine, gears) if x))
+        c = KIA_COOLANT_RE.search(text)
+        if c:
+            found.add("coolant_type", re.sub(r"\s+", " ", c.group(1)), page, _around(text, c))
+    which = {m.group(2): _kia_engine(m.group(1), engines) for m in KIA_OIL_FOR_RE.finditer(text)}
+    for m in KIA_OIL_RE.finditer(text):
+        found.add("oil_type", f"{m.group(2).upper()}-{m.group(3)}" + (f" ({re.sub(r'\s+', ' ', m.group(4)).upper()})" if m.group(4) else ""), page,
+                  _around(text, m), which.get(m.group(1), ""))
+    m = KIA_NUT_RE.search(text)
+    if m:
+        found.add("lug_nut_torque", f"{m.group(1)}–{m.group(2)} ft-lb", page, _around(text, m))
+    m = PUMP_OCTANE_RE.search(text)
+    if m and 80 <= int(m.group(1)) <= 100:
+        found.add("fuel_type", f"{m.group(1)} octane", page, _around(text, m))
+    sizes = any(re.match(r"^Item\s+in\s*\(mm\)$", x, I) for x in lines)
+    tires = bool(re.search(r"\bInflation\s+pressure\s+kPa\s*\(psi\)", text, I))
+    bulbs = any(re.match(r"^bulb\s+wattage$", x, I) for x in lines)
+    weights = bool(re.search(r"\bGross\s+vehicle\s+weight\s+lbs?\.?\s*\(kg\)", text, I))
+    size, cars, bodies = "", [], []
+    for i, line in enumerate(lines):
+        snippet = " ".join(lines[max(0, i - 1):i + 2])
+        s = KIA_SIZE_RE.match(line) if sizes else None
+        b = KIA_BODY_ROW_RE.match(line) if sizes and size and not s else None
+        if s:
+            size = s.group(1).split()[-1].lower()
+            found.add(size, f"{s.group(2)} in" if s.group(2) else None, page, snippet)
+        elif b:
+            found.add(size, f"{b.group(2)} in", page, snippet, b.group(1))
+        else:
+            size = ""
+        if tires:
+            t = KIA_TIRE_RE.match(line)
+            if t:
+                name = f"{t.group(1)}R{t.group(2)}"
+                for end in ("front", "rear"):
+                    found.add(f"tire_size_{end}", name + (t.group(3) or "").upper(), page, snippet)
+                    found.add(f"rim_size_{end}", f"{t.group(6)} x {t.group(4)}{t.group(5).upper()}", page, snippet, name)
+            t = KIA_SPARE_RE.search(line)
+            if t:
+                found.add("tire_size_spare", re.sub(r"(?<=\d)\s(?=[DR])|(?<=[DR])\s", "", t.group(1).upper()), page, snippet)
+                found.add("tire_pressure_spare", f"{t.group(2)} psi", page, snippet)
+            else:
+                t = KIA_PRESSURE_RE.search(line)
+                if t:
+                    found.add("tire_pressure_front", f"{t.group(1)} psi", page, snippet)
+                    found.add("tire_pressure_rear", f"{t.group(2)} psi", page, snippet)
+        if bulbs:
+            t = KIA_BULB_RE.match(line)
+            key = next((k for k, rx in KIA_BULB_OF if rx.search(t.group(1)) and not re.search(r"high\s+mounted", t.group(1), I)), None) if t else None
+            if key:
+                led = t.group(2) == "LED"
+                where = re.search(r"\((outside|inside)\)", t.group(1), I)
+                label = ", ".join(x for x in (where.group(1).lower() if where else "", "LED type" if led else "", "HID" if re.search(r"\bHID\b", t.group(1)) else "") if x)
+                found.add(key, t.group(2), page, line, label, rank=int(led or label == "HID"))
+        if weights:
+            e = [f"{x.group(1)}L {re.sub(r'\s+', ' ', x.group(2))}" for x in KIA_ENGINE_RE.finditer(line)]
+            cars = e if e else cars
+            if len(KIA_BODY_RE.findall(line)) >= 2:
+                bodies = KIA_BODY_RE.findall(line)
+            t = KIA_WEIGHT_RE.match(line)
+            values = re.findall(r"(\d,\d{3})\s*\(", t.group(2)) if t else []
+            if values:
+                # Which columns are under which engine: a body that comes again starts the next engine.
+                heads, group, seen = [], 0, set()
+                for body in bodies:
+                    if body in seen:
+                        group, seen = group + 1, set()
+                    seen.add(body)
+                    heads.append((group, body))
+                named = len(heads) == len(values) and heads[-1][0] + 1 == len(cars)
+                for n, v in enumerate(values):
+                    about = f"{cars[heads[n][0]]}, {heads[n][1]}; " if named else ""
+                    found.add("gvwr", v.replace(",", ""), page, snippet, about + gearbox[t.group(1)])
+
+
 def _sentences(lines: list[str], page: int, found: _Found) -> None:
     text = _join(lines)
     for m in OIL_FOR_ENGINE_RE.finditer(text):
@@ -476,11 +631,13 @@ def find_car_specs(pages: list[list[str]]) -> dict[str, list[dict]]:
     """key -> [{value, page, snippet, labels}] in the order the book prints them, from each page's tidied lines."""
     found = _Found()
     state = {"on": False, "model": "", "sizes": "", "size": ""}
+    engines = _kia_engines(pages)
     for n, lines in enumerate(pages, start=1):
         _rows(lines, n, found)
         _data_page(lines, n, state, found)
         _tire_table(lines, n, state, found)
         _nissan(lines, n, found)
+        _kia(lines, n, engines, found)
         _sentences(lines, n, found)
     return {key: sorted(opts.values(), key=lambda o: o["rank"]) for key, opts in found.keys.items()}
 

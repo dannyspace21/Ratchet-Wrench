@@ -109,6 +109,8 @@ object WarrantyReader {
 
     private fun start(text: String): Int = listOfNotNull(TIME_FIRST.find(text)?.range?.first, DIST_FIRST.find(text)?.range?.first).minOrNull() ?: text.length
 
+    private fun tidy(page: String): List<String> = page.lines().filter { it.isNotBlank() }.map { once(it.trim().split(SPACES).joinToString(" ")) }
+
     /** Each coverage found, in the order printed. */
     fun find(pages: List<String>): List<FoundCoverage> {
         val found = LinkedHashMap<String, FoundCoverage>()
@@ -116,9 +118,10 @@ object WarrantyReader {
         var general: FoundCoverage? = null      // "The warranty period is 36 months": the whole vehicle, when nothing else says so
         val repaired = CarSpecs.repair(pages)
         val booklet = booklet(repaired)
+        if (booklet) readSections(repaired).let { if (it.isNotEmpty()) return it }
         repaired.forEachIndexed { pi, page ->
             val about = booklet || (ABOUT.containsMatchIn(page) && !SCHEDULE_PAGE.containsMatchIn(page))
-            val lines = page.lines().filter { it.isNotBlank() }.map { once(it.trim().split(SPACES).joinToString(" ")) }
+            val lines = tidy(page)
             lines.forEachIndexed { i, line ->
                 if (CALIFORNIA.containsMatchIn(line)) california = true else if (FEDERAL.containsMatchIn(line)) california = false
                 if (!WORTH.containsMatchIn(line)) return@forEachIndexed
@@ -155,12 +158,167 @@ object WarrantyReader {
         return found.values.toList()
     }
 
+    // --- A booklet in sections ---
+    // Kia and Hyundai print one section per warranty, with its name at the edge of each page ("Federal / Emission Control
+    // Warranty 18"), and inside it a sentence per coverage under a bullet ("• Paint": "... covered for the first 36 Months/36,000
+    // miles").  Which coverage a term is for comes from the section and the bullet, not from the lines just above it.
+    private class VehicleKind(val key: String, val name: String, val rx: Regex)
+    private val SECTIONS = listOf(
+        "corrosion" to uRegex("perforation|corrosion|rust", true), "california" to uRegex("california\\s+emission", true),
+        "federal" to uRegex("emissions?\\b", true), "parts" to uRegex("replacement\\s+parts", true),
+        "roadside" to uRegex("roadside", true), "vehicle" to uRegex("new\\s+vehicle|vehicle\\s+limited|basic", true),
+    )
+    private val VEHICLE_KINDS = listOf(
+        VehicleKind("powertrain", "Powertrain", uRegex("power\\s*train", true)),
+        VehicleKind("adjustments", "Service adjustments", uRegex("adjustments?\\s+(?:coverage|are\\s+covered)", true)),
+        VehicleKind("ac_refrigerant", "A/C refrigerant", uRegex("refrigerant", true)),
+        VehicleKind("audio", "Audio and entertainment", uRegex("audio|entertainment|navigation|\\bradio\\b", true)),
+        VehicleKind("brake_linings", "Brake and clutch linings", uRegex("\\b(?:brake|clutch)\\b.{0,20}\\blinings?\\b", true)),
+        VehicleKind("battery", "Original battery", uRegex("\\bbattery\\b", true)),
+        VehicleKind("paint", "Paint", uRegex("\\bpaint\\b", true)),
+        VehicleKind("restraints", "Seat belts and airbags", uRegex("seat\\s*belts?|air\\s*bags?|restraint", true)),
+        VehicleKind("basic", "Basic (bumper to bumper)", uRegex("\\bbasic\\b|\\ball\\s+components\\b", true)),
+    )
+    private val COVER = uRegex("\\bcover(?:s|ed|age)?\\b|warrant|\\bperiod\\b|\\beffective\\b|\\bprovided\\s+on\\b|^for\\b", true)
+    private val SECTION_TERM = uRegex("$TIME[^.\\n]{0,90}?(?:$DIST|($UNLIMITED))|$DIST[^.\\n]{0,25}?$TIME", true)
+    private val NOT_YET = uRegex("(?:expiration\\s+of(?:\\s+the)?|more\\s+than|less\\s+than|except\\s+the|last)\\s+$", true)
+    private val PARTS_LIST = uRegex("^[^.]{0,40}\\bparts\\s+list\\b", true)
+    private val LATER_OWNER = uRegex("\\bsubsequent\\s+owners?(?:\\s*\\(s\\))?\\s+(?=\\d)", true)
+    private val UNIT_START = uRegex("^(?:[•●▪■◆-]\\s|\\d{1,2}\\.\\s|\\([a-z]\\)\\s|NOTE\\s+\\d)", true)
+    private val PERFORMANCE = uRegex("^emissions?\\s+performance\\s+warranty$", true)
+    private val EDGE_NUMBER = uRegex("^\\d{1,3}\\s+|\\s*\\d{1,3}$")
+    private val ABOUT_TITLE = uRegex("\\bwarranty\\b|\\broadside\\s+assistance\\b", true)
+    private val SENTENCE_END = uRegex("(?<=[.:])\\s+(?=[A-Z(\\d])")
+    private val STATE_ONLY = uRegex("\\bsold\\s+in\\s+the\\s+State\\s+of\\s+([A-Z][a-z]+)")
+    private val FIRST_OWNER = uRegex("\\boriginal\\s+owner", true)
+    private val CLEANEST = uRegex("\\bSULEV\\b|\\bPZEV\\b")
+    private val ROADSIDE_WORD = uRegex("roadside", true)
+
+    private fun edge(line: String): String = EDGE_NUMBER.replace(line, "").trim()
+
+    /** The section each page is in, from the title printed at its edge ("" when it has none), and every line printed at the edge of two pages. */
+    private fun findSections(pages: List<List<String>>): Pair<List<String>, Set<String>> {
+        val edges = pages.map { lines -> (lines.take(4) + lines.drop(4).takeLast(3)).map { edge(it) } }
+        val seen = HashMap<String, Int>()
+        for (es in edges) for (e in es.toSet()) seen[e] = (seen[e] ?: 0) + 1
+        val out = edges.map { es ->
+            val title = es.filter { e -> e.length > 3 && seen.getValue(e) >= 2 && e[0].isUpperCase() && e.none { it in ".,:;" } }.distinct().joinToString(" ")
+            if (ABOUT_TITLE.containsMatchIn(title)) SECTIONS.firstOrNull { it.second.containsMatchIn(title) }?.first ?: "" else ""
+        }
+        return out to seen.filterValues { it >= 2 }.keys
+    }
+
+    /** Every coverage term in a sentence, with the part of a long sentence it is printed in. */
+    private fun terms(sentence: String): List<Pair<Term, String>> {
+        val out = ArrayList<Pair<Term, String>>()
+        for (m in SECTION_TERM.findAll(sentence)) {
+            val at = m.range.first
+            if (NOT_YET.containsMatchIn(sentence.substring(0, at)) || PARTS_LIST.containsMatchIn(sentence.substring(m.range.last + 1))) continue
+            val g = m.groupValues
+            val t = if (g[1].isNotEmpty()) {
+                val d = if (g[3].isNotEmpty()) dist(g[3], g[4]) else null
+                Term(months(g[1], g[2]), d?.first, d?.second ?: "")
+            } else dist(g[6], g[7]).let { Term(months(g[8], g[9]), it.first, it.second) }
+            if (t.months !in 1..600) continue
+            val cut = if (sentence.length <= 300 || at < 150) 0 else sentence.substring(0, at - 100).lastIndexOf(' ') + 1
+            out += t to (if (cut > 0) "… " else "") + sentence.substring(cut)
+        }
+        return out
+    }
+
+    private class Part(val section: String, val performance: Boolean, val heading: String, var text: String) {
+        val starts = ArrayList<Pair<Int, Int>>()     // where in the text a page starts, and the page
+    }
+
+    /** The coverages of a booklet printed in sections; empty when it isn't one (at least the vehicle's own and two others). */
+    private fun readSections(pages: List<String>): List<FoundCoverage> {
+        val tidy = pages.map { tidy(it) }
+        val (sections, titles) = findSections(tidy)
+        if ("vehicle" !in sections || (sections.toSet() - "").size < 3) return emptyList()
+        val found = LinkedHashMap<String, FoundCoverage>()
+        fun keep(key: String, name: String, t: Term, page: Int, quote: String) {
+            if (key !in found) found[key] = FoundCoverage(key, name, t.months, t.distance, t.unit, page.toString(), quote.take(300))
+        }
+        // One part per bullet, numbered paragraph or start of a section.
+        val parts = ArrayList<Part>()
+        var performance = false
+        var last = ""
+        tidy.forEachIndexed { pi, lines ->
+            val sec = sections[pi]
+            val heads = lines.any { PERFORMANCE.containsMatchIn(it) }
+            if (sec != last || (heads && !performance)) {
+                performance = heads; last = sec
+                parts += Part(sec, performance, "", "")
+            }
+            if (sec.isEmpty()) return@forEachIndexed
+            parts.last().let { it.starts += it.text.length to pi + 1 }
+            lines.forEachIndexed { k, line ->
+                val e = edge(line)
+                if (((k < 4 || k >= lines.size - 3) && (e.isEmpty() || e in titles)) || PERFORMANCE.containsMatchIn(line)) return@forEachIndexed
+                val start = UNIT_START.find(line)
+                if (start != null) {
+                    val rest = line.substring(start.range.last + 1).trim()
+                    parts += Part(sec, performance, if (rest.length <= 60 && rest.none { it in ".," }) rest else "", rest).also { it.starts += 0 to pi + 1 }
+                } else parts.last().let { it.text = "${it.text} $line".trim() }
+            }
+        }
+        for (u in parts) {
+            if (u.section.isEmpty()) continue
+            var from = 0
+            for (sentence in u.text.split(SENTENCE_END)) {
+                val begin = u.text.indexOf(sentence, from)
+                val page = u.starts.last { it.first <= begin }.second
+                from = begin + sentence.length
+                val terms = if (COVER.containsMatchIn(sentence)) terms(sentence) else emptyList()
+                if (terms.isEmpty()) continue
+                val (term, quote) = terms[0]
+                when {
+                    u.section == "vehicle" -> {
+                        val kind = VEHICLE_KINDS.firstOrNull { it.rx.containsMatchIn(u.heading) } ?: VEHICLE_KINDS.firstOrNull { it.rx.containsMatchIn(sentence) } ?: continue
+                        var name = kind.name
+                        STATE_ONLY.find(sentence)?.let { name = "${name.split(" and ")[0]} (sold in ${it.groupValues[1]} only)" }
+                        if (kind.key == "powertrain" && FIRST_OWNER.containsMatchIn(sentence)) name += " (original owner)"
+                        keep(kind.key, name, term, page, quote)
+                    }
+                    u.section == "corrosion" -> keep("corrosion", "Corrosion (rust-through)", term, page, quote)
+                    u.section == "parts" -> keep("parts", "Replacement parts and accessories", term, page, quote)
+                    u.section == "roadside" -> if (ROADSIDE_WORD.containsMatchIn(sentence)) keep("roadside", "Roadside assistance", term, page, quote)
+                    u.section == "california" && CLEANEST.containsMatchIn(sentence) ->
+                        keep("emissions_california_sulev", "Emissions: California, SULEV/PZEV cars only", terms.last().first, page, terms.last().second)
+                    else -> {
+                        // The first term is for any emission part; a longer one is for the parts the booklet lists.
+                        val (base, more) = when {
+                            u.section == "california" -> ("emissions_california" to "Emissions: California") to ("emissions_california_long" to "Emissions: California, high-cost parts")
+                            u.performance -> ("emissions_performance" to "Emissions: performance") to ("emissions_performance_major" to "Emissions: performance, major components")
+                            else -> ("emissions" to "Emissions: defects") to ("emissions_major" to "Emissions: major components")
+                        }
+                        for ((t, q) in terms) {
+                            val have = found[base.first]
+                            if (have == null) keep(base.first, base.second, t, page, q)
+                            else if (t.months > have.months) keep(more.first, more.second, t, page, q)
+                        }
+                    }
+                }
+            }
+        }
+        if ("powertrain" in found) tidy.forEachIndexed { pi, lines ->
+            for (line in lines) {
+                val m = LATER_OWNER.find(line) ?: continue
+                val t = terms(line.substring(m.range.last + 1)).firstOrNull() ?: continue
+                keep("powertrain_later_owner", "Powertrain (second or later owner)", t.first, pi + 1, line)
+            }
+        }
+        val order = found.keys.toMutableList()
+        if (order.remove("powertrain_later_owner")) order.add(order.indexOf("powertrain") + 1, "powertrain_later_owner")
+        return order.map { found.getValue(it) }
+    }
+
     /** Warranties a book lists by name while their length is in a separate booklet (D187); page "" when it names no booklet. */
     data class Named(val names: List<String>, val page: String)
 
     // "• Motorcycle Limited Warranty" in a list, and the page that sends the owner to a separate booklet.
     private val NAMED = uRegex("[•●▪■◆]\\s*((?:[A-Z][\\w-]*\\s+){1,9}Warranty)\\b")
-    private val BOOKLET = uRegex("warrant(?:y|ies)\\s+(?:policy\\s+|information\\s+)?booklet", true)
+    private val BOOKLET = uRegex("warrant(?:y|ies)\\s+(?:policy\\s+|information\\s+)?booklet|warranty\\s*(?:and|&)\\s*consumer\\s+information\\s+(?:manual|booklet)", true)
     private val SPLIT_WORD = uRegex("(\\w)-\\s*\\n\\s*([a-z])")
 
     fun namedOnly(pages: List<String>): Named {

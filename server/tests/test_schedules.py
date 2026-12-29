@@ -265,3 +265,50 @@ def test_nissan_severe_jobs_are_due_at_the_points_of_both_lists():
     assert items[("Replace spark plugs", "")]["rule"] == {"t": "every", "d": 105000, "u": "mi"}      # by mileage only
     assert items[("Replace engine coolant", "")]["rule"] == {"t": "every", "d": 90000, "m": 72, "u": "mi", "fd": 120000, "fm": 96}
     assert items[("Rotate tires", "")]["type_key"] == "tire_rotation"
+
+
+# --- Kia: a list of boxed jobs per mileage with a severe-use table, and a chart of letters (D207) ----------------
+def _kia(key):
+    return {(i["name"], i["duty"], i["applies"]): i for i in read(key)["items"]}
+
+
+def test_kia_lists_become_rules():
+    r = read("kia_forte_2014")
+    assert (r["title"], r["state"], r["state_page"]) == ("Owner's Manual", "included", "PDF p. 375")
+    items = _kia("kia_forte_2014")
+    rule = lambda name, duty="", applies="": items[(name, duty, applies)]["rule"]  # noqa: E731
+    # The interval a job prints for itself wins over the lists it is in, one for each engine.
+    assert rule("Replace engine oil and filter", applies="turbo=no") == {"t": "every", "d": 7500, "m": 12, "u": "mi"}
+    assert rule("Replace engine oil and filter", applies="turbo=yes") == {"t": "every", "d": 5000, "m": 6, "u": "mi", "fd": 3000, "fm": 6}
+    assert rule("Rotate tires") == {"t": "every", "d": 7500, "m": 12, "u": "mi"}
+    assert rule("Replace coolant") == {"t": "every", "d": 30000, "m": 24, "u": "mi", "fd": 120000, "fm": 120}
+    assert rule("Inspect drive belt") == {"t": "every", "d": 15000, "m": 24, "u": "mi", "fd": 60000, "fm": 72}
+    # "(Continued)" in the next column or page still belongs to its own list.
+    assert rule("Replace air cleaner filter") == {"t": "every", "d": 30000, "m": 24, "u": "mi"}
+    assert rule("Replace spark plugs (iridium coated)", applies="turbo=yes") == {"t": "every", "d": 45000, "m": 36, "u": "mi"}
+    assert rule("Replace spark plugs (iridium coated)", applies="turbo=no") == {"t": "every", "d": 105000, "m": 84, "u": "mi"}
+    assert 30000 not in rule("Inspect air cleaner filter")["d"]
+    assert items[("Replace climate control air filter", "", "")]["type_key"] == "cabin_filter"
+
+
+def test_kia_severe_use_table():
+    items = _kia("kia_forte_2014")
+    assert items[("Replace engine oil and filter", "severe", "turbo=no")]["rule"] == {"t": "every", "d": 3750, "m": 6, "u": "mi"}
+    assert items[("Replace engine oil and filter", "severe", "turbo=yes")]["rule"] == {"t": "every", "d": 3000, "m": 3, "u": "mi"}
+    fluid = items[("Replace automatic transaxle fluid", "severe", "")]
+    assert fluid["rule"] == {"t": "every", "d": 60000, "u": "mi"} and "no check or service required" in fluid["notes"]
+    # "More frequently" keeps the everyday interval and says so.
+    air = items[("Replace air cleaner filter", "severe", "")]
+    assert air["rule"]["d"] == 30000 and air["notes"].startswith("More often than this in severe use") and "sandy areas" in air["notes"]
+
+
+def test_kia_chart_of_letters():
+    r = read("kia_forte_guide_2014")
+    assert (r["title"], r["models"], r["state"]) == ("Features & Functions Guide", "Forte", "included")
+    items = _kia("kia_forte_guide_2014")
+    assert items[("Replace engine oil and engine oil filter", "", "turbo=no")]["rule"] == {"t": "every", "d": 7500, "u": "mi"}
+    assert items[("Replace engine oil and engine oil filter", "", "turbo=yes")]["rule"] == {"t": "every", "d": 5000, "m": 6, "u": "mi", "fd": 3000, "fm": 6}
+    assert items[("Replace spark plugs", "", "")]["rule"] == {"t": "points", "d": [105000], "m": [], "u": "mi"}
+    assert items[("Replace engine coolant", "", "")]["rule"]["d"] == [120000]
+    assert items[("Inspect disc brakes and pads", "", "")]["notes"] == "If equipped."
+    assert items[("Check tire pressure", "", "")]["rule"] == {"t": "every", "m": 1}

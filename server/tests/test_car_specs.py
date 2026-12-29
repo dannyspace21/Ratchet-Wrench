@@ -32,6 +32,11 @@ def values(found, key):
     ("nissan", {"oil_capacity": "5.0 qt (4.7 L)", "fuel_capacity": "14.8 gal (56 L)", "transmission_fluid_type": "NISSAN Matic J ATF",
                 "tire_size_front": "255/45R20 101W", "tire_pressure_rear": "36 psi", "rim_size_front": "20 x 8J", "lug_nut_torque": "73–93 ft-lb",
                 "towing_capacity": "1500 lb", "tongue_weight": "150 lb", "wheelbase": "106.5 in", "engine_code": "4B12"}),
+    ("kia", {"oil_type": "5W-20 (API SM)", "oil_capacity": "4.23 qt (4.0 L)", "fuel_type": "87 octane", "fuel_capacity": "13.2 gal (50 L)",
+             "coolant_capacity": "6.34 qt (6.0 L)", "transmission_fluid_capacity": "7.5 qt (7.1 L)", "manual_transmission_oil_type": "75W-85 GL-4",
+             "lug_nut_torque": "65–79 ft-lb", "tire_size_front": "195/65R15 89T", "rim_size_rear": "15 x 6.0J", "tire_pressure_front": "32 psi",
+             "tire_pressure_spare": "60 psi", "bulb_low_beam": "H11", "bulb_high_beam": "H1", "bulb_license": "W5W", "gvwr": "3836",
+             "wheelbase": "106.3 in", "length": "179.5 in"}),
 ])
 def test_first_value_is_the_one_printed_for_the_vehicle(name, expect):
     found = read(name)
@@ -48,6 +53,11 @@ def test_values_of_another_engine_are_left_out():
     # The 6.2L Tahoe takes another coolant amount, and the book sends it to the oil fill cap for the grade.
     assert values(read("tahoe", "2024 Chevrolet Tahoe 6.2L"), "coolant_capacity") == ["15.1 qt (14.3 L)"]
     assert values(read("tahoe", "2024 Chevrolet Tahoe 6.2L"), "engine_code") == ["L87"]
+
+
+def test_kia_turbo_engine_gets_its_own_oil():
+    found = read("kia", "2014 Kia Forte Koup 1.6L")
+    assert values(found, "oil_type") == ["5W-30 (API SM)"] and values(found, "oil_capacity") == ["4.75 qt (4.5 L)"]
 
 
 def test_what_looks_like_a_value_but_is_not():

@@ -24,6 +24,9 @@ internal object CarSpecs {
     private val SPLIT_START_RE = re("""(?m)^((?:[•▷–-]\s*)?[A-Za-z]{1,2})\n(?=[a-z])""", false)
     private val SPLIT_SURE_RE = re("""(?m)^[A-Z][a-z]\n(?=[a-z])""", false)
     private val ARROW_REF_RE = re("""(?m)(?<=[A-Za-z)”\"])[ ]{1,2}3[ ]{1,2}\d{1,3}(?=[\s.,;)]|$)|^3[ ]{1,2}\d{2,3}(?=[\s.,;)]|$)""", false)
+    // "ﬁlter" in one letter, and the mark this phone's PDF reader leaves where a word was split at the end of a line.
+    private val LIGATURES = mapOf("\uFB00" to "ff", "\uFB01" to "fi", "\uFB02" to "fl", "\uFB03" to "ffi", "\uFB04" to "ffl", "\uFFFE" to "")
+    private val LIGATURE_RE = re("[\uFB00-\uFB04\uFFFE]", false)
     private val METRIC_US_RE = re("""^(.*?)\s*\b(\d{1,3}\.\d{1,2})\s*L\s+(\d{1,3}\.\d{1,2})\s*(qt|gal)\b""", true)
     private val CAPACITY_OF = listOf(
         "transfer_case_fluid_capacity" to re("""transfer\s+case""", true),
@@ -125,6 +128,51 @@ internal object CarSpecs {
     private val CHART_LOAD_RE = re("""\bMaximum\s+(Towing\s+Capacity|Tongue\s+Load)(?:\s?\*\d)?\s+([\d,]{3,6})\s*lb\b""", true)
     private val TREAD_FRACTION_RE = re("""\btread\s+is\s+worn\s+down\s+to\s+(1/16)\s+inch\s+\((1\.\d)\s*mm\)""", true)
     private val WEIGHED_EXAMPLE_RE = re("""\bcertifica-?\s*tion\s+label\s*-\s*[\d,]|[−]\s*[\d,]+\s*lb""", true)
+    // Kia and Hyundai's specification pages
+    private val KIA_ENGINES_RE = re("""^Item\s+((?:\d\.\d\s?L?\s+(?:T-?GDI|(?:Turbo\s+)?GDI|MPI)\s*){1,6})$""", true)
+    private val KIA_ENGINE_RE = re("""(\d\.\d)\s?L?\s+(T-?GDI|(?:Turbo\s+)?GDI|MPI)""", true)
+    private val KIA_FLUIDS_RE = re("""\bLubricant\s+Volume\s+Classification\b""", true)
+    // Groups: 1 the item, 2 an engine, 3 a gearbox, 4-7 an amount (low, high, unit, litres).
+    private val KIA_FLUID_RE = re(
+        """(\bEngine\s+oil\b(?=[^.]{0,60}(?:drain|refill|\d\s*US))|\bManual\s+transaxle\s+fluid|\bAutomatic\s+transaxle\s+fluid|\bCoolant\b(?=\s+(?:MPI|GDI|Turbo|\d|M/T|A/T))""" +
+        """|\bBrake\s?/\s?clutch\s+fluid|\bFuel\b(?=\s+\d)|\bRear\s+differential\s+oil|\bTransfer\s+case\s+oil)""" +
+        """|((?<![\w/])(?:\d\.\d\s?L?\s+)?(?:MPI\s?/\s?GDI|Turbo\s+GDI|T-?GDI|MPI|GDI))\s+engine\b|(?<![\w/])([MA]/T)(?![\w/])""" +
+        """|(\d{1,2}(?:\.\d{1,2})?)(?:\s?~\s?(\d{1,2}(?:\.\d{1,2})?))?\s*US\s*(qt|gal)\.?\s*\(\s*(\d{1,3}(?:\.\d{1,2})?(?:\s?~\s?\d{1,2}(?:\.\d{1,2})?)?)\s*l""", true)
+    private val KIA_FLUID_OF = listOf(
+        "oil_capacity" to re("""^engine""", true), "manual_transmission_oil_capacity" to re("""^manual""", true),
+        "transmission_fluid_capacity" to re("""^automatic""", true), "coolant_capacity" to re("""^coolant""", true),
+        "fuel_capacity" to re("""^fuel""", true), "transfer_case_fluid_capacity" to re("""^transfer""", true),
+    )
+    private val KIA_GEAR_OIL_RE = re("""\bAPI\s+(GL-[3-5])[^.]{0,20}?SAE\s+(\d{2}W)\s?[/-]\s?(\d{2,3})\b""", true)
+    private val KIA_BRAKE_DOT_RE = re("""\bDOT[\s-]?(3|4)\b""", true)
+    private val KIA_COOLANT_RE = re("""\b(Ethylene[\s-]+glycol\s+based?\s+coolant(?:\s+for\s+alumini?um\s+radiators?)?)""", true)
+    private val KIA_OIL_FOR_RE = re("""\bEngine\s+Oil\s*\(([^)]{2,24})\)\s*\*(\d)""", true)
+    private val KIA_OIL_RE = re("""\*(\d)\s*\.?\s*For\s+better\s+fuel\s+economy[^.]{0,80}?viscosity\s+grade\s+(?:SAE\s+)?(\d{1,2}W)-?(\d{2})\s*(?:\((API\s+S[A-Z])?)?""", true)
+    private val KIA_SIZE_RE = re("""^(Overall\s+(?:length|width|height)|Wheelbase)(?:\s+(\d{2,3}\.\d)\s*\([\d,]+\))?$""", true)
+    private val KIA_BODY_ROW_RE = re("""^(\D{0,3}\d\s*Door|Sedan|Hatchback|Coupe|Wagon|Koup)\s+(\d{2,3}\.\d)\s*\([\d,]+\)$""", true)
+    private val KIA_BODY_RE = re("""\d\s*Door|Sedan|Hatchback|Coupe|Wagon|Koup""", true)
+    private val KIA_WEIGHT_RE = re("""^([MA]/T)((?:\s+\d,\d{3}\s*\(\d,\d{3}\))+)$""", false)
+    private val KIA_WEIGHT_CELL_RE = re("""(\d,\d{3})\s*\(""", false)
+    private val KIA_TIRE_RE = re("""^P?(\d{3}/\d{2})\s?R(\d{2})(\s\d{2,3}[A-Z])?\s+(\d{1,2}(?:\.\d)?)\s?(J{1,2})\s?[x×]\s?(\d{2})\b""", true)
+    private val KIA_SPARE_RE = re("""\b(T\d{3}/\d{2}\s?[DR]\s?\d{2}(?:\s\d{2,3}[A-Z])?)\s+\d(?:\.\d)?\s?T\s?[x×]\s?\d{2}\s+\d{3}\s*\((\d{2})\)""", true)
+    private val KIA_SPARE_GAP_RE = re("""(?<=\d)\s(?=[DR])|(?<=[DR])\s""", false)
+    private val KIA_PRESSURE_RE = re("""(?:^|\s)\d{3}\s*\((\d{2})\)\s+\d{3}\s*\((\d{2})\)\s+\d{3}\s*\(\d{2}\)\s+\d{3}\s*\(\d{2}\)""", false)
+    private val KIA_NUT_RE = re("""\bwheel\s+nut\s+tightening\s+torque\b[^•]{0,60}?(\d{2,3})\s?~\s?(\d{2,3})\s*lb\W{0,2}ft\b""", true)
+    private val KIA_BULB_RE = re("""^(.*?[A-Za-z)].*?)\s*\*?\s+(?:\d{1,3}(?:/\d{1,2})?|LED)\s+([A-Z]{1,3}\d{1,2}(?:[A-Z]{1,2})?(?:/\d{1,2}W?)?|LED)$""", false)
+    private val KIA_BULB_OF = listOf(
+        "bulb_low_beam" to re("""headlamps?\s*\(low""", true), "bulb_high_beam" to re("""headlamps?\s*\(high""", true),
+    ) + BULB_OF.drop(2)
+    private val KIA_TURBO_RE = re("""^T-?GDI$""", true)
+    private val KIA_INCHES_RE = re("""^Item\s+in\s*\(mm\)$""", true)
+    private val KIA_PRESSURES_RE = re("""\bInflation\s+pressure\s+kPa\s*\(psi\)""", true)
+    private val KIA_WATTS_RE = re("""^bulb\s+wattage$""", true)
+    private val KIA_GVWR_RE = re("""\bGross\s+vehicle\s+weight\s+lbs?\.?\s*\(kg\)""", true)
+    private val PUMP_OCTANE_RE = re("""\bpump\s+octane\s+(?:number|rating)[^.;]{0,24}?\bof\s+(\d{2})\b""", true)
+    private val TILDE_RE = re("""\s?~\s?""", false)
+    private val SLASHES_RE = re("""\s?/\s?""", false)
+    private val HIGH_MOUNTED_RE = re("""high\s+mounted""", true)
+    private val SIDE_NAMED_RE = re("""\((outside|inside)\)""", true)
+    private val HID_RE = re("""\bHID\b""", false)
     private val DIGIT_RE = re("""\d""", false)
     private val SIZE_GAP_RE = re("""\s+(?=Z?R|\d{2}\s)""", true)
     private val OIL_STD_BEFORE_RE = re("""\b(API\s+S[A-Z]|ILSAC\s+GF-?\d[A-Z]?)\b[^.]{0,40}$""", true)
@@ -167,9 +215,10 @@ internal object CarSpecs {
     private fun around(text: String, m: MatchResult) = text.substring(maxOf(0, m.range.first - 40), minOf(text.length, m.range.last + 101)).trim()
     private fun keyOf(of: List<Pair<String, Regex>>, s: String): String? = of.firstOrNull { it.second.containsMatchIn(s) }?.first
 
-    /** Undo two faults some PDFs have on every page; a document without them is left exactly as it is. */
+    /** Undo faults some PDFs have on every page; a document without them is left exactly as it is. */
     fun repair(pages0: List<String>): List<String> {
         var pages = pages0
+        if (pages.any { LIGATURE_RE.containsMatchIn(it) }) pages = pages.map { LIGATURE_RE.replace(it) { m -> LIGATURES.getValue(m.value) } }
         if (pages.count { SPLIT_SURE_RE.containsMatchIn(it) } >= maxOf(2, pages.size / 20)) pages = pages.map { SPLIT_START_RE.replace(it) { m -> m.g(1) } }
         if (pages.count { ARROW_REF_RE.containsMatchIn(it) } >= maxOf(3, pages.size / 10)) pages = pages.map { ARROW_REF_RE.replace(it, "") }
         return pages
@@ -387,6 +436,122 @@ internal object CarSpecs {
         TREAD_FRACTION_RE.find(text)?.let { found.add("tread_depth_min", "${it.g(2)} mm (${it.g(1)} in)", page, around(text, it)) }
     }
 
+    /** "MPI/GDI" -> "1.8L MPI, 2.0L GDI": the book's name for an engine, with the sizes its own table gives. */
+    private fun kiaEngine(raw: String, engines: Map<String, List<String>>): String {
+        val names = raw.split(SLASHES_RE).flatMap { engines[KIA_TURBO_RE.replace(SPACE_RE.replace(it.trim().uppercase(), " "), "TURBO GDI")] ?: emptyList() }
+        return names.joinToString(", ").ifEmpty { SPACE_RE.replace(raw.trim(), " ") }
+    }
+
+    private fun kiaEngines(pages: List<List<String>>): Map<String, List<String>> {
+        val out = LinkedHashMap<String, MutableList<String>>()
+        for (lines in pages) for (line in lines) {
+            val m = at(KIA_ENGINES_RE, line) ?: continue
+            for (e in KIA_ENGINE_RE.findAll(m.g(1))) {
+                val kind = KIA_TURBO_RE.replace(SPACE_RE.replace(e.g(2), " "), "Turbo GDI")
+                val have = out.getOrPut(kind.uppercase()) { mutableListOf() }
+                val name = "${e.g(1)}L $kind"
+                if (name !in have) have += name
+            }
+        }
+        return out
+    }
+
+    private fun kia(lines: List<String>, page: Int, engines: Map<String, List<String>>, found: Found) {
+        val text = join(lines)
+        val gearbox = mapOf("M/T" to "manual transmission", "A/T" to "automatic transmission")
+        if (KIA_FLUIDS_RE.containsMatchIn(text)) {
+            var key: String? = null; var engine = ""; var gears = ""
+            for (m in KIA_FLUID_RE.findAll(text)) {
+                if (m.g(1).isNotEmpty()) {
+                    val item = m.g(1); engine = ""; gears = ""
+                    key = keyOf(KIA_FLUID_OF, item)
+                    val after = text.substring(m.range.last + 1).take(260)
+                    val g = if (key == "manual_transmission_oil_capacity") KIA_GEAR_OIL_RE.find(after) else null
+                    if (g != null) found.add("manual_transmission_oil_type", "${g.g(2).uppercase()}-${g.g(3)} ${g.g(1).uppercase()}", page, around(text, m))
+                    if (item.lowercase().startsWith("brake")) for (d in KIA_BRAKE_DOT_RE.findAll(after.take(80))) found.add("brake_fluid_type", "DOT ${d.g(1)}", page, around(text, m))
+                } else if (m.g(2).isNotEmpty()) { engine = kiaEngine(m.g(2), engines); gears = "" }
+                else if (m.g(3).isNotEmpty()) gears = gearbox.getValue(m.g(3).uppercase())
+                else if (key != null) {
+                    val us = m.g(4) + (if (m.g(5).isNotEmpty()) "–${m.g(5)}" else "")
+                    found.add(key, "$us ${m.g(6).lowercase()} (${TILDE_RE.replace(m.g(7), "–")} L)", page, around(text, m),
+                        listOf(engine, gears).filter { it.isNotEmpty() }.joinToString("; "))
+                }
+            }
+            KIA_COOLANT_RE.find(text)?.let { found.add("coolant_type", SPACE_RE.replace(it.g(1), " "), page, around(text, it)) }
+        }
+        val which = KIA_OIL_FOR_RE.findAll(text).associate { it.g(2) to kiaEngine(it.g(1), engines) }
+        for (m in KIA_OIL_RE.findAll(text)) {
+            val std = if (m.g(4).isNotEmpty()) " (${SPACE_RE.replace(m.g(4), " ").uppercase()})" else ""
+            found.add("oil_type", "${m.g(2).uppercase()}-${m.g(3)}$std", page, around(text, m), which[m.g(1)] ?: "")
+        }
+        KIA_NUT_RE.find(text)?.let { found.add("lug_nut_torque", "${it.g(1)}–${it.g(2)} ft-lb", page, around(text, it)) }
+        PUMP_OCTANE_RE.find(text)?.let { if (it.g(1).toInt() in 80..100) found.add("fuel_type", "${it.g(1)} octane", page, around(text, it)) }
+        val sizes = lines.any { KIA_INCHES_RE.containsMatchIn(it) }
+        val tires = KIA_PRESSURES_RE.containsMatchIn(text)
+        val bulbs = lines.any { KIA_WATTS_RE.containsMatchIn(it) }
+        val weights = KIA_GVWR_RE.containsMatchIn(text)
+        var size = ""; var cars = emptyList<String>(); var bodies = emptyList<String>()
+        for ((i, line) in lines.withIndex()) {
+            val snippet = span(lines, i - 1, i + 2)
+            val s = if (sizes) at(KIA_SIZE_RE, line) else null
+            val b = if (sizes && size.isNotEmpty() && s == null) at(KIA_BODY_ROW_RE, line) else null
+            if (s != null) {
+                size = s.g(1).split(SPACE_RE).last().lowercase()
+                found.add(size, if (s.g(2).isNotEmpty()) "${s.g(2)} in" else null, page, snippet)
+            } else if (b != null) found.add(size, "${b.g(2)} in", page, snippet, b.g(1))
+            else size = ""
+            if (tires) {
+                at(KIA_TIRE_RE, line)?.let { t ->
+                    val name = "${t.g(1)}R${t.g(2)}"
+                    for (end in listOf("front", "rear")) {
+                        found.add("tire_size_$end", name + t.g(3).uppercase(), page, snippet)
+                        found.add("rim_size_$end", "${t.g(6)} x ${t.g(4)}${t.g(5).uppercase()}", page, snippet, name)
+                    }
+                }
+                val spare = KIA_SPARE_RE.find(line)
+                if (spare != null) {
+                    found.add("tire_size_spare", KIA_SPARE_GAP_RE.replace(spare.g(1).uppercase(), ""), page, snippet)
+                    found.add("tire_pressure_spare", "${spare.g(2)} psi", page, snippet)
+                } else KIA_PRESSURE_RE.find(line)?.let { t ->
+                    found.add("tire_pressure_front", "${t.g(1)} psi", page, snippet)
+                    found.add("tire_pressure_rear", "${t.g(2)} psi", page, snippet)
+                }
+            }
+            if (bulbs) {
+                val t = at(KIA_BULB_RE, line)
+                val key = if (t != null && !HIGH_MOUNTED_RE.containsMatchIn(t.g(1))) keyOf(KIA_BULB_OF, t.g(1)) else null
+                if (t != null && key != null) {
+                    val led = t.g(2) == "LED"
+                    val label = listOf(SIDE_NAMED_RE.find(t.g(1))?.g(1)?.lowercase() ?: "", if (led) "LED type" else "", if (HID_RE.containsMatchIn(t.g(1))) "HID" else "")
+                        .filter { it.isNotEmpty() }.joinToString(", ")
+                    found.add(key, t.g(2), page, line, label, rank = if (led || label == "HID") 1 else 0)
+                }
+            }
+            if (weights) {
+                val e = KIA_ENGINE_RE.findAll(line).map { "${it.g(1)}L ${SPACE_RE.replace(it.g(2), " ")}" }.toList()
+                if (e.isNotEmpty()) cars = e
+                val here = KIA_BODY_RE.findAll(line).map { it.value }.toList()
+                if (here.size >= 2) bodies = here
+                val t = at(KIA_WEIGHT_RE, line) ?: continue
+                val values = KIA_WEIGHT_CELL_RE.findAll(t.g(2)).map { it.g(1) }.toList()
+                // Which columns are under which engine: a body that comes again starts the next engine.
+                val heads = ArrayList<Pair<Int, String>>()
+                var group = 0
+                val seen = HashSet<String>()
+                for (body in bodies) {
+                    if (body in seen) { group++; seen.clear() }
+                    seen += body
+                    heads += group to body
+                }
+                val named = heads.isNotEmpty() && heads.size == values.size && heads.last().first + 1 == cars.size
+                values.forEachIndexed { n, v ->
+                    val about = if (named) "${cars[heads[n].first]}, ${heads[n].second}; " else ""
+                    found.add("gvwr", v.replace(",", ""), page, snippet, about + gearbox.getValue(t.g(1)))
+                }
+            }
+        }
+    }
+
     private fun sentences(lines: List<String>, page: Int, found: Found) {
         val text = join(lines)
         for (m in OIL_FOR_ENGINE_RE.findAll(text)) found.add("oil_type", "${m.g(2).uppercase()}-${m.g(3)}", page, around(text, m), "${m.g(1)} engine")
@@ -436,11 +601,13 @@ internal object CarSpecs {
     fun find(pages: List<List<String>>): Map<String, List<Option>> {
         val found = Found()
         val state = State()
+        val engines = kiaEngines(pages)
         pages.forEachIndexed { n, lines ->
             rows(lines, n + 1, found)
             dataPage(lines, n + 1, state, found)
             tireTable(lines, n + 1, state, found)
             nissan(lines, n + 1, found)
+            kia(lines, n + 1, engines, found)
             sentences(lines, n + 1, found)
         }
         return found.keys.mapValues { (_, opts) -> opts.values.sortedBy { it.rank } }
