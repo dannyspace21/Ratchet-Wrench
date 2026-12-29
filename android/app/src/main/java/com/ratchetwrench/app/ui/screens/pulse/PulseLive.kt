@@ -183,7 +183,7 @@ private fun AllReadings(on: Boolean, live: Map<String, Double>, available: List<
         if (!on) return@PageList
         val groups = Pids.GROUPS.filter { (g, _) -> g != "main" && available.any { it.group == g } }
         val shown = if (group == "main" || group == "all" || groups.any { it.first == group }) group else "main"
-        item(key = "groups") { Row(Modifier.horizontalScroll(rememberScrollState())) { Segmented(listOf("main" to "Main", "all" to "All") + groups.map { (g, t) -> g to (SHORT[g] ?: t) }, shown) { group = it } } }
+        item(key = "groups") { Row(Modifier.horizontalScroll(rememberScrollState())) { Segmented(listOf("main" to "Main", "all" to "All") + groups.map { (g, t) -> g to (SHORT[g] ?: t) }, shown, describe = { l, x -> "$l, ${if (x) "selected" else "not selected"}" }) { group = it } } }
         fun rows(title: String, list: List<Pid>) { if (list.isNotEmpty()) item(key = "g-$title") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
