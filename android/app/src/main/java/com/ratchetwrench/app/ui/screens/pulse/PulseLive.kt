@@ -149,7 +149,7 @@ internal fun LivePage(nav: NavHostController, v: Vehicle, now: List<HealthNow>?,
     }
     Column {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
-            Segmented(LIVE, sub, describe = { l, x -> "$l, ${if (x) "selected" else "not selected"}" }, onSelect = onSub)
+            Segmented(LIVE, sub, fill = true, describe = { l, x -> "$l, ${if (x) "selected" else "not selected"}" }, onSelect = onSub)
         }
         PageTransition(sub, { p -> LIVE.indexOfFirst { it.first == p } }) { shown ->
             when (shown) {

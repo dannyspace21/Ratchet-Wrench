@@ -76,7 +76,7 @@ internal fun FuelBreakdown(t: DriveTrip, unit: String) {
             Text(fuel(f.total, unit) + (cost(f.total)?.let { ", about $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) { shown(f).forEach { k -> val n = f.percents.getValue(k)
             Box(Modifier.weight(maxOf(n, 6).toFloat()).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(COLORS.getValue(k)).then(if (k == kind) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(8.dp)) else Modifier)
-                .clickable { kind = k }.semantics { contentDescription = "${k.label}, $n percent" }, contentAlignment = Alignment.Center) { if (n >= 10) Text("$n%", color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1) }
+                .clickable { kind = k }.semantics { contentDescription = "${k.label}, $n percent" }, contentAlignment = Alignment.Center) { if (n >= 13) Text("$n%", color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1) }
         } }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { shown(f).forEach { Named(it) } }
         Column(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)) {

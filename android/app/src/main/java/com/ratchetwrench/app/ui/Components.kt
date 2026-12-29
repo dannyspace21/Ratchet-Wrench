@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.Dp
@@ -257,22 +258,22 @@ fun SuggestField(label: String, value: String, onChange: (String) -> Unit, optio
     }
 }
 
-/** Two-to-four option toggle (Maintenance / Repair, Light / Dark / System …). */
+/** Two-to-four option toggle (Maintenance / Repair, Light / Dark / System …). [fill]: as wide as the screen, in equal parts, so none is cut off. */
 @Composable
-fun Segmented(options: List<Pair<String, String>>, selected: String, describe: ((label: String, on: Boolean) -> String)? = null, onSelect: (String) -> Unit) {
-    Row(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp),
+fun Segmented(options: List<Pair<String, String>>, selected: String, fill: Boolean = false, describe: ((label: String, on: Boolean) -> String)? = null, onSelect: (String) -> Unit) {
+    Row(Modifier.then(if (fill) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((value, label) in options) {
             val on = value == selected
-            Box(Modifier.clip(RoundedCornerShape(11.dp))
+            Box(Modifier.then(if (fill) Modifier.weight(1f) else Modifier).clip(RoundedCornerShape(11.dp))
                 .background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
                 .then(if (on) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(11.dp)) else Modifier)
                 .heightIn(min = 44.dp)
                 .clickable { onSelect(value) }
                 .then(if (describe != null) Modifier.semantics { contentDescription = describe(label, on) } else Modifier)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = if (fill) 4.dp else 16.dp),
                 contentAlignment = Alignment.Center) {
-                NoCopy { Text(label, fontWeight = FontWeight.SemiBold,
+                NoCopy { Text(label, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
