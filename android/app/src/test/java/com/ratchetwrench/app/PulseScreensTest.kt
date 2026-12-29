@@ -46,7 +46,7 @@ class PulseScreensTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
-    @After fun stop() { Pulse.disconnect() }
+    @After fun stop() { Pulse.disconnect(); Pulse.MISFIRE_EVERY_MS = 4_000L; com.ratchetwrench.app.ui.screens.pulse.PulseJump.run { to = ""; leak = null } }
 
     private fun waitForText(text: String, substring: Boolean = false) {
         try {
@@ -144,8 +144,8 @@ class PulseScreensTest {
         org.junit.Assert.assertTrue("no light before connecting", rule.onAllNodesWithContentDescription("Adapter connected").fetchSemanticsNodes().isEmpty())
         click("Pulse")
         click("Connect")
-        waitForText("Connected · Demo adapter")
-        waitForText("2 trouble codes")
+        waitForText("All readings"); waitForText("Main")
+        waitForText("2 trouble codes", substring = true)
     }
 
     @Test
@@ -153,16 +153,18 @@ class PulseScreensTest {
         startWithVehicle()
         chooseDemoAdapter()
         connectFromPulseTab()
-        waitForText("LIVE READINGS")
+        // while connected, the connection is behind the green light
+        org.junit.Assert.assertTrue(rule.onAllNodesWithText("Connected · Demo adapter").fetchSemanticsNodes().isEmpty())
         waitForText("Engine speed")
         snap("3-pulse-tab")
+        click("All, not selected")
         scrollTo("Transmission fluid")                    // a Lexus: the manufacturer's own reading
         scrollTo("O2 bank 1 sensor 2")
         snap("3b-pulse-more")
         // the green light, and its quick look
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Adapter connected").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithContentDescription("Adapter connected")[0].performClick(); rule.waitForIdle()
-        waitForText("Open Pulse"); waitForText("Disconnect"); waitForText("Coolant")
+        waitForText("Connected · Demo adapter"); waitForText("Open Pulse"); waitForText("Disconnect"); waitForText("Coolant")
         rule.mainClock.advanceTimeBy(1000); snap("4-quick-look")
         click("Open Pulse")
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Open Pulse").fetchSemanticsNodes().isEmpty() }
@@ -214,7 +216,9 @@ class PulseScreensTest {
         snap("9b-frodo-codes")
         // Disconnect: the light goes away
         click("Pulse")
-        click("Stop")
+        waitForText("Main")
+        rule.onAllNodesWithContentDescription("Adapter connected")[0].performClick(); rule.waitForIdle()
+        click("Disconnect")
         rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Adapter connected").fetchSemanticsNodes().isEmpty() }
     }
 
@@ -291,6 +295,99 @@ class PulseScreensTest {
         click("Done")
         val e = kotlinx.coroutines.runBlocking { db.diag().observeEvents(v.id).first() }
         org.junit.Assert.assertEquals(listOf("" to "cleared"), e.map { it.codes to it.kind })
+    }
+
+    /** Live's three pages (D206): a reading pinned from its sheet, the engine with a misfiring cylinder, a low tire checked with a gauge, and the leak test. */
+    @Test
+    fun liveEngineMapTiresAndTheLeakTest() {
+        startWithVehicle()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val db = com.ratchetwrench.app.data.AppDatabase.get(ctx); val store = com.ratchetwrench.app.data.SecureStore(ctx)
+        val v = kotlinx.coroutines.runBlocking {
+            val v = db.vehicles().all().single(); val repo = com.ratchetwrench.app.data.Repository(ctx); val now = System.currentTimeMillis()
+            repo.saveSpec(v.id, "tire_pressure_front", "35 psi", "user"); repo.saveSpec(v.id, "tire_pressure_rear", "35 psi", "user"); repo.saveSpec(v.id, "body_style", "Coupe", "user")
+            // eight drives with cylinder 3 getting worse, and warm-up, town and highway fuel in each
+            for (d in 8 downTo 1) for (m in 0..12) db.diag().putSnapshot(com.ratchetwrench.app.data.ObdSnapshot(vehicle_id = v.id, at = java.time.Instant.ofEpochMilli(now - d * 3 * 86_400_000L + m * 60_000).toString(),
+                readings = "trip_mf1=0;trip_mf3=${if (d > 4) 0 else (5 - d) * 11};trip_km=${m * 1.2};trip_l=${m * 0.11};trip_idle=${if (m > 9) (m - 9) * 60 else 0};trip_top=95;rpm=${if (m > 8) 750 else 1800};speed=${if (m > 8) 0 else if (m > 5) 95 else 40};coolant=${minOf(90, 30 + m * 15)};voltage=14.1;ltft1=${m % 3 + 12};stft1=1"))
+            v
+        }
+        chooseDemoAdapter()
+        Pulse.MISFIRE_EVERY_MS = 300
+        connectFromPulseTab()
+        Pulse.lastDemo!!.misfires = listOf(0, 1, 46, 2, 0, 0)
+        // pinning is in the reading's own sheet
+        click("All, not selected"); scrollTo("Intake air"); click("Intake air")
+        waitForText("Low"); snap("20-reading"); click("Pin to the top")
+        scrollTo("Main"); click("Main, not selected"); waitForText("Pinned"); waitForText("Intake air"); snap("20b-main")
+        // the engine: no layout in the specs, so it is asked once
+        click("Engine map, not selected")
+        waitForText("Which engine does it have?"); snap("21-ask-engine"); click("V6")
+        waitForText("Misfires this drive")
+        rule.waitUntil(60_000) { rule.onAllNodesWithText("Cylinder 3: 46").fetchSemanticsNodes().isNotEmpty() }
+        org.junit.Assert.assertEquals("V6", store.obdEngine(v.id))
+        org.junit.Assert.assertTrue("a part the car has no sensor for isn't drawn", rule.onAllNodesWithContentDescription("bank 2 sensor", substring = true).fetchSemanticsNodes().isEmpty())
+        snap("22-engine-map")
+        rule.onAllNodesWithContentDescription("Coolant:", substring = true)[0].performScrollTo().performClick(); waitForText("Normal right now", substring = true); click("Close")
+        rule.onAllNodesWithContentDescription("Cylinder 3, 46 misfires", substring = true)[0].performClick()
+        waitForText("Misfiring"); waitForText("Find out if it's the coil"); click("Cylinder 5"); waitForText("The coil is bad"); snap("23-cylinder"); click("Close")
+        click("Misfires this drive"); waitForText("Misfires by cylinder"); snap("23b-misfires"); click("Close")
+        waitForText("Cylinder 3 ·", substring = true)
+        // everything that needs a look is one line
+        click("Cylinder 3 ·", substring = true); waitForText("Needs a look"); waitForText("Cylinder 3 is misfiring"); snap("24-looks"); click("Close")
+        // tires: this car gives none, so they are measured by hand
+        click("Tires, not selected"); waitForText("Tire light on?"); snap("25-tires-none")
+        click("Enter gauge readings"); for ((w, p) in listOf("Front left" to "35", "Front right" to "26", "Rear left" to "36", "Rear right" to "35")) type(w, p)
+        snap("25b-gauge"); click("Save")
+        waitForText("Front right tire is low"); waitForText("Add 9 psi to reach 35", substring = true); snap("26-tire-low")
+        rule.onAllNodesWithContentDescription("Front right: 26 Low")[0].performScrollTo().performClick(); waitForText("It should be 35 psi, measured cold."); snap("26b-wheel"); click("Close")
+        // the leak test
+        click("Trips"); waitForText("Where the fuel went"); snap("27-trips-fuel")
+        click("Last trip"); waitForText("Stop and go", substring = true); type("Fuel price per gallon", "3.29"); waitForText("$", substring = true); snap("27b-trip-fuel"); click("Close")
+        click("Health"); waitForText("Cylinder 3 is misfiring"); waitForText("2 things to fix now"); snap("28-health")
+        scrollTo("Test for an air leak"); click("Test for an air leak")
+        val t0 = System.currentTimeMillis(); com.ratchetwrench.app.ui.screens.pulse.leakClock = { t0 + (System.currentTimeMillis() - t0) * 15 }
+        try {
+            waitForText("Leave it idling in Park"); snap("29-leak-start")
+            rule.waitUntil(15_000) { rule.onAllNodes(hasText("Start the test") and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            click("Start the test")
+            rule.waitUntil(60_000) { rule.onAllNodesWithText("Most likely an air leak").fetchSemanticsNodes().isNotEmpty() }
+            snap("29b-leak-result")
+        } finally { com.ratchetwrench.app.ui.screens.pulse.leakClock = System::currentTimeMillis }
+        click("Show me where on the engine"); waitForText("Look here first", substring = true); snap("30-leak-shown")
+        click("Codes"); waitForText("Leak test: most likely an air leak"); snap("31-codes")
+        click("Leak test: most likely an air leak"); waitForText("At 2,500 rpm"); click("Close")
+    }
+
+    /** Tire sensors that aren't confirmed on this model: nothing is called low until the owner has checked one with a gauge. */
+    @Test
+    fun tireSensorsAreCheckedOnce() {
+        startWithVehicle()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        val db = com.ratchetwrench.app.data.AppDatabase.get(ctx); val store = com.ratchetwrench.app.data.SecureStore(ctx)
+        val ask = com.ratchetwrench.app.domain.obd.MakerBook.asks("Lexus", "RC 350", 0).first { a -> a.sensors.count { com.ratchetwrench.app.domain.obd.Tires.wheel(it.pid) != null } == 4 }
+        val wheels = ask.sensors.mapNotNull { s -> com.ratchetwrench.app.domain.obd.Tires.wheel(s.pid)?.let { it.first to s.pid.key } }.sortedBy { it.first }.map { it.second }
+        val v = kotlinx.coroutines.runBlocking {
+            val v = db.vehicles().all().single(); val now = System.currentTimeMillis()
+            com.ratchetwrench.app.data.Repository(ctx).run { saveSpec(v.id, "tire_pressure_front", "35 psi", "user"); saveSpec(v.id, "tire_pressure_rear", "35 psi", "user") }
+            fun kpa(psi: Double) = psi / com.ratchetwrench.app.domain.obd.Tires.PSI_PER_KPA
+            for (d in 40 downTo 1 step 3) db.diag().putSnapshot(com.ratchetwrench.app.data.ObdSnapshot(vehicle_id = v.id, at = java.time.Instant.ofEpochMilli(now - d * 86_400_000L).toString(),
+                readings = wheels.mapIndexed { i, k -> "$k=${"%.1f".format(java.util.Locale.US, kpa(if (i == 1) 26.0 + d * 0.22 else 35.0 + (d % 2) * 0.5))}" }.joinToString(";")))
+            store.setObdTires(v.id, com.ratchetwrench.app.domain.obd.TireSetup(source = com.ratchetwrench.app.domain.obd.TireSource(wheels, true, false)).save())
+            v
+        }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Lexus", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodesWithText("Lexus", substring = true)[0].performClick(); rule.waitForIdle()
+        click("Pulse"); click("Tires, not selected")
+        waitForText("Is it really the front right?"); waitForText("Pressure trend"); snap("32-tire-check")
+        click("Health"); org.junit.Assert.assertTrue("not a warning yet", rule.onAllNodesWithText("tire is low", substring = true).fetchSemanticsNodes().isEmpty())
+        click("Live")
+        click("I checked with a gauge"); waitForText("Which tire measured lowest?"); snap("32b-which"); click("Rear left")
+        waitForText("Rear left tire is low")
+        org.junit.Assert.assertEquals(listOf(0, 2, 1, 3), com.ratchetwrench.app.domain.obd.TireSetup.parse(store.obdTires(v.id)).order)
+        snap("33-tire-placed")
+        rule.onAllNodesWithContentDescription("Rear left:", substring = true)[0].performScrollTo().performClick(); waitForText("a week while the others hold", substring = true); snap("33b-wheel"); click("Close")
+        click("Health"); waitForText("Rear left tire is low"); click("Live")
+        click("Tires were rotated"); waitForText("The trend starts again today.", substring = true); click("Front left"); waitForText("No tire pressures yet")
     }
 
     /** The two home screen widgets draw in every state, at one row's height. */

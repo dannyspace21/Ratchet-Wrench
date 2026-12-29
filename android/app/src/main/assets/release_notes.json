@@ -2,6 +2,19 @@
   "_comment": "Release notes shown in the app ('What's new' pop-up after an update, and Settings > Release notes) and on the GitHub release page. Newest first. EVERY Android release needs an entry here whose version matches the release (1.0.<workflow run number>); the release workflow refuses to publish otherwise. Keep it high level and in plain English.",
   "releases": [
     {
+      "version": "2.6.0",
+      "date": "2026-12-28",
+      "new": [
+        "Pulse > Live has a new look. Switch between All readings, Engine map and Tires, and everything that needs a look is on one line at the top.",
+        "All readings opens on the main ones, with anything outside normal first. A bar beside each reading shows where normal is.",
+        "Engine map draws your own engine with its live readings. On cars that count misfires, it shows which cylinder is misfiring, with its last eight drives.",
+        "Tires shows the pressure of each wheel, marks the low one and keeps the trend. If your car doesn't give pressures, enter them from a gauge.",
+        "A one-minute test tells an air leak from a fuel problem. Start it from Health, from a lean code, or from a fuel trim reading.",
+        "Each trip shows where the fuel went: idling, warming up, stop and go, or highway. Add your fuel price to see the cost."
+      ],
+      "fixed": []
+    },
+    {
       "version": "2.5.36",
       "date": "2026-12-28",
       "new": [

@@ -1533,3 +1533,17 @@ Daniel asked for the sweet spot between storage and comparing with 1,000 miles a
 - **Now and before**, on a reading's All drives page: the last 100 miles next to about 500, 1,000, 5,000, 10,000, 25,000 and 50,000 miles ago, each within a quarter of that distance. Only those with readings show. It gives numbers and never says why they changed.
 - A corrected mileage doesn't count as distance: a step no car could have driven in that time is replaced by the drive's own length.
 - Phone-only release.
+
+## D206 — The new Pulse > Live, and what comes with it (phone 2.6.0)
+
+Daniel picked the parts from HTML mockups, asked that Live not mean a lot of scrolling, and set the order: All readings, Engine map, Tires.
+
+- **Live is three pages behind a switch.** Warnings share one line that opens them; a reading past a safe limit still shows as a full card. While connected the connection is behind the green light, and its card only comes back with a question (another VIN, the odometer).
+- **All readings:** rows with a bar instead of tiles. It opens on Main, with anything outside normal and the pinned ones; the rest is under All or a group. A reading is pinned from its own sheet, so the stars are gone (Frodo keeps its own). Normal ranges are general, depend on what the engine is doing (`LiveRange.kt`), and never raise a warning: `LiveWatch` still does that.
+- **Engine map:** drawn from the specs (`EngineShape.kt`): rows, cylinder numbers by make, and only the sensors the car lists, so a V6 with one rear sensor has one catalyst. When the specs don't say, the owner picks the layout once. A make without a known numbering says to check it.
+- **Misfires by cylinder** come from the car's own test results (service 06, read only), one cylinder every few seconds, not after a drop in the drive. They are saved with the trip as `trip_mf1` to `trip_mf12`. A code such as P0303 marks its cylinder on any car.
+- **Tires:** pressures come from the manufacturer's sensors. Unless they are confirmed for the model and named by wheel, nothing is called low until the owner checks once with a gauge; that also puts each sensor on its wheel. Low is a quarter under the door sticker, like the dash light. The trend uses the first reading of each day and compares a tire with the other three, so cold weather isn't a leak. Gauge readings work for any car.
+- **Air leak test** (`LeakTest.kt`): fuel trim at idle against 2,500 rpm. The driver holds the pedal; the app only reads. Results are kept on the phone under Codes.
+- **Trips** keep everything they had. Where the fuel went is worked out from the saved minutes, so it is close, not exact. Costs show once a fuel price is entered.
+- **Health** and **Codes** keep everything too; a misfire or a low tire shows on top of Health.
+- Not tried on a real car yet. Nothing about inspections in Pulse, nothing from Pulse in Metrics, no Pulse on motorcycles. Phone-only release.
