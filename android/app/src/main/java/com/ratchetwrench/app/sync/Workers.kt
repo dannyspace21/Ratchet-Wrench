@@ -112,7 +112,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         /**
          * Check all reminders on the phone and notify about due ones.  The
          * twice-a-day check repeats a reminder at most every 3 days;
-         * [force] ("Check reminders now") shows every due one immediately.
+         * [force] ("Check Reminders Now") shows every due one immediately.
          */
         suspend fun checkAndNotify(context: Context, force: Boolean = false): Int {
             val store = SecureStore(context)
@@ -151,7 +151,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 }
 
 /**
- * Pulse's quiet check (D141): every 15 minutes or so, if "Check for codes when the car is on" is on, connect to the adapter, read the
+ * Pulse's quiet check (D141): every 15 minutes or so, always (no switch, D208), connect to the adapter, read the
  * codes, and let go.  When the car is off the adapter can't reach it and the check simply ends.  Nothing shows while it runs; the only
  * notification is for a NEW trouble code.  Skipped while the app is already connected, and never for the demo adapter.
  */
@@ -160,7 +160,7 @@ class PulseCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val ctx = applicationContext
         val store = SecureStore(ctx)
         val vid = store.obdVehicle
-        if (!store.obdAutoCheck || store.obdAddress.isEmpty() || store.obdAddress == "demo" || vid.isEmpty()) return@withContext Result.success()
+        if (store.obdAddress.isEmpty() || store.obdAddress == "demo" || vid.isEmpty()) return@withContext Result.success()
         if (com.ratchetwrench.app.data.Pulse.state.value.phase != "off" && com.ratchetwrench.app.data.Pulse.state.value.phase != "error") return@withContext Result.success()
         if (!com.ratchetwrench.app.data.Pulse.hasPermission(ctx)) return@withContext Result.success()
         var link: com.ratchetwrench.app.domain.obd.ObdLink? = null
@@ -180,7 +180,7 @@ class PulseCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
         fun schedule(context: Context) {
             val wm = WorkManager.getInstance(context)
-            if (!SecureStore(context).obdAutoCheck || SecureStore(context).obdAddress.let { it.isEmpty() || it == "demo" }) { wm.cancelUniqueWork("pulse-check"); return }
+            if (SecureStore(context).obdAddress.let { it.isEmpty() || it == "demo" }) { wm.cancelUniqueWork("pulse-check"); return }
             val req = PeriodicWorkRequestBuilder<PulseCheckWorker>(15, TimeUnit.MINUTES).build()
             wm.enqueueUniquePeriodicWork("pulse-check", ExistingPeriodicWorkPolicy.KEEP, req)
         }

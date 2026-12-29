@@ -86,7 +86,7 @@ val PRO_FG = Color(0xFFC2410C)
 val FREE_BG = Color(0xFFDCFCE7)
 val FREE_FG = Color(0xFF15803D)
 
-/** The small "Coming soon" tag on greyed-out features (computer sync in the Play build, D166). */
+/** The small "Coming Soon" tag on greyed-out features (computer sync in the Play build, D166). */
 @Composable
 fun SoonTag(modifier: Modifier = Modifier) {
     Text("COMING SOON", modifier.clip(RoundedCornerShape(50)).background(Color(0xFFE5E7EB)).padding(horizontal = 8.dp, vertical = 2.dp),

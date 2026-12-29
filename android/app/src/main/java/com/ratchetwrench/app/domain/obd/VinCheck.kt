@@ -3,7 +3,7 @@ package com.ratchetwrench.app.domain.obd
 
 import com.ratchetwrench.app.domain.Vin
 
-/** [same]: null when it can't be told.  [says] is for Connection details, so it never holds a VIN. */
+/** [same]: null when it can't be told.  [says] is for Connection Logs, so it never holds a VIN. */
 data class VinCheck(val same: Boolean?, val says: String) {
     companion object {
         /** [saved] with the vehicle, [read] from the car, and [confirmed]: the VIN the owner said is this vehicle's. */

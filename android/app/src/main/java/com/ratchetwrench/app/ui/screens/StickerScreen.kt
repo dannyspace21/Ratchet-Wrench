@@ -164,8 +164,8 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
                 photos.forEach { PhotoThumb(Attachment(id = it, localPath = it), 88.dp) }
             }
             if (photos.isNotEmpty()) {
-                PrimaryButton("Read stickers (on this phone)", "scan", Modifier.fillMaxWidth(), enabled = !busy) { readOnPhone() }
-                if (!draft && repo.store.mode == "server" && repo.store.serverAiVision) SecondaryButton("Try AI vision instead…", "warning", Modifier.fillMaxWidth(), enabled = !busy) { askAi = true }
+                PrimaryButton("Read Stickers (on This Phone)", "scan", Modifier.fillMaxWidth(), enabled = !busy) { readOnPhone() }
+                if (!draft && repo.store.mode == "server" && repo.store.serverAiVision) SecondaryButton("Try AI Vision Instead…", "warning", Modifier.fillMaxWidth(), enabled = !busy) { askAi = true }
             }
             status?.let { Text(it, color = LocalExtra.current.muted) }
 
@@ -182,7 +182,7 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
                         }
                     }
                 }
-                PrimaryButton("Save approved fields", "check", Modifier.fillMaxWidth()) {
+                PrimaryButton("Save Approved Fields", "check", Modifier.fillMaxWidth()) {
                     if (v == null) {
                         // Not saved yet: hand everything back to Add vehicle, which keeps it with the vehicle when it's saved.
                         val kept = proposals.filter { it.keep && it.value.isNotBlank() }
@@ -209,13 +209,13 @@ fun StickerScreen(nav: NavHostController, vehicleId: String) {
                         com.ratchetwrench.app.ui.onMain { nav.safeBack() }
                     }
                 }
-                SecondaryButton("Reject all", modifier = Modifier.fillMaxWidth()) { proposals.clear() }
+                SecondaryButton("Reject All", modifier = Modifier.fillMaxWidth()) { proposals.clear() }
             }
         }
     }
     if (askAi) AlertDialog(onDismissRequest = { askAi = false },
         title = { Text("Send photos to a third party?") },
         text = { Text("AI vision uploads these sticker photos to your server, which sends them to Anthropic's Claude API over the internet to be read. Only use it if you're comfortable with that. On-phone reading keeps photos private.") },
-        confirmButton = { TextButton({ askAi = false; readWithAi() }) { Text("Send for AI reading") } },
+        confirmButton = { TextButton({ askAi = false; readWithAi() }) { Text("Send for AI Reading") } },
         dismissButton = { TextButton({ askAi = false }) { Text("Cancel") } })
 }

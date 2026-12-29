@@ -117,13 +117,13 @@ fun GarageScreen(nav: NavHostController) {
         com.ratchetwrench.app.ui.AlertDialog(
             onDismissRequest = { CrashLog.clear(ctx); crash = null },
             title = { Text("Ratchet Wrench closed unexpectedly") },
-            text = { Text("Sorry about that. The error details were saved on this phone only. Tap “Copy details” and paste them to whoever helps you fix it.") },
+            text = { Text("Sorry about that. The error details were saved on this phone only. Tap “Copy Details” and paste them to whoever helps you fix it.") },
             confirmButton = {
                 com.ratchetwrench.app.ui.TextButton({
                     val clip = ctx.getSystemService(android.content.ClipboardManager::class.java)
                     clip?.setPrimaryClip(android.content.ClipData.newPlainText("Ratchet Wrench crash", details))
                     CrashLog.clear(ctx); crash = null
-                }) { Text("Copy details") }
+                }) { Text("Copy Details") }
             },
             dismissButton = { com.ratchetwrench.app.ui.TextButton({ CrashLog.clear(ctx); crash = null }) { Text("Dismiss") } },
         )
@@ -147,8 +147,8 @@ fun GarageScreen(nav: NavHostController) {
             onDismissRequest = {},
             title = { Text("Send crash reports?") },
             text = { Text(com.ratchetwrench.app.ui.CRASH_REPORTS_TEXT) },
-            confirmButton = { com.ratchetwrench.app.ui.TextButton({ answer(true) }) { Text("Send reports") } },
-            dismissButton = { com.ratchetwrench.app.ui.TextButton({ answer(false) }) { Text("Don't send") } },
+            confirmButton = { com.ratchetwrench.app.ui.TextButton({ answer(true) }) { Text("Send Reports") } },
+            dismissButton = { com.ratchetwrench.app.ui.TextButton({ answer(false) }) { Text("Don't Send") } },
         )
     }
 
@@ -180,7 +180,7 @@ fun GarageScreen(nav: NavHostController) {
 
     val photos by repo.db.attachments().observeVehiclePhotos().collectAsState(initial = emptyList())
 
-    // The phone's Garage is kept simple: your vehicles and "Add vehicle".
+    // The phone's Garage is kept simple: your vehicles and "Add Vehicle".
     // What's due, and the work done, are on each vehicle's own screen.
     Scaffold(
         topBar = {
@@ -325,9 +325,9 @@ private fun GarageCard(v: com.ratchetwrench.app.data.Vehicle, photos: List<com.r
                 androidx.compose.foundation.layout.Box(
                     Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                        .clickable(onClickLabel = "Edit vehicle", role = androidx.compose.ui.semantics.Role.Button, onClick = onEdit),
+                        .clickable(onClickLabel = "Edit Vehicle", role = androidx.compose.ui.semantics.Role.Button, onClick = onEdit),
                     contentAlignment = Alignment.Center,
-                ) { UiIcon("edit", Modifier.size(20.dp), MaterialTheme.colorScheme.primary, description = "Edit vehicle") }
+                ) { UiIcon("edit", Modifier.size(20.dp), MaterialTheme.colorScheme.primary, description = "Edit Vehicle") }
             }
         }
     }

@@ -88,7 +88,7 @@ fun BugReportScreen(nav: NavHostController) {
                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (BugReports.enabled) {
-                PrimaryButton(if (sending) "Sending…" else "Send report", "check", Modifier.fillMaxWidth(), enabled = !sending) {
+                PrimaryButton(if (sending) "Sending…" else "Send Report", "check", Modifier.fillMaxWidth(), enabled = !sending) {
                     if (summary.trim().length < 5) { error = "Please describe the problem in a few words."; return@PrimaryButton }
                     BugReports.tooSoon(repo.store.bugReportTimes)?.let { error = it; return@PrimaryButton }
                     sending = true
@@ -103,7 +103,7 @@ fun BugReportScreen(nav: NavHostController) {
                         }
                     }
                 }
-                if (error != null) SecondaryButton("Open on GitHub instead", "external", Modifier.fillMaxWidth()) { openOnGitHub() }
+                if (error != null) SecondaryButton("Open on GitHub Instead", "external", Modifier.fillMaxWidth()) { openOnGitHub() }
             } else {
                 Text("Sending from inside the app isn't set up in this version, so this opens the report on GitHub (a free account is needed).",
                     style = MaterialTheme.typography.bodySmall)

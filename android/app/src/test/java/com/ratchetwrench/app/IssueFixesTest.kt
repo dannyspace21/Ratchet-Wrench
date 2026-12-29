@@ -50,7 +50,7 @@ class IssueFixesTest {
         assertEquals("3900 lb", repo.db.specs().find(v.id, "curb_weight")!!.value)
     }
 
-    /** #5: "Check reminders now" shows every due reminder, even one notified recently. */
+    /** #5: "Check Reminders Now" shows every due reminder, even one notified recently. */
     @Test fun checkNowShowsDueRemindersEvenIfRecentlyNotified() = runBlocking {
         shadowOf(ctx as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         ReminderWorker.createChannel(ctx)

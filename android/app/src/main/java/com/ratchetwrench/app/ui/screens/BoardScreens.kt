@@ -346,7 +346,7 @@ private fun JobSheet(c: JobTime.Card, d: BoardData, onClose: () -> Unit, onStart
             if (c.recall != null) PrimaryButton("Mark Fixed", "check", Modifier.fillMaxWidth()) { onLog() }
             else PrimaryButton("Start Job", "timer", Modifier.fillMaxWidth()) { onStart() }
             if (c.job != null && c.reminder == null && c.recall == null) TextButton({ confirmRemove = true }, Modifier.fillMaxWidth()) {
-                Text("Remove from the board", color = MaterialTheme.colorScheme.error)
+                Text("Remove from the Board", color = MaterialTheme.colorScheme.error)
             }
         }
     }

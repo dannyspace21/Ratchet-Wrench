@@ -281,9 +281,9 @@ internal fun ReadingSheet(nav: NavHostController, v: Vehicle, p: Pid, pinned: Bo
             FactTiles(listOf("Low" to text(x.min()), "Average" to text(x.average()), "High" to text(x.max())))
         }
         about(p.key)?.let { Text(it) }
-        if (out && (values[p.key] ?: 0.0) > 0 && (bank != null || p.key.startsWith("ltft"))) PrimaryButton("Test for an air leak", null, Modifier.fillMaxWidth()) { onDismiss(); nav.navigate("leak/${v.id}") }
+        if (out && (values[p.key] ?: 0.0) > 0 && (bank != null || p.key.startsWith("ltft"))) PrimaryButton("Test for an Air Leak", null, Modifier.fillMaxWidth()) { onDismiss(); nav.navigate("leak/${v.id}") }
         if (p.group == "main" || bank != null) SecondaryButton("Close", null, Modifier.fillMaxWidth(), onClick = onDismiss)
-        else PrimaryButton(if (pinned) "Remove from the top" else "Pin to the top", null, Modifier.fillMaxWidth()) { onPin(); onDismiss() }
+        else PrimaryButton(if (pinned) "Remove from the Top" else "Pin to the Top", null, Modifier.fillMaxWidth()) { onPin(); onDismiss() }
     }
 }
 
@@ -382,7 +382,7 @@ internal fun CylinderSheet(n: Int, shape: EngineShape?, m: MisfireState, trips: 
         if (!bad) Text("A stray misfire now and then is nothing to chase.")
         else if (other != null) {
             Column { Text("Find out if it's the coil", fontWeight = FontWeight.Bold); Text("With the engine off, swap its coil with cylinder $other's, then drive again. Which one misfires now?") }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { SecondaryButton("Cylinder $other", null, Modifier.weight(1f)) { swap = true }; SecondaryButton("Still cylinder $n", null, Modifier.weight(1f)) { swap = false } }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { SecondaryButton("Cylinder $other", null, Modifier.weight(1f)) { swap = true }; SecondaryButton("Still Cylinder $n", null, Modifier.weight(1f)) { swap = false } }
             swap?.let { moved -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)) {
                 Text(if (moved) "The coil is bad" else "It isn't the coil", fontWeight = FontWeight.Bold)
                 Text(if (moved) "The misfire moved with it. Replace the coil that is now on cylinder $other." else "Check the spark plug next, then the injector and the compression.")

@@ -1,14 +1,14 @@
 // ReminderScreen.kt — one maintenance reminder.
 //
 // Tapping a reminder opens this page instead of jumping straight into
-// editing its schedule.  The main action is "Mark as done": date (today)
+// editing its schedule.  The main action is "Mark as Done": date (today)
 // and mileage (the vehicle's current mileage) are filled in, and "Also add
 // it to the history" is on, so one tap
 //   * sets the reminder's last-done date AND mileage (so a "whichever comes
 //     first" reminder can't stay overdue on the mileage side),
 //   * adds the matching record to the vehicle's history,
 //   * and the status (Overdue → OK) updates right away.
-// "Edit schedule" changes the frequency; "Find Products" is Smart Shopping.
+// "Edit Schedule" changes the frequency; "Find Products" is Smart Shopping.
 package com.ratchetwrench.app.ui.screens
 
 import com.ratchetwrench.app.ui.dateBlock
@@ -94,7 +94,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
 
     Scaffold(topBar = {
         TopBar(name, onBack = { nav.safeBack() }) {
-            IconButton({ editing = true }) { UiIcon("edit", description = "Edit schedule") }
+            IconButton({ editing = true }) { UiIcon("edit", description = "Edit Schedule") }
         }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -128,7 +128,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
                     Switch(addToHistory, { addToHistory = it })
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                PrimaryButton("Mark as done", "check", Modifier.fillMaxWidth()) {
+                PrimaryButton("Mark as Done", "check", Modifier.fillMaxWidth()) {
                     if (runCatching { LocalDate.parse(date) }.isFailure) { error = "Enter the date as YYYY-MM-DD."; return@PrimaryButton }
                     dateBlock(date, v.year).let { if (it.isNotEmpty()) { error = it; return@PrimaryButton } }
                     scope.launch {
@@ -140,7 +140,7 @@ fun ReminderScreen(nav: NavHostController, id: String) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton("Edit schedule", "edit") { editing = true }
+                SecondaryButton("Edit Schedule", "edit") { editing = true }
                 if (shopItems.isNotEmpty()) SecondaryButton("Find Products", "cart") { shopping = shopItems }
             }
             // Collect what this job needs on the shopping list (doesn't mark it done).
@@ -153,10 +153,10 @@ fun ReminderScreen(nav: NavHostController, id: String) {
             listMessage?.let { m ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(m, Modifier.weight(1f), color = LocalExtra.current.muted)
-                    TextButton({ nav.navigate("shopping") }) { Text("View list") }
+                    TextButton({ nav.navigate("shopping") }) { Text("View List") }
                 }
             }
-            TextButton({ confirmDelete = true }) { Text("Delete reminder", color = MaterialTheme.colorScheme.error) }
+            TextButton({ confirmDelete = true }) { Text("Delete Reminder", color = MaterialTheme.colorScheme.error) }
         }
     }
     if (editing) ReminderEditor(v, r) { editing = false }

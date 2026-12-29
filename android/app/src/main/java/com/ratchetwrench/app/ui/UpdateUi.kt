@@ -55,7 +55,7 @@ fun UpdateBanner() {
         is UpdateState.Installing -> "Installing update ${s.version}… tap “Update” if Android asks." to null
         is UpdateState.NeedsPermission -> "An update is ready. Allow Ratchet Wrench to install its updates (one time)." to
             ("Allow" to { openInstallPermission(ctx) })
-        is UpdateState.Failed -> s.message to ("Try again" to { scope.launch { Updater.check(ctx, userAsked = true) }; Unit })
+        is UpdateState.Failed -> s.message to ("Try Again" to { scope.launch { Updater.check(ctx, userAsked = true) }; Unit })
         else -> return
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(14.dp),
@@ -85,11 +85,11 @@ fun UpdateSettingsCard() {
             Text("Update automatically when I open the app (downloads on Wi-Fi)", Modifier.weight(1f))
             Switch(auto, { auto = it; Updater.setAutoEnabled(ctx, it) })
         }
-        SecondaryButton("Check for updates now", "sync") { scope.launch { Updater.check(ctx, userAsked = true) } }
+        SecondaryButton("Check for Updates Now", "sync") { scope.launch { Updater.check(ctx, userAsked = true) } }
         when (val s = state) {
             is UpdateState.UpToDate -> Text("You have the latest version.", color = LocalExtra.current.ok)
             is UpdateState.Failed -> Text(s.message, color = MaterialTheme.colorScheme.error)
-            is UpdateState.NeedsPermission -> SecondaryButton("Allow app updates (Android setting)") { openInstallPermission(ctx) }
+            is UpdateState.NeedsPermission -> SecondaryButton("Allow App Updates (Android Setting)") { openInstallPermission(ctx) }
             is UpdateState.Downloading -> Text("Downloading ${s.version}… ${s.percent}%")
             is UpdateState.Installing -> Text("Installing ${s.version}…")
             is UpdateState.Available -> Text("Version ${s.version} is available.")

@@ -291,7 +291,7 @@ class SecureStore(context: Context) {
         get() = prefs.getString("obd_log", "") ?: ""
         set(v) = prefs.edit().putString("obd_log", v).apply()
 
-    /** Pulse's last connection in numbers, one "Label: value" a line (Connection details). */
+    /** Pulse's last connection in numbers, one "Label: value" a line (Connection Logs). */
     var obdDetails: String
         get() = prefs.getString("obd_details", "") ?: ""
         set(v) = prefs.edit().putString("obd_details", v).apply()
@@ -301,7 +301,9 @@ class SecureStore(context: Context) {
         obdLog = (obdLog.lines().filter { it.isNotEmpty() } + line).takeLast(200).joinToString("\n")
     }
 
-    /** Pulse (D141): the OBD-II adapter this phone uses ("demo" = the built-in demo adapter), which vehicle it is plugged into, and the quiet code check. */
+    /** Pulse (D141): the OBD-II adapter this phone uses ("demo" = the built-in demo adapter, for tests only), and which vehicle it is plugged into. */
+    /** D208: the demo adapter can't be chosen any more; a phone that still uses it goes back to choosing its own. */
+    fun dropDemoAdapter() { if (obdAddress == "demo") { obdAddress = ""; obdName = "" } }
     /** Ratchet Wrench Pro bought on this phone (Google Play build; set by the purchase check once Play Billing is in). */
     var proUnlocked: Boolean
         get() = prefs.getBoolean("pro_unlocked", false)
@@ -356,9 +358,6 @@ class SecureStore(context: Context) {
     var obdPins: List<String>
         get() = (prefs.getString("obd_pins", null) ?: "now_econ,trip_km,atf_pan,clr_dist").split(',').filter { it.isNotEmpty() }
         set(v) = prefs.edit().putString("obd_pins", v.joinToString(",")).apply()
-    var obdAutoCheck: Boolean
-        get() = prefs.getBoolean("obd_auto_check", true)
-        set(v) = prefs.edit().putBoolean("obd_auto_check", v).apply()
 
     /** When we last notified about each reminder (so we don't repeat). */
     fun lastNotified(reminderId: String): Long = prefs.getLong("notified_$reminderId", 0)

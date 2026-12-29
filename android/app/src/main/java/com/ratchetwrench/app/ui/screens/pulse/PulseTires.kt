@@ -121,13 +121,13 @@ internal fun TiresPage(v: Vehicle, t: TireState?, on: Boolean, onSave: (TireSetu
                 if (!t.live && t.any && t.at != null) Text((if (t.byHand) "Measured by hand, " else "Last read ") + startOf(t.at).replaceFirstChar { it.lowercase() }.let { s -> if (s.startsWith("today") || s.startsWith("yest")) s else s.replaceFirstChar { it.uppercase() } }, style = MaterialTheme.typography.bodySmall, color = muted)
             }
             CarFromAbove(style, faces(t, unit), LocalExtra.current.warn, if (t.any) ({ wheel = it }) else null)
-            if (t.byHand) PrimaryButton(if (t.any) "Measure again" else "Enter gauge readings", null, Modifier.fillMaxWidth()) { sheet = "gauge" }
-            else if (!t.trusted && t.any) PrimaryButton("I checked with a gauge", null, Modifier.fillMaxWidth()) { sheet = "check" }
+            if (t.byHand) PrimaryButton(if (t.any) "Measure Again" else "Enter Gauge Readings", null, Modifier.fillMaxWidth()) { sheet = "gauge" }
+            else if (!t.trusted && t.any) PrimaryButton("I Checked with a Gauge", null, Modifier.fillMaxWidth()) { sheet = "check" }
             Trend(t, unit, t.lowest ?: 0)
         }
-        if (want == null) SecondaryButton("Add the door sticker's pressure", null, Modifier.fillMaxWidth()) { sheet = "sticker" }
-        if (!t.byHand && t.trusted && t.any) SecondaryButton("Tires were rotated", null, Modifier.fillMaxWidth()) { sheet = "rotated" }
-        if (t.setup.trusted == false) TextButton({ onSave(t.setup.copy(trusted = null)) }) { Text("Use the car's own sensors again") }
+        if (want == null) SecondaryButton("Add the Door Sticker's Pressure", null, Modifier.fillMaxWidth()) { sheet = "sticker" }
+        if (!t.byHand && t.trusted && t.any) SecondaryButton("Tires Were Rotated", null, Modifier.fillMaxWidth()) { sheet = "rotated" }
+        if (t.setup.trusted == false) TextButton({ onSave(t.setup.copy(trusted = null)) }) { Text("Use the Car's Own Sensors Again") }
     }
     wheel?.let { WheelSheet(t, it, unit) { wheel = null } }
     when (sheet) {
@@ -213,12 +213,12 @@ private fun PlaceSheet(t: TireState, unit: String, rotated: Boolean, onSave: (Ti
         val order = t.setup.order.toMutableList(); val a = order[lowest!!]; order[lowest] = order[i]; order[i] = a
         done(t.setup.copy(order = order, trusted = true))
     } }
-    if (rotated) (if (tells) SecondaryButton("Cancel", null, Modifier.fillMaxWidth(), onClick = onDismiss) else PrimaryButton("Start again today", null, Modifier.fillMaxWidth()) { done(t.setup) })
+    if (rotated) (if (tells) SecondaryButton("Cancel", null, Modifier.fillMaxWidth(), onClick = onDismiss) else PrimaryButton("Start Again Today", null, Modifier.fillMaxWidth()) { done(t.setup) })
     else {
         // numbered sensors stay unplaced until one of them stands out
-        if (!tells && t.source?.placed == true) PrimaryButton("Yes, they match", "check", Modifier.fillMaxWidth()) { done(t.setup.copy(trusted = true)) }
+        if (!tells && t.source?.placed == true) PrimaryButton("Yes, They Match", "check", Modifier.fillMaxWidth()) { done(t.setup.copy(trusted = true)) }
         if (!tells && t.source?.placed == false) Text("They are too close together to tell which sensor is on which wheel. Try again when one is lower, or let a little air out of one tire.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-        SecondaryButton(if (tells) "None of them is that low" else "No, they're wrong", null, Modifier.fillMaxWidth()) { done(t.setup.copy(trusted = false)) }
+        SecondaryButton(if (tells) "None of Them Is That Low" else "No, They're Wrong", null, Modifier.fillMaxWidth()) { done(t.setup.copy(trusted = false)) }
         TextButton(onDismiss) { Text("Cancel") }
     }
 }

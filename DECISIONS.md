@@ -1558,3 +1558,10 @@ Daniel sent three 2014 Forte books (owner's manual, warranty booklet, Features &
 - **Warranty booklets in sections:** a length belongs to the section and bullet it is printed under. Coverages for a second owner, for one state, or for some California cars say so in their name, and the owner removes what doesn't apply.
 - **Specs** are read for each engine size; the vehicle's engine decides which comes first. Pump octane ("87") is used, not the research number (91).
 - The phone and the server give the same result on all three whole books. Shared cases: `kia_forte_2014`, `kia_forte_guide_2014`, and the Kia cases in `warranty_tests.json` and `manual_tests.json`.
+
+## D208 — OBD-II Settings cleaned up, and capitalized buttons (phone 2.6.2)
+Daniel, 2026-12-29.
+- **No demo adapter on the screen.** `DemoLink` stays in the code for the tests, which set it in `SecureStore`. A phone that still had it chosen goes back to choosing its own adapter (`dropDemoAdapter`).
+- **"OBD-II adapter" is "OBD-II Settings"; "Connection details" is "Connection Logs"**, with no explanation under it.
+- **The check for new codes is always on**, with no switch, also for a phone that had it off. It still runs only with a chosen adapter and a vehicle, and only a new code sends a notification.
+- **Buttons are in title case** on the phone: every word starts with a capital except articles and short joining words (a, an, the, and, or, of, to, for, as, in, on, at, from, with, by), which do when they come first or last. Headings, filters, hints and messages stay in sentence case. The web is not changed.

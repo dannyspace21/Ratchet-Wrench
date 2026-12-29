@@ -175,8 +175,8 @@ fun ReportScreen(nav: NavHostController, vehicleId: String) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton("Take a picture", "camera") { nav.navigate("capture") }
-                    SecondaryButton("Upload a picture", "image") {
+                    SecondaryButton("Take a Picture", "camera") { nav.navigate("capture") }
+                    SecondaryButton("Upload a Picture", "image") {
                         pickCover.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 }

@@ -134,7 +134,7 @@ fun LazyListScope.insightItems(c: AlphaColors, cards: List<Insight>, points: Map
                 limits = listOfNotNull(r.low, r.high).map { Pids.show(p, it, unit).first }) { "Week of ${shortDay(it)}" }
             ChartLegend(marks.map { it.copy(name = "${it.name}, ${shortDay(it.at)}") }, HealthSigns.range(r, unit))
             AText(card.text, c.ink2, 12.5.sp)
-            AText("See every reading ›", c.acc, 13.sp, FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().clickable { onOpen(r.reading) }.heightIn(min = 44.dp).padding(vertical = 12.dp))
+            AText("See Every Reading ›", c.acc, 13.sp, FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().clickable { onOpen(r.reading) }.heightIn(min = 44.dp).padding(vertical = 12.dp))
         }
     }
 }

@@ -91,7 +91,7 @@ fun BottomBar(nav: NavHostController, route: String) {
                 NavItem("Garage", "home", route == "garage", "Garage") { nav.openTop("garage") }
                 NavItem("Service Board", "board", route == "board", "Service Board") { nav.openTop("board") }
                 val (plusLabel, plusAction) = when (route) {
-                    "garage" -> "Add vehicle" to { nav.navigate("vehicle-edit/new") }
+                    "garage" -> "Add Vehicle" to { nav.navigate("vehicle-edit/new") }
                     "board" -> "Add a job" to { nav.navigate("job-new") }
                     "shopping" -> "Add item" to { nav.navigate("shopping-item/new?vehicle=${TopScreens.basketVehicle.value}") }
                     else -> "Nothing to add here" to null

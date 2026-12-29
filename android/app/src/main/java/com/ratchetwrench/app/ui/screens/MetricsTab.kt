@@ -177,7 +177,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                     InputChip(true, { clear(); changed() }, label = { Text("$text  ×") },
                         modifier = Modifier.semantics { contentDescription = "Remove filter: $text" })
                 }
-                if (active.size > 1) TextButton({ range = "all"; kind = null; by = null; group = null; type = null; year = null; changed() }) { Text("Clear all") }
+                if (active.size > 1) TextButton({ range = "all"; kind = null; by = null; group = null; type = null; year = null; changed() }) { Text("Clear All") }
             }
         }
         // ---- Tiles (each opens the records behind it)
@@ -333,7 +333,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 }
                 items(paid.take(shown), key = { "c" + it.id }) { e -> RecordRow(e, name(e), money(e.cost_cents, cur), unit) { nav.navigate("entry/${e.id}") } }
                 item { TotalRow("Total (${paid.size})", money(t.cents.toInt(), cur)) }
-                if (paid.size > shown) item { SecondaryButton("Show all ${paid.size}") { shown = Int.MAX_VALUE } }
+                if (paid.size > shown) item { SecondaryButton("Show All ${paid.size}") { shown = Int.MAX_VALUE } }
                 if (t.count > t.paid) item { Text("${t.count - t.paid} more record${if (t.count - t.paid == 1) " has" else "s have"} no cost entered (${money(0, cur)}).",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall) }
             }
@@ -355,7 +355,7 @@ fun MetricsTab(nav: NavHostController, v: Vehicle) {
                 if (type != null) item { Timeline(typeRows, colors[Metrics.slotOf(focus, catalog).coerceAtLeast(0)]) }
                 items(rows.take(shown), key = { "r" + it.id }) { e -> RecordRow(e, name(e), money(e.cost_cents, cur), unit) { nav.navigate("entry/${e.id}") } }
                 item { TotalRow("Total (${rows.size})", money(t.cents.toInt(), cur)) }
-                if (rows.size > shown) item { SecondaryButton("Show all ${rows.size}") { shown = Int.MAX_VALUE } }
+                if (rows.size > shown) item { SecondaryButton("Show All ${rows.size}") { shown = Int.MAX_VALUE } }
             }
         }
     }

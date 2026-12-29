@@ -1,5 +1,5 @@
 // PulseScreens.kt — Trouble codes (one list, Add to History and Clear Codes docked at the bottom), one code's own page with the search for a
-// fix (D191), and Settings > OBD-II adapter (D141).
+// fix (D191), and Settings > OBD-II Settings (D141).
 package com.ratchetwrench.app.ui.screens.pulse
 
 import android.annotation.SuppressLint
@@ -35,7 +35,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import com.ratchetwrench.app.ui.TextButton
 import androidx.compose.runtime.Composable
@@ -159,7 +158,7 @@ fun TroubleCodesScreen(nav: NavHostController, vehicleId: String, clear: Long = 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (open.isEmpty()) "No trouble codes" else "${open.size} code${if (open.size == 1) "" else "s"} · ${v.displayName()}",
                         fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    if (on) TextButton({ busy = "Reading codes…"; scope.launch { val m = Pulse.readCodesNow(ctx); busy = null; say(m) } }, enabled = busy == null) { Text("Check again") }
+                    if (on) TextButton({ busy = "Reading codes…"; scope.launch { val m = Pulse.readCodesNow(ctx); busy = null; say(m) } }, enabled = busy == null) { Text("Check Again") }
                 }
             }
             busy?.let { b -> item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -224,7 +223,7 @@ fun CodeScreen(nav: NavHostController, vehicleId: String, code: String) {
             }
             if (code in LEAN) SectionCard {
                 Column { Text("Find the cause", fontWeight = FontWeight.Bold); Text("A one-minute test tells an air leak from a fuel problem.", color = muted) }
-                PrimaryButton("Test for an air leak", null, Modifier.fillMaxWidth()) { nav.navigate("leak/${v.id}") }
+                PrimaryButton("Test for an Air Leak", null, Modifier.fillMaxWidth()) { nav.navigate("leak/${v.id}") }
             }
             if (help.causes.isNotEmpty()) SectionCard {
                 Column { Text("Common causes", fontWeight = FontWeight.Bold); Text("Checked against your service history", style = MaterialTheme.typography.bodySmall, color = muted) }
@@ -241,8 +240,8 @@ fun CodeScreen(nav: NavHostController, vehicleId: String, code: String) {
                 Column { Text("Search online for your car", fontWeight = FontWeight.Bold)
                     Text(if (net) "Opens your browser. Only the words below are sent." else "No internet right now. Everything above works without it.", style = MaterialTheme.typography.bodySmall, color = muted) }
                 Text(query, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp))
-                PrimaryButton("Search how to fix it", "external", Modifier.fillMaxWidth(), enabled = net) { search("https://www.google.com/search?q=") }
-                SecondaryButton("Find a video", null, Modifier.fillMaxWidth(), enabled = net) { search("https://www.youtube.com/results?search_query=") }
+                PrimaryButton("Search How to Fix It", "external", Modifier.fillMaxWidth(), enabled = net) { search("https://www.google.com/search?q=") }
+                SecondaryButton("Find a Video", null, Modifier.fillMaxWidth(), enabled = net) { search("https://www.youtube.com/results?search_query=") }
             }
             if (c != null && c.freeze.isNotEmpty()) SectionCard { FreezeFrame(c, v.mileage_unit) }
         }
@@ -262,7 +261,7 @@ fun pairedDevices(context: android.content.Context): List<Paired> = runCatching 
         .sortedWith(compareBy({ !likely.containsMatchIn(it.name) }, { it.name.lowercase() }))
 }.getOrDefault(emptyList())
 
-/** Settings > OBD-II adapter: how to plug it in, choose the adapter, check it, choose the vehicle, and the quiet code check. */
+/** Settings > OBD-II Settings: how to plug it in, choose the adapter, check it, and choose the vehicle. */
 @Composable
 fun AdapterScreen(nav: NavHostController) {
     val repo = LocalRepo.current
@@ -272,7 +271,6 @@ fun AdapterScreen(nav: NavHostController) {
     val vehicles = remember(all) { all.filter { it.kind != "motorcycle" } }   // no Pulse on motorcycles (D194)
     var address by remember { mutableStateOf(repo.store.obdAddress) }
     var vehicleId by remember { mutableStateOf(repo.store.obdVehicle) }
-    var auto by remember { mutableStateOf(repo.store.obdAutoCheck) }
     var paired by remember { mutableStateOf(pairedDevices(ctx)) }
     var allowed by remember { mutableStateOf(Pulse.hasPermission(ctx)) }
     var checkResult by remember { mutableStateOf<String?>(null) }
@@ -290,7 +288,7 @@ fun AdapterScreen(nav: NavHostController) {
         if (all.isNotEmpty() && vehicles.none { it.id == vehicleId }) { vehicleId = if (vehicles.size == 1) vehicles[0].id else ""; repo.store.obdVehicle = vehicleId }
     }
 
-    Scaffold(topBar = { TopBar("OBD-II adapter", onBack = { nav.safeBack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("OBD-II Settings", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionCard {
                 Text("Plug in once", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -311,14 +309,13 @@ fun AdapterScreen(nav: NavHostController) {
                     Text("To list your adapters, allow Nearby devices. Ratchet Wrench only talks to the adapter you choose.", color = LocalExtra.current.muted)
                     if (denied) Text("Not allowed. You can turn it on in Android settings > Apps > Ratchet Wrench > Permissions.", color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall)
-                    PrimaryButton("Allow Nearby devices", "bluetooth", Modifier.fillMaxWidth()) { ask() }
-                } else if (paired.isEmpty()) Text("Nothing paired yet. Tap “Pair a new adapter”, pair it, then come back.", color = LocalExtra.current.muted)
+                    PrimaryButton("Allow Nearby Devices", "bluetooth", Modifier.fillMaxWidth()) { ask() }
+                } else if (paired.isEmpty()) Text("Nothing paired yet. Tap “Pair a New Adapter”, pair it, then come back.", color = LocalExtra.current.muted)
                 (if (allowed) paired else emptyList()).forEach { d -> AdapterRow(d.name, d.address, d.address == address) { use(d.name, d.address) } }
-                AdapterRow("Demo adapter", "No car needed: shows how Pulse works", address == "demo") { use("Demo adapter", "demo") }
-                SecondaryButton("Pair a new adapter", "bluetooth", Modifier.fillMaxWidth()) {
+                SecondaryButton("Pair a New Adapter", "bluetooth", Modifier.fillMaxWidth()) {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
-                if (allowed) TextButton({ paired = pairedDevices(ctx) }) { Text("Refresh the list") }
+                if (allowed) TextButton({ paired = pairedDevices(ctx) }) { Text("Refresh the List") }
             }
             if (address.isNotEmpty()) SectionCard {
                 Text("Check the adapter", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -329,16 +326,15 @@ fun AdapterScreen(nav: NavHostController) {
                     SecondaryButton("Cancel", null, Modifier.fillMaxWidth()) { checkJob?.cancel(); checking = false }
                 } else {
                     checkResult?.let { r -> Text(r, color = if (r.startsWith("Adapter answered")) LocalExtra.current.ok else MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
-                    SecondaryButton("Check adapter", "check", Modifier.fillMaxWidth()) {
+                    SecondaryButton("Check Adapter", "check", Modifier.fillMaxWidth()) {
                         checking = true
                         checkJob = scope.launch { try { checkResult = Pulse.check(ctx, address) } finally { checking = false } }
                     }
                 }
             }
             SectionCard {
-                Text("Connection details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("How the adapter and the car answer, and why a connection dropped. One tap copies it all.", color = LocalExtra.current.muted)
-                SecondaryButton("Open connection details", null, Modifier.fillMaxWidth()) { nav.navigate("obd-connection") }
+                Text("Connection Logs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                SecondaryButton("Open Connection Logs", null, Modifier.fillMaxWidth()) { nav.navigate("obd-connection") }
             }
             SectionCard {
                 Text("Home screen widgets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -360,16 +356,6 @@ fun AdapterScreen(nav: NavHostController) {
                         RadioButton(v.id == vehicleId, null)
                         Text(v.fullName().ifBlank { v.displayName() }, Modifier.padding(start = 8.dp))
                     }
-                }
-            }
-            SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Check for codes when the car is on", fontWeight = FontWeight.Bold)
-                        Text("Quietly, every 15 minutes or so. You're only notified when a new code is found.",
-                            style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                    }
-                    Switch(auto, { auto = it; repo.store.obdAutoCheck = it; PulseCheckWorker.schedule(ctx) })
                 }
             }
         }

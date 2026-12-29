@@ -132,7 +132,7 @@ private fun WarrantySaved(v: Vehicle, items: List<WarrantyItem>) {
         Text(listOfNotNull(if (start != null) "In service ${usDate(start)}" else "In-service date not set",
             v.current_mileage?.let { "${miles(it, unit)} now" }).joinToString(" · "), Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-        TextButton({ editing = true }) { Text(if (start != null) "Change" else "Set the date") }
+        TextButton({ editing = true }) { Text(if (start != null) "Change" else "Set the Date") }
     }
     items.forEach { CoverageCard(v, it.name, it.months, it.distance?.toLong(), it.unit, it.start_date ?: start, it.start_mileage ?: startMi, it.page) }
     Text("Each coverage counts from the in-service date and mileage, and ends at whichever of its years or miles comes first. Kept up to date as the miles and years go by.",

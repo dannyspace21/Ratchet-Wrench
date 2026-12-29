@@ -1,4 +1,4 @@
-// DataScreens.kt — Settings → Backup and restore (Back up, Restore) and the Danger zone's "Erase everything on this phone"
+// DataScreens.kt — Settings → Backup and restore (Back up, Restore) and the Danger zone's "Erase Everything on This Phone"
 // with its breaker-bar confirm (issues #126, #127, D158).  The work itself is data/Backup.kt.
 // Restore and Erase run on screens of their own (nothing else open reads the database while it is swapped or removed)
 // and finish by restarting the app.  Long work shows the wrench loader, runs in the background, and reports errors as
@@ -99,10 +99,10 @@ fun YourDataCard(nav: NavHostController) {
     SectionCard {
         Text("Backup and restore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton("Back up", "download", Modifier.weight(1f)) { nav.navigate("backup") }
+            SecondaryButton("Back Up", "download", Modifier.weight(1f)) { nav.navigate("backup") }
             SecondaryButton("Restore", "upload", Modifier.weight(1f)) { nav.navigate("restore") }
         }
-        Text("Back up saves one file with everything: vehicles, history, parts, specs, reminders, the schedule, photos and " +
+        Text("Back Up saves one file with everything: vehicles, history, parts, specs, reminders, the schedule, photos and " +
             "documents. Restore puts all of it back, on this phone or a new one.", color = LocalExtra.current.muted,
             style = MaterialTheme.typography.bodySmall)
     }
@@ -117,7 +117,7 @@ fun DangerZoneCard(nav: NavHostController) {
             "everything lives here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton({ nav.navigate("erase") }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
             UiIcon("trash", Modifier.size(20.dp), DangerRed); Spacer(Modifier.size(8.dp))
-            Text("Erase everything on this phone", color = DangerRed, fontWeight = FontWeight.SemiBold)
+            Text("Erase Everything on This Phone", color = DangerRed, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -193,7 +193,7 @@ fun BackupScreen(nav: NavHostController) {
         }
     }
     BackHandler(stage == "working") { run.cancel = true }
-    Scaffold(topBar = { TopBar("Back up", onBack = if (stage == "working") null else ({ nav.popBackStack() })) }) { pad ->
+    Scaffold(topBar = { TopBar("Back Up", onBack = if (stage == "working") null else ({ nav.popBackStack() })) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             PageTransition(stage, { listOf("start", "working", "done").indexOf(it) }) { s ->
                 when (s) {
@@ -206,7 +206,7 @@ fun BackupScreen(nav: NavHostController) {
                         val now = remember { runCatching { Backup.summary(ctx) }.getOrNull() }
                         if (now != null) SummaryCard("What goes in the backup", now, "Plus specs, the schedule, warranty, recalls, the Basket, Service Board jobs, Pulse codes and readings, and your settings. About ${sizeText(now.bytes)} of files.")
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                        PrimaryButton("Choose where to save it", "download", Modifier.fillMaxWidth()) { pick.launch(Backup.fileName()) }
+                        PrimaryButton("Choose Where to Save It", "download", Modifier.fillMaxWidth()) { pick.launch(Backup.fileName()) }
                     }
                 }
             }
@@ -267,7 +267,7 @@ fun RestoreScreen(nav: NavHostController) {
                             "${c.summary.files} files, ${sizeText(c.summary.bytes)}, plus specs, the schedule, warranty, Pulse and your settings.")
                         if (hasData) Text("Restoring replaces everything on this phone with this backup. What's on the phone now and isn't in " +
                             "the backup will be gone.", color = DangerRed, fontWeight = FontWeight.Medium)
-                        PrimaryButton(if (hasData) "Replace everything with this backup" else "Restore this backup", "upload", Modifier.fillMaxWidth()) { applyIt() }
+                        PrimaryButton(if (hasData) "Replace Everything with This Backup" else "Restore This Backup", "upload", Modifier.fillMaxWidth()) { applyIt() }
                         SecondaryButton("Cancel", null, Modifier.fillMaxWidth()) { c.staging.deleteRecursively(); checked = null; stage = "start" }
                     }
                     "done" -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -281,11 +281,11 @@ fun RestoreScreen(nav: NavHostController) {
                     else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         SectionCard {
                             Text("Restore from a backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("Choose a .${Backup.EXTENSION} file you saved with Back up. You'll see what's in it before anything changes.",
+                            Text("Choose a .${Backup.EXTENSION} file you saved with Back Up. You'll see what's in it before anything changes.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                        PrimaryButton("Choose the backup file", "upload", Modifier.fillMaxWidth()) { open.launch(arrayOf("*/*")) }
+                        PrimaryButton("Choose the Backup File", "upload", Modifier.fillMaxWidth()) { open.launch(arrayOf("*/*")) }
                     }
                 }
             }
@@ -348,15 +348,15 @@ fun EraseScreen(nav: NavHostController) {
                         Text("Erasing removes every vehicle, service record, photo, document, reminder and setting from this phone. " +
                             "A backup is the only way to get them back.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                        PrimaryButton("Back up now", "download", Modifier.fillMaxWidth()) { pick.launch(Backup.fileName()) }
-                        SecondaryButton("I already have a backup", null, Modifier.fillMaxWidth()) { stage = "sure" }
+                        PrimaryButton("Back Up Now", "download", Modifier.fillMaxWidth()) { pick.launch(Backup.fileName()) }
+                        SecondaryButton("I Already Have a Backup", null, Modifier.fillMaxWidth()) { stage = "sure" }
                         TextButton(leave, Modifier.fillMaxWidth()) { Text("Cancel") }
                     }
                     "backing" -> Working("Backing up", run.line, run.fraction) { run.cancel = true }
                     "saved" -> Column(page, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         saved?.let { SummaryCard("Your backup is safe", it, "Copy it somewhere safe, like your computer or Google Drive. Restore reads it back.") }
                         PrimaryButton("Continue", null, Modifier.fillMaxWidth()) { stage = "sure" }
-                        TextButton(leave, Modifier.fillMaxWidth()) { Text("Keep my data and go back") }
+                        TextButton(leave, Modifier.fillMaxWidth()) { Text("Keep My Data and Go Back") }
                     }
                     "sure" -> Column(page, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         BigIcon("warning", DangerRed)
@@ -365,9 +365,9 @@ fun EraseScreen(nav: NavHostController) {
                             now.lines().forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) { Text(k, Modifier.weight(1f)); Text(v, fontWeight = FontWeight.Bold) } }
                         }
                         Text("This can't be undone. Anything not in a backup is gone for good.", color = DangerRed, fontWeight = FontWeight.Medium)
-                        PrimaryButton("Keep my data", "check", Modifier.fillMaxWidth()) { leave() }
+                        PrimaryButton("Keep My Data", "check", Modifier.fillMaxWidth()) { leave() }
                         OutlinedButton({ stage = "tease" }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
-                            Text("Yes, erase everything", color = DangerRed, fontWeight = FontWeight.SemiBold)
+                            Text("Yes, Erase Everything", color = DangerRed, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     "tease" -> Column(page, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -376,16 +376,16 @@ fun EraseScreen(nav: NavHostController) {
                         Text("Whoa there, gearhead.", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Text("You're about to strip every thread of this car's history. Even the note about where you left the 10 mm socket.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                        PrimaryButton("Put it back together", "check", Modifier.fillMaxWidth()) { leave() }
+                        PrimaryButton("Put It Back Together", "check", Modifier.fillMaxWidth()) { leave() }
                         OutlinedButton({ stage = "bar" }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
-                            Text("Hand me the breaker bar", color = DangerRed, fontWeight = FontWeight.SemiBold)
+                            Text("Hand Me the Breaker Bar", color = DangerRed, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     "bar" -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                         Text("Last chance. This bolt was torqued to spec… by you. Pull the breaker bar all the way down to erase everything.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                         BreakerBar(Modifier.weight(1f).fillMaxWidth()) { erase() }
-                        TextButton(leave, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text("Never mind, I had a change of heart") }
+                        TextButton(leave, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text("Never Mind, I Had a Change of Heart") }
                     }
                     "erasing" -> Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
@@ -407,7 +407,7 @@ fun EraseScreen(nav: NavHostController) {
                         Text("Clean slate", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                         Text(error ?: "Everything is erased from this phone. Torque spec: 0 ft-lb${if (saved != null) "\nYour backup file is still where you saved it." else ""}",
                             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        PrimaryButton("Start fresh", null, Modifier.fillMaxWidth()) { Backup.restartApp(ctx) }
+                        PrimaryButton("Start Fresh", null, Modifier.fillMaxWidth()) { Backup.restartApp(ctx) }
                     }
                 }
             }

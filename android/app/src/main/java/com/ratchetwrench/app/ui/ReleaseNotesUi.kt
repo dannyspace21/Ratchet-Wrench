@@ -60,7 +60,7 @@ fun WhatsNewDialog(versionName: String = BuildConfig.VERSION_NAME, versionCode: 
                 ReleaseBody(r)
             }
         } },
-        confirmButton = { TextButton(close) { Text("Got it") } })
+        confirmButton = { TextButton(close) { Text("Got It") } })
 }
 
 /** Settings: this version's notes, with every earlier version behind a button. */
@@ -78,7 +78,7 @@ fun ReleaseNotesCard() {
         ReleaseBody(current)
         val older = all.filter { it !== current }
         if (older.isNotEmpty()) {
-            SecondaryButton(if (showAll) "Hide earlier versions" else "Show earlier versions", "list") { showAll = !showAll }
+            SecondaryButton(if (showAll) "Hide Earlier Versions" else "Show Earlier Versions", "list") { showAll = !showAll }
             if (showAll) older.forEach { r ->
                 Text("Version ${r.version}" + if (r.date.isNotBlank()) " · ${prettyDate(r.date)}" else "", fontWeight = FontWeight.Bold)
                 ReleaseBody(r)

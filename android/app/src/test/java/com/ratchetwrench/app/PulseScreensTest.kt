@@ -1,4 +1,4 @@
-// PulseScreensTest.kt — Pulse on the phone (D141), driven end to end with the built-in demo adapter: Settings > OBD-II adapter,
+// PulseScreensTest.kt — Pulse on the phone (D141), driven end to end with the built-in demo adapter: Settings > OBD-II Settings,
 // connecting from the Pulse tab, the green light and its quick look, Trouble codes (Add to History, one code's page, Clear Codes with its
 // engine-off check), Trips and Health, the widgets,
 // History > Diagnostics, Frodo, the Reminders code card and the Garage line.  A real adapter and car can't run here.
@@ -106,31 +106,34 @@ class PulseScreensTest {
     }
 
     private fun startWithVehicle() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(androidx.test.core.app.ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(androidx.test.core.app.ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
-        click("Add vehicle")
-        waitForText("Save vehicle")
+        click("Add Vehicle")
+        waitForText("Save Vehicle")
         type("Make", "Lexus"); type("Model", "RC 350"); type("Current mileage", "42000")
-        click("Save vehicle")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Save vehicle").fetchSemanticsNodes().isEmpty() }
+        click("Save Vehicle")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Save Vehicle").fetchSemanticsNodes().isEmpty() }
         waitForText("Add Service")
     }
 
-    /** Settings > OBD-II adapter: choose the demo adapter and check it. */
+    /** Settings > OBD-II Settings: choose the demo adapter and check it. */
     private fun chooseDemoAdapter() {
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
         click("Settings")
-        waitForText("OBD-II adapter"); snap("0-settings")
-        click("OBD-II adapter")
+        waitForText("OBD-II Settings"); snap("0-settings")
+        click("OBD-II Settings")
         waitForText("Plug in once")
-        click("Demo adapter")
-        waitForText("In use")
-        click("Check adapter")
+        // The demo adapter is for tests only (D208): not on the screen, and neither is a switch for the code check.
+        for (gone in listOf("Demo adapter", "Check for codes when the car is on")) org.junit.Assert.assertTrue(gone, rule.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty())
+        rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
+        com.ratchetwrench.app.data.SecureStore(androidx.test.core.app.ApplicationProvider.getApplicationContext()).apply { obdAddress = "demo"; obdName = "Demo adapter" }
+        click("OBD-II Settings")
+        click("Check Adapter")
         waitForText("Adapter answered · 21 values this car reports")
         snap("1-adapter")
-        click("Open connection details")
-        waitForText("Copy all details"); waitForText("Last connection"); waitForText("Answer speed"); snap("1b-connection-details")
-        click("Copy all details"); waitForText("Copied")
+        click("Open Connection Logs")
+        waitForText("Copy All Logs"); waitForText("Last connection"); waitForText("Answer speed"); snap("1b-connection-details")
+        click("Copy All Logs"); waitForText("Copied")
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
         waitForText("Plug in once")
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
@@ -177,7 +180,7 @@ class PulseScreensTest {
         scrollTo("FREEZE FRAME", substring = true)
         // one code: what it means, and the search for this car
         scrollTo("P0420"); click("P0420")
-        waitForText("Can I keep driving?"); waitForText("Search how to fix it")
+        waitForText("Can I keep driving?"); waitForText("Search How to Fix It")
         waitForText("Lexus RC 350 P0420", substring = true)
         snap("5b-code")
         rule.onAllNodesWithContentDescription("Back")[0].performClick(); rule.waitForIdle()
@@ -251,7 +254,7 @@ class PulseScreensTest {
         waitForText("1 thing to keep an eye on"); waitForText("Rear O2 sensor", substring = true)
         snap("11-health")
         rule.onAllNodesWithText("Rear O2 sensor", substring = true)[0].performClick()
-        waitForText("Add reminder")
+        waitForText("Add Reminder")
         snap("11b-sign")
         // what is behind it: the readings, when, and what the car was doing; and its words can be held and copied (D202)
         waitForText("What it is based on"); waitForText("Highest:", substring = true); waitForText("Lowest: 0.1", substring = true); waitForText("Speed 56 mph", substring = true)
@@ -317,7 +320,7 @@ class PulseScreensTest {
         Pulse.lastDemo!!.misfires = listOf(0, 1, 46, 2, 0, 0)
         // pinning is in the reading's own sheet
         click("All, not selected"); scrollTo("Intake air"); click("Intake air")
-        waitForText("Low"); snap("20-reading"); click("Pin to the top")
+        waitForText("Low"); snap("20-reading"); click("Pin to the Top")
         scrollTo("Main"); click("Main, not selected"); waitForText("Pinned"); waitForText("Intake air"); snap("20b-main")
         // the engine: no layout in the specs, so it is asked once
         click("Engine map, not selected")
@@ -338,7 +341,7 @@ class PulseScreensTest {
         click("Cylinder 3 ·", substring = true); waitForText("Needs a look"); waitForText("Cylinder 3 is misfiring"); snap("24-looks"); click("Close")
         // tires: this car gives none, so they are measured by hand
         click("Tires, not selected"); waitForText("Tire light on?"); snap("25-tires-none")
-        click("Enter gauge readings"); for ((w, p) in listOf("Front left" to "35", "Front right" to "26", "Rear left" to "36", "Rear right" to "35")) type(w, p)
+        click("Enter Gauge Readings"); for ((w, p) in listOf("Front left" to "35", "Front right" to "26", "Rear left" to "36", "Rear right" to "35")) type(w, p)
         snap("25b-gauge"); click("Save")
         waitForText("Front right tire is low"); waitForText("Add 9 psi to reach 35", substring = true); snap("26-tire-low")
         rule.onAllNodesWithContentDescription("Front right: 26 Low")[0].performScrollTo().performClick(); waitForText("It should be 35 psi, measured cold."); snap("26b-wheel"); click("Close")
@@ -347,16 +350,16 @@ class PulseScreensTest {
         // the demo drive counts as a trip of its own once it is long enough
         click(if (rule.onAllNodesWithText("Last trip").fetchSemanticsNodes().isNotEmpty()) "Last trip" else "This trip"); waitForText("Stop and go", substring = true); type("Fuel price per gallon", "3.29"); waitForText("$", substring = true); snap("27b-trip-fuel"); click("Close")
         click("Health"); waitForText("Cylinder 3 is misfiring"); waitForText("2 things to fix now"); snap("28-health")
-        scrollTo("Test for an air leak"); click("Test for an air leak")
+        scrollTo("Test for an Air Leak"); click("Test for an Air Leak")
         val t0 = System.currentTimeMillis(); com.ratchetwrench.app.ui.screens.pulse.leakClock = { t0 + (System.currentTimeMillis() - t0) * 15 }
         try {
             waitForText("Leave it idling in Park"); snap("29-leak-start")
-            rule.waitUntil(15_000) { rule.onAllNodes(hasText("Start the test") and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-            click("Start the test")
+            rule.waitUntil(15_000) { rule.onAllNodes(hasText("Start the Test") and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            click("Start the Test")
             rule.waitUntil(60_000) { rule.onAllNodesWithText("Most likely an air leak").fetchSemanticsNodes().isNotEmpty() }
             snap("29b-leak-result")
         } finally { com.ratchetwrench.app.ui.screens.pulse.leakClock = System::currentTimeMillis }
-        click("Show me where on the engine"); waitForText("Look here first", substring = true); snap("30-leak-shown")
+        click("Show Me Where on the Engine"); waitForText("Look here first", substring = true); snap("30-leak-shown")
         click("Codes"); waitForText("Leak test: most likely an air leak"); snap("31-codes")
         click("Leak test: most likely an air leak"); waitForText("At 2,500 rpm"); click("Close")
     }
@@ -384,13 +387,13 @@ class PulseScreensTest {
         waitForText("Is it really the front right?"); waitForText("Pressure trend"); snap("32-tire-check")
         click("Health"); org.junit.Assert.assertTrue("not a warning yet", rule.onAllNodesWithText("tire is low", substring = true).fetchSemanticsNodes().isEmpty())
         click("Live")
-        click("I checked with a gauge"); waitForText("Which tire measured lowest?"); snap("32b-which"); click("Rear left")
+        click("I Checked with a Gauge"); waitForText("Which tire measured lowest?"); snap("32b-which"); click("Rear left")
         waitForText("Rear left tire is low")
         org.junit.Assert.assertEquals(listOf(0, 2, 1, 3), com.ratchetwrench.app.domain.obd.TireSetup.parse(store.obdTires(v.id)).order)
         snap("33-tire-placed")
         rule.onAllNodesWithContentDescription("Rear left:", substring = true)[0].performScrollTo().performClick(); waitForText("a week while the others hold", substring = true); snap("33b-wheel"); click("Close")
         click("Health"); waitForText("Rear left tire is low"); click("Live")
-        click("Tires were rotated"); waitForText("The trend starts again today.", substring = true); click("Front left"); waitForText("No tire pressures yet")
+        click("Tires Were Rotated"); waitForText("The trend starts again today.", substring = true); click("Front left"); waitForText("No tire pressures yet")
     }
 
     /** The two home screen widgets draw in every state, at one row's height. */

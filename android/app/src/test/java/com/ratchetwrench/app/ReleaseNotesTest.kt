@@ -45,7 +45,7 @@ class ReleaseNotesTest {
         repo.store.notesSeenCode = code - 1000 // the previous version was installed
         rule.setContent { CompositionLocalProvider(LocalRepo provides repo) { WhatsNewDialog(top.version, code) } }
         rule.onNodeWithText("What's new in ${top.version}").assertExists()
-        rule.onNodeWithText("Got it").performClick()
+        rule.onNodeWithText("Got It").performClick()
         rule.waitForIdle()
         assertEquals(0, rule.onAllNodesWithText("What's new in ${top.version}").fetchSemanticsNodes().size)
         assertEquals("remembered", code, repo.store.notesSeenCode)

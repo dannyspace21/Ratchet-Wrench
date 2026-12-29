@@ -102,7 +102,7 @@ class SyncEngine(private val context: Context) {
         // A server from before itemized costs refuses the three extra fields (and with them the whole batch): leave them out;
         // they stay on this phone (see keepBreakdown).
         if (kind == "entries" && !store.serverHas("itemized_costs")) for (k in BREAKDOWN) out.remove(k)
-        // A server from before "Keep as is" was saved refuses that field too (see keepBreakdown, which keeps this phone's value).
+        // A server from before "Keep as Is" was saved refuses that field too (see keepBreakdown, which keeps this phone's value).
         if (kind == "entries" && !store.serverHas("kind_confirmed")) out.remove("kind_confirmed")
         // Job time and the basket item's job (D143): a computer from before 2.3 refuses them; they stay on this phone (keepBreakdown).
         // A newer one gets them as explicit nulls too, so clearing the time reaches it.
@@ -156,7 +156,7 @@ class SyncEngine(private val context: Context) {
         if (store.mode != "server" || store.serverUrl.isBlank()) return
         if (store.token == null) {
             // Never fail silently: say why nothing is syncing.
-            store.lastSyncError = "This phone isn't signed in to your computer any more. Tap “Sign in again” in Settings."
+            store.lastSyncError = "This phone isn't signed in to your computer any more. Tap “Sign In Again” in Settings."
             throw com.ratchetwrench.app.data.ApiException(401, store.lastSyncError!!)
         }
         try {

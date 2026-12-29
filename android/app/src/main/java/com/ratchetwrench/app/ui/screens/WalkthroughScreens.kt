@@ -158,11 +158,11 @@ fun WalkthroughScreen(nav: NavHostController, replay: Boolean) {
             } else if (page < last) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (page > 0) SecondaryButton("Back", null, Modifier.weight(1f)) { page-- }
-                    PrimaryButton(if (page == 0) "Let’s go" else "Next", null, Modifier.weight(1f)) { page++ }
+                    PrimaryButton(if (page == 0) "Let’s Go" else "Next", null, Modifier.weight(1f)) { page++ }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PrimaryButton("Add vehicle", "plus", Modifier.fillMaxWidth()) { finish(true) }
+                    PrimaryButton("Add Vehicle", "plus", Modifier.fillMaxWidth()) { finish(true) }
                     TextButton({ finish(false) }, Modifier.fillMaxWidth()) { Text(Walkthrough.LOOK_AROUND) }
                 }
             }
@@ -260,7 +260,7 @@ fun VehicleTourScreen(nav: NavHostController, vehicleId: String) {
                 TextButton({ nav.navigate("pro") }, Modifier.fillMaxWidth()) { Text(Walkthrough.PRO_SEE) }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (step > 0) SecondaryButton("Back", null, Modifier.weight(1f)) { step-- }
-                PrimaryButton(if (step == last) "Set up my vehicle" else "Next", null, Modifier.weight(1f)) { if (step == last) toList() else step++ }
+                PrimaryButton(if (step == last) "Set Up My Vehicle" else "Next", null, Modifier.weight(1f)) { if (step == last) toList() else step++ }
             }
         }
     }
@@ -347,7 +347,7 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
     Scaffold(topBar = { TopBar(Walkthrough.LIST_TITLE, onBack = { later() }) },
         // Always in reach (not at the end of the list): after the tour the list can wait.
         bottomBar = { if (fromTour) Surface(color = MaterialTheme.colorScheme.background, shadowElevation = 8.dp) {
-            PrimaryButton("I’ll do it later", null, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) { later() }
+            PrimaryButton("I’ll Do It Later", null, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) { later() }
         } }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
@@ -396,8 +396,8 @@ fun SetupListScreen(nav: NavHostController, vehicleId: String, fromTour: Boolean
                                         Text(it.where, color = BRAND, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             if (st.locked(it)) PrimaryButton(Walkthrough.PRO_SEE, null, Modifier.weight(1f)) { nav.navigate("pro") }
-                                            else if (!done) PrimaryButton("Do this now", null, Modifier.weight(1f)) { doIt(it.key) }
-                                            if (it.key !in st.auto && !st.locked(it)) SecondaryButton(if (it.key in st.done) "Not done" else "Mark done", null, Modifier.weight(1f)) { st.toggle(it.key) }
+                                            else if (!done) PrimaryButton("Do This Now", null, Modifier.weight(1f)) { doIt(it.key) }
+                                            if (it.key !in st.auto && !st.locked(it)) SecondaryButton(if (it.key in st.done) "Not Done" else "Mark Done", null, Modifier.weight(1f)) { st.toggle(it.key) }
                                         }
                                         it.link?.let { url -> SecondaryButton("Open carfax.com", "external", Modifier.fillMaxWidth()) { openLink(ctx, url) } }
                                     }

@@ -329,7 +329,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
                         }
                     }
                 }
-                Box(Modifier.heightIn(min = 44.dp).clickable { resetAll() }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { AText("Reset filters", c.acc, 12.sp) }
+                Box(Modifier.heightIn(min = 44.dp).clickable { resetAll() }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { AText("Reset Filters", c.acc, 12.sp) }
             }
         }
         // ---- KPIs
@@ -425,7 +425,7 @@ fun AlphaTab(nav: NavHostController, v: Vehicle, frodo: Boolean = false) {
                         AText(if (e.cost_cents == null) "no cost" else money(e.cost_cents, cur), c.ink, 12.5.sp)
                     }
                 }
-                if (rows.size > 8) Box(Modifier.heightIn(min = 44.dp).clickable { showAll = !showAll }, contentAlignment = Alignment.CenterStart) { AText(if (showAll) "Show fewer" else "Show all ${rows.size}", c.acc, 12.5.sp) }
+                if (rows.size > 8) Box(Modifier.heightIn(min = 44.dp).clickable { showAll = !showAll }, contentAlignment = Alignment.CenterStart) { AText(if (showAll) "Show Fewer" else "Show All ${rows.size}", c.acc, 12.5.sp) }
             }
         }
         }

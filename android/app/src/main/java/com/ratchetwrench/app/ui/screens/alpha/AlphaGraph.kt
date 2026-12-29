@@ -297,10 +297,10 @@ fun LazyListScope.graphItem(
                 Chip(c, "Picture", mode == "picture") { mode = "picture" }
                 Chip(c, "List", mode == "list") { mode = "list" }
                 if (mode == "picture") {
-                    Chip(c, "Zoom out", false) { scale = max(0.1f, scale / 1.25f); userCam = true; goal = null; off = clamp(off, scale); chooseNow(); frame++ }
-                    Chip(c, "Zoom in", false) { scale = min(4f, scale * 1.25f); userCam = true; goal = null; off = clamp(off, scale); chooseNow(); frame++ }
+                    Chip(c, "Zoom Out", false) { scale = max(0.1f, scale / 1.25f); userCam = true; goal = null; off = clamp(off, scale); chooseNow(); frame++ }
+                    Chip(c, "Zoom In", false) { scale = min(4f, scale * 1.25f); userCam = true; goal = null; off = clamp(off, scale); chooseNow(); frame++ }
                     Chip(c, "Fit", false) { userCam = false; kick++ }
-                    Chip(c, "Tidy up", false) { boost = min(boost * 1.3, 2.4); userCam = false; tidyN++ }
+                    Chip(c, "Tidy Up", false) { boost = min(boost * 1.3, 2.4); userCam = false; tidyN++ }
                 }
                 Chip(c, "Collapse", false) { sysRaw = ArrayList(); compRaw = ArrayList(); provRaw = ArrayList(); selected = ""; boost = 1.0; userCam = false }
             }
@@ -477,7 +477,7 @@ fun LazyListScope.graphItem(
                         outs.firstOrNull { it.type == "doneby" }?.let { AText("Done by ${byId.getValue(it.to).label}", c.ink2, 12.sp) }
                         outs.filter { it.type == "installed" }.forEach { AText("Installed ${byId.getValue(it.to).label}", c.ink2, 12.sp) }
                         outs.filter { it.type == "change" }.forEach { AText("Since this service: ${byId.getValue(it.to).key} ${it.verb}", c.ink, 12.sp, FontWeight.Medium) }
-                        Row(Modifier.heightIn(min = 44.dp).clickable { nav.navigate("entry/${n.entryId}") }, verticalAlignment = Alignment.CenterVertically) { AText("Open the record", c.acc, 12.5.sp) }
+                        Row(Modifier.heightIn(min = 44.dp).clickable { nav.navigate("entry/${n.entryId}") }, verticalAlignment = Alignment.CenterVertically) { AText("Open the Record", c.acc, 12.5.sp) }
                     }
                     "part" -> {
                         AText((when (n.origin) { "oem" -> "OEM"; "aftermarket" -> "aftermarket"; else -> "origin not recorded" }) + " · qty ${n.quantity} · " + (n.unitCents?.let { money(it * (n.quantity ?: 1), currency) } ?: "cost not entered"), c.ink2, 12.sp)

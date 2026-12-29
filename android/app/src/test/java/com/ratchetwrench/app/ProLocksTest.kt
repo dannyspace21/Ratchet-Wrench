@@ -56,7 +56,7 @@ class ProLocksTest {
     private fun start(pro: Boolean, vehicles: Int = 1) {
         Pro.storeForTests = "play"
         SecureStore(ctx).proUnlocked = pro
-        click("Start on this phone"); click("Skip")
+        click("Start on This Phone"); click("Skip")
         SecureStore(ctx).vehicleTourPending = false
         runCatching { click("Sounds Good") }
         waitForText("No vehicles yet")
@@ -79,7 +79,7 @@ class ProLocksTest {
     /** Without Pro: an empty Garage can add its first vehicle. */
     @Test fun withoutProTheFirstVehicleCanBeAdded() {
         start(pro = false, vehicles = 0)
-        click("Add vehicle")
+        click("Add Vehicle")
         waitForText("Save")
         assertFalse(shown(ProLocks.VEHICLES))
     }
@@ -88,7 +88,7 @@ class ProLocksTest {
     @Test fun withoutProTheProFeaturesAreLocked() {
         start(pro = false)
         // A second vehicle: the Pro page, naming why.
-        click("Add vehicle")
+        click("Add Vehicle")
         waitForText(ProLocks.VEHICLES); waitForText("Unlock Pro")
         back()
         click("Runner")
@@ -129,7 +129,7 @@ class ProLocksTest {
     /** With Pro: nothing is locked. */
     @Test fun withProNothingIsLocked() {
         start(pro = true)
-        click("Add vehicle")
+        click("Add Vehicle")
         waitForText("Save")
         assertFalse(shown(ProLocks.VEHICLES))
         back()
@@ -146,7 +146,7 @@ class ProLocksTest {
         start(pro = true)
         click("Runner"); click("Pulse")
         waitForText(ProLocks.PULSE)
-        assertFalse(shown("Set up adapter"))
+        assertFalse(shown("Set Up Adapter"))
         back(); click("Settings")
         waitForText(ProLocks.PULSE_SETTINGS)
     }

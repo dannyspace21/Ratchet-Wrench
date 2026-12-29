@@ -24,8 +24,8 @@ PY
   return 0
 }
 
-# Prints "x y" of the centre of the node labelled $1.  An EXACT label wins over a partial one: tapping "Add vehicle" must hit the
-# button, not the sentence “Tap "Add vehicle" — you can scan the VIN barcode.” that happens to contain the same words.
+# Prints "x y" of the centre of the node labelled $1.  An EXACT label wins over a partial one: tapping "Add Vehicle" must hit the
+# button, not the sentence “Tap "Add Vehicle" — you can scan the VIN barcode.” that happens to contain the same words.
 find_text() {
   dump
   answer_permission_prompt
@@ -106,7 +106,7 @@ tap_text() {    # tap_text "text" — finds the label anywhere on the screen (se
 }
 
 # tap_first "A" "B" … — taps the first of these labels that is on screen (a button reads differently in different builds:
-# a release that can send reports from the app shows "Send suggestion", one that can't shows "Continue on GitHub").
+# a release that can send reports from the app shows "Send Suggestion", one that can't shows "Continue on GitHub").
 tap_first() {
   local l xy
   for l in "$@"; do xy="$(seek_text "$l")"; [ -n "$xy" ] && { adb shell input tap $xy; sleep 1.5; return 0; }; done

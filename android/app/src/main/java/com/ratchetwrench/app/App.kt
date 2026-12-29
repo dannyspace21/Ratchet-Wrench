@@ -24,6 +24,7 @@ open class RatchetApp : Application() {
         ReminderWorker.createChannel(this)
         ReminderWorker.schedule(this)
         SyncWorker.schedulePeriodic(this)
+        com.ratchetwrench.app.data.SecureStore(this).dropDemoAdapter()
         PulseCheckWorker.createChannel(this)
         PulseCheckWorker.schedule(this)
         com.ratchetwrench.app.data.PulseService.createChannel(this)

@@ -1,5 +1,5 @@
 // PulseUi.kt — Pulse on the phone (issue #21, D141): the green light and quick look on the vehicle page, the connection card, the code card
-// under "Add reminder", the Garage card's code line, and History's Diagnostics rows.  The connection itself is data/Pulse.kt; the
+// under "Add Reminder", the Garage card's code line, and History's Diagnostics rows.  The connection itself is data/Pulse.kt; the
 // Pulse tab's pages are in PulsePages.kt.
 package com.ratchetwrench.app.ui.screens.pulse
 
@@ -145,7 +145,7 @@ fun PulseQuickSheet(v: Vehicle, onOpenPulse: () -> Unit, onOpenCodes: () -> Unit
             search?.let { SearchLine(it) }
             if (st.odometerOn) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Mileage comes from the car's odometer", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                com.ratchetwrench.app.ui.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not right?") }
+                com.ratchetwrench.app.ui.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not Right?") }
             }
             TileGrid(Pids.QUICK.mapNotNull { Pids.byKey[it] }) { p, m -> ReadingTile(p, live[p.key], v.mileage_unit, m) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpenCodes).padding(vertical = 8.dp),
@@ -194,7 +194,7 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
             address.isEmpty() -> {
                 Text("No adapter yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Plug a Bluetooth OBD-II adapter into the port under the dashboard, then choose it in Settings.", color = LocalExtra.current.muted)
-                PrimaryButton("Set up adapter", "bluetooth", Modifier.fillMaxWidth()) { nav.navigate("obd-adapter") }
+                PrimaryButton("Set Up Adapter", "bluetooth", Modifier.fillMaxWidth()) { nav.navigate("obd-adapter") }
             }
             st.phase == "on" && st.vehicleId == v.id -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -208,20 +208,20 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                 st.otherVin?.let { read ->
                     Text("Is this the right car?", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     Text("The car's VIN: $read\nSaved here: ${v.vin}")
-                    Text("The mileage isn't updated until you confirm. If the saved VIN has a typo, correct it in Edit vehicle.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                    PrimaryButton("Yes, this is the car", "check", Modifier.fillMaxWidth()) { Pulse.thisIsTheCar(ctx) }
+                    Text("The mileage isn't updated until you confirm. If the saved VIN has a typo, correct it in Edit Vehicle.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
+                    PrimaryButton("Yes, This Is the Car", "check", Modifier.fillMaxWidth()) { Pulse.thisIsTheCar(ctx) }
                 }
                 st.odometerAsk?.let { car ->
                     val unit = v.mileage_unit
                     Text("Use the car's odometer?", fontWeight = FontWeight.Bold)
                     Text("The car says ${"%,d".format(car)} $unit." + (v.current_mileage?.let { " The app has ${"%,d".format(it)} $unit." } ?: ""))
                     Text("If the first number is what your dash shows, the mileage follows it from now on.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                    PrimaryButton("Use the car's mileage", "check", Modifier.fillMaxWidth()) { Pulse.odometerIs(ctx, true) }
-                    SecondaryButton("That's not what the dash shows", null, Modifier.fillMaxWidth()) { Pulse.odometerIs(ctx, false) }
+                    PrimaryButton("Use the Car's Mileage", "check", Modifier.fillMaxWidth()) { Pulse.odometerIs(ctx, true) }
+                    SecondaryButton("That's Not What the Dash Shows", null, Modifier.fillMaxWidth()) { Pulse.odometerIs(ctx, false) }
                 }
                 if (st.odometerOn) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Mileage comes from the car's odometer", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
-                    com.ratchetwrench.app.ui.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not right?") }
+                    com.ratchetwrench.app.ui.TextButton({ Pulse.odometerIs(ctx, false) }) { Text("Not Right?") }
                 }
                 search?.let { SearchLine(it) }
             }
@@ -240,7 +240,7 @@ internal fun ConnectionCard(nav: NavHostController, v: Vehicle) {
                     st.phase == "error" && st.vehicleId == v.id -> Text(st.message ?: "Couldn't connect.", color = MaterialTheme.colorScheme.error)
                     else -> Text("Plug it in and turn the ignition on, then connect.", color = LocalExtra.current.muted)
                 }
-                if (st.phase == "error" && st.vehicleId == v.id) com.ratchetwrench.app.ui.TextButton({ nav.navigate("obd-connection") }) { Text("Connection details") }
+                if (st.phase == "error" && st.vehicleId == v.id) com.ratchetwrench.app.ui.TextButton({ nav.navigate("obd-connection") }) { Text("Connection Logs") }
                 asked?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 PrimaryButton("Connect", "bluetooth", Modifier.fillMaxWidth()) {
                     if (address != "demo" && Build.VERSION.SDK_INT >= 31 && !Pulse.hasPermission(ctx)) perm.launch(Manifest.permission.BLUETOOTH_CONNECT) else go()
@@ -263,7 +263,7 @@ internal fun AlertCard(a: LiveAlert, live: Map<String, Double>, unit: String) {
     }
 }
 
-/** Under "Add reminder": each open code and what it means (no readings).  Nothing when there are none. */
+/** Under "Add Reminder": each open code and what it means (no readings).  Nothing when there are none. */
 @Composable
 fun ReminderCodesCard(nav: NavHostController, v: Vehicle) {
     val repo = LocalRepo.current

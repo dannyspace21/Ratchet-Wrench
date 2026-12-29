@@ -504,10 +504,10 @@ fun EntryEditScreen(nav: NavHostController, vehicleId: String, entryId: String?,
                                     Segmented(listOf("oem" to "OEM", "aftermarket" to "Aftermarket"), p.origin) { set(p.copy(origin = it)) }
                                     Field("Quantity", p.qty, { set(p.copy(qty = it.filter { c -> c.isDigit() }), true) }, numeric = true)
                                     Field("Unit cost", p.unit, { set(p.copy(unit = it), true) }, money = moneySymbol)
-                                    SecondaryButton("Remove this part", "trash", Modifier.fillMaxWidth()) { services[i] = d.copy(rows = d.rows.toMutableList().also { it.removeAt(r) }).withParts() }
+                                    SecondaryButton("Remove This Part", "trash", Modifier.fillMaxWidth()) { services[i] = d.copy(rows = d.rows.toMutableList().also { it.removeAt(r) }).withParts() }
                                 }
                             }
-                            SecondaryButton("Add a part", "plus", Modifier.fillMaxWidth()) { services[i] = d.copy(rows = d.rows + PartDraft()) }
+                            SecondaryButton("Add a Part", "plus", Modifier.fillMaxWidth()) { services[i] = d.copy(rows = d.rows + PartDraft()) }
                         }
                     }
                 }

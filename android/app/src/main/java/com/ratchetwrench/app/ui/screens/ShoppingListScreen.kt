@@ -111,7 +111,7 @@ fun ShoppingListScreen(nav: NavHostController) {
         topBar = {
             // One of the four main screens: a back arrow only when opened from inside a vehicle or a reminder.
             TopBar("Shopping Basket", onBack = if (com.ratchetwrench.app.ui.openedFromInside(nav)) ({ nav.safeBack() }) else null) {
-                if (bought > 0) TextButton({ confirmClear = true }) { Text("Remove bought") }
+                if (bought > 0) TextButton({ confirmClear = true }) { Text("Remove Bought") }
             }
         },
     ) { pad ->
@@ -280,7 +280,7 @@ fun ShoppingItemScreen(nav: NavHostController, id: String?, vehicleId: String?) 
                 listOf("" to "None") + vehicleReminders.map { it.id to it.title.ifBlank { Catalog.typeLabel(ctx, it.type_key) } }) { reminder = it }
             Field("Notes", notes, { notes = it.take(5000) }, singleLine = false)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            PrimaryButton("Save item", "check", Modifier.fillMaxWidth()) {
+            PrimaryButton("Save Item", "check", Modifier.fillMaxWidth()) {
                 if (desc.isBlank()) { error = "Describe the item."; return@PrimaryButton }
                 val base = original ?: ShoppingItem()
                 scope.launch {

@@ -104,12 +104,12 @@ fun LeakTestScreen(nav: NavHostController, vehicleId: String) {
                 !on -> Unit
                 running -> SecondaryButton("Cancel", null, Modifier.fillMaxWidth()) { test.cancel(); now = test.now }
                 r != null -> {
-                    if (r.verdict == LeakResult.Verdict.LEAK) PrimaryButton("Show me where on the engine", null, Modifier.fillMaxWidth()) {
+                    if (r.verdict == LeakResult.Verdict.LEAK) PrimaryButton("Show Me Where on the Engine", null, Modifier.fillMaxWidth()) {
                         PulseJump.leak = v.id to r.banks; PulseJump.to = "map"; if (!nav.popBackStack("vehicle/{id}", false)) nav.navigate("vehicle/${v.id}")
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { SecondaryButton("Run it again", null, Modifier.weight(1f)) { test.start(); now = test.now }; SecondaryButton("Done", null, Modifier.weight(1f)) { nav.safeBack() } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { SecondaryButton("Run It Again", null, Modifier.weight(1f)) { test.start(); now = test.now }; SecondaryButton("Done", null, Modifier.weight(1f)) { nav.safeBack() } }
                 }
-                else -> PrimaryButton("Start the test", null, Modifier.fillMaxWidth(), enabled = blocked == null) { test.start(); now = test.now }
+                else -> PrimaryButton("Start the Test", null, Modifier.fillMaxWidth(), enabled = blocked == null) { test.start(); now = test.now }
             }
         }
     }) { pad ->

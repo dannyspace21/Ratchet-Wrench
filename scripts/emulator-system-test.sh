@@ -21,19 +21,19 @@ adb logcat -c
 
 step "First launch: use it on this phone"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
-wait_text "Start on this phone" 40; ok "welcome screen"
-tap_text "Start on this phone"
+wait_text "Start on This Phone" 40; ok "welcome screen"
+tap_text "Start on This Phone"
 wait_text "A quick look around" 20; ok "walkthrough first card"
 tap_text "Skip"
 wait_text "No vehicles yet" 20; ok "empty garage"
 
 step "Add a real vehicle (2015 Lexus RC 350)"
 # (The Save button is below the fold and not in a screen dump, so wait for a field; tap_text scrolls to the button later.)
-tap_text "Add vehicle"; wait_text "Current mileage" 15
+tap_text "Add Vehicle"; wait_text "Current mileage" 15
 type_into "Make" "Lexus"
 type_into "Model" "RC 350"
 type_into "Current mileage" "42000"
-tap_text "Save vehicle"
+tap_text "Save Vehicle"
 wait_text "Step 1 of 8" 20; ok "vehicle tour"
 tap_text "Next"; wait_text "Step 2 of 8" 10
 tap_text "Skip"
@@ -56,7 +56,7 @@ go_garage; ok "back to the garage"
 step "Settings: every card"
 tap_text "Settings"; wait_text "Appearance" 20
 for t in Dark Light System Kilometers Miles; do tap_text "$t"; check_no_crash "setting $t"; done; pass "theme and units"
-tap_text "Check for updates now"; sleep 4; check_no_crash "update check"; pass "check for updates (network)"
+tap_text "Check for Updates Now"; sleep 4; check_no_crash "update check"; pass "check for updates (network)"
 wait_text "Smart Shopping" 10; tap_text "RockAuto"; sleep 1; check_no_crash "RockAuto toggle off"; tap_text "RockAuto"; sleep 1; ok "RockAuto toggled off and on"
 wait_text "Feedback & Support" 10; wait_text "Something isn't working as expected? Let us know." 5
 wait_text "Have an idea for a new feature or improvement?" 5; ok "Feedback & Support rows"
@@ -66,11 +66,11 @@ wait_text "About Ratchet Wrench" 10; ok "about card"
 step "Suggest a Feature form"
 tap_text "Suggest a Feature"; wait_text "Problem or improvement" 15; ok "suggest form opens"
 # Empty form: the app refuses before sending anything (nothing reaches GitHub).
-tap_first "Send suggestion" "Continue on GitHub"; wait_text "Please give your idea a short title." 10; ok "suggest form validates"
+tap_first "Send Suggestion" "Continue on GitHub"; wait_text "Please give your idea a short title." 10; ok "suggest form validates"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 step "Report a Bug form"
 tap_text "Report a Bug"; wait_text "What happened" 15; ok "bug form opens"
-tap_first "Send report" "Continue on GitHub"; wait_text "Please describe the problem in a few words." 10; ok "bug form validates"
+tap_first "Send Report" "Continue on GitHub"; wait_text "Please describe the problem in a few words." 10; ok "bug form validates"
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 step "Shopping cart"

@@ -65,7 +65,7 @@ class PlayScreenshots {
         SecureStore(ctx).proUnlocked = true
         val repo = Repository(ctx)
         try {
-            tap("Start on this phone"); tap("Skip")
+            tap("Start on This Phone"); tap("Skip")
             SecureStore(ctx).vehicleTourPending = false
             runCatching { tap("Sounds Good") }
             waitFor("No vehicles yet")
@@ -163,7 +163,7 @@ class PlayScreenshots {
         SecureStore(ctx).proUnlocked = true
         val repo = Repository(ctx)
         try {
-            tap("Start on this phone"); tap("Skip")
+            tap("Start on This Phone"); tap("Skip")
             SecureStore(ctx).vehicleTourPending = false
             runCatching { tap("Sounds Good") }
             waitFor("No vehicles yet")
@@ -217,7 +217,7 @@ class PlayScreenshots {
         SecureStore(ctx).proUnlocked = false
         val repo = Repository(ctx)
         try {
-            tap("Start on this phone"); tap("Skip")
+            tap("Start on This Phone"); tap("Skip")
             SecureStore(ctx).vehicleTourPending = false
             runCatching { tap("Sounds Good") }
             waitFor("No vehicles yet")
@@ -242,7 +242,7 @@ class PlayScreenshots {
             tap("History"); tap("Oil change"); shot("25-record-photos-locked")
             rule.activity.onBackPressedDispatcher.onBackPressed(); rule.activity.onBackPressedDispatcher.onBackPressed(); rule.waitForIdle()
             waitFor("4Runner")
-            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Add vehicle") or hasText("Add vehicle", substring = true))[0].performClick()
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Add Vehicle") or hasText("Add Vehicle", substring = true))[0].performClick()
             waitFor("Adding a second vehicle"); shot("26-second-vehicle-pro-page")
         } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }

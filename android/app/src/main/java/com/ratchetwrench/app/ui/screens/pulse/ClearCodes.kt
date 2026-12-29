@@ -177,7 +177,7 @@ fun ClearCodesSheet(v: Vehicle, onHistory: () -> Unit, onDismiss: () -> Unit) {
                     Pair2({ SecondaryButton("See in History", null, it, onClick = onHistory) }) { PrimaryButton("Done", null, it, onClick = onDismiss) }
                 } else if (stage == "fail") {
                     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { Title("The car didn't clear it", "Nothing changed. Check that the ignition is on and the engine is off.") }
-                    Pair2({ SecondaryButton("Cancel", null, it, onClick = onDismiss) }) { PrimaryButton("Try again", null, it) { stage = "ask" } }
+                    Pair2({ SecondaryButton("Cancel", null, it, onClick = onDismiss) }) { PrimaryButton("Try Again", null, it) { stage = "ask" } }
                 }
             }
         }

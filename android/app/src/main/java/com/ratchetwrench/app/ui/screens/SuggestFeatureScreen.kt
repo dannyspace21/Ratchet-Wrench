@@ -89,7 +89,7 @@ fun SuggestFeatureScreen(nav: NavHostController) {
                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (BugReports.enabled) {
-                PrimaryButton(if (sending) "Sending…" else "Send suggestion", "check", Modifier.fillMaxWidth(), enabled = !sending) {
+                PrimaryButton(if (sending) "Sending…" else "Send Suggestion", "check", Modifier.fillMaxWidth(), enabled = !sending) {
                     problemWith()?.let { error = it; return@PrimaryButton }
                     BugReports.tooSoon(repo.store.bugReportTimes)?.let { error = it; return@PrimaryButton }
                     sending = true
@@ -102,7 +102,7 @@ fun SuggestFeatureScreen(nav: NavHostController) {
                         }
                     }
                 }
-                if (error != null) SecondaryButton("Open on GitHub instead", "external", Modifier.fillMaxWidth()) { openOnGitHub() }
+                if (error != null) SecondaryButton("Open on GitHub Instead", "external", Modifier.fillMaxWidth()) { openOnGitHub() }
             } else {
                 Text("Sending from inside the app isn't set up in this version, so this opens the suggestion on GitHub (a free account is needed).",
                     style = MaterialTheme.typography.bodySmall)

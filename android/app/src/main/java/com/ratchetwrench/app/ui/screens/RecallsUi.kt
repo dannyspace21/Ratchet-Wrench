@@ -1,6 +1,6 @@
 // RecallsUi.kt — History tab → "Recalls" on the phone: every safety recall
 // NHTSA lists for the vehicle's year/make/model, with what's known about each
-// (open / done / doesn't apply), "Mark as done" (adds it to the history) and a
+// (open / done / doesn't apply), "Mark as Done" (adds it to the history) and a
 // button to check this car's VIN on NHTSA's website.  Same rules as the web
 // app (domain/Recalls.kt).
 package com.ratchetwrench.app.ui.screens
@@ -68,7 +68,7 @@ fun LazyListScope.recallItems(nav: NavHostController, v: Vehicle, rows: List<Pai
                 "and whether they've been repaired. Update each recall's status below.",
                 style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (v.vin.isNotBlank()) SecondaryButton("Check my VIN", "external") { openLink(nav.context, "https://www.nhtsa.gov/recalls?vin=${v.vin}") }
+                if (v.vin.isNotBlank()) SecondaryButton("Check My VIN", "external") { openLink(nav.context, "https://www.nhtsa.gov/recalls?vin=${v.vin}") }
                 SecondaryButton("Check for New", "sync") { onRefresh() }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
@@ -101,13 +101,13 @@ private fun RecallCard(nav: NavHostController, r: VehicleRecall, s: RecallState,
                 if (r.remedy.isNotBlank()) Text("Fix: ${r.remedy}", style = MaterialTheme.typography.bodySmall)
             } else Text("Tap for the risk and the fix", style = MaterialTheme.typography.labelSmall, color = LocalExtra.current.muted)
             if (s.status == "done") (s.entry?.let { e ->
-                TextButton({ nav.navigate("entry/${e.id}") }) { Text("Done ${prettyDate(e.date)} — see the history record") }
+                TextButton({ nav.navigate("entry/${e.id}") }) { Text("Done ${prettyDate(e.date)} — See the History Record") }
             } ?: Text("Marked done" + (r.done_date?.let { " ${prettyDate(it)}" } ?: "") + ".", style = MaterialTheme.typography.bodySmall))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.status == "open") {
-                    PrimaryButton("Mark as done", "check") { nav.navigate("recall-done/${r.id}") }
-                    SecondaryButton("Doesn't apply") { scope.launch { repo.setRecallStatus(r.id, "not_applicable") } }
-                } else if (r.status != "open") TextButton({ scope.launch { repo.setRecallStatus(r.id, "open") } }) { Text("Mark as open again") }
+                    PrimaryButton("Mark as Done", "check") { nav.navigate("recall-done/${r.id}") }
+                    SecondaryButton("Doesn't Apply") { scope.launch { repo.setRecallStatus(r.id, "not_applicable") } }
+                } else if (r.status != "open") TextButton({ scope.launch { repo.setRecallStatus(r.id, "open") } }) { Text("Mark as Open Again") }
             }
         }
     }
@@ -135,7 +135,7 @@ fun RecallDoneScreen(nav: NavHostController, id: String) {
             Field("Mileage (${v.mileage_unit})", mileage, { mileage = it.filter(Char::isDigit) }, numeric = true, thousands = true)
             Field("Dealer / shop", shop, { shop = it.take(128) })
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            PrimaryButton("Mark as done", "check", Modifier.fillMaxWidth()) {
+            PrimaryButton("Mark as Done", "check", Modifier.fillMaxWidth()) {
                 if (runCatching { LocalDate.parse(date) }.isFailure) { error = "Enter the date as YYYY-MM-DD."; return@PrimaryButton }
                 dateBlock(date, v.year).let { if (it.isNotEmpty()) { error = it; return@PrimaryButton } }
                 scope.launch { repo.markRecallDone(r, date, mileage.toIntOrNull(), shop); onMain { nav.safeBack() } }

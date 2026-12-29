@@ -62,13 +62,13 @@ class MobileShotsTest {
 
     @Test fun phoneScreens() {
         Assume.assumeTrue(out != null)
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false; wait("No vehicles yet"); shot("p00-garage-empty")
-        click("Add vehicle"); wait("Save vehicle"); shot("p01-add-vehicle")
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false; wait("No vehicles yet"); shot("p00-garage-empty")
+        click("Add Vehicle"); wait("Save Vehicle"); shot("p01-add-vehicle")
         rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
         rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
         rule.onAllNodes(hasText("Year") and hasSetTextAction())[0].performTextInput("2015")
         rule.onAllNodes(hasText("Current mileage") and hasSetTextAction())[0].performTextInput("48210")
-        click("Save vehicle"); wait("Add Service")
+        click("Save Vehicle"); wait("Add Service")
         // A realistic made-up history: three years of records, reminders, parts and specs.
         val db = AppDatabase.get(ApplicationProvider.getApplicationContext<Context>())
         runBlocking {
@@ -110,13 +110,13 @@ class MobileShotsTest {
     /** D139: the Garage away from home (the computer doesn't answer): just the grey cloud beside the basket. */
     @Test fun awayFromHome() {
         Assume.assumeTrue(out != null)
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false; wait("No vehicles yet")
-        click("Add vehicle"); wait("Save vehicle")
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false; wait("No vehicles yet")
+        click("Add Vehicle"); wait("Save Vehicle")
         rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
         rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
         rule.onAllNodes(hasText("Year") and hasSetTextAction())[0].performTextInput("2015")
         rule.onAllNodes(hasText("Current mileage") and hasSetTextAction())[0].performTextInput("48210")
-        click("Save vehicle"); wait("Add Service"); shot("s02-vehicle-header")
+        click("Save Vehicle"); wait("Add Service"); shot("s02-vehicle-header")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"; store.allowHttpLocal = true
         com.ratchetwrench.app.data.SecureStore.tokenForTests = "t"

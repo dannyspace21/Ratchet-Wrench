@@ -133,15 +133,15 @@ class ScreensTest {
     }
 
     private fun startPhoneOnlyWithVehicle() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
-        click("Add vehicle")
-        waitForText("Save vehicle")
+        click("Add Vehicle")
+        waitForText("Save Vehicle")
         type("Make", "Lexus")
         type("Model", "RC 350")
         type("Current mileage", "42000")
-        click("Save vehicle")
-        waitGone("Save vehicle")
+        click("Save Vehicle")
+        waitGone("Save Vehicle")
         waitForText("Add Service")
     }
 
@@ -156,8 +156,8 @@ class ScreensTest {
             rule.mainClock.advanceTimeBy(2_000)
         } finally { rule.mainClock.autoAdvance = true }
         rule.waitForIdle()
-        // The Garage is still there: its "Add vehicle" button is labelled by its description (not by text).
-        rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Add vehicle").fetchSemanticsNodes().isNotEmpty() }
+        // The Garage is still there: its "Add Vehicle" button is labelled by its description (not by text).
+        rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription("Add Vehicle").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -253,16 +253,16 @@ class ScreensTest {
         waitForText("Import Carfax"); waitForText("Generate Report"); waitForText("Manufacturer Website")
         // The door sticker is on Edit vehicle, under the VIN (D153), not in More.
         org.junit.Assert.assertTrue("no Door Sticker tile in More", rule.onAllNodesWithText("Door Sticker").fetchSemanticsNodes().isEmpty())
-        for (old in listOf("Report PDF", "Manufacturer website", "Door sticker", "Generate History Report")) org.junit.Assert.assertTrue("\"$old\" is gone", rule.onAllNodesWithText(old).fetchSemanticsNodes().isEmpty())
+        for (old in listOf("Report PDF", "Manufacturer website", "Door Sticker", "Generate History Report")) org.junit.Assert.assertTrue("\"$old\" is gone", rule.onAllNodesWithText(old).fetchSemanticsNodes().isEmpty())
         // Generate Report opens the report choices on Complete Vehicle History (issue #86), and goes back.
         click("Generate Report")
         waitForText("Start from"); waitForText("Complete Vehicle History"); waitForText("For Sale / Buyer Summary"); waitForText("Include my notes")
         // The complete report's cover: pick a photo, take one, upload one, and an optional Prepared by (issue #86); other reports have none.
-        waitForText("Cover"); waitForText("No photo"); waitForText("Take a picture"); waitForText("Upload a picture"); waitForText("Prepared by")
+        waitForText("Cover"); waitForText("No photo"); waitForText("Take a Picture"); waitForText("Upload a Picture"); waitForText("Prepared by")
         click("For Sale / Buyer Summary")
-        rule.waitUntil(5000) { rule.onAllNodesWithText("Take a picture").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(5000) { rule.onAllNodesWithText("Take a Picture").fetchSemanticsNodes().isEmpty() }
         click("Complete Vehicle History")
-        waitForText("Take a picture")
+        waitForText("Take a Picture")
         tapIcon("Back")
         waitForText("Import Carfax")
 
@@ -273,30 +273,30 @@ class ScreensTest {
         org.junit.Assert.assertTrue("no Coming up card", rule.onAllNodesWithText("Coming up").fetchSemanticsNodes().isEmpty())
 
         // Inside the vehicle there is no edit pencil and no photo: editing starts from the Garage (D138).
-        org.junit.Assert.assertTrue("no pencil inside the vehicle", rule.onAllNodesWithContentDescription("Edit vehicle").fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue("no pencil inside the vehicle", rule.onAllNodesWithContentDescription("Edit Vehicle").fetchSemanticsNodes().isEmpty())
 
         // Back on the garage: each vehicle has a pencil that opens Edit vehicle.
         tapIcon("Back")
-        tapIcon("Edit vehicle")
-        waitForText("Delete vehicle")
+        tapIcon("Edit Vehicle")
+        waitForText("Delete Vehicle")
         // Door sticker sits right under the VIN's Scan barcode / Decode VIN, and opens the sticker screen and comes back.
-        waitForText("Door sticker")
-        val scanY = rule.onAllNodesWithText("Scan barcode")[0].fetchSemanticsNode().boundsInRoot.top
-        val stickerY = rule.onAllNodesWithText("Door sticker")[0].fetchSemanticsNode().boundsInRoot.top
+        waitForText("Door Sticker")
+        val scanY = rule.onAllNodesWithText("Scan Barcode")[0].fetchSemanticsNode().boundsInRoot.top
+        val stickerY = rule.onAllNodesWithText("Door Sticker")[0].fetchSemanticsNode().boundsInRoot.top
         val yearY = rule.onAllNodesWithText("Year")[0].fetchSemanticsNode().boundsInRoot.top
         org.junit.Assert.assertTrue("Door sticker is under the VIN buttons and above Year", stickerY > scanY && stickerY < yearY)
-        click("Door sticker")
+        click("Door Sticker")
         waitForText("Photograph or upload the tire", substring = true)
         tapIcon("Back")
-        waitForText("Delete vehicle")
+        waitForText("Delete Vehicle")
         // Purchase type: only New / Used / Leased; no heading, example price, "Optional" or "Not entered".
         for (gone in listOf("How you got it", "Not entered", "Gifted", "Other", "Optional", "e.g. 21,500.00"))
             org.junit.Assert.assertTrue("no \"$gone\"", rule.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty())
         for (kept in listOf("New", "Used", "Leased"))
             org.junit.Assert.assertTrue("has $kept", rule.onAllNodesWithText(kept).fetchSemanticsNodes().isNotEmpty())
         type("Nickname", "Daily")
-        click("Save vehicle")
-        waitGone("Save vehicle")
+        click("Save Vehicle")
+        waitGone("Save Vehicle")
         // Saving returns to the Garage: just the vehicles — no maintenance list or recent work.
         waitForText("Daily")
         rule.waitForIdle()
@@ -304,7 +304,7 @@ class ScreensTest {
             rule.onAllNodesWithText("Coming up").fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithText("Recent work").fetchSemanticsNodes().isEmpty())
     }
 
-    /** Tapping an overdue reminder -> "Mark as done" -> it's OK and in the history. */
+    /** Tapping an overdue reminder -> "Mark as Done" -> it's OK and in the history. */
     @Test
     fun markReminderDoneClearsOverdueAndAddsHistory() {
         startPhoneOnlyWithVehicle()
@@ -321,7 +321,7 @@ class ScreensTest {
         click("Tire rotation")
         waitForText("Did it? Log it as done")
         waitForText("42000")          // mileage pre-filled with the vehicle's current mileage
-        click("Mark as done")
+        click("Mark as Done")
         waitForText("Marked as done and added to the history.")
         waitForText("OK")
         tapIcon("Back")
@@ -388,12 +388,12 @@ class ScreensTest {
 
         // 4. Typed in.
         tapIcon("Add item")
-        waitForText("Save item")
+        waitForText("Save Item")
         type("Item", "Shop towels")
         type("Notes", "the blue ones")
         org.junit.Assert.assertTrue("no '(optional)' in the shopping form (issue #59)", rule.onAllNodesWithText("(optional)", substring = true).fetchSemanticsNodes().isEmpty())
-        click("Save item")
-        waitGone("Save item")
+        click("Save Item")
+        waitGone("Save Item")
         waitForText("Shop towels")
         waitForText("Not for a vehicle")
 
@@ -402,10 +402,10 @@ class ScreensTest {
         tapIcon("Select Engine oil")
         waitForText("1 selected")
         org.junit.Assert.assertTrue("ticking only selects: nothing is bought, moved or crossed out yet (issue #60)", shopping().none { it.purchased })
-        org.junit.Assert.assertTrue("and there is nothing to remove yet", rule.onAllNodesWithText("Remove bought").fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue("and there is nothing to remove yet", rule.onAllNodesWithText("Remove Bought").fetchSemanticsNodes().isEmpty())
         click("Mark as Bought")
         rule.waitUntil(15_000) { shopping().any { it.purchased && it.description.contains("Engine oil") } }
-        click("Remove bought")
+        click("Remove Bought")
         click("Remove")
         waitGone("Engine oil")
         kotlinx.coroutines.runBlocking {
@@ -492,8 +492,8 @@ class ScreensTest {
         click("Sauron")
         waitForText("Total spent")
         tapIcon("Ownership expense, off")
-        scrollTo("Reset filters")
-        click("Reset filters")
+        scrollTo("Reset Filters")
+        click("Reset Filters")
         waitForText("Total spent")
     }
 
@@ -699,10 +699,10 @@ class ScreensTest {
         click("Recalls (1)")
         waitForText("Fuel System, Gasoline:Delivery:Fuel Pump", substring = true)
         waitForText("Done Mar 1, 2019 — see the history record")   // matched by the carmaker's number SC158
-        click("Mark as done")
+        click("Mark as Done")
         waitForText("Mark recall as done")
         type("Dealer / shop", "Lexus of Town")
-        click("Mark as done")
+        click("Mark as Done")
         waitGone("Mark recall as done")
         kotlinx.coroutines.runBlocking {
             val v = repo.db.vehicles().observeAll().first().first()
@@ -775,7 +775,7 @@ class ScreensTest {
     /** Computer not reachable (D139): pulling down tries, the grey cloud stays (no bar); tapping it tries again and says so briefly. */
     @Test
     fun unreachableCloudRetriesAndPointsToSettings() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"   // nothing listens there
@@ -802,7 +802,7 @@ class ScreensTest {
     /**
      * An empty spec the manual covers can always be typed in: the hint has no
      * tap action of its own (it used to jump to the manual reader), so tapping
-     * it taps the row, which opens the edit box ("Import from owner's manual"
+     * it taps the row, which opens the edit box ("Import from Owner's Manual"
      * is inside that box).  The dialog itself can't be opened in Robolectric
      * (text fields in dialogs never go idle), so this checks the semantics.
      */
@@ -850,7 +850,7 @@ class ScreensTest {
         waitForText("Found 2 coverages · uncheck any that don't apply")
         click("Save 2 Coverages")
         // The saved page (not the review, which shows the terms too).
-        waitForText("Set the date")
+        waitForText("Set the Date")
         // No in-service date yet: asked for up front, and the coverages are counted by the miles meanwhile (D148).
         waitForText("Set In-Service Date")
         waitForText("(by miles; set the in-service date to count the years)", substring = true)
@@ -935,10 +935,10 @@ class ScreensTest {
         }
     }
 
-    /** Settings → Sync: every button full width, one per line ("Sign in again" was squeezed to the right). */
+    /** Settings → Sync: every button full width, one per line ("Sign In Again" was squeezed to the right). */
     @Test
     fun syncButtonsAreFullWidth() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"
@@ -948,9 +948,9 @@ class ScreensTest {
             store.token = "t"
             store.mode = "server"
             click("Settings")
-            scrollTo("Sign in again")
+            scrollTo("Sign In Again")
             val screen = rule.onAllNodes(androidx.compose.ui.test.isRoot())[0].fetchSemanticsNode().size.width.toFloat()
-            val widths = listOf("Sync now", "Change address", "Reconnect with QR code", "Sign in again").map { label ->
+            val widths = listOf("Sync Now", "Change Address", "Reconnect with QR Code", "Sign In Again").map { label ->
                 scrollTo(label)
                 rule.onAllNodesWithText(label)[0].fetchSemanticsNode().size.width.toFloat()  // layout width (not clipped by the screen edge)
             }
@@ -967,7 +967,7 @@ class ScreensTest {
     /** Away from home (the computer doesn't answer): no "Not synced" bar, just the quiet grey cloud beside the basket (D139). */
     @Test
     fun unreachableComputerShowsOnlyTheCloud() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
         val store = com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext())
         store.serverUrl = "http://127.0.0.1:9"     // nothing listens there: the connection is refused at once
@@ -998,7 +998,7 @@ class ScreensTest {
         click("System")
         // D141: no Miles/Kilometers here (each vehicle has its own unit), and the OBD-II adapter is the first item.
         org.junit.Assert.assertTrue(rule.onAllNodesWithText("Kilometers").fetchSemanticsNodes().isEmpty())
-        val adapterTop = rule.onAllNodesWithText("OBD-II adapter")[0].fetchSemanticsNode().boundsInRoot.top
+        val adapterTop = rule.onAllNodesWithText("OBD-II Settings")[0].fetchSemanticsNode().boundsInRoot.top
         val appearanceTop = rule.onAllNodesWithText("Appearance")[0].fetchSemanticsNode().boundsInRoot.top
         org.junit.Assert.assertTrue("adapter above Appearance", adapterTop < appearanceTop)
         waitForText("Release notes")
@@ -1143,8 +1143,8 @@ class ScreensTest {
     /** Add vehicle has every make and that make's models with no internet (D193): the list used to stop at 40 names. */
     @Test
     fun makesAndModelsAreBuiltIn() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
-        waitForText("No vehicles yet"); click("Add vehicle"); waitForText("Save vehicle")
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        waitForText("No vehicles yet"); click("Add Vehicle"); waitForText("Save Vehicle")
         fun box(label: String) = rule.onAllNodes(hasText(label) and hasSetTextAction())[0]
         box("Year").performScrollTo(); box("Year").performTextInput("2015")
         box("Make").performScrollTo()
@@ -1161,10 +1161,10 @@ class ScreensTest {
     /** Adding a car: the purchase price always shows the $ sign and its commas (21,500), and is written with cents when left. */
     @Test
     fun purchasePriceShowsDollarSignAndCommas() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
         waitForText("No vehicles yet")
-        click("Add vehicle")
-        waitForText("Save vehicle")
+        click("Add Vehicle")
+        waitForText("Save Vehicle")
         fun box(label: String) = rule.onAllNodes(hasText(label) and hasSetTextAction())[0]
         fun shown(label: String) = box(label).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
         box("Purchase price").performScrollTo()
@@ -1178,8 +1178,8 @@ class ScreensTest {
         rule.waitForIdle()
         org.junit.Assert.assertEquals("21,500.00", shown("Purchase price"))
         type("Model", "RC 350")
-        click("Save vehicle")
-        waitGone("Save vehicle")
+        click("Save Vehicle")
+        waitGone("Save Vehicle")
         val repo = com.ratchetwrench.app.data.Repository(ApplicationProvider.getApplicationContext<Context>())
         val v = kotlinx.coroutines.runBlocking { repo.db.vehicles().observeAll().first().first() }
         org.junit.Assert.assertEquals(2150000, v.purchase_price_cents)
@@ -1284,7 +1284,7 @@ class ScreensTest {
         type("Labor", "120.00")
         waitForText("165.00", substring = true)                              // the empty total filled itself from the breakdown
         click("Parts Used")
-        click("Add a part")
+        click("Add a Part")
         type("Part name", "Brake pad set"); type("Brand", "Akebono"); type("Part number", "ACT1234")
         click("Aftermarket"); type("Quantity", "2"); type("Unit cost", "45.00")
         click("Save Entry")
@@ -1347,7 +1347,7 @@ class ScreensTest {
         waitForText("OEM"); waitForText("Aftermarket")
         snap("add-service-part")
         org.junit.Assert.assertTrue("no Not sure", rule.onAllNodesWithText("Not sure").fetchSemanticsNodes().isEmpty())
-        click("Remove this part")
+        click("Remove This Part")
         waitGone("04152-YZZA1")
         type("Description", "Cleanup check")
         click("Save Entry")
@@ -1385,14 +1385,14 @@ class ScreensTest {
         waitForText("Maintenance → Ownership expense")
         click("Change")
         waitForText("Change 1 record?")
-        click("Yes, change")
+        click("Yes, Change")
         rule.waitUntil(15_000) { insurance().kind == "expense" }
         org.junit.Assert.assertEquals("the other record is untouched", "maintenance",
             kotlinx.coroutines.runBlocking { repo.db.entries().observeFor(vehicleId).first().first { it.type_key == "oil_change" }.kind })
         waitGone("may belong in a different category")
     }
 
-    /** Issue #67: "Keep as is" is saved with the record (and so synced), and the suggestion stays away on this phone. */
+    /** Issue #67: "Keep as Is" is saved with the record (and so synced), and the suggestion stays away on this phone. */
     @Test
     fun keepAsIsIsSavedWithTheRecord() {
         startPhoneOnlyWithVehicle()
@@ -1419,7 +1419,7 @@ class ScreensTest {
         rule.waitUntil(60_000) { rule.onAllNodesWithText("Quick Log").fetchSemanticsNodes().isNotEmpty() }
         moreDetail()
         click("Parts Used")
-        click("Add a part")
+        click("Add a Part")
         type("Brand", "NoName")
         click("Save Entry")
         waitForText("Give each part a name", substring = true)
@@ -1466,14 +1466,14 @@ class ScreensTest {
     /** 2.5.9: on Add vehicle with nothing typed, Door sticker looked like a button and did nothing.  It opens the scanner now. */
     @Test
     fun doorStickerOpensTheScannerOnANewVehicle() {
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
-        click("Add vehicle")
-        waitForText("Save vehicle")
-        click("Door sticker")
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Add Vehicle")
+        waitForText("Save Vehicle")
+        click("Door Sticker")
         waitForText("Photograph or upload the tire", substring = true)
         waitForText("Camera"); waitForText("Gallery")
         tapIcon("Back")
-        waitForText("Save vehicle")
+        waitForText("Save Vehicle")
         // Nothing was saved just by looking at the sticker screen.
         org.junit.Assert.assertEquals(0, kotlinx.coroutines.runBlocking {
             com.ratchetwrench.app.data.AppDatabase.get(ApplicationProvider.getApplicationContext()).vehicles().all().size })
@@ -1503,15 +1503,15 @@ class ScreensTest {
     fun addVehicleFormKeepsWhatYouTyped() {
         // Going to the camera / barcode scanner and back rebuilds the screen;
         // nothing typed (or decoded from the VIN) may be lost.
-        click("Start on this phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
-        click("Add vehicle")
-        waitForText("Save vehicle")
+        click("Start on This Phone"); click("Skip"); com.ratchetwrench.app.data.SecureStore(ApplicationProvider.getApplicationContext()).vehicleTourPending = false
+        click("Add Vehicle")
+        waitForText("Save Vehicle")
         type("Make", "Acura")
         type("Model", "TL")
         type("Current mileage", "123456")
         waitForText("Vehicle photo")
         rule.activityRule.scenario.recreate()
-        waitForText("Save vehicle")
+        waitForText("Save Vehicle")
         waitForText("Acura")
         waitForText("TL")
         waitForText("123456")
@@ -1520,16 +1520,16 @@ class ScreensTest {
     @Test
     fun connectScreenOffersQrCode() {
         click("Connect")
-        waitForText("Scan QR code")
-        waitForText("Sign in")
+        waitForText("Scan QR Code")
+        waitForText("Sign In")
     }
 
     @Test
     fun homeAddressAsksBeforePlainHttp() {
         click("Connect")
-        waitForText("Sign in")
+        waitForText("Sign In")
         type("Computer or server address", "192.168.1.20:8077")
-        click("Sign in")
+        click("Sign In")
         // Instead of a cryptic TLS error: ask, with the http:// address.
         waitForText("Connect with plain HTTP?")
         waitForText("http://192.168.1.20:8077", substring = true)
@@ -1551,7 +1551,7 @@ class ScreensTest {
         startPhoneOnlyWithVehicle()
         org.junit.Assert.assertTrue("no bottom bar inside a vehicle", rule.onAllNodesWithContentDescription("Service Board").fetchSemanticsNodes().isEmpty())
         tapIcon("Back")
-        for (d in listOf("Garage", "Service Board", "Add vehicle", "Settings")) rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription(d).fetchSemanticsNodes().isNotEmpty() }
+        for (d in listOf("Garage", "Service Board", "Add Vehicle", "Settings")) rule.waitUntil(15_000) { rule.onAllNodesWithContentDescription(d).fetchSemanticsNodes().isNotEmpty() }
         tapIcon("Service Board")
         waitForText("Nothing due. Tap + to add a job.")
         tapIcon("Add a job")

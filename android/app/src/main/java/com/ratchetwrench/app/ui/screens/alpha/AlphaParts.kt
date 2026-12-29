@@ -79,7 +79,7 @@ fun LazyListScope.partsItems(
                     }
                 }
                 if (m.brands.size > 8) androidx.compose.foundation.layout.Box(Modifier.heightIn(min = 44.dp).clickable { brandsAll = !brandsAll }, contentAlignment = Alignment.CenterStart) {
-                    AText(if (brandsAll) "Show fewer brands" else "Show all ${m.brands.size} brands", c.acc, 12.5.sp)
+                    AText(if (brandsAll) "Show Fewer Brands" else "Show All ${m.brands.size} Brands", c.acc, 12.5.sp)
                 }
             }
         }
@@ -134,7 +134,7 @@ fun LazyListScope.partsItems(
                 }
             }
             if (view.rows.size > 6) androidx.compose.foundation.layout.Box(Modifier.heightIn(min = 44.dp).clickable { showAll = !showAll }, contentAlignment = Alignment.CenterStart) {
-                AText(if (showAll) "Show fewer" else "Show all ${view.rows.size}", c.acc, 12.5.sp)
+                AText(if (showAll) "Show Fewer" else "Show All ${view.rows.size}", c.acc, 12.5.sp)
             }
         }
     }

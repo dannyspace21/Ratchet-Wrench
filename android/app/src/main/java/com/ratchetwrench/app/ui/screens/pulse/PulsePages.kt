@@ -226,7 +226,7 @@ private fun LazyListScope.health(nav: NavHostController, v: Vehicle, points: Map
             if (weekly.size > 1) { val lo = weekly.minOf { it.value }; val span = (weekly.maxOf { it.value } - lo).takeIf { it > 0 } ?: 1.0
                 Sparkline(weekly.map { Math.round((it.value - lo) / span * 1000 + 1) }, alphaColors()) }
             if (!h.healthy) Text(HealthWords.of(h.rule.key).text, style = MaterialTheme.typography.bodySmall)
-            if (h.rule.key.startsWith("trim") && h.value >= 10) PrimaryButton("Test for an air leak", null, Modifier.fillMaxWidth()) { nav.navigate("leak/${v.id}") }
+            if (h.rule.key.startsWith("trim") && h.value >= 10) PrimaryButton("Test for an Air Leak", null, Modifier.fillMaxWidth()) { nav.navigate("leak/${v.id}") }
         }
     }
     item { Text("Early signs, not a diagnosis. The ranges are general limits, set wide.", style = MaterialTheme.typography.bodySmall, color = LocalExtra.current.muted) }
@@ -251,10 +251,10 @@ private fun SignSheet(nav: NavHostController, v: Vehicle, h: HealthNow, points: 
             least = Math.pow(10.0, -p.decimals.toDouble()), limits = listOfNotNull(r.low, r.high).map(::show)) { "Week of ${shortDay(it)}" }
         ChartLegend(emptyList(), HealthSigns.range(r, unit))
         Text(words.text)
-        if (h.rule.key.startsWith("trim") && h.value >= 10) PrimaryButton("Test for an air leak", null, Modifier.fillMaxWidth()) { onDismiss(); nav.navigate("leak/${v.id}") }
+        if (h.rule.key.startsWith("trim") && h.value >= 10) PrimaryButton("Test for an Air Leak", null, Modifier.fillMaxWidth()) { onDismiss(); nav.navigate("leak/${v.id}") }
         SignHistory(v, h)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton(if (added) "Reminder added" else "Add reminder", null, Modifier.weight(1f), enabled = !added) {
+            PrimaryButton(if (added) "Reminder Added" else "Add Reminder", null, Modifier.weight(1f), enabled = !added) {
                 added = true
                 // Reminders repeat, so "have a look at it" is a yearly one whose first time is two weeks from now.
                 scope.launch { repo.saveReminder(Reminder(vehicle_id = v.id, type_key = r.parts.first(), title = words.check, interval_months = 12, last_done_date = LocalDate.now().minusMonths(12).plusDays(14).toString())) }

@@ -1,5 +1,5 @@
 // VehicleModels.kt — the models built into the app (assets/vehicle_models.json, from NHTSA's vPIC by tools/make_vehicle_models.py), so
-// "Add vehicle" has them with no internet (D193).  Same rule as the computer (server/app/catalog.py: built_in_models); shared cases:
+// "Add Vehicle" has them with no internet (D193).  Same rule as the computer (server/app/catalog.py: built_in_models); shared cases:
 // catalog/vehicle_models_tests.json.
 package com.ratchetwrench.app.domain
 

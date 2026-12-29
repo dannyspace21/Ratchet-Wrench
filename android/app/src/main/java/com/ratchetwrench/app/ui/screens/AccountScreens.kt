@@ -87,7 +87,7 @@ fun WelcomeScreen(onPhoneOnly: () -> Unit, onConnect: () -> Unit, onRestore: () 
                         if (com.ratchetwrench.app.ui.Pro.syncSoon) "Syncing with your computer is coming soon."
                         else "You can connect to your computer later — everything you've added will be copied over.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    PrimaryButton("Start on this phone", "check", Modifier.fillMaxWidth()) { onPhoneOnly() }
+                    PrimaryButton("Start on This Phone", "check", Modifier.fillMaxWidth()) { onPhoneOnly() }
                 }
                 SectionCard {
                     // Google Play build: computer sync is coming soon (D166), so the card is greyed out and can't be pressed.
@@ -99,12 +99,12 @@ fun WelcomeScreen(onPhoneOnly: () -> Unit, onConnect: () -> Unit, onRestore: () 
                         }
                         Text("Sync with the Ratchet Wrench desktop app on your computer, or with your own home server, " +
                             "so the phone and the computer show the same records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        SecondaryButton(if (soon) "Coming soon" else "Connect", "sync", Modifier.fillMaxWidth(), enabled = !soon) { onConnect() }
+                        SecondaryButton(if (soon) "Coming Soon" else "Connect", "sync", Modifier.fillMaxWidth(), enabled = !soon) { onConnect() }
                     }
                 }
                 SectionCard {
                     Text("Restore from a backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Bring back everything from a .${com.ratchetwrench.app.data.Backup.EXTENSION} file you saved with Back up.",
+                    Text("Bring back everything from a .${com.ratchetwrench.app.data.Backup.EXTENSION} file you saved with Back Up.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SecondaryButton("Restore", "upload", Modifier.fillMaxWidth()) { onRestore() }
                 }
@@ -211,7 +211,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
             Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (onScanQr != null) {
                     // Easiest: scan the QR code on the computer — nothing to type.
-                    PrimaryButton("Scan QR code", "scan", Modifier.fillMaxWidth(), enabled = !busy) { error = null; onScanQr() }
+                    PrimaryButton("Scan QR Code", "scan", Modifier.fillMaxWidth(), enabled = !busy) { error = null; onScanQr() }
                     Text("Desktop app: click “Connect a phone (QR code)”.  Web app: Settings → Connect a phone.  Or type the details below.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -224,7 +224,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
                         style = MaterialTheme.typography.bodySmall)
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                PrimaryButton(if (busy) "Signing in…" else "Sign in", enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                PrimaryButton(if (busy) "Signing In…" else "Sign In", enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     pairCode = null
                     val url = UrlPolicy.complete(server)
                     server = url
@@ -245,7 +245,7 @@ fun LoginScreen(onSignedIn: () -> Unit, onBack: (() -> Unit)? = null, onScanQr: 
                     "on your home network. Only do this on your own Wi-Fi — never on public Wi-Fi.")
             },
             confirmButton = {
-                TextButton({ askHttp = null; allowHttp = true; server = url; attempt(url) }) { Text("Yes, connect") }
+                TextButton({ askHttp = null; allowHttp = true; server = url; attempt(url) }) { Text("Yes, Connect") }
             },
             dismissButton = { TextButton({ askHttp = null; pairCode = null }) { Text("Cancel") } })
     }
@@ -262,18 +262,18 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
     // Each answer shows in its own card, by the button that was pressed (D188); one shared line used to land between two other cards.
     var reminderNote by remember { mutableStateOf<String?>(null) }
     var syncNote by remember { mutableStateOf<String?>(null) }
-    // "Check reminders now": notifies every due reminder right away and says exactly what happened.
+    // "Check Reminders Now": notifies every due reminder right away and says exactly what happened.
     suspend fun checkNow() {
         val due = withContext(Dispatchers.IO) { ReminderWorker.dueCount(ctx) }
         val n = withContext(Dispatchers.IO) { ReminderWorker.checkAndNotify(ctx, force = true) }
         reminderNote = when {
             due == 0 -> "Nothing is due right now — you'll get a notification when something is."
             n > 0 -> "$n reminder notification${if (n == 1) "" else "s"} shown."
-            else -> "$due reminder${if (due == 1) " is" else "s are"} due, but notifications are blocked. Tap “Allow notifications”."
+            else -> "$due reminder${if (due == 1) " is" else "s are"} due, but notifications are blocked. Tap “Allow Notifications”."
         }
     }
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) scope.launch { checkNow() } else reminderNote = "Notifications are blocked. Tap “Allow notifications” to turn them on in Android settings."
+        if (granted) scope.launch { checkNow() } else reminderNote = "Notifications are blocked. Tap “Allow Notifications” to turn them on in Android settings."
     }
     var canNotify by remember { mutableStateOf(ReminderWorker.canNotify(ctx)) }
 
@@ -290,11 +290,11 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
             // First: the OBD-II adapter (Pulse, D141).  Opens the plug-in-once page.
             // Google Play build: coming soon, greyed out and can't be opened (D186).
             val pulseSoon = com.ratchetwrench.app.ui.Pro.pulseSoon
-            SectionCard(if (pulseSoon) Modifier.alpha(0.55f) else Modifier.clickable(onClickLabel = "Open OBD-II adapter") { nav.navigate("obd-adapter") }) {
+            SectionCard(if (pulseSoon) Modifier.alpha(0.55f) else Modifier.clickable(onClickLabel = "Open OBD-II Settings") { nav.navigate("obd-adapter") }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     com.ratchetwrench.app.ui.UiIcon("bluetooth", Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f)) {
-                        Text("OBD-II adapter", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("OBD-II Settings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         if (pulseSoon) com.ratchetwrench.app.ui.SoonTag()
                         Text(if (pulseSoon) com.ratchetwrench.app.domain.ProLocks.PULSE_SETTINGS else repo.store.obdName.ifBlank { "Not set up · read live data and trouble codes" }, color = LocalExtra.current.muted,
                             style = MaterialTheme.typography.bodySmall)
@@ -316,7 +316,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                         if (it && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                     })
                 }
-                SecondaryButton("Check reminders now", "bell") {
+                SecondaryButton("Check Reminders Now", "bell") {
                     when {
                         !notify -> reminderNote = "Turn on reminders first."
                         !ReminderWorker.canNotify(ctx) && Build.VERSION.SDK_INT >= 33 &&
@@ -326,7 +326,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                     }
                 }
                 // Blocked in Android settings: one tap to fix it.
-                if (notify && !canNotify) SecondaryButton("Allow notifications", "settings") {
+                if (notify && !canNotify) SecondaryButton("Allow Notifications", "settings") {
                     runCatching {
                         ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
@@ -354,7 +354,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                     lastError?.let { Text("Last sync problem: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     // One full-width button per line (side by side they got squeezed on phones).
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton(if (syncing) "Syncing…" else if (justSynced) "Synced" else "Sync now", if (justSynced) "check" else "sync", Modifier.fillMaxWidth(), enabled = !syncing) {
+                        SecondaryButton(if (syncing) "Syncing…" else if (justSynced) "Synced" else "Sync Now", if (justSynced) "check" else "sync", Modifier.fillMaxWidth(), enabled = !syncing) {
                             syncing = true; syncNote = null
                             scope.launch {
                                 try { withContext(Dispatchers.IO) { SyncEngine(ctx).run() }; justSynced = repo.store.lastSyncError == null }
@@ -362,11 +362,11 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                                 syncing = false
                             }
                         }
-                        SecondaryButton("Change address", "edit", Modifier.fillMaxWidth()) { changing = true }
-                        SecondaryButton("Reconnect with QR code", "scan", Modifier.fillMaxWidth()) { nav.navigate("login") }
-                        SecondaryButton("Sign in again", "key", Modifier.fillMaxWidth()) { nav.navigate("login") }
+                        SecondaryButton("Change Address", "edit", Modifier.fillMaxWidth()) { changing = true }
+                        SecondaryButton("Reconnect with QR Code", "scan", Modifier.fillMaxWidth()) { nav.navigate("login") }
+                        SecondaryButton("Sign In Again", "key", Modifier.fillMaxWidth()) { nav.navigate("login") }
                     }
-                    Text("Tip: if your computer restarted, its address may have changed — check the desktop app's window and use “Change address”.",
+                    Text("Tip: if your computer restarted, its address may have changed — check the desktop app's window and use “Change Address”.",
                         color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
                     if (changing) ChangeAddressDialog(onClose = { changing = false }) { url, note ->
                         serverUrl = url; syncNote = note; changing = false
@@ -381,12 +381,12 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                             }
                             Text("Syncing with the Ratchet Wrench desktop app on your computer is coming soon.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            PrimaryButton("Coming soon", "sync", Modifier.fillMaxWidth(), enabled = false) {}
+                            PrimaryButton("Coming Soon", "sync", Modifier.fillMaxWidth(), enabled = false) {}
                         }
                     } else {
                         Text("Connect to the desktop app on your computer (or a home server) to sync. Everything you've added is copied over.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        PrimaryButton("Connect to my computer or server", "sync") { nav.navigate("login") }
+                        PrimaryButton("Connect to My Computer or Server", "sync") { nav.navigate("login") }
                     }
                 }
                 syncNote?.let { Text(it, color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall) }
@@ -409,7 +409,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
             if (repo.store.mode == "server") SectionCard {
                 Text("Account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Signed in as ${repo.store.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SecondaryButton("Disconnect — keep my data on this phone", "logout") {
+                SecondaryButton("Disconnect — Keep My Data on This Phone", "logout") {
                     scope.launch {
                         withContext(Dispatchers.IO) {
                             runCatching { SyncEngine(ctx).run() } // send last changes first
@@ -419,7 +419,7 @@ fun SettingsScreen(nav: NavHostController, onSignedOut: () -> Unit) {
                         syncNote = "Disconnected. You're now using this phone only."
                     }
                 }
-                SecondaryButton("Sign out and remove data from this phone", "trash") {
+                SecondaryButton("Sign Out and Remove Data from This Phone", "trash") {
                     scope.launch {
                         withContext(Dispatchers.IO) {
                             Api(repo.store).logout()
@@ -473,11 +473,11 @@ fun AboutCard() {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(aboutPrivacyText(com.ratchetwrench.app.BuildConfig.STORE == "play"),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        SecondaryButton("Privacy policy", "book") { open(PRIVACY_POLICY_URL) }
+        SecondaryButton("Privacy Policy", "book") { open(PRIVACY_POLICY_URL) }
         // The Google Play build links only to the privacy policy: the repository is to become private (Daniel).
         if (com.ratchetwrench.app.BuildConfig.STORE != "play") {
-            SecondaryButton("Project page and help", "external") { open("https://github.com/dannyspace21/Ratchet-Wrench") }
-            SecondaryButton("Security details", "book") { open("https://github.com/dannyspace21/Ratchet-Wrench/blob/main/SECURITY.md") }
+            SecondaryButton("Project Page and Help", "external") { open("https://github.com/dannyspace21/Ratchet-Wrench") }
+            SecondaryButton("Security Details", "book") { open("https://github.com/dannyspace21/Ratchet-Wrench/blob/main/SECURITY.md") }
         }
         Text(COPYRIGHT_LINE, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
@@ -535,14 +535,14 @@ fun ChangeAddressDialog(onClose: () -> Unit, onSaved: (String, String) -> Unit) 
                         result == null -> onSaved(url, "Address saved. Syncing will use $url.")
                         result is ApiException && result.status == 401 ->
                             // Right server, but the login isn't valid there: keep the address, sign in again.
-                            onSaved(url, "Address saved, but you need to sign in again (Settings → Sign in again).")
+                            onSaved(url, "Address saved, but you need to sign in again (Settings → Sign In Again).")
                         else -> {
                             repo.store.serverUrl = oldUrl; repo.store.allowHttpLocal = oldHttp
                             problem = UrlPolicy.explain(result, url)
                         }
                     }
                 }
-            }, enabled = !busy && input.isNotBlank() && (!needsHttpOk || allowHttp)) { Text(if (busy) "Checking…" else "Check and save") }
+            }, enabled = !busy && input.isNotBlank() && (!needsHttpOk || allowHttp)) { Text(if (busy) "Checking…" else "Check and Save") }
         },
         dismissButton = { TextButton(onClose) { Text("Cancel") } })
 }

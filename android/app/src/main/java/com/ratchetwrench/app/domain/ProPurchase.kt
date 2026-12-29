@@ -38,10 +38,10 @@ object ProPurchase {
 
     // Words shown on the Pro screen.
     const val PENDING_TEXT = "Waiting for your payment to clear. Pro turns on by itself once Google Play confirms it."
-    const val RESTORE = "Restore purchase"
+    const val RESTORE = "Restore Purchase"
     const val RESTORED = "Pro is unlocked. Thanks!"
     const val NOTHING_TO_RESTORE = "No Pro purchase found for the Google account on this phone."
     const val NO_PLAY = "Couldn’t reach Google Play. Check the connection and try again."
-    const val NOT_FINISHED = "The purchase didn’t finish. Try again, or tap Restore purchase if Google Play charged you."
+    const val NOT_FINISHED = "The purchase didn’t finish. Try again, or tap Restore Purchase if Google Play charged you."
     const val NOT_FOR_SALE = "Pro isn’t available to buy right now. Try again later."
 }

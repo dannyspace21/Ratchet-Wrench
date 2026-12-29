@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
 
 /** What the page shows, and what the button copies.  Never the VIN or the adapter's address. */
 data class ConnectionReport(val phone: List<Pair<String, String>>, val connection: List<Pair<String, String>>, val log: List<String>) {
-    fun text() = (listOf("PULSE CONNECTION DETAILS") + phone.map { "${it.first}: ${it.second}" } + "" + "LAST CONNECTION" +
+    fun text() = (listOf("PULSE CONNECTION LOGS") + phone.map { "${it.first}: ${it.second}" } + "" + "LAST CONNECTION" +
         (if (connection.isEmpty()) listOf("None yet") else connection.map { "${it.first}: ${it.second}" }) + "" + "LOG" + log.ifEmpty { listOf("Empty") }).joinToString("\n")
 
     companion object {
@@ -69,17 +69,17 @@ fun ConnectionDetailsScreen(nav: NavHostController) {
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { while (true) { delay(2_000); report = ConnectionReport.of(ctx) } }
     LaunchedEffect(copied) { if (copied) { delay(3_000); copied = false } }
-    Scaffold(topBar = { TopBar("Connection details", onBack = { nav.safeBack() }) }) { pad ->
+    Scaffold(topBar = { TopBar("Connection Logs", onBack = { nav.safeBack() }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            PrimaryButton(if (copied) "Copied" else "Copy all details", if (copied) "check" else null, Modifier.fillMaxWidth()) {
+            PrimaryButton(if (copied) "Copied" else "Copy All Logs", if (copied) "check" else null, Modifier.fillMaxWidth()) {
                 val now = ConnectionReport.of(ctx); report = now
-                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Pulse connection details", now.text()))
+                ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Pulse connection logs", now.text()))
                 copied = true
             }
             Rows("Phone", report.phone)
             if (report.connection.isEmpty()) SectionCard {
                 Text("Last connection", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Connect in the Pulse tab, or tap Check adapter, and the details show here.", color = LocalExtra.current.muted)
+                Text("Connect in the Pulse tab, or tap Check Adapter, and the logs show here.", color = LocalExtra.current.muted)
             } else Rows("Last connection", report.connection)
             SectionCard {
                 Text("Log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

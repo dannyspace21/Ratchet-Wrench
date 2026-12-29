@@ -183,7 +183,7 @@ private fun GapPlot(c: AlphaColors, row: ComponentRow, unit: String, nav: NavHos
                 contentDescription = "${dateLong(g.to)}: ${if (useMiles) "${commas(pts[sel].second)} $unit" else tenths(pts[sel].second)} since the previous record. Open the record" },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AText("${dateLong(g.to)} · " + (if (useMiles) "${commas(pts[sel].second)} $unit" else tenths(pts[sel].second)) + " since the previous record", c.ink, 12.5.sp, modifier = Modifier.weight(1f))
-                AText("Open the record", c.acc, 12.5.sp)
+                AText("Open the Record", c.acc, 12.5.sp)
             }
         }
     }
@@ -231,7 +231,7 @@ fun LazyListScope.maintenanceItems(
                     }
                 }
             }
-            if (rows.size > 6) Box44(c, if (showAll) "Show fewer" else "Show all ${rows.size}") { showAll = !showAll }
+            if (rows.size > 6) Box44(c, if (showAll) "Show Fewer" else "Show All ${rows.size}") { showAll = !showAll }
         }
     }
 

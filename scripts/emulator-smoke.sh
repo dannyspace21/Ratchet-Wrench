@@ -18,8 +18,8 @@ adb logcat -c
 
 echo "== Open the app and use it on this phone =="
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
-wait_text "Start on this phone" 40
-tap_text "Start on this phone"
+wait_text "Start on This Phone" 40
+tap_text "Start on This Phone"
 wait_text "A quick look around" 20
 tap_text "Skip"
 wait_text "No vehicles yet" 20

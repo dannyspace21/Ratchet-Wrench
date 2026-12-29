@@ -102,7 +102,7 @@ data class Entry(
     val shop_name: String = "",
     val notes: String = "",
     val source: String = "manual",
-    /** The owner chose "Keep as is" for this record's suggested category (issue #67): synced, so every device agrees. */
+    /** The owner chose "Keep as Is" for this record's suggested category (issue #67): synced, so every device agrees. */
     @androidx.room.ColumnInfo(defaultValue = "0") val kind_confirmed: Boolean = false,
     /** How long a DIY job took, in minutes (D143): from the Service Board timer or typed in.  null = not timed. */
     val minutes: Int? = null,

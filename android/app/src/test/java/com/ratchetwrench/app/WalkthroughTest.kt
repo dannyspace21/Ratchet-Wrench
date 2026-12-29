@@ -87,29 +87,29 @@ class WalkthroughScreensTest {
     }
     private fun store() = SecureStore(ApplicationProvider.getApplicationContext())
 
-    /** A brand-new install: the walkthrough comes after the welcome choice; the last card's "Look around first" opens the Garage. */
+    /** A brand-new install: the walkthrough comes after the welcome choice; the last card's "Look Around First" opens the Garage. */
     @Test fun walkthroughRunsOnceThenGarage() {
-        click("Start on this phone")
+        click("Start on This Phone")
         waitForText("A quick look around")
-        click("Let’s go")
+        click("Let’s Go")
         waitForText("Your Garage")
         click("Next"); waitForText("Your Vehicle")
         click("Next"); waitForText("Time to Wrench")
         click("Next"); waitForText("Where’s That 10mm?")
         click("Next"); waitForText("Metrics, Metrics, & Metrics")
         click("Next"); waitForText("Time to get your hands dirty!")
-        click("Look around first")
+        click("Look Around First")
         waitForText("No vehicles yet")
         assertFalse(store().walkthroughPending)
     }
 
-    /** D160, Google Play build without Pro: the Pro page comes after Metrics, its "Maybe later" goes on to the last card,
+    /** D160, Google Play build without Pro: the Pro page comes after Metrics, its "Maybe Later" goes on to the last card,
      *  and the setup list tags the manual and schedule, opens the Pro page from them, and doesn't count them. */
     @Test fun playBuildShowsProInTheWalkthroughAndList() {
         com.ratchetwrench.app.ui.Pro.storeForTests = "play"
         try {
-            click("Start on this phone")
-            click("Let’s go")
+            click("Start on This Phone")
+            click("Let’s Go")
             repeat(4) { click("Next") }
             waitForText("Metrics, Metrics, & Metrics")
             assertTrue("no Pro sentence (D188)", rule.onAllNodesWithText("Services by year", substring = true).fetchSemanticsNodes().isEmpty())
@@ -117,10 +117,10 @@ class WalkthroughScreensTest {
             waitForText(Walkthrough.PRO_TITLE); waitForText(Walkthrough.PRO_BUY); waitForText("Two or more vehicles"); waitForText(Walkthrough.SYNC_SOON_LINE)
             click(Walkthrough.PRO_LATER)
             waitForText("Time to get your hands dirty!")
-            click("Add vehicle")
-            waitForText("Save vehicle")
+            click("Add Vehicle")
+            waitForText("Save Vehicle")
             rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
-            click("Save vehicle")
+            click("Save Vehicle")
             waitForText("Step 1 of 8")
             click("Skip")
             waitForText("of 8 done", substring = true)
@@ -141,7 +141,7 @@ class WalkthroughScreensTest {
 
     /** D161: after the walkthrough the Garage shows the "in active development" note once; closed, it never comes back. */
     @Test fun garageShowsTheDevelopmentNoteOnce() {
-        click("Start on this phone")
+        click("Start on This Phone")
         click("Skip")
         waitForText(com.ratchetwrench.app.ui.screens.DEV_NOTE_TEXT)
         click("Sounds Good")
@@ -157,18 +157,18 @@ class WalkthroughScreensTest {
     @Test fun playBuildShowsComputerSyncComingSoon() {
         com.ratchetwrench.app.ui.Pro.storeForTests = "play"
         try {
-            click("Start on this phone")
+            click("Start on This Phone")
             click("Skip")
             click("Open Settings")
             waitForText("Syncing with the Ratchet Wrench desktop app on your computer is coming soon.")
-            rule.onNodeWithText("Coming soon").assertIsNotEnabled()
-            assertTrue("no live connect button", rule.onAllNodesWithText("Connect to my computer or server").fetchSemanticsNodes().isEmpty())
+            rule.onNodeWithText("Coming Soon").assertIsNotEnabled()
+            assertTrue("no live connect button", rule.onAllNodesWithText("Connect to My Computer or Server").fetchSemanticsNodes().isEmpty())
         } finally { com.ratchetwrench.app.ui.Pro.storeForTests = null }
     }
 
     /** Its "Open Settings" closes it for good and opens Settings, where Report a Bug and Suggest a Feature are. */
     @Test fun developmentNoteOpensSettings() {
-        click("Start on this phone")
+        click("Start on This Phone")
         click("Skip")
         click("Open Settings")
         waitForText("Suggest a Feature")
@@ -177,7 +177,7 @@ class WalkthroughScreensTest {
 
     /** Skip goes straight to the Garage. */
     @Test fun skipGoesToGarage() {
-        click("Start on this phone")
+        click("Start on This Phone")
         click("Skip")
         waitForText("No vehicles yet")
         assertFalse(store().walkthroughPending)
@@ -185,19 +185,19 @@ class WalkthroughScreensTest {
 
     /** The first vehicle opens the tour, then the setup list; "I'll do it later" says where the list lives, and More has it. */
     @Test fun vehicleTourThenSetupList() {
-        click("Start on this phone")
+        click("Start on This Phone")
         click("Skip")
         waitForText("No vehicles yet")
-        click("Add vehicle")
-        waitForText("Save vehicle")
+        click("Add Vehicle")
+        waitForText("Save Vehicle")
         rule.onAllNodes(hasText("Make") and hasSetTextAction())[0].performTextInput("Lexus")
         rule.onAllNodes(hasText("Model") and hasSetTextAction())[0].performTextInput("RC 350")
-        click("Save vehicle")
+        click("Save Vehicle")
         waitForText("Step 1 of 8")
         click("Next"); waitForText("Step 2 of 8")
         click("Skip")
         waitForText("of ${Walkthrough.total} done", substring = true)
-        click("I’ll do it later")
+        click("I’ll Do It Later")
         waitForText(Walkthrough.SETUP_NOTE)
         assertFalse(store().vehicleTourPending)
         click("More")
@@ -215,7 +215,7 @@ class WalkthroughScreensTest {
 
     /** D188: the phone's Back returns from a screen to the one before it, like the arrow. */
     @Test fun phoneBackGoesBackOneScreen() {
-        click("Start on this phone")
+        click("Start on This Phone")
         click("Skip")
         click("Open Settings")
         click("Suggest a Feature")

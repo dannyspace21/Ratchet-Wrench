@@ -244,7 +244,7 @@ object Pulse {
         val app = context.applicationContext
         val store = SecureStore(app)
         val address = store.obdAddress
-        if (address.isEmpty()) { _state.value = State("error", vehicleId, message = "Choose an adapter first (Settings > OBD-II adapter)."); return }
+        if (address.isEmpty()) { _state.value = State("error", vehicleId, message = "Choose an adapter first (Settings > OBD-II Settings)."); return }
         disconnect()
         val name = store.obdName.ifBlank { "Adapter" }
         _state.value = State("connecting", vehicleId, name, "Connecting to $name…")
@@ -503,7 +503,7 @@ object Pulse {
         private fun hasOdometer(now: Long) = odometerAt > 0 && now - odometerAt < 180_000
         private var count: Double? = null
         private var raised = 0
-        /** For Connection details: how the mileage is followed, and what it did. */
+        /** For Connection Logs: how the mileage is followed, and what it did. */
         fun how() = "${reads.ifEmpty { "waiting for the first reading" }}; went up $raised this drive; car's count ${count?.let { "${it.toInt()} km" } ?: "not given"}; " +
             "${String.format(java.util.Locale.US, "%.1f", bySpeed.km)} km by speed since"
         companion object { val USES = setOf("clr_dist", "speed") }
@@ -602,7 +602,7 @@ object Pulse {
         }
     }
 
-    /** Check the adapter answers and how many readings the car reports (the "Check adapter" button).  Leaves a live connection alone. */
+    /** Check the adapter answers and how many readings the car reports (the "Check Adapter" button).  Leaves a live connection alone. */
     suspend fun check(context: Context, address: String): String = withContext(Dispatchers.IO) {
         elm?.let { return@withContext "Adapter answered · ${it.available().size} values this car reports" }
         var link: ObdLink? = null
@@ -610,7 +610,7 @@ object Pulse {
             val store = SecureStore(context)
             val meter = MeteredLink(openLink(context.applicationContext, address)); link = meter
             val e = Elm327(meter); e.start(); e.learn()
-            store.obdDetails = lines(about(store.obdName.ifBlank { "Adapter" }, e, null) + meter.lines() + ("Updated" to java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ') + " (Check adapter)"))
+            store.obdDetails = lines(about(store.obdName.ifBlank { "Adapter" }, e, null) + meter.lines() + ("Updated" to java.time.LocalDateTime.now().withNano(0).toString().replace('T', ' ') + " (Check Adapter)"))
             "Adapter answered · ${e.available().size} values this car reports"
         } catch (e: ObdException) { e.message ?: "The adapter didn't answer." }
         catch (e: Exception) { "The adapter didn't answer: ${e.message ?: "unknown problem"}." }

@@ -155,7 +155,7 @@ fun AlsoCard(nav: NavHostController, v: Vehicle, kind: String? = null) {
                 " The years and miles are in the separate booklet (PDF page ${o.named.page}).", color = LocalExtra.current.muted)
             if (kind != "warranty") SecondaryButton("Add the Booklet", "shield", Modifier.fillMaxWidth()) { nav.navigate("warranty/${v.id}") }
         }
-        com.ratchetwrench.app.ui.TextButton({ DocReads.putAway(v.id) }) { Text("Not now") }
+        com.ratchetwrench.app.ui.TextButton({ DocReads.putAway(v.id) }) { Text("Not Now") }
     }
 }
 
@@ -223,8 +223,8 @@ fun DocImport(v: Vehicle, kind: String, state: DocReads.State, onCancelImport: (
     SectionCard {
         StepTitle(1, "Find it")
         Text("Search for “$name ${k.search}” on the maker's website. ${k.where}", color = muted)
-        if (owners.startsWith("https://")) SecondaryButton("Open ${v.make} owners website", "external", Modifier.fillMaxWidth()) { openLink(ctx, owners) }
-        else SecondaryButton("Search the web", "search", Modifier.fillMaxWidth()) {
+        if (owners.startsWith("https://")) SecondaryButton("Open ${v.make} Owners Website", "external", Modifier.fillMaxWidth()) { openLink(ctx, owners) }
+        else SecondaryButton("Search the Web", "search", Modifier.fillMaxWidth()) {
             openLink(ctx, "https://www.google.com/search?q=" + java.net.URLEncoder.encode("$name ${k.search}", "UTF-8"))
         }
     }
@@ -265,7 +265,7 @@ fun DocImport(v: Vehicle, kind: String, state: DocReads.State, onCancelImport: (
                     Field(if (pastes.size == 1) "Pasted text" else "Pasted section ${i + 1}", t,
                         { pastes[i] = it.take(com.ratchetwrench.app.data.ScheduleIntake.MAX_PASTE) }, singleLine = false, maxLines = 8)
                 }
-                SecondaryButton("Add another section", "plus", Modifier.fillMaxWidth()) { pastes.add("") }
+                SecondaryButton("Add Another Section", "plus", Modifier.fillMaxWidth()) { pastes.add("") }
                 Text("Works with any manual, including web manuals that only open in a browser: select the pages there, copy, and paste them here.",
                     style = MaterialTheme.typography.bodySmall, color = muted)
                 PrimaryButton(k.read, k.icon, Modifier.fillMaxWidth(), enabled = pastes.any { it.isNotBlank() }) { go(DocSource.Text(pastes.toList())) }

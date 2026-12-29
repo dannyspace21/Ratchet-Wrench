@@ -215,7 +215,7 @@ class Repository(private val context: Context) {
     }
 
     /**
-     * "Mark as done" from a reminder: sets when (and at what mileage) it was
+     * "Mark as Done" from a reminder: sets when (and at what mileage) it was
      * last done — both, so a "whichever comes first" reminder can't stay
      * overdue on the mileage side — and, if asked, adds the matching record to
      * the vehicle's history.  The vehicle's mileage goes up if this is higher.
@@ -244,7 +244,7 @@ class Repository(private val context: Context) {
         db.parts().upsert(p.copy(deleted_at = nowIso(), updated_at = nowIso(), dirty = true)); requestSync()
     }
 
-    /** "Keep as is" on a suggested category: saved with each record and synced (issue #67). */
+    /** "Keep as Is" on a suggested category: saved with each record and synced (issue #67). */
     suspend fun confirmKinds(ids: List<String>) {
         var any = false
         for (id in ids) {

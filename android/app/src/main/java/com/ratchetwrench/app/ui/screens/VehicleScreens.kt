@@ -361,7 +361,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
                 Text("${proposals.size} older record${if (proposals.size == 1) "" else "s"} may belong in a different category", fontWeight = FontWeight.Bold)
                 Text("These were saved under a different category than the one you've chosen. Nothing changes without your approval.",
                     color = LocalExtra.current.muted, style = MaterialTheme.typography.bodySmall)
-                SecondaryButton(if (reviewOpen) "Hide the list" else "Review ${proposals.size} record${if (proposals.size == 1) "" else "s"}", null, Modifier.fillMaxWidth()) { reviewOpen = !reviewOpen }
+                SecondaryButton(if (reviewOpen) "Hide the List" else "Review ${proposals.size} record${if (proposals.size == 1) "" else "s"}", null, Modifier.fillMaxWidth()) { reviewOpen = !reviewOpen }
                 if (reviewOpen) {
                     proposals.forEach { (e, to) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -375,15 +375,15 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             SecondaryButton("Change", null, Modifier.weight(1f)) { confirmChange = listOf(e to to) }
-                            SecondaryButton("Keep as is", null, Modifier.weight(1f)) { keepAsIs(listOf(e.id)) }
+                            SecondaryButton("Keep as Is", null, Modifier.weight(1f)) { keepAsIs(listOf(e.id)) }
                         }
                     }
-                    PrimaryButton("Change the ticked records (${ticked.size})", "check", Modifier.fillMaxWidth(), enabled = ticked.isNotEmpty()) {
+                    PrimaryButton("Change the Ticked Records (${ticked.size})", "check", Modifier.fillMaxWidth(), enabled = ticked.isNotEmpty()) {
                         confirmChange = proposals.filter { it.first.id in ticked }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton("Tick all", null, Modifier.weight(1f)) { ticked.clear(); ticked.addAll(proposals.map { it.first.id }) }
-                        SecondaryButton("Keep all as they are", null, Modifier.weight(1f)) { keepAsIs(proposals.map { it.first.id }) }
+                        SecondaryButton("Tick All", null, Modifier.weight(1f)) { ticked.clear(); ticked.addAll(proposals.map { it.first.id }) }
+                        SecondaryButton("Keep All as They Are", null, Modifier.weight(1f)) { keepAsIs(proposals.map { it.first.id }) }
                     }
                 }
             }
@@ -435,7 +435,7 @@ private fun HistoryTab(nav: NavHostController, v: Vehicle, showKind: String? = n
             confirmButton = { TextButton({
                 confirmChange = null
                 scope.launch { rows.forEach { (e, to) -> repo.saveEntry(e.copy(kind = to), isNew = false) }; ticked.removeAll(rows.map { it.first.id }.toSet()) }
-            }) { Text("Yes, change") } },
+            }) { Text("Yes, Change") } },
             dismissButton = { TextButton({ confirmChange = null }) { Text("Cancel") } })
     }
 }
@@ -477,7 +477,7 @@ private fun SpecsTab(nav: NavHostController, v: Vehicle) {
         if (colour != null) item {
             SectionCard {
                 Text("Paint code $code on a ${v.make} is $colour.")
-                SecondaryButton("Use it", "check") { scope.launch { repo.saveSpec(v.id, "paint_color", colour, "user") } }
+                SecondaryButton("Use It", "check") { scope.launch { repo.saveSpec(v.id, "paint_color", colour, "user") } }
             }
         }
         // VIN, year, make, model, trim are part of the vehicle (and its title); edited with Edit vehicle.
@@ -519,7 +519,7 @@ private fun SpecsTab(nav: NavHostController, v: Vehicle) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Field("Value", value, { value = it }, hint = Catalog.get(ctx).specs.firstOrNull { it.key == key }?.hint?.ifBlank { null })
                     Segmented(listOf("user" to "Entered by me", "unverified" to "Unverified"), if (unverified) "unverified" else "user") { unverified = it == "unverified" }
-                    if (key in fromManual) TextButton({ editing = null; nav.navigate("manual/${v.id}") }) { Text("Import from owner's manual") }
+                    if (key in fromManual) TextButton({ editing = null; nav.navigate("manual/${v.id}") }) { Text("Import from Owner's Manual") }
                 }
             },
             confirmButton = { TextButton({
@@ -574,8 +574,8 @@ private fun RemindersTab(nav: NavHostController, v: Vehicle) {
 
 /**
  * Add or edit a reminder's schedule ("every N miles or M months") and when it
- * was last done.  Used for "Add reminder" and by the reminder page's
- * "Edit schedule".
+ * was last done.  Used for "Add Reminder" and by the reminder page's
+ * "Edit Schedule".
  */
 @Composable
 fun ReminderEditor(v: Vehicle, r: Reminder?, onClose: () -> Unit) {
@@ -773,7 +773,7 @@ private fun PartsTab(v: Vehicle) {
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton("Add part", "plus") { editing = Part(vehicle_id = v.id, type_key = "oil_filter") }
+                PrimaryButton("Add Part", "plus") { editing = Part(vehicle_id = v.id, type_key = "oil_filter") }
                 if (partsUrl.isNotBlank()) SecondaryButton("${v.make.ifBlank { "Official" }} parts", "external") { openLink(ctx, partsUrl) }
             }
         }
@@ -934,7 +934,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                 if (fix != null) Text("Did you mean $fix?", fontWeight = FontWeight.Bold)
             } },
             confirmButton = { TextButton({ if (fix != null) vin = fix; vinNotes = emptyList(); vinFix = null }) { Text(if (fix != null) "Use $fix" else "OK") } },
-            dismissButton = if (fix != null) ({ TextButton({ vinNotes = emptyList(); vinFix = null }) { Text("Keep mine") } }) else null)
+            dismissButton = if (fix != null) ({ TextButton({ vinNotes = emptyList(); vinFix = null }) { Text("Keep Mine") } }) else null)
     }
     val canSave = (make.isNotBlank() || nick.isNotBlank()) && (buyDate.isBlank() || dateBlock(buyDate.trim(), year.toIntOrNull()).isEmpty())
     /** Save what is on the form.  Also used before the door sticker on a new vehicle (the sticker is kept with it). */
@@ -960,12 +960,12 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
         }
         return v
     }
-    Scaffold(topBar = { TopBar(if (id == null) "Add vehicle" else "Edit vehicle", onBack = { nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
+    Scaffold(topBar = { TopBar(if (id == null) "Add Vehicle" else "Edit Vehicle", onBack = { nav.safeBack() }) }, snackbarHost = { SnackbarHost(snack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Segmented(listOf("car" to "Car", "motorcycle" to "Motorcycle"), kind) { kind = it }
             Field("VIN", vin, { vin = it.uppercase().take(17) }, hint = if (vin.length == 17 && !Vin.isValid(Vin.normalize(vin))) "Check digit doesn't match — double-check (normal for some non-US vehicles)" else "17 characters")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton("Scan barcode", "barcode") { nav.navigate("scan-vin") }
+                SecondaryButton("Scan Barcode", "barcode") { nav.navigate("scan-vin") }
                 SecondaryButton("Decode VIN", "search") {
                     scope.launch {
                         try {
@@ -1014,7 +1014,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
             // Door sticker, right under the VIN (D153): the tire size and pressures are read from it while you're at the door.
             // Always works: before the vehicle can be saved (no make or nickname yet) the sticker is read now and kept with
             // the form, so it's saved with the vehicle (and its VIN fills the VIN box).
-            SecondaryButton("Door sticker", "sticker", Modifier.fillMaxWidth()) {
+            SecondaryButton("Door Sticker", "sticker", Modifier.fillMaxWidth()) {
                 when {
                     id != null -> nav.navigate("sticker/$id")
                     canSave -> scope.launch { val v = persist(); com.ratchetwrench.app.ui.onMain { nav.navigate("sticker/${v.id}") } }
@@ -1047,7 +1047,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             }
-            PrimaryButton("Save vehicle", "check", Modifier.fillMaxWidth(), enabled = canSave) {
+            PrimaryButton("Save Vehicle", "check", Modifier.fillMaxWidth(), enabled = canSave) {
                 scope.launch {
                     val v = persist()
                     com.ratchetwrench.app.ui.onMain {
@@ -1056,7 +1056,7 @@ fun VehicleEditScreen(nav: NavHostController, id: String?) {
                     }
                 }
             }
-            if (id != null) RedDeleteButton("Delete vehicle", Modifier.fillMaxWidth()) { confirmDelete = true }
+            if (id != null) RedDeleteButton("Delete Vehicle", Modifier.fillMaxWidth()) { confirmDelete = true }
         }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete vehicle?") },

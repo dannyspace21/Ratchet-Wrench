@@ -153,7 +153,7 @@ fun CarfaxScreen(nav: NavHostController, vehicleId: String) {
                 Row(Modifier.fillMaxWidth().clickable { updateReminders = !updateReminders }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(updateReminders, { updateReminders = it }); Text("Bring reminders up to date")
                 }
-                PrimaryButton("Save selected", "check", Modifier.fillMaxWidth(), enabled = !saving && rows.any { it.keep }) {
+                PrimaryButton("Save Selected", "check", Modifier.fillMaxWidth(), enabled = !saving && rows.any { it.keep }) {
                     saving = true; status = "Saving…"
                     scope.launch {
                         try {

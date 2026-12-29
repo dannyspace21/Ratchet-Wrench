@@ -43,13 +43,13 @@ object Walkthrough {
     const val SYNC_SOON_LINE = "Sync with your computer (coming soon)"
     fun proLines(syncSoon: Boolean): List<String> = if (syncSoon) proLines.map { if (it.startsWith("Sync with your computer")) SYNC_SOON_LINE else it } else proLines
     const val PRO_BUY = "Unlock Pro · $4.99"
-    const val PRO_LATER = "Maybe later"
+    const val PRO_LATER = "Maybe Later"
     const val PRO_PAYMENT = "Payment is handled by Google Play."
-    const val PRO_SEE = "See what Pro adds"
+    const val PRO_SEE = "See What Pro Adds"
     const val FINAL_ART = "Add your first vehicle"
     const val FINAL_ART_SUB = "Scan the VIN barcode or type it in"
     val final = Card("Time to get your hands dirty!", "Once your vehicle is in the Garage, we’ll walk you through the steps to build its complete profile. Add your owner’s manual, service schedule, Carfax history, and warranty information whenever you’re ready.")
-    const val LOOK_AROUND = "Look around first"
+    const val LOOK_AROUND = "Look Around First"
 
     // ---- A new vehicle (D): a tour of its tabs, then the setup list
     /** The tour's eight steps.  Pictures: reminders, reminders, parts, history, metrics, specs, documents, more (in this order). */
@@ -72,7 +72,7 @@ object Walkthrough {
         Group("Start here", "These five fill in most of the information", listOf(
             Item("vin", "Scan the VIN and take a picture of the door sticker", "Fills in the year, make, model, tire size, and pressure",
                 "The VIN is the 17-character number on the dashboard by the windshield and on the door sticker. Point the camera at the VIN barcode, then take a picture of the door sticker.",
-                "Garage › Edit vehicle"),
+                "Garage › Edit Vehicle"),
             Item("manual", "Import the Owner’s Manual", "Fluids, tire sizes, bulbs",
                 "Search for your owner’s manual on the manufacturer’s website, then download the PDF or copy its link. The app reads it on your phone and shows each value for you to check before it is saved. Interactive manuals can’t be read yet.",
                 "Specs › Owner’s Manual", pro = true),
@@ -98,9 +98,9 @@ object Walkthrough {
         )),
         Group("Finish it off", "Optional, but worth it", listOf(
             Item("notifications", "Turn on reminder notifications", "Get told when service is due",
-                "Allow notifications so the phone can tell you when something comes due, even if the app is closed.", "Settings › Allow notifications"),
+                "Allow notifications so the phone can tell you when something comes due, even if the app is closed.", "Settings › Allow Notifications"),
             Item("obd", "Connect an OBD-II adapter (optional)", "Reads trouble codes",
-                "If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History.", "Settings › OBD-II adapter"),
+                "If you own a Bluetooth OBD-II adapter, pair it to read warning-light codes and add them to History.", "Settings › OBD-II Settings"),
         )),
     )
 

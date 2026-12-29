@@ -105,7 +105,7 @@ fun CameraPermissionGate(onCancel: () -> Unit, content: @Composable () -> Unit) 
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
     if (granted) content() else Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Camera access is needed to scan. You can also type the VIN or pick photos from your gallery.")
-        PrimaryButton("Allow camera") { ask.launch(Manifest.permission.CAMERA) }
+        PrimaryButton("Allow Camera") { ask.launch(Manifest.permission.CAMERA) }
         SecondaryButton("Cancel") { onCancel() }
     }
 }
@@ -417,7 +417,7 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
                 CameraOptions(camera, lenses, chosen, onLens = { lens = it; votes.clear(); textHits.clear() })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (camera?.cameraInfo?.hasFlashUnit() == true) {
-                        OverlayButton(if (torch) "Light off" else "Flashlight", "sun") {
+                        OverlayButton(if (torch) "Light Off" else "Flashlight", "sun") {
                             torch = !torch; camera?.cameraControl?.enableTorch(torch)
                         }
                     }
@@ -430,8 +430,8 @@ fun VinScanScreen(onResult: (String) -> Unit, onCancel: () -> Unit) {
             AlertDialog(onDismissRequest = { proposed = null; textHits.clear(); votes.clear(); paused.set(false) },
                 title = { Text("Is this the VIN?") },
                 text = { Text(vin.chunked(4).joinToString(" "), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
-                confirmButton = { TextButton({ done.set(true); proposed = null; onResult(vin) }) { Text("Use this VIN") } },
-                dismissButton = { TextButton({ proposed = null; textHits.clear(); votes.clear(); paused.set(false) }) { Text("Keep scanning") } })
+                confirmButton = { TextButton({ done.set(true); proposed = null; onResult(vin) }) { Text("Use This VIN") } },
+                dismissButton = { TextButton({ proposed = null; textHits.clear(); votes.clear(); paused.set(false) }) { Text("Keep Scanning") } })
         }
     }
 }
@@ -536,7 +536,7 @@ fun CaptureScreen(onDone: (List<String>) -> Unit, onCancel: () -> Unit) {
                     shots.reversed().forEach { PhotoThumb(Attachment(id = it, localPath = it), 64.dp) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(if (busy) "Saving…" else "Take photo", "camera", enabled = !busy) {
+                    PrimaryButton(if (busy) "Saving…" else "Take Photo", "camera", enabled = !busy) {
                         val dir = File(ctx.filesDir, "photos").apply { mkdirs() }
                         val file = File(dir, "${UUID.randomUUID()}.jpg")
                         busy = true

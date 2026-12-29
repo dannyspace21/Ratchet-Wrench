@@ -1,4 +1,4 @@
-// MeteredLink.kt — counts how the adapter and the car answer, for Pulse's Connection details (D198).  It changes nothing about the talk.
+// MeteredLink.kt — counts how the adapter and the car answer, for Pulse's Connection Logs (D198).  It changes nothing about the talk.
 package com.ratchetwrench.app.domain.obd
 
 class MeteredLink(private val link: ObdLink, private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 }) : ObdLink {
