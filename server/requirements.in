@@ -5,7 +5,7 @@
 fastapi==0.165.0          # web framework (API, validation, OpenAPI docs)
 uvicorn==0.54.0           # web server that runs the app
 sqlalchemy==2.1.9         # database toolkit / ORM (parameterized queries only)
-python-multipart==0.0.34  # file-upload (multipart form) parsing
+python-multipart==0.0.37  # file-upload (multipart form) parsing
 argon2-cffi==25.1.0       # Argon2id password hashing
 pillow==13.0.0            # image decoding/re-encoding (strips EXIF/GPS)
 pillow-heif==1.9.0        # HEIC photo support for Pillow
